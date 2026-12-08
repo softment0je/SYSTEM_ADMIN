@@ -4,14 +4,14 @@
   const D = App.data;
 
   App.MENU = [
-    /* 기존 시스템관리자처럼 큰 단위에서 작은 단위로: 기업, 브랜드(그 아래 그룹관), 매장 (2026-12-08) */
-    { group: '기업 및 브랜드', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups', 'sub']] },
+    /* 업무 순서: 매일 쓰는 매장 업무를 위에, 가끔 고치는 기준 정보(기업, 브랜드, 대리점)는 아래에 (2026-12-08) */
     { group: '매장', icon: 'store', items: [['stores', '매장 목록', '#/stores'], ['applications', '가입 신청', '#/applications']] },
-    { group: '대리점', icon: 'people', items: [['agencies', '대리점 관리', '#/agencies']] },
     { group: 'QR카드', icon: 'qr', items: [['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
     { group: '이용료 및 청구', icon: 'card', items: [['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['orderErrors', '주문 에러 로그', '#/order-errors'], ['sales', '매출 관리', '#/sales']] },
     { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements']] },
+    { group: '기업 및 브랜드', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups', 'sub']] },
+    { group: '대리점', icon: 'people', items: [['agencies', '대리점 관리', '#/agencies']] },
     { group: '공지', icon: 'megaphone', items: [['notices', '공지사항', '#/notices']] },
     { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts']] },
   ];
