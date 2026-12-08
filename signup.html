@@ -61,7 +61,13 @@
     .sum { margin: 0; display: grid; grid-template-columns: 96px 1fr; row-gap: 8px; font-size: 14px; }
     .sum dt { color: var(--text-600); }
     .sum dd { margin: 0; font-weight: 500; }
-    .done-nav { display: grid; gap: 8px; margin-top: 32px; }
+    .done-nav { display: grid; gap: 8px; margin-top: 24px; }
+    .move { margin-top: 24px; color: var(--text-600); font-size: 15px; }
+    .move b { color: var(--brand-600); font-variant-numeric: tabular-nums; }
+    .move-bar { height: 4px; border-radius: 2px; background: var(--line-200); overflow: hidden; margin-top: 12px; }
+    .move-bar i { display: block; height: 100%; width: 0; background: var(--brand-600); animation: fill 3s linear forwards; }
+    @keyframes fill { to { width: 100%; } }
+    @media (prefers-reduced-motion: reduce) { .move-bar i { animation: none; width: 100%; } }
     .foot { max-width: 460px; margin: 0 auto 40px; padding: 0 16px; display: flex; justify-content: space-between; font-size: 13px; color: var(--text-400); }
     .foot button { border: 0; background: none; font: inherit; color: var(--text-600); cursor: pointer; padding: 0; text-decoration: underline; }
   </style>
@@ -91,24 +97,33 @@
   const fresh = () => ({
     step: 'who', who: '', where: '',
     store: { storeName: '', bizNo: '', owner: '', phone: '' },
+    account: { loginId: '', pw: '', pw2: '' },
+    plan: '베이직 월 19,500원', card: { no: '', exp: '', birth: '' },
     consult: { name: '', phone: '', org: '', period: '', count: '' },
     ways: [], docs: {}, terms: {}, err: {}, sent: null,
   });
   let S = fresh();
 
   /* 단계 순서. 매장 사장님이 가게를 운영하면 셀프 가입, 그 밖에는 상담 접수 */
-  const SELF = ['who', 'where', 'store', 'op', 'docs', 'terms'];
+  /* 셀프 가입은 후불로 시작한다(먼저 결제는 쓰는 중에 따로 신청, 기준서 38). PG 가맹 심사가 필요 없어
+     서류와 운영팀 승인 없이 요금제 및 카드 등록까지 마치면 바로 매장이 된다 (2026-12-08 결정 44) */
+  /* 요금제는 지금 베이직만 판매한다(기준서 가입 흐름 5). 후불만 쓰면 서류는 사업자등록증만 받는다(기준서 가입 흐름 4) */
+  const PLANS = [{ name: '베이직', price: 19500, label: '베이직 월 19,500원' }];
+  const SELF = () => ['who', 'where', 'account', 'store', 'op', 'docs', 'terms', 'plan', 'card'];
+  const docList = () => (isConsult() ? DOCS : ['사업자등록증']);
+  const instant = () => true;
+  let timer = null;
   const flow = () => {
     if (S.who && S.who !== '매장 사장님이에요') return ['who', 'consult', 'terms'];
     if (S.where === '푸드트럭이나 행사 부스처럼 옮겨 다녀요') return ['who', 'where', 'consult', 'terms'];
-    return SELF;
+    return SELF();
   };
   const isConsult = () => flow().includes('consult');
 
   const field = (grp, key, label, opt = {}) => {
     const v = S[grp][key];
     const e = S.err[key];
-    return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="off">${e ? `<div class="err">${e}</div>` : ''}</div>`;
+    return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" type="${opt.type || 'text'}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="${opt.ac || 'off'}">${e ? `<div class="err">${e}</div>` : ''}</div>`;
   };
   /* 여러 개 고르기: 다시 누르면 빠진다 */
   const multi = (key, list) => `<div class="opts">${list.map((o) => `<button type="button" class="opt${S[key].includes(o) ? ' on' : ''}" data-a="toggle" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key].includes(o)}"><span>${o}</span>${CHECK}</button>`).join('')}</div>`;
@@ -117,18 +132,32 @@
   const VIEWS = {
     who: () => ({ title: '어떤 분이신가요?', body: opts('who', ['매장 사장님이에요', '브랜드 본사예요', '행사 주최사예요']), ok: !!S.who }),
     where: () => ({ title: '매장을 어떤 형태로 운영하세요?', body: opts('where', ['한곳에 고정된 가게예요', '푸드트럭이나 행사 부스처럼 옮겨 다녀요']), ok: !!S.where }),
+    /* 여기서 정한 아이디와 비밀번호가 앞으로 사장님사이트 로그인 계정이 된다 (2026-12-08 결정) */
+    account: () => ({
+      title: '로그인할 아이디와 비밀번호를 정해 주세요',
+      body: field('account', 'loginId', '아이디', { max: 20, ac: 'username' }) + field('account', 'pw', '비밀번호', { type: 'password', max: 20, ac: 'new-password' }) + field('account', 'pw2', '비밀번호 한 번 더', { type: 'password', max: 20, ac: 'new-password' }),
+      ok: true,
+    }),
     store: () => ({
       title: '매장 정보를 알려 주세요',
       body: field('store', 'storeName', '매장명') + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + field('store', 'owner', '대표자 이름', { max: 20 }) + field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13 }),
       ok: true,
     }),
+    plan: () => ({ title: '요금제를 골라 주세요', body: `${opts('plan', PLANS.map((p) => p.label))}<p class="note">설치한 날부터 30일은 무료예요</p>`, ok: !!S.plan }),
+    card: () => ({
+      title: '이용료를 낼 카드를 등록해 주세요',
+      body: field('card', 'no', '카드 번호', { mode: 'numeric', max: 19 }) + field('card', 'exp', '유효기간 (월/년)', { mode: 'numeric', max: 5 }) + field('card', 'birth', '생년월일 6자리', { mode: 'numeric', max: 6 })
+        + `<p class="note">지금은 결제하지 않아요. 설치한 날부터 30일 무료이고, 그다음부터 매달 ${(PLANS.find((p) => p.label === S.plan) || PLANS[0]).price.toLocaleString()}원을 결제해요<br>결제 3일 전에 알림톡으로 알려 드려요</p>`,
+      ok: true,
+    }),
     op: () => ({ title: '손님은 어떻게 이용하나요?', body: `<p class="sub-t">해당하는 것을 모두 골라 주세요</p>${multi('ways', ['매장에서 먹고 가요', '포장해 가요'])}`, ok: S.ways.length > 0 }),
     docs: () => {
-      const n = DOCS.filter((d) => S.docs[d]).length;
+      const L = docList();
+      const n = L.filter((d) => S.docs[d]).length;
       return {
-        title: '서류를 올려 주세요',
-        body: `<div class="docs">${DOCS.map((d, i) => `<div class="doc"><div><b>${d}</b>${S.docs[d] ? `<small class="ok" title="${esc(S.docs[d])}">${esc(S.docs[d])}</small>` : '<small>아직 올리지 않았어요</small>'}</div><label class="sbtn" for="file-${i}">${S.docs[d] ? '다시 올리기' : '올리기'}</label><input type="file" id="file-${i}" data-doc="${d}" accept="image/*,.pdf"></div>`).join('')}</div>
-          <p class="note">${n === DOCS.length ? '서류를 모두 올렸어요' : '나중에 올려도 신청을 보낼 수 있어요. 서류를 모두 올리면 심사를 시작해요'}</p>`,
+        title: L.length === 1 ? `${L[0]}을 올려 주세요` : '서류를 올려 주세요',
+        body: `<div class="docs">${L.map((d, i) => `<div class="doc"><div><b>${d}</b>${S.docs[d] ? `<small class="ok" title="${esc(S.docs[d])}">${esc(S.docs[d])}</small>` : '<small>아직 올리지 않았어요</small>'}</div><label class="sbtn" for="file-${i}">${S.docs[d] ? '다시 올리기' : '올리기'}</label><input type="file" id="file-${i}" data-doc="${d}" accept="image/*,.pdf"></div>`).join('')}</div>
+          <p class="note">${n === L.length ? '모두 올렸어요' : '지금 올리지 않아도 가입할 수 있어요. 사장님사이트에서 나중에 올릴 수 있어요'}</p>`,
         ok: true,
       };
     },
@@ -144,7 +173,6 @@
         title: '약관에 동의해 주세요',
         body: `<label class="agree all"><input type="checkbox" data-a="all" ${all ? 'checked' : ''}><span>모두 동의해요</span></label>${list.map((t) => `<label class="agree"><input type="checkbox" data-term="${t.name}" ${S.terms[t.name] ? 'checked' : ''}><span>${t.name}<em>${t.need ? '필수' : '선택'}</em></span></label>`).join('')}`,
         ok: list.filter((t) => t.need).every((t) => S.terms[t.name]),
-        last: true,
       };
     },
   };
@@ -159,19 +187,32 @@
     const v = VIEWS[S.step]();
     card.innerHTML = `<div class="step">${i + 1} / ${f.length}</div><div class="bar"><i style="width:${((i + 1) / f.length) * 100}%"></i></div>
       <h1>${v.title}</h1>${v.body}
-      <div class="nav">${i > 0 ? '<button type="button" class="btn btn-s" data-a="prev">이전</button>' : ''}<button type="button" class="btn btn-p" data-a="next" ${v.ok ? '' : 'disabled'}>${v.last ? '신청 보내기' : '다음'}</button></div>`;
+      <div class="nav">${i > 0 ? '<button type="button" class="btn btn-s" data-a="prev">이전</button>' : ''}<button type="button" class="btn btn-p" data-a="next" ${v.ok ? '' : 'disabled'}>${i === f.length - 1 ? (instant() && !isConsult() ? '가입하기' : '신청 보내기') : '다음'}</button></div>`;
   }
 
   function renderDone(card) {
     const a = S.sent;
     const rows = a.kind === 'consult'
       ? [['신청 번호', a.id], ['담당자', a.consult.name], ['연락처', a.consult.phone], [a.who === '브랜드 본사예요' ? '브랜드명' : '행사명', a.consult.org]]
-      : [['신청 번호', a.id], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo], ['서류', `${a.docs.length}/${DOCS.length} 올림`]];
+      : a.instant
+        ? [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['요금제', a.plan.label], ['결제 카드', `****${a.card}`]]
+        : [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo]];
+    /* 신청을 보내면 3초 뒤 관리자사이트의 이 신청으로 넘어가 접수되는 모습을 바로 보여 준다 */
+    const go = `index.html#/applications/${a.id}`;
+    let left = 3;
     card.innerHTML = `<div class="done-mark">${CHECK}</div>
-      <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입 신청을 보냈어요'}</h1>
+      <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : a.instant ? '가입을 마쳤어요' : '가입 신청을 보냈어요'}</h1>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <p class="note">${a.kind === 'consult' ? '담당자가 연락드릴게요' : a.docs.length === DOCS.length ? '운영팀이 서류를 확인한 뒤 결과를 알림톡으로 알려 드릴게요' : '남은 서류를 올리면 운영팀이 심사를 시작해요'}</p>
-      <div class="done-nav"><a class="btn btn-p" href="index.html#/applications/${a.id}" target="_blank" rel="noopener">관리자사이트에서 이 신청 보기</a><button type="button" class="btn btn-s" data-a="again">새로 신청하기</button></div>`;
+      <p class="move" aria-live="polite"><b id="left">${left}</b>초 뒤 관리자사이트로 이동해요</p>
+      <div class="move-bar"><i></i></div>
+      <div class="done-nav"><a class="btn btn-p" href="${go}">지금 이동하기</a></div>`;
+    clearInterval(timer);
+    timer = setInterval(() => {
+      left -= 1;
+      const el = document.getElementById('left');
+      if (el) el.textContent = left;
+      if (left <= 0) { clearInterval(timer); location.href = go; }
+    }, 1000);
   }
 
   /* 숫자 칸 형식 맞추기: 사업자등록번호 000-00-00000, 휴대폰 010-0000-0000 */
@@ -180,6 +221,19 @@
 
   function validate() {
     const e = {};
+    if (S.step === 'account') {
+      const c = S.account;
+      if (!/^[a-z0-9]{4,20}$/.test(c.loginId)) e.loginId = '영문 소문자와 숫자로 4~20자를 넣어 주세요';
+      else if (load().some((x) => x.account && x.account.loginId === c.loginId)) e.loginId = '이미 쓰고 있는 아이디예요';
+      if (!(c.pw.length >= 8 && /[A-Za-z]/.test(c.pw) && /\d/.test(c.pw))) e.pw = '영문과 숫자를 섞어 8자 이상 넣어 주세요';
+      if (c.pw2 !== c.pw) e.pw2 = '비밀번호가 서로 달라요';
+    }
+    if (S.step === 'card') {
+      const c = S.card;
+      if (c.no.replace(/\D/g, '').length < 15) e.no = '카드 번호를 다시 확인해 주세요';
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(c.exp)) e.exp = '유효기간을 월/년 4자리로 넣어 주세요';
+      if (!/^\d{6}$/.test(c.birth)) e.birth = '생년월일 6자리를 넣어 주세요';
+    }
     if (S.step === 'store') {
       const s = S.store;
       if (!s.storeName.trim()) e.storeName = '매장명을 넣어 주세요';
@@ -208,7 +262,13 @@
       who: S.who, where: S.where, time: hm,
       store: { ...S.store }, consult: { ...S.consult },
       ways: [...S.ways],
-      docs: DOCS.filter((d) => S.docs[d]),
+      /* 비밀번호는 저장소에 남기지 않는다. 운영팀은 아이디만 본다 */
+      account: consult ? null : { loginId: S.account.loginId },
+      /* 카드는 끝 4자리만 남긴다 */
+      instant: !consult && instant(),
+      plan: !consult && instant() ? PLANS.find((p) => p.label === S.plan) : null,
+      card: !consult && instant() ? S.card.no.replace(/\D/g, '').slice(-4) : null,
+      docs: docList().filter((d) => S.docs[d]),
       terms: list.filter((t) => S.terms[t.name]).map((t) => t.name),
     };
     const all = load();
@@ -236,6 +296,7 @@
       const f = flow();
       S.step = f[Math.max(0, f.indexOf(S.step) - 1)]; S.err = {};
     } else if (a === 'again') {
+      clearInterval(timer);
       S = fresh();
     } else if (a === 'clear') {
       localStorage.removeItem(KEY);
@@ -252,6 +313,9 @@
     let v = el.value;
     if (el.dataset.k === 'bizNo') v = fmtBiz(v);
     if (el.dataset.k === 'phone') v = fmtPhone(v);
+    if (el.dataset.g === 'card' && el.dataset.k === 'no') { const d = v.replace(/\D/g, '').slice(0, 16); v = d.replace(/(\d{4})(?=\d)/g, '$1-'); }
+    if (el.dataset.k === 'exp') { const d = v.replace(/\D/g, '').slice(0, 4); v = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; }
+    if (el.dataset.k === 'birth') v = v.replace(/\D/g, '').slice(0, 6);
     if (v !== el.value) el.value = v;
     S[el.dataset.g][el.dataset.k] = v;
     /* 고치기 시작하면 그 칸의 오류 표시를 바로 지운다 */

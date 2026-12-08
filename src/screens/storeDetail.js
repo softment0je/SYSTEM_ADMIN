@@ -135,7 +135,7 @@
       basic = ui.kv([
         { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '대표자', value: s.owner },
         { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
-        { label: '주소', value: s.address, span: 2 },
+        { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입할 때 정한 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '주소', value: s.address, span: 2 },
       ], 4);
     }
     const pend = s.pendingChange && S.edit !== 'org'
@@ -341,7 +341,7 @@
   }
 
   function notFound() {
-    return html`<div class="page">${ui.pageHead({ back: { href: '#/stores', label: '매장 목록' }, title: '매장 상세' })}<div class="panel state-panel">${ui.empty({ icon: 'search', text: '찾는 매장이 없어요. 매장 목록에서 다시 찾아 주세요', action: ui.button({ label: '매장 목록으로', href: '#/stores' }) })}</div></div>`;
+    return html`<div class="page">${ui.pageHead({ back: { href: '#/stores', label: '매장 목록' }, title: '매장 상세' })}<div class="panel state-panel">${ui.empty({ text: '이 주소의 매장은 매장 목록에 없어요. 매장식별코드를 다시 확인해 주세요', action: ui.button({ label: '매장 목록 보기', href: '#/stores' }) })}</div></div>`;
   }
 
   App.screens.storeDetail = {

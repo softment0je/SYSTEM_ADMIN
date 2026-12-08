@@ -323,11 +323,18 @@
     render(ctx) {
       const a = ctx.view === 'empty' ? null : app();
       if (!a) {
-        return html`<div class="page">${ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: '가입 신청 상세' })}<div class="panel state-panel">${ui.empty({ icon: 'search', text: '찾는 신청이 없어요. 이미 승인했다면 매장 목록에서 찾아 주세요', action: ui.button({ label: '가입 신청으로', href: '#/applications' }) })}</div></div>`;
+        const made = App.signupStoreOf ? App.signupStoreOf(ctx.params.id) : null;
+        /* 바로 매장이 된 가입(후불)이나 승인한 신청은 그 매장 상세로 넘긴다 */
+        if (made && made.code && App.storeBy(made.code)) { setTimeout(() => location.replace(`#/stores/${made.code}`), 0); return html`<div class="page"></div>`; }
+        const body = made
+          ? ui.empty({ text: `이 신청은 승인해서 ${made.name} 매장이 됐어요`, action: ui.button({ label: '매장 상세 보기', variant: 'primary', href: `#/stores/${made.code}` }) })
+          : ui.empty({ text: `신청 번호 ${ctx.params.id}는 가입 신청 목록에 없어요. 지웠거나 다른 브라우저에서 보낸 신청일 수 있어요`, action: ui.button({ label: '가입 신청 목록 보기', href: '#/applications' }) });
+        return html`<div class="page">${ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: '가입 신청 상세' })}<div class="panel state-panel">${body}</div></div>`;
       }
       const head = ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: a.storeName, badges: html`${ui.badge(a.status)}${a.hidden ? ui.badge('숨김') : ''}` });
-      const summary = html`<div class="summary">${[
+      const summary = html`<div class="summary" style="--cols:${a.loginId ? 7 : 6}">${[
         ['신청 번호', a.id], ['경로', a.route], ['신청일', fmt.date(a.appliedAt)], ['대표자', a.owner], ['연락처', a.phone], ['사업자등록번호', a.bizNo],
+        ...(a.loginId ? [['사장님 아이디', a.loginId]] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       if (a.consult) return html`<div class="page">${head}${summary}<div class="stack">${consultBody(a)}${historyPanel(a)}</div></div>`;
       return html`<div class="page">${head}${summary}<div class="stack">${assignPanel(a, a.status === '반려')}${docsPanel(a)}${approvePanel(a)}${historyPanel(a)}</div></div>`;
@@ -466,7 +473,7 @@
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? '결제수단 등록 전' : null,
           tier: d.tier, policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
-          owner: a.owner, phone: a.phone, contactHours: '-', address: '-', pos: '사용 안 함',
+          owner: a.owner, phone: a.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: a.loginId || null,
           createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
           contract: d.billingType !== '구독형' ? { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null } : undefined,
         };

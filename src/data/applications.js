@@ -134,6 +134,7 @@
       const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
       a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
         owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 가게예요',
+        loginId: x.account ? x.account.loginId : null,
         ways, opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '먼저 결제',
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
         assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
@@ -141,6 +142,25 @@
     }
     App.appLog(a, '신청', '홈페이지 가입으로 신청했어요', '사장님', at);
     return a;
+  }
+  function instantStore(x) {
+    const st = x.store;
+    const ways = x.ways || [];
+    const opForm = ways.includes('매장에서 먹고 가요') || !ways.length ? '먹고가기' : '포장하기';
+    const plan = D.plans.find((p) => p.name === x.plan.name) || D.plans[0];
+    const code = App.nextStoreCode();
+    const at = `${App.TODAY} ${x.time}`;
+    const s = {
+      code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
+      opForm, payTiming: '나중에 결제', stages: ['done', 'done', 'done', 'wait', 'wait', 'wait', 'wait', 'wait'],
+      installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
+      tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
+      owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,
+      createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [], fromSignup: true,
+    };
+    s.logs.unshift({ id: App.nextLogId(), kind: '상태 변경', at, text: `홈페이지에서 가입하고 ${plan.name} 구독을 시작했어요 (신청 번호 ${x.id})`, by: '사장님' });
+    D.stores.unshift(s);
+    App.saveSignupStore(x.id, s);
   }
   /* 새로 들어온 신청 수를 돌려준다. 가입 화면에서 지운 신청은 목록에서도 뺀다 */
   App.loadSignups = () => {
@@ -151,11 +171,14 @@
     let added = 0;
     list.forEach((x) => {
       if (done.has(x.id) || D.applications.some((a) => a.id === x.id)) return;
+      /* 후불만 쓰는 매장은 사장님이 요금제 및 카드 등록까지 마치면 심사 없이 바로 매장이 된다 (2026-12-08) */
+      if (x.instant) { instantStore(x); added++; return; }
       D.applications.unshift(fromSignup(x));
       added++;
     });
     return added;
   };
+  App.signupStoreOf = (appId) => { const x = readLS(App.SIGNUP_STORE_KEY).find((y) => y.appId === appId); return x ? App.storeBy(x.store.code) || x.store : null; };
   App.saveSignupStore = (appId, store) => {
     const all = readLS(App.SIGNUP_STORE_KEY);
     all.push({ appId, store });
@@ -166,7 +189,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key !== App.SIGNUP_KEY && e.key !== null) return;
     const n = App.loadSignups();
-    if (n) App.toast(`사장님 가입 화면에서 새 신청이 ${n}건 들어왔어요`);
+    if (n) App.toast(`사장님 가입 화면에서 새 가입이 ${n}건 들어왔어요`);
     App.render();
   });
 })();

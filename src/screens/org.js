@@ -71,7 +71,7 @@
     render(ctx) {
       const g = ctx.view === 'empty' ? null : group();
       const back = { href: '#/groups', label: '그룹관 관리' };
-      if (!g) return html`<div class="page">${ui.pageHead({ back, title: '그룹관 상세' })}<div class="panel state-panel">${ui.empty({ icon: 'search', text: '찾는 그룹관이 없어요', action: ui.button({ label: '그룹관 관리로', href: '#/groups' }) })}</div></div>`;
+      if (!g) return html`<div class="page">${ui.pageHead({ back, title: '그룹관 상세' })}<div class="panel state-panel">${ui.empty({ text: '이 주소의 그룹관은 그룹관 관리 목록에 없어요', action: ui.button({ label: '그룹관 관리 보기', href: '#/groups' }) })}</div></div>`;
       const members = storesOfGroup(g.id);
       const d = G.d;
       const info = G.edit
