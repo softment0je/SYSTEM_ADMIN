@@ -191,7 +191,7 @@
 .kv dd { margin: 0; min-width: 0; flex: 1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-8); padding: 10px var(--sp-16); font-size: var(--fs-body); color: var(--text-900); word-break: keep-all; overflow-wrap: anywhere; }
 .kv .span-2 { grid-column: span 2; }
 .kv .span-3 { grid-column: span 3; }
-.kv .span-2:last-child, .kv .span-3:last-child { grid-column: 1 / -1; }
+.kv .span-2:last-child, .kv .span-3:last-child { grid-column: 1 / -1; box-shadow: 0 -1px 0 var(--line-100); }
 
 /* 운영 단계 점 여덟 개 */
 .dots { display: inline-flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) 0; }
