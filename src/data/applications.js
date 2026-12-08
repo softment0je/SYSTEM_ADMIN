@@ -179,6 +179,7 @@
     return added;
   };
   App.signupStoreOf = (appId) => { const x = readLS(App.SIGNUP_STORE_KEY).find((y) => y.appId === appId); return x ? App.storeBy(x.store.code) || x.store : null; };
+  App.signupAppOf = (code) => { const x = readLS(App.SIGNUP_STORE_KEY).find((y) => y.store && y.store.code === code); return x ? x.appId : null; };
   App.saveSignupStore = (appId, store) => {
     const all = readLS(App.SIGNUP_STORE_KEY);
     all.push({ appId, store });

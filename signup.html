@@ -197,13 +197,14 @@
       : a.instant
         ? [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['요금제', a.plan.label], ['결제 카드', `****${a.card}`]]
         : [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo]];
-    /* 신청을 보내면 3초 뒤 관리자사이트의 이 신청으로 넘어가 접수되는 모습을 바로 보여 준다 */
-    const go = `index.html#/applications/${a.id}`;
+    /* 가입을 마치면 3초 뒤 가입한 아이디로 사장님사이트에 들어간다(기준서 가입 흐름 1번). 상담 신청은 계정이 없어 관리자사이트의 이 신청으로 넘긴다 */
+    const toOwner = a.kind !== 'consult';
+    const go = toOwner ? `owner.html?id=${encodeURIComponent(a.id)}` : `index.html#/applications/${a.id}`;
     let left = 3;
     card.innerHTML = `<div class="done-mark">${CHECK}</div>
       <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : a.instant ? '가입을 마쳤어요' : '가입 신청을 보냈어요'}</h1>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      <p class="move" aria-live="polite"><b id="left">${left}</b>초 뒤 관리자사이트로 이동해요</p>
+      <p class="move" aria-live="polite"><b id="left">${left}</b>초 뒤 ${toOwner ? '사장님사이트' : '관리자사이트'}로 이동해요</p>
       <div class="move-bar"><i></i></div>
       <div class="done-nav"><a class="btn btn-p" href="${go}">지금 이동하기</a></div>`;
     clearInterval(timer);
