@@ -15,7 +15,7 @@
     { name: '강변 푸드트럭 페스타', who: '매장 사장님이에요 / 푸드트럭이나 행사 부스처럼 옮겨 다녀요', org: '강변 푸드트럭 페스타', period: '2027-04-05 ~ 2027-04-07', count: 1 },
     { name: '망원동 국수집 (개업 준비)', who: '매장 사장님이에요 / 사업자등록 전이에요', org: '망원동 국수집', period: '2027-01 개업 예정', count: 1 },
   ];
-  const DOCS = ['사업자등록증', '영업신고증', '통장 사본', '대표자 신분증'];
+  const DOCS = ['사업자등록증', '통장 사본', '대표자 신분증'];
   const person = () => pick('김이박최정강조윤장임한오'.split('')) + pick(['민준', '서연', '도윤', '하은', '지호', '수빈', '현우', '유진', '성민', '다은']);
 
   D.applications = [];
@@ -44,7 +44,7 @@
       if (status === '작성 중' && k >= 2) st = '미제출';
       return { name: d, status: st, at: st === '미제출' ? null : App.addDays(App.TODAY, -int(1, 20)) };
     });
-    if (status === '서류 보완') docs[int(0, 3)].status = '보완 필요';
+    if (status === '서류 보완') docs[int(0, DOCS.length - 1)].status = '보완 필요';
     const applied = App.addDays(App.TODAY, -int(0, 28));
     mk({
       storeName: brand.id === 'b0' ? name : `${brand.name} ${pick(['신당', '망원', '광교', '동탄', '세종', '김해', '구미', '포항'])}점`,
@@ -91,7 +91,7 @@
   const byStatus = (st) => D.applications.filter((a) => a.status === st);
   const re = byStatus('승인 대기')[1];
   if (re) {
-    App.appLog(re, '반려', '영업신고증 상호가 매장명과 달라요', '김도윤', `${App.addDays(re.appliedAt, 1)} 15:10`);
+    App.appLog(re, '반려', '사업자등록증 상호가 매장명과 달라요', '김도윤', `${App.addDays(re.appliedAt, 1)} 15:10`);
     App.appLog(re, '알림톡', '반려 사유를 알림톡으로 보냈어요', '자동 발송', `${App.addDays(re.appliedAt, 1)} 15:10`);
     App.appLog(re, '재제출', '사장님이 반려 건을 고쳐 다시 제출했어요', '사장님', `${App.addDays(re.appliedAt, 2)} 09:40`);
   }

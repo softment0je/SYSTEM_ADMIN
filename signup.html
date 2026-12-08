@@ -39,7 +39,8 @@
     .doc { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line-100); }
     .doc:last-child { border-bottom: 0; }
     .doc b { font-weight: 600; display: block; }
-    .doc small { color: var(--text-600); font-size: 13px; display: block; word-break: break-all; }
+    .doc > div { flex: 1; min-width: 0; }
+    .doc small { color: var(--text-600); font-size: 13px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .doc small.ok { color: var(--ok-600); }
     .doc input { display: none; }
     .sbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1; height: 36px; padding: 0 14px; border: 1px solid var(--line-200); border-radius: var(--r-control); background: var(--surface); font: inherit; font-size: 14px; color: var(--text-900); cursor: pointer; }
@@ -76,7 +77,7 @@
    관리자사이트(index.html)가 같은 저장소를 읽어 가입 신청 목록에 '홈페이지 가입' 경로로 넣는다 */
 (function () {
   const KEY = 'qro.signups';
-  const DOCS = ['사업자등록증', '영업신고증', '통장 사본', '대표자 신분증'];
+  const DOCS = ['사업자등록증', '통장 사본', '대표자 신분증'];
   const TERMS = [
     { name: '서비스 이용약관', need: true },
     { name: '개인정보 수집/이용', need: true },
@@ -126,8 +127,8 @@
       const n = DOCS.filter((d) => S.docs[d]).length;
       return {
         title: '서류를 올려 주세요',
-        body: `<div class="docs">${DOCS.map((d, i) => `<div class="doc"><div><b>${d}</b>${S.docs[d] ? `<small class="ok">${esc(S.docs[d])}</small>` : '<small>아직 올리지 않았어요</small>'}</div><label class="sbtn" for="file-${i}">${S.docs[d] ? '다시 올리기' : '올리기'}</label><input type="file" id="file-${i}" data-doc="${d}" accept="image/*,.pdf"></div>`).join('')}</div>
-          <p class="note">${n === DOCS.length ? '서류를 모두 올렸어요' : '지금 올리지 않아도 신청을 보낼 수 있어요. 서류를 모두 올려야 심사를 시작할 수 있어요'}</p>`,
+        body: `<div class="docs">${DOCS.map((d, i) => `<div class="doc"><div><b>${d}</b>${S.docs[d] ? `<small class="ok" title="${esc(S.docs[d])}">${esc(S.docs[d])}</small>` : '<small>아직 올리지 않았어요</small>'}</div><label class="sbtn" for="file-${i}">${S.docs[d] ? '다시 올리기' : '올리기'}</label><input type="file" id="file-${i}" data-doc="${d}" accept="image/*,.pdf"></div>`).join('')}</div>
+          <p class="note">${n === DOCS.length ? '서류를 모두 올렸어요' : '나중에 올려도 신청을 보낼 수 있어요. 서류를 모두 올리면 심사를 시작해요'}</p>`,
         ok: true,
       };
     },
@@ -253,6 +254,13 @@
     if (el.dataset.k === 'phone') v = fmtPhone(v);
     if (v !== el.value) el.value = v;
     S[el.dataset.g][el.dataset.k] = v;
+    /* 고치기 시작하면 그 칸의 오류 표시를 바로 지운다 */
+    if (S.err[el.dataset.k]) {
+      delete S.err[el.dataset.k];
+      const box = el.closest('.f');
+      box.classList.remove('bad');
+      const m = box.querySelector('.err'); if (m) m.remove();
+    }
   });
 
   document.addEventListener('change', (ev) => {
