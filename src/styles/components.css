@@ -176,6 +176,9 @@
 .panel-actions { display: flex; align-items: center; gap: var(--sp-8); }
 .panel-body { padding: var(--sp-16) var(--sp-24) var(--sp-24); }
 .panel-body.flush { padding: 0; }
+.table-block > .block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 36px; margin-bottom: var(--sp-8); }
+.table-block > .panel { overflow: hidden; }
+.table th.filler, .table td.filler { padding: 0; }
 
 /* 항목과 값 */
 /* 좁은 패널에서는 한 칸이 264px 아래로 줄지 않게 열 수를 스스로 줄인다 */

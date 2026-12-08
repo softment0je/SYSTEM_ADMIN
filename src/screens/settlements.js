@@ -29,8 +29,8 @@
       const href = `#/settlements?settleOn=${d}`;
       cells.push(html`<div class="cal-cell${d.slice(0, 7) !== C.ym ? ' is-out' : ''}${d === App.TODAY ? ' is-today' : ''}">
         <div class="cal-day"><span class="cal-no${w === 0 || hol ? ' is-sun' : w === 6 ? ' is-sat' : ''}">${Number(d.slice(8))}</span>${hol ? html`<span class="cal-hol">${hol}</span>` : ''}</div>
-        ${rows.length && C.inOn ? html`<a class="cal-amt is-in" href="${href}" title="입금 예정: PG사에서 들어올 돈">${fmt.won(inAmt)}</a>` : ''}
-        ${rows.length && C.outOn ? html`<a class="cal-amt is-out" href="${href}" title="출금 예정: 매장에 내줄 결제대금">${fmt.won(outAmt)}</a>` : ''}
+        ${rows.length && C.inOn ? html`<a class="cal-amt is-in" href="${href}" title="입금 예정: PG사에서 들어올 돈"><span>입금</span><b>${fmt.won(inAmt)}</b></a>` : ''}
+        ${rows.length && C.outOn ? html`<a class="cal-amt is-out" href="${href}" title="출금 예정: 매장에 내줄 결제대금"><span>출금</span><b>${fmt.won(outAmt)}</b></a>` : ''}
       </div>`);
     }
     return html`<div class="cal" role="grid" aria-label="${y}년 ${m}월 정산 달력">${WEEK.map((x, i) => html`<div class="cal-head${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}">${x}</div>`)}${cells}</div>`;
@@ -71,17 +71,17 @@
       const [y, m] = C.ym.split('-').map(Number);
       const monthRows = D.settlements.filter((x) => x.settleOn.slice(0, 7) === C.ym);
       return html`<div class="page">
-        ${ui.pageHead({ title: '정산 달력', tip: ['정산일은 승인일에서 영업일 3일 뒤예요. 주말 및 공휴일은 세지 않아요', '입금 예정은 PG사에서 들어올 돈, 출금 예정은 매장에 내줄 결제대금이에요', '금액을 누르면 그날 정산 내역을 볼 수 있어요'] })}
-        <div class="panel">
+        ${ui.pageHead({ title: '정산 달력', tip: ['정산일은 결제일자에서 영업일 3일 뒤예요. 주말 및 공휴일은 세지 않아요', '입금 예정은 PG사에서 들어올 돈, 출금 예정은 매장에 내줄 결제대금이에요', '금액을 누르면 그날 정산 내역을 볼 수 있어요'] })}
+        <div class="cal-wrap">
           <div class="cal-bar">
             <div class="cal-month">${ui.button({ icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'calMove', value: '-1', title: '지난달' })}<b>${y}년 ${m}월</b>${ui.button({ icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'calMove', value: '1', title: '다음 달' })}${C.ym !== App.TODAY.slice(0, 7) ? ui.button({ label: '이번 달', size: 'sm', action: 'calToday' }) : ''}</div>
             <div class="cal-sum"><span>입금 예정 <b class="tnum is-in">${fmt.won(sum(monthRows, (x) => x.pg.deposit))}</b></span><span>출금 예정 <b class="tnum is-out">${fmt.won(sum(monthRows, (x) => x.store_.payout))}</b></span></div>
-            <div class="btn-group">
+            <div class="cal-toggle">
               ${ui.checkbox({ id: 'cal-in', checked: C.inOn, label: '입금 예정', on: 'calShow', value: 'in' })}
               ${ui.checkbox({ id: 'cal-out', checked: C.outOn, label: '출금 예정', on: 'calShow', value: 'out' })}
             </div>
           </div>
-          ${calendar()}
+          <div class="panel cal-card">${calendar()}</div>
         </div>
       </div>`;
     },
@@ -118,10 +118,10 @@
 
   /* ---------- 17. 정산 내역 ---------- */
   const T = { sel: new Set() };
-  const amt = (v, sub) => html`${fmt.won(v)}${sub != null ? html`<div class="sub">VAT ${fmt.won(sub)}</div>` : ''}`;
+  const amt = (v, sub, rate) => html`<span title="${rate != null ? `수수료율 ${rate.toFixed(2)}% (VAT 별도)` : ''}">${fmt.won(v)}</span>${sub != null ? html`<div class="sub">VAT ${fmt.won(sub)}</div>` : ''}`;
   const settleScreen = App.listScreen({
     id: 'se', menu: 'settlements', title: '정산 내역', rowKey: 'id',
-    tip: ['먼저 결제 매장의 승인일 및 매장으로 묶어요', '수수료는 VAT를 포함한 금액이고, 아래에 VAT를 따로 보여요', '소프트먼트 매출은 매장 수수료에서 PG사 수수료를 뺀 값이에요'],
+    tip: ['먼저 결제 매장의 결제일자 및 매장으로 묶어요', '수수료는 거래 금액에 수수료율을 곱한 값에 VAT 10%를 더한 합계예요. 아래에 VAT를 따로 보여요', '소프트먼트 매출은 매장 수수료에서 PG사 수수료를 뺀 값이에요'],
     rows: () => D.settlements,
     emptyText: '아직 정산할 거래가 없어요',
     onEnter: (ctx, L) => {
@@ -132,7 +132,7 @@
     filters: [
       { key: 'store', label: '매장명', type: 'text', get: (x) => nameOf(x.store) + x.store },
       { key: 'settleOn', label: '정산일', type: 'date', get: (x) => x.settleOn },
-      { key: 'approvedOn', label: '승인일', type: 'date', get: (x) => x.approvedOn },
+      { key: 'paidOn', label: '결제일자', type: 'date', get: (x) => x.paidOn },
     ],
     above: () => {
       const rows = settleScreen.filtered().filter((x) => settleScreen.state.chip === '전체' || x.status === settleScreen.state.chip);
@@ -154,12 +154,12 @@
     columns: () => [
       ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
       { key: 'settleOn', label: '정산일', width: 104, tnum: true, render: (x) => fmt.date(x.settleOn) },
-      { key: 'approvedOn', label: '승인일', width: 104, tnum: true, render: (x) => fmt.date(x.approvedOn) },
+      { key: 'paidOn', label: '결제일자', width: 104, tnum: true, render: (x) => fmt.date(x.paidOn) },
       { key: 'count', label: '건수', width: 72, num: true, render: (x) => `${x.count}건` },
       { key: 'amount', label: '거래 금액', width: 120, num: true, render: (x) => fmt.won(x.amount) },
-      { key: 'pgFee', label: 'PG사 수수료', width: 112, num: true, render: (x) => amt(x.pg.total, x.pg.vat) },
+      { key: 'pgFee', label: 'PG사 수수료', width: 112, num: true, render: (x) => amt(x.pg.total, x.pg.vat, x.pgRate) },
       { key: 'pgIn', label: 'PG사 입금액', width: 120, num: true, render: (x) => fmt.won(x.pg.deposit) },
-      { key: 'mFee', label: '매장 수수료', width: 112, num: true, render: (x) => amt(x.store_.total, x.store_.vat) },
+      { key: 'mFee', label: '매장 수수료', width: 112, num: true, render: (x) => amt(x.store_.total, x.store_.vat, x.mRate) },
       { key: 'payout', label: '결제대금 지급', width: 120, num: true, render: (x) => fmt.won(x.store_.payout) },
       { key: 'soft', label: '소프트먼트 매출', width: 128, num: true, render: (x) => amt(x.soft.total, x.soft.vat) },
       { key: 'status', label: '정산 상태', width: 96, render: (x) => ui.badge(x.status, x.status === '정산 완료' ? 'ok' : 'warn') },
@@ -185,7 +185,7 @@
       },
       stRetry: async (el, id) => {
         const x = D.settlements.find((y) => y.id === id);
-        const ok = await App.modal({ title: '정산 데이터를 다시 받을까요?', body: `${nameOf(x.store)} ${fmt.date(x.approvedOn)} 승인 건을 PG사에서 다시 받아 금액을 맞춰요`, ok: '재요청' });
+        const ok = await App.modal({ title: '정산 데이터를 다시 받을까요?', body: `${nameOf(x.store)} ${fmt.date(x.paidOn)} 결제 건을 PG사에서 다시 받아 금액을 맞춰요`, ok: '재요청' });
         if (!ok) return;
         x.retried = fmt.date(App.TODAY);
         App.toast('정산 데이터를 다시 요청했어요');

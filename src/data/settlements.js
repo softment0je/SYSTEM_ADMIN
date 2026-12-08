@@ -1,12 +1,13 @@
 /* 목 데이터: 정산 및 주문 에러 로그 (2026-12-08, 기존 시스템관리자 화면을 옮김)
-   정산은 먼저 결제 매장의 승인일 x 매장 한 줄이다. 정산일은 승인일에서 영업일 3일 뒤다
+   정산은 먼저 결제 매장의 결제일자 x 매장 한 줄이다. 정산일은 결제일자에서 영업일 3일 뒤다
    거래 금액 = PG사 수수료 합계 + PG사 입금액 = 매장 수수료 합계 + 결제대금 지급
-   소프트먼트 매출 = 매장 수수료 합계 - PG사 수수료 합계. 수수료 합계는 VAT 포함이고 VAT는 합계의 11분의 1이다 */
+   수수료율은 VAT 별도다. 수수료 = 거래 금액 x 수수료율(원 미만 버림), VAT = 수수료의 10%(원 미만 버림), 합계 = 수수료 + VAT
+   PG사 수수료율은 매장에 걸린 국내카드 1차 원가, 매장 수수료율은 그 매장의 총 수수료율이다
+   소프트먼트 매출 = 매장 수수료 - PG사 수수료 (수수료, VAT, 합계 각각) */
 (function () {
   const D = App.data;
   const r = App.rng(4242);
-  const vat = (total) => Math.round(total / 11);
-  const PG_RATE = 1.31; /* 화면 예시용 평균 원가(%) */
+  const feeOn = (amount, rate) => { const fee = Math.floor((amount * rate) / 100); const vat = Math.floor(fee / 10); return { fee, vat, total: fee + vat }; };
 
   D.holidayList = [
     { date: '2026-12-25', name: '성탄절' }, { date: '2027-01-01', name: '신정' },
@@ -18,15 +19,15 @@
 
   D.settlements = D.sales.filter((x) => App.feeOf(App.storeBy(x.store)).applies).map((x, i) => {
     const f = App.feeOf(App.storeBy(x.store));
-    const pgTotal = Math.round((x.amount * PG_RATE) / 100);
-    const mTotal = Math.max(pgTotal, Math.round((x.amount * f.total) / 100));
-    const sTotal = mTotal - pgTotal;
+    const pg = feeOn(x.amount, f.pg);
+    const m = feeOn(x.amount, Math.max(f.pg, f.total));
     const settleOn = App.settleDate(x.date);
     return {
-      id: 'ST' + String(i + 1).padStart(5, '0'), store: x.store, approvedOn: x.date, settleOn, count: x.count, amount: x.amount,
-      pg: { fee: pgTotal - vat(pgTotal), vat: vat(pgTotal), total: pgTotal, deposit: x.amount - pgTotal },
-      store_: { fee: mTotal - vat(mTotal), vat: vat(mTotal), total: mTotal, payout: x.amount - mTotal },
-      soft: { fee: sTotal - vat(sTotal), vat: vat(sTotal), total: sTotal },
+      id: 'ST' + String(i + 1).padStart(5, '0'), store: x.store, paidOn: x.date, settleOn, count: x.count, amount: x.amount,
+      pgRate: f.pg, mRate: Math.max(f.pg, f.total),
+      pg: { ...pg, deposit: x.amount - pg.total },
+      store_: { ...m, payout: x.amount - m.total },
+      soft: { fee: m.fee - pg.fee, vat: m.vat - pg.vat, total: m.total - pg.total },
       status: settleOn <= App.addDays(App.TODAY, -3) || (settleOn <= App.TODAY && r() < 0.6) ? '정산 완료' : '정산 대기',
       retried: null,
     };

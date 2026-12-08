@@ -188,7 +188,7 @@
       rowClass: (p) => (p.id === F.pol ? 'is-selected' : ''),
       columns: [
         { key: 'name', label: '정책명', width: 184, render: (p) => html`<button type="button" class="cell-link" data-action="polPick" data-value="${p.id}">${p.name}</button>${p.sample ? html` ${ui.badge('예시', 'neutral')}` : ''}` },
-        { key: 'note', label: '설명', width: 280 },
+        { key: 'note', label: '설명', width: 280, grow: true },
         { key: 'methods', label: '받는 결제수단', width: 120, num: true, render: (p) => `${Object.values(p.rows).filter(Boolean).length}개` },
         { key: 'used', label: '정책을 건 곳', width: 200, render: (p) => { if (p.id === 'p0') return '정책이 없는 매장'; const u = usedBy(p.id); return [u.agencies.length && `대리점 ${u.agencies.length}`, u.brands.length && `브랜드 ${u.brands.length}`, u.stores.length && `매장 ${u.stores.length}`].filter(Boolean).join(', ') || '-'; } },
         { key: 'reach', label: '따르는 매장', width: 112, num: true, render: (p) => `${reach(p.id)}곳` },
@@ -218,7 +218,7 @@
     });
     const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24) 0">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
     return ui.panel({
-      title: d && d.isNew ? '새 정책' : p.sample ? `${p.name} (예시)` : p.name,
+      title: d && d.isNew ? '새 정책 결제수단별 수수료' : `${p.name}${p.sample ? ' (예시)' : ''} 결제수단별 수수료`,
       tip: ['같은 결제수단 안에서도 정책마다 다른 PG사를 붙일 수 있어요', '1차 원가는 PG사 원가표에서 따라와요. 카드 및 국내 간편결제는 매장의 매출구간에 맞춰요'],
       actions: d ? html`${ui.button({ label: '취소', action: 'peCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'peSave' })}` : html`${ui.button({ label: '복사해서 새 정책', icon: 'plus', action: 'peNew', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}${ui.button({ label: '수정', action: 'peOpen', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}`,
       flush: true,
@@ -323,8 +323,8 @@
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
           ${tab === 'policy' ? html`${ui.panel({
-            title: '수수료 정책',
-            tip: ['대리점, 브랜드, 매장에 정책을 걸어요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
+            title: '정책 목록',
+            tip: ['정책명을 누르면 아래에 그 정책의 결제수단별 수수료가 나와요', '대리점, 브랜드, 매장에 정책을 걸어요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
             flush: true,
             body: policyList(can),
           })}

@@ -63,13 +63,37 @@
   const PENDING_TIP = '정해야 할 업무 규칙이라 아직 열지 않았어요';
   const NA = { on: false, d: null, errors: {} };
   const ORGS = ['서비스운영팀', '정산팀', '영업팀'];
+  /* 계정 목록과 역할별 메뉴를 탭으로 나눈다 (2026-12-08) */
+  const accTabs = (k) => ui.tabs([{ key: 'list', label: '계정', href: '#/accounts' }, { key: 'roles', label: '역할별 메뉴', href: '#/accounts/roles' }], k);
+  /* 역할별 메뉴: 메뉴를 행으로, 역할 셋을 열로 둔다. 메뉴가 많아 좌우 스크롤 없이 읽히게 */
+  const permCell = (v) => (v === 'edit' ? '고치기' : v === 'view' ? html`<span class="sub">보기만</span>` : html`<span class="muted">-</span>`);
+  const rolePanel = () => {
+    const rows = [
+      ...App.MENU.flatMap((g) => g.items.map(([k, label], i) => ({ id: k, group: i === 0 ? g.group : '', label, get: (r) => permCell(r.menus[k]) }))),
+      { id: 'fee', group: '그 밖의 권한', label: '수수료 정책 고치기', get: (r) => (r.feeAdmin ? '고치기' : html`<span class="muted">-</span>`) },
+      { id: 'docs', group: '', label: '서류 열람', get: (r) => (r.docs ? '가능' : html`<span class="muted">-</span>`) },
+    ];
+    return ui.panel({
+      title: '역할별 메뉴',
+      tip: ['역할은 관리자, 서비스운영, 정산 셋이에요', '메뉴마다 고치기, 보기만, 안 보임 중 하나예요', '보기만인 메뉴에서는 검색 및 조회만 할 수 있어요'],
+      flush: true,
+      body: ui.table({
+        rows, rowKey: 'id', label: '역할별 메뉴',
+        columns: [
+          { key: 'group', label: '메뉴 그룹', width: 160, render: (x) => (x.group ? html`<b>${x.group}</b>` : html`<span></span>`) },
+          { key: 'label', label: '메뉴', width: 200 },
+          ...D.roles.map((r) => ({ key: 'role-' + r.id, label: r.name, width: 140, align: 'center', render: (x) => x.get(r) })),
+        ],
+      }),
+    });
+  };
   const accScreen = App.listScreen({
     id: 'ac', menu: 'accounts', title: '계정 및 권한', rowKey: 'id',
     tip: ['역할에 허용된 메뉴만 보여요'],
     rows: () => D.accounts,
     emptyText: '등록한 계정이 없어요',
     headActions: () => ui.button({ label: '계정 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NA.on }),
-    above: () => html`${NA.on ? ui.panel({
+    above: () => html`${accTabs('list')}${NA.on ? ui.panel({
       title: '계정 추가',
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
@@ -79,20 +103,6 @@
         ${ui.field({ label: '역할', forId: 'na-role', control: ui.select({ id: 'na-role', value: NA.d.role, w: 's', on: 'newF', options: D.roles.map((r) => ({ value: r.id, label: r.name })) }) })}
       </div>`,
     }) : ''}`,
-    below: () => html`<div style="margin-top:var(--sp-16)">${ui.panel({
-      title: '역할별 메뉴',
-      tip: ['역할은 관리자, 서비스운영, 정산 셋이에요', '메뉴마다 고치기, 보기만, 안 보임 중 하나예요', '보기만인 메뉴에서는 검색 및 조회만 할 수 있어요'],
-      flush: true,
-      body: html`<div class="table-scroll" style="max-height:none">${ui.table({
-        rows: D.roles, rowKey: 'id', label: '역할별 메뉴', sticky: 1,
-        columns: [
-          { key: 'name', label: '역할', width: 104 },
-          ...App.MENU.flatMap((g) => g.items).map(([k, label]) => ({ key: k, label, width: 96, align: 'center', render: (r) => (r.menus[k] === 'edit' ? '고치기' : r.menus[k] === 'view' ? html`<span class="sub">보기만</span>` : html`<span class="muted">-</span>`) })),
-          { key: 'fee', label: '수수료 정책', width: 104, align: 'center', render: (r) => (r.feeAdmin ? '고치기' : html`<span class="muted">-</span>`) },
-          { key: 'docs', label: '서류 열람', width: 96, align: 'center', render: (r) => (r.docs ? '가능' : html`<span class="muted">-</span>`) },
-        ],
-      })}</div>`,
-    })}</div>`,
     filters: [
       { key: 'email', label: '계정', type: 'text', get: (a) => a.email, w: 's' },
       { key: 'name', label: '이름', type: 'text', get: (a) => a.name, w: 's' },
@@ -140,4 +150,9 @@
     },
   });
   App.screens.accounts = accScreen;
+  App.screens.accountRoles = {
+    menu: 'accounts',
+    title: '계정 및 권한',
+    render: () => html`<div class="page">${ui.pageHead({ title: '계정 및 권한' })}${accTabs('roles')}${rolePanel()}</div>`,
+  };
 })();
