@@ -20,14 +20,14 @@
     const plan = d && !d.isNew ? D.plans.find((p) => p.id === d.id) : null;
     const users = plan ? planUsers(plan) : [];
     const box = d ? html`<div class="plan-form">
-      <h3>${d.isNew ? '새 요금제' : html`${plan.name} 금액 수정 <span class="sub">지금 월 ${fmt.won(plan.price)}</span>`}</h3>
+      <div class="plan-form-head"><h3>${d.isNew ? '새 요금제' : html`${plan.name} 금액 수정 <span class="sub">지금 월 ${fmt.won(plan.price)}</span>`}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'plCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'plSave' })}</div></div>
       <div class="inline-fields">
         ${d.isNew ? ui.field({ label: '요금제명', forId: 'pl-name', control: ui.input({ id: 'pl-name', value: d.name, w: 'm', max: 20, on: 'plF', bad: !!e.name }), error: e.name }) : ''}
         ${ui.field({ label: '월 이용료', forId: 'pl-price', control: ui.input({ id: 'pl-price', value: d.price, w: 's', max: 9, num: true, suffix: '원', on: 'plF', bad: !!e.price }), error: e.price })}
         ${ui.field({ label: d.isNew ? '판매 시작일' : '적용 시작 결제일자', tip: d.isNew ? ['이날부터 가입 승인 때 고를 수 있어요'] : ['이날 이후 가입하는 매장부터 새 금액이에요', '지난 결제분에는 소급하지 않아요'], forId: 'pl-from', control: ui.input({ id: 'pl-from', type: 'date', value: d.from, w: 's', on: 'plF', bad: !!e.from }), error: e.from })}
         ${ui.field({ label: '사유', forId: 'pl-reason', control: ui.input({ id: 'pl-reason', value: d.reason, w: 'l', max: 100, on: 'plF', bad: !!e.reason }), error: e.reason })}
       </div>
-      ${d.isNew ? '' : html`<div class="inline-fields" style="margin-top:var(--sp-12)">${ui.field({ label: '적용 범위', tip: ['기존 매장은 가입할 때 금액을 그대로 쓰는 게 기본이에요', '기존 매장을 함께 바꾸면 그 매장에 미리 안내해 주세요'], control: ui.segmented({ items: SCOPES, value: d.scope, action: 'plScope', label: '적용 범위' }) })}${d.scope !== 'new' ? html`<p class="sub">기존 매장 ${d.scope === 'all' ? users.length : PL.sel.size}곳이 함께 바뀌어요</p>` : ''}</div>
+      ${d.isNew ? '' : html`<div class="inline-fields" style="margin-top:var(--sp-12)">${ui.field({ label: '적용 범위', tip: ['기존 매장은 가입할 때 금액을 그대로 쓰는 게 기본이에요', '기존 매장을 함께 바꾸면 그 매장에 미리 안내해 주세요'], control: ui.segmented({ items: SCOPES, value: d.scope, action: 'plScope', label: '적용 범위' }) })}</div>${d.scope !== 'new' ? html`<p class="plan-scope-count${d.scope === 'some' && !PL.sel.size ? ' is-empty' : ''}">${d.scope === 'some' && !PL.sel.size ? '함께 바꿀 기존 매장을 아래에서 골라 주세요' : `기존 매장 ${d.scope === 'all' ? users.length : PL.sel.size}곳이 함께 바뀌어요`}</p>` : ''}
       ${d.scope === 'some' ? html`<div class="table-scroll" style="max-height:280px;margin-top:var(--sp-12)">${ui.table({
         rows: users, rowKey: 'code', label: `${plan.name} 쓰는 매장`,
         select: { selected: PL.sel, action: 'plSel', allAction: 'plSelAll' },
@@ -38,7 +38,6 @@
           { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
         ],
       })}</div>` : ''}`}
-      <div class="plan-form-actions">${ui.button({ label: '취소', action: 'plCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'plSave' })}</div>
     </div>` : '';
     return ui.panel({
       title: '요금제',

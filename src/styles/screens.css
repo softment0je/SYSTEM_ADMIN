@@ -104,6 +104,8 @@ tr.is-selected td { background: var(--brand-100); }
 .modal:has(.err-raw) { width: 640px; text-align: left; }
 /* 요금제 추가/수정 폼: 표 위에 끼우되 제목과 버튼을 폼 안에 둔다 */
 .plan-form { padding: var(--sp-16) var(--sp-24) var(--sp-24); border-bottom: 1px solid var(--line-200); }
-.plan-form h3 { font-size: var(--fs-section); font-weight: 700; margin: 0 0 var(--sp-12); }
+.plan-form-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); margin-bottom: var(--sp-12); }
+.plan-form h3 { font-size: var(--fs-section); font-weight: 700; margin: 0; }
+.plan-scope-count { margin: var(--sp-8) 0 0; font-size: var(--fs-table); color: var(--text-600); }
+.plan-scope-count.is-empty { color: var(--warn-600); }
 .plan-form h3 .sub { font-weight: 400; margin-left: var(--sp-8); }
-.plan-form-actions { display: flex; justify-content: flex-end; gap: var(--sp-8); margin-top: var(--sp-16); }
