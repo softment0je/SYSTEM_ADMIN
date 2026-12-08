@@ -1,0 +1,130 @@
+/* 매장 직접 등록 (2026-12-08 결정)
+   가입 신청 없이 관리자사이트에서 매장을 바로 만든다
+   등록 때는 매장 정보, 소속, 매장 분류, 과금 유형만 받는다. 운영 형태, 결제 시점, 요금제는 등록한 뒤 매장 상세에서 정한다 (2026-12-08 결정)
+   QR카드는 관리자가 매장에 배정하고, 테이블 연결은 사장님사이트에서 한다 */
+(function () {
+  const { html, ui, fmt } = App;
+  const D = App.data;
+  const S = { d: null, errors: {} };
+  const blank = () => ({
+    name: '', bizNo: '', owner: '', phone: '',
+    companyId: 'c0', brandId: 'b0', manageOrg: '서비스운영팀', salesAttr: 'direct',
+    cls: '매장용', billingType: '구독형',
+    start: App.TODAY, end: '', reason: '', prepaid: '',
+  });
+  const row = (label, control, error, tip, forId) => ui.formRow({ label, control, error, tip, forId });
+
+  function form() {
+    const d = S.d;
+    const e = S.errors;
+    const type = d.billingType;
+    const brands = D.brands.filter((b) => b.companyId === d.companyId);
+    const attrOpts = [
+      { value: 'direct', label: '소프트먼트 직영' },
+      ...D.agencies.filter((x) => x.status === '활성').map((x) => ({ value: 'agency:' + x.id, label: `${x.name} (${x.grade})` })),
+      ...(d.brandId && d.brandId !== 'b0' ? [{ value: 'brand:' + d.brandId, label: `${App.brand(d.brandId).name} (브랜드)` }] : []),
+    ];
+    const info = ui.panel({
+      title: '매장 정보',
+      body: html`<div class="form-grid">
+        ${row('매장명', ui.input({ id: 'sn-name', value: d.name, w: 'l', max: 30, on: 'snF', bad: !!e.name }), e.name, null, 'sn-name')}
+        ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, placeholder: '000-00-00000', on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
+        ${row('대표자', ui.input({ id: 'sn-owner', value: d.owner, w: 'm', max: 20, on: 'snF', bad: !!e.owner }), e.owner, null, 'sn-owner')}
+        ${row('연락처', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, placeholder: '010-0000-0000', on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
+      </div>`,
+    });
+    const org = ui.panel({
+      title: '소속 및 유형 지정',
+      tip: ['운영 형태, 결제 시점, 요금제는 등록한 뒤 매장 상세에서 정해요', '매장 분류 및 과금 유형도 매장 상세에서 언제든 바꿀 수 있어요'],
+      body: html`<div class="form-grid">
+        ${row('기업', ui.select({ id: 'sn-companyId', value: d.companyId, on: 'snF', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }), null, null, 'sn-companyId')}
+        ${row('소속 브랜드', ui.select({ id: 'sn-brandId', value: d.brandId, on: 'snF', placeholder: '브랜드 고르기', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: b.name })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요'], 'sn-brandId')}
+        ${row('관리 소속', ui.select({ id: 'sn-manageOrg', value: d.manageOrg, on: 'snF', options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성').map((x) => x.name)] }), null, ['매장을 관리하는 조직이에요'], 'sn-manageOrg')}
+        ${row('영업 귀속', ui.select({ id: 'sn-salesAttr', value: d.salesAttr, on: 'snF', options: attrOpts }), null, ['영업 지급 수수료를 받는 대상이에요'], 'sn-salesAttr')}
+        ${row('매장 분류', ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'snCls', label: '매장 분류' }))}
+        ${row('과금 유형', ui.select({ id: 'sn-billingType', value: type, w: 's', on: 'snF', options: ['구독형', '단기 계약', '무상', '수수료형'] }), null, null, 'sn-billingType')}
+      </div>
+      ${type !== '구독형' ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>계약 기록</h3></div>
+        ${row('사용 기간', html`<div class="range">${ui.input({ id: 'sn-start', type: 'date', value: d.start, w: 's', on: 'snF', label: '시작일', bad: !!e.start })}<span class="range-sep">~</span>${ui.input({ id: 'sn-end', type: 'date', value: d.end, w: 's', on: 'snF', label: '종료일', bad: !!e.start })}</div>`, e.start)}
+        ${type === '단기 계약' ? row('선납 금액', ui.input({ id: 'sn-prepaid', value: d.prepaid, w: 's', max: 12, placeholder: '0', on: 'snF', bad: !!e.prepaid }), e.prepaid, ['비워 두거나 0을 넣을 수 있어요'], 'sn-prepaid') : ''}
+        ${row('사유', ui.input({ id: 'sn-reason', value: d.reason, w: 'l', max: 40, on: 'snF', bad: !!e.reason }), e.reason, null, 'sn-reason')}
+        ${row('승인자', html`<span>${App.me().name}</span>`, null, ['등록하는 사람이 자동으로 들어가요'])}
+      </div>` : ''}`,
+    });
+    return html`${info}${org}`;
+  }
+
+  App.screens.storeNew = {
+    menu: 'stores',
+    title: '매장 등록',
+    onEnter() { S.d = blank(); S.errors = {}; },
+    render() {
+      if (!S.d) S.d = blank();
+      const can = App.canEdit('stores');
+      return html`<div class="page">
+        ${ui.pageHead({
+          back: { href: '#/stores', label: '매장 목록' },
+          title: '매장 등록',
+          tip: ['가입 신청 없이 매장을 바로 만들어요', '등록하는 순간 매장식별코드를 발급해요'],
+          actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: '등록', variant: 'primary', action: 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
+        })}
+        <div class="stack">${form()}</div>
+      </div>`;
+    },
+    actions: {
+      snF: (el, v) => {
+        const k = el.id.slice(3);
+        S.d[k] = v;
+        if (k === 'companyId') { const b = D.brands.find((x) => x.companyId === v); S.d.brandId = b ? b.id : ''; S.d.salesAttr = 'direct'; }
+        if (k === 'brandId' && S.d.salesAttr.startsWith('brand:')) S.d.salesAttr = 'direct';
+        delete S.errors[k];
+        App.dirty = true;
+        App.render();
+      },
+      snCls: (el, v) => { S.d.cls = v; App.dirty = true; App.render(); },
+      snSave: async () => {
+        const d = S.d;
+        const e = {};
+        if (!d.name.trim()) e.name = '매장명을 넣어 주세요';
+        const biz = d.bizNo.replace(/\D/g, '');
+        if (biz.length !== 10) e.bizNo = '사업자등록번호 10자리를 넣어 주세요';
+        else if (D.stores.some((s) => s.bizNo.replace(/\D/g, '') === biz && s.name === d.name.trim())) e.bizNo = '같은 사업자등록번호 및 매장명으로 등록한 매장이 있어요';
+        if (!d.owner.trim()) e.owner = '대표자 이름을 넣어 주세요';
+        if (d.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 넣어 주세요';
+        if (!d.brandId) e.brandId = '소속 브랜드를 골라 주세요';
+        if (d.billingType !== '구독형') {
+          if (!d.start || !d.end) e.start = '시작일 및 종료일을 넣어 주세요';
+          else if (d.start > d.end) e.start = '시작일이 종료일보다 늦어요';
+          if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
+          if (d.billingType === '단기 계약' && App.prepaidErr(d.prepaid)) e.prepaid = App.prepaidErr(d.prepaid);
+        }
+        S.errors = e;
+        if (Object.keys(e).length) { App.render(); App.toast('빠진 칸을 채워 주세요', 'bad'); return; }
+        const code = App.nextStoreCode();
+        const ok = await App.modal({ title: '이 매장을 등록할까요?', body: `매장식별코드 ${App.josa(code, '을', '를')} 발급하고 매장 목록에 올려요`, ok: '등록', irreversible: true });
+        if (!ok) return;
+        const [attrType, attrId] = d.salesAttr.split(':');
+        const sub = d.billingType === '구독형';
+        const stages = Array(8).fill('wait');
+        stages[0] = 'done';
+        if (!sub) stages[4] = 'na';
+        const s = {
+          code, name: d.name.trim(), signName: d.name.trim(), bizNo: `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
+          opForm: null, payTiming: null, stages, direct: true,
+          installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
+          tier: '일반', policyId: null, overrides: {}, feePending: null,
+          salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
+          owner: d.owner.trim(), phone: d.phone.trim(), contactHours: '-', address: '-', pos: '사용 안 함',
+          createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
+          contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
+        };
+        D.stores.unshift(s);
+        App.addLog(s, '상태 변경', '관리자사이트에서 직접 등록했어요');
+        S.d = null;
+        App.dirty = false;
+        App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);
+        location.hash = `#/stores/${code}`;
+      },
+    },
+  };
+})();

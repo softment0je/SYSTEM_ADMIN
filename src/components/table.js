@@ -1,0 +1,62 @@
+/* 표, 표 카드, 페이지 번호
+   기본 열은 좌우 스크롤 없이 들어오게 너비를 잡고, 열을 더 켜면 좌우 스크롤을 허용한다.
+   제목 행과 식별 열(sticky 개수만큼 앞 열)은 고정한다. 금액과 수량(num)은 오른쪽 정렬 */
+(function () {
+  const { html, attrs, fmt } = App;
+  const ui = App.ui;
+
+  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label }) => {
+    const cols = columns.filter(Boolean);
+    const hasSel = !!select;
+    const minWidth = cols.reduce((s, c) => s + (c.width || 120), 0) + (hasSel ? 44 : 0);
+    const stickyN = sticky + (hasSel ? 1 : 0);
+    const cls = (c, idx) => [
+      c.num ? 'num' : '', c.align === 'center' ? 'center' : '', c.tnum ? 'tnum' : '',
+      idx < stickyN ? 'sticky' : '', idx === stickyN - 1 ? 'sticky-last' : '',
+    ].filter(Boolean).join(' ') || null;
+    const off = hasSel ? 1 : 0;
+    const allOn = hasSel && rows.length > 0 && rows.every((r) => select.selected.has(r[rowKey]));
+
+    const head = html`<thead><tr>${hasSel ? html`<th ${attrs({ class: cls({}, 0), style: 'width:44px' })}>${ui.checkbox({ checked: allOn, on: select.allAction, ariaLabel: '이 페이지 모두 고르기' })}</th>` : ''}${
+      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: `width:${c.width || 120}px`, scope: 'col' })}>${c.label}</th>`)
+    }</tr></thead>`;
+
+    const body = rows.length
+      ? rows.map((r) => {
+        const key = r[rowKey];
+        const selected = hasSel && select.selected.has(key);
+        const rc = [selected ? 'is-selected' : '', rowClass ? rowClass(r) : ''].filter(Boolean).join(' ') || null;
+        return html`<tr ${attrs({ 'data-href': rowHref ? rowHref(r) : null, class: rc })}>${
+          hasSel ? html`<td ${attrs({ class: cls({}, 0) })}>${ui.checkbox({ checked: selected, on: select.action, value: key, ariaLabel: '고르기' })}</td>` : ''
+        }${cols.map((c, i) => {
+          const v = c.render ? c.render(r) : r[c.key];
+          return html`<td ${attrs({ class: cls(c, i + off), title: c.title ? c.title(r) : null })}>${v == null || v === '' ? '-' : v}</td>`;
+        })}</tr>`;
+      })
+      : html`<tr class="empty-row"><td colspan="${cols.length + off}">${empty || ui.empty({ text: '보여 줄 내용이 없어요' })}</td></tr>`;
+
+    return html`<table ${attrs({ class: 'table', style: `min-width:${minWidth}px`, 'aria-label': label })}>${head}<tbody>${body}</tbody>${foot && rows.length ? html`<tfoot>${foot}</tfoot>` : ''}</table>`;
+  };
+
+  /* 표 카드: 남은 높이를 채우고 표 안에서 스크롤. 아래 줄에 건수와 페이지 번호 */
+  /* viewport: 페이지는 스크롤되고, 표 카드는 화면 한 장 높이를 갖고 안쪽에서 스크롤한다 (위에 검색 조건이 많은 화면용) */
+  ui.tableCard = ({ toolbar, table, total, page, pages, pageAction, footLeft, key = 'list', viewport }) => html`<div class="table-card${viewport ? ' table-card-viewport' : ''}">${
+    toolbar ? html`<div class="table-toolbar">${toolbar}</div>` : ''
+  }<div class="table-scroll" data-keep-scroll="${key}">${table}</div><div class="table-foot"><div>${
+    footLeft || html`총 <b class="tnum">${fmt.num(total)}</b>건`
+  }</div>${pageAction ? ui.pagination({ page, pages, action: pageAction }) : ''}</div></div>`;
+
+  ui.pagination = ({ page, pages, action }) => {
+    if (pages <= 1) return '';
+    let s = Math.max(1, page - 2);
+    const e = Math.min(pages, s + 4);
+    s = Math.max(1, e - 4);
+    const nums = [];
+    for (let i = s; i <= e; i++) nums.push(i);
+    return html`<nav class="pager" aria-label="페이지">
+      <button ${attrs({ type: 'button', 'data-action': action, 'data-value': page - 1, disabled: page <= 1, 'aria-label': '이전 페이지' })}>${ui.icon('chevronLeft', 16)}</button>
+      ${nums.map((n) => html`<button ${attrs({ type: 'button', class: n === page ? 'is-active' : null, 'data-action': action, 'data-value': n, 'aria-current': n === page ? 'page' : null })}>${n}</button>`)}
+      <button ${attrs({ type: 'button', 'data-action': action, 'data-value': page + 1, disabled: page >= pages, 'aria-label': '다음 페이지' })}>${ui.icon('chevronRight', 16)}</button>
+    </nav>`;
+  };
+})();

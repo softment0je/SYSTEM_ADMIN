@@ -1,0 +1,76 @@
+/* 목 데이터: 매장마다 붙는 결제 일정, 계약 기록, 사용 교육, QR카드 배송, 청구 이력, 매장 이력 */
+(function () {
+  const D = App.data;
+  const r = App.rng(77123);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const STAFF = ['정하늘', '김도윤', '이서영', '박준호'];
+  D.staff = STAFF;
+  let billSeq = 1;
+  let logSeq = 1;
+
+  const CONTRACT_REASON = {
+    '단기 계약': ['2026 청춘야시장 여름 행사', '2026 청춘야시장 겨울 행사', '바다마켓 주말장 운영'],
+    무상: ['파일럿 매장', '직영 매장'],
+    수수료형: ['고정형 행사 매장 수수료 계약'],
+  };
+
+  D.stores.forEach((s) => {
+    const created = s.installDate ? App.addDays(s.installDate, -int(10, 40)) : App.addDays(App.TODAY, -int(3, 40));
+    s.createdAt = created;
+    s.training = s.installDate && r() < 0.85 ? App.addDays(s.installDate, int(0, 5)) : null;
+    s.qrShip = s.stages[6] === 'done' ? '배송완료' : s.stages[5] === 'done' || (s.stages[5] === 'na' && s.stages[3] === 'done') ? pick(['배송준비', '배송중']) : null;
+    s.serviceStatus = s.churned ? '해지' : '이용 중';
+
+    /* 단기 계약, 무상, 수수료형은 시작일, 종료일, 사유, 승인자를 기록한다 */
+    if (s.billingType !== '구독형') {
+      const start = s.installDate || created;
+      const len = s.billingType === '단기 계약' ? int(3, 60) : s.billingType === '무상' ? 180 : 365;
+      s.contract = { start, end: App.addDays(start, len), reason: pick(CONTRACT_REASON[s.billingType]), approver: pick(STAFF), prepaid: s.billingType === '단기 계약' ? pick([150000, 300000, 450000]) : null };
+    }
+
+    /* 구독형 결제 일정: 설치일부터 1개월 무료, 그 뒤 매월 같은 날 결제 */
+    const bills = [];
+    if (s.billingType === '구독형' && s.installDate) {
+      const closedAt = s.churned ? App.addDays(s.installDate, Math.max(40, int(40, App.diffDays(s.installDate, App.TODAY)))) : null;
+      let k = 1;
+      let d = App.addMonths(s.installDate, k);
+      s.freeEnd = App.addDays(s.installDate, App.FREE_DAYS);
+      while (d <= App.TODAY && (!closedAt || d <= closedAt)) {
+        bills.push({ date: d, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제완료' });
+        k += 1;
+        d = App.addMonths(s.installDate, k);
+      }
+      s.nextPay = closedAt ? null : d;
+      if (s.payStatus === '결제 실패' && bills.length) {
+        bills[bills.length - 1].status = '결제 실패';
+        s.failedOn = bills[bills.length - 1].date;
+        s.nextPay = s.failedOn;
+      }
+      if (r() < 0.2 && bills.length) bills.splice(1, 0, { date: App.addDays(s.installDate, 3), item: 'QR카드 추가 제작', amount: 11000, method: s.payMethod, status: '결제완료' });
+    }
+    if (s.billingType === '단기 계약') bills.push({ date: s.contract.start, item: '단기 이용료 선납', amount: s.contract.prepaid, method: '계좌이체', status: '결제완료' });
+    s.bills = bills.map((b) => ({ id: 'B' + String(billSeq++).padStart(6, '0'), code: s.code, service: 'QR오더', ...b })).sort((a, b) => (a.date < b.date ? 1 : -1));
+
+    /* 매장 이력: 지우지 않는다. 고칠 때는 고친 사람과 일시를 남긴다 */
+    const logs = [];
+    const at = (d) => `${d} ${String(int(9, 19)).padStart(2, '0')}:${String(int(0, 59)).padStart(2, '0')}`;
+    logs.push({ kind: '상담', at: at(created), text: pick(['테이블 수와 운영 형태를 상담했어요', '먹고가기/포장하기를 같이 쓰는 방법을 안내했어요', 'POS 연동 여부를 확인했어요']), by: pick(STAFF) });
+    if (s.installDate) logs.push({ kind: '상태 변경', at: at(s.installDate), text: '설치 완료로 처리했어요', by: pick(STAFF) });
+    if (r() < 0.5) logs.push({ kind: '연락 기록', at: at(App.addDays(created, int(2, 20))), text: pick(['메뉴 사진 등록 방법을 전화로 안내했어요', '사장님이 부재중이라 문자를 남겼어요', '주문 화면 검수 결과를 공유했어요']), by: pick(STAFF) });
+    if (r() < 0.3) logs.push({ kind: '특이사항', at: at(App.addDays(created, int(5, 30))), text: pick(['주말 저녁에만 통화할 수 있어요', '2층 테이블은 QR카드를 벽에 붙여요', '대표자와 실제 운영자가 달라요']), by: pick(STAFF) });
+    if (r() < 0.35) logs.push({ kind: '보낸 메시지', at: at(App.addDays(created, int(1, 10))), text: pick(['설치 일정 안내 알림톡을 보냈어요', '결제수단 등록 안내 알림톡을 보냈어요']), by: '자동 발송' });
+    if (r() < 0.12) logs.push({ kind: '대신 수정', at: at(App.addDays(created, int(5, 30))), text: '연락 가능 시간을 고쳤어요', by: pick(STAFF) });
+    if (s.payStatus === '결제 실패') logs.push({ kind: '상태 변경', at: at(s.failedOn), text: '결제 실패로 새 주문을 막았어요', by: '자동 처리' });
+    s.logs = logs.map((l) => ({ id: 'L' + logSeq++, ...l })).sort((a, b) => (a.at < b.at ? 1 : -1));
+  });
+
+  /* 영업 상태는 이용 상태와 무관하다. 이용 중인 매장 일부를 오늘 마감으로 둔다 */
+  D.stores.filter((s) => s.serviceStatus === '이용 중' && s.installDate && s.bizStatus === '영업중').forEach((s, i) => { if (i % 15 === 7) s.bizStatus = '영업종료'; });
+
+  App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패').reduce((t, b) => t + b.amount, 0);
+  App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패') || null;
+  App.addLog = (s, kind, text) => { s.logs.unshift({ id: 'L' + logSeq++, kind, at: App.nowStamp(), text, by: App.me().name }); };
+  App.nextLogId = () => 'L' + logSeq++;
+  App.nextBillId = () => 'B' + String(billSeq++).padStart(6, '0');
+})();

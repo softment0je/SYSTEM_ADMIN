@@ -1,0 +1,490 @@
+/* 5. 그룹관 관리 / 6. 기업, 브랜드 / 7. 대리점 관리 */
+(function () {
+  const { html, ui, fmt } = App;
+  const D = App.data;
+  const storesOfBrand = (id) => D.stores.filter((s) => s.brandId === id);
+  const storesOfGroup = (id) => D.stores.filter((s) => s.groupIds.includes(id));
+  const brandOpts = () => D.brands.map((b) => ({ value: b.id, label: b.name }));
+  const companyOpts = () => D.companies.map((c) => ({ value: c.id, label: c.name }));
+
+  /* ---------- 5. 그룹관 관리: 목록 ---------- */
+  const NEW = { on: false, name: '', brandId: '', errors: {} };
+  App.screens.groups = App.listScreen({
+    id: 'gr', menu: 'groups', title: '그룹관 관리', rowKey: 'id', rowHref: (g) => `#/groups/${g.id}`,
+    tip: ['그룹관은 매장 동작을 바꾸지 않아요', '이름, 설명, 배너, 편입 매장 및 노출 순서, 그룹관 전용 표시 정보만 가져요'],
+    rows: () => D.groups,
+    emptyText: '아직 만든 그룹관이 없어요. 푸드코트나 행사처럼 여러 매장을 한 화면에 묶을 때 만들어 주세요',
+    emptyAction: ui.button({ label: '그룹관 만들기', variant: 'primary', icon: 'plus', action: 'newOpen' }),
+    headActions: () => ui.button({ label: '그룹관 만들기', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NEW.on }),
+    above: () => (NEW.on ? ui.panel({
+      title: '그룹관 만들기',
+      actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '만들기', variant: 'primary', action: 'newSave' })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '그룹관명', forId: 'gn-name', control: ui.input({ id: 'gn-name', value: NEW.name, w: 'l', max: 30, on: 'newF', bad: !!NEW.errors.name }), error: NEW.errors.name })}
+        ${ui.field({ label: '소속 브랜드', tip: ['편입은 상위 브랜드가 소속 매장을 묶어 끌고 들어오는 일이에요'], forId: 'gn-brandId', control: ui.select({ id: 'gn-brandId', value: NEW.brandId, on: 'newF', placeholder: '브랜드 고르기', options: brandOpts(), bad: !!NEW.errors.brandId }), error: NEW.errors.brandId })}
+      </div>`,
+    }) : ''),
+    filters: [
+      { key: 'name', label: '그룹관명', type: 'text', get: (g) => g.name, placeholder: '그룹관명 일부' },
+      { key: 'brand', label: '소속 브랜드', type: 'select', options: brandOpts, get: (g) => g.brandId },
+      { key: 'alimtalk', label: '알림톡 세트', type: 'select', options: () => D.alimtalkSets, get: (g) => g.alimtalk, w: 's' },
+      { key: 'unified', label: '통합결제', type: 'select', options: ['사용', '사용 안 함'], get: (g) => (g.unified ? '사용' : '사용 안 함'), w: 's' },
+      { key: 'count', label: '편입 매장 수', type: 'num', get: (g) => storesOfGroup(g.id).length, suffix: '곳' },
+      { key: 'period', label: '운영 기간', type: 'text', get: (g) => g.period, placeholder: '상시, 2026-12' },
+    ],
+    columns: () => [
+      { key: 'name', label: '그룹관명', width: 208, render: (g) => html`<a class="cell-link" href="#/groups/${g.id}">${g.name}</a>` },
+      { key: 'brand', label: '소속 브랜드', width: 128, render: (g) => App.brand(g.brandId).name },
+      { key: 'count', label: '편입 매장 수', width: 112, num: true, render: (g) => `${storesOfGroup(g.id).length}곳` },
+      { key: 'period', label: '운영 기간', width: 216, tnum: true },
+      { key: 'alimtalk', label: '알림톡 세트', width: 112 },
+      { key: 'unified', label: '통합결제', width: 104, render: (g) => ui.badge(g.unified ? '사용' : '사용 안 함') },
+    ],
+    actions: {
+      newOpen: () => { Object.assign(NEW, { on: true, name: '', brandId: '', errors: {} }); App.render(); },
+      newCancel: () => { NEW.on = false; App.dirty = false; App.render(); },
+      newF: (el, v) => { NEW[el.id.slice(3)] = v; delete NEW.errors[el.id.slice(3)]; App.dirty = true; App.render(); },
+      newSave: () => {
+        NEW.errors = {};
+        if (!NEW.name.trim()) NEW.errors.name = '그룹관명을 넣어 주세요';
+        else if (D.groups.some((g) => g.name === NEW.name.trim())) NEW.errors.name = '같은 이름의 그룹관이 있어요';
+        if (!NEW.brandId) NEW.errors.brandId = '소속 브랜드를 골라 주세요';
+        if (Object.keys(NEW.errors).length) return App.render();
+        const id = 'g' + (Math.max(...D.groups.map((g) => Number(g.id.slice(1)))) + 1);
+        D.groups.unshift({ id, name: NEW.name.trim(), brandId: NEW.brandId, period: '상시', alimtalk: D.alimtalkSets[0], unified: false, desc: '', display: '', banner: null });
+        NEW.on = false; App.dirty = false;
+        App.toast('그룹관을 만들었어요');
+        location.hash = `#/groups/${id}`;
+      },
+    },
+  });
+
+  /* ---------- 5. 그룹관 관리: 상세 ---------- */
+  const G = { id: null, edit: false, d: null, errors: {}, adding: false, pick: '' };
+  const group = () => App.group(G.id);
+  App.screens.groupDetail = {
+    menu: 'groups',
+    title: (ctx) => (App.group(ctx.params.id) || {}).name || '그룹관 상세',
+    key: (ctx) => ctx.params.id,
+    onEnter(ctx) { Object.assign(G, { id: ctx.params.id, edit: false, d: null, errors: {}, adding: false, pick: '' }); },
+    loading: () => html`<div class="page">${ui.pageHead({ back: { href: '#/groups', label: '그룹관 관리' }, title: '그룹관 상세' })}<div class="panel">${ui.loading({ rows: 6 })}</div></div>`,
+    render(ctx) {
+      const g = ctx.view === 'empty' ? null : group();
+      const back = { href: '#/groups', label: '그룹관 관리' };
+      if (!g) return html`<div class="page">${ui.pageHead({ back, title: '그룹관 상세' })}<div class="panel state-panel">${ui.empty({ icon: 'search', text: '찾는 그룹관이 없어요', action: ui.button({ label: '그룹관 관리로', href: '#/groups' }) })}</div></div>`;
+      const members = storesOfGroup(g.id);
+      const d = G.d;
+      const info = G.edit
+        ? html`<div class="form-grid">
+            ${ui.formRow({ label: '그룹관명', forId: 'gd-name', control: ui.input({ id: 'gd-name', value: d.name, w: 'l', max: 30, on: 'd', bad: !!G.errors.name }), error: G.errors.name })}
+            ${ui.formRow({ label: '운영 기간', forId: 'gd-period', control: ui.input({ id: 'gd-period', value: d.period, w: 'l', max: 30, on: 'd', placeholder: '상시 또는 2026-12-12 ~ 2027-01-31' }) })}
+            ${ui.formRow({ label: '설명', forId: 'gd-desc', control: ui.input({ id: 'gd-desc', value: d.desc, w: 'xl', max: 60, on: 'd' }) })}
+            ${ui.formRow({ label: '알림톡 세트', forId: 'gd-alimtalk', control: ui.select({ id: 'gd-alimtalk', value: d.alimtalk, w: 's', on: 'd', options: D.alimtalkSets }) })}
+            ${ui.formRow({ label: '그룹관 전용 표시 정보', tip: ['손님 화면의 그룹관 안에서만 보여요'], forId: 'gd-display', control: ui.input({ id: 'gd-display', value: d.display, w: 'xl', max: 40, on: 'd' }) })}
+          </div>`
+        : ui.kv([
+          { label: '그룹관명', value: g.name }, { label: '소속 브랜드', value: App.brand(g.brandId).name }, { label: '운영 기간', value: g.period, num: true }, { label: '알림톡 세트', value: g.alimtalk },
+          { label: '설명', value: g.desc, span: 2 }, { label: '그룹관 전용 표시 정보', value: g.display, span: 2 },
+        ], 4);
+      const candidates = storesOfBrand(g.brandId).filter((s) => !s.groupIds.includes(g.id) && s.serviceStatus !== '해지');
+      const addRow = G.adding ? html`<div class="inline-edit" style="margin-top:0;border-top:0;padding:0 0 var(--sp-16)"><div class="inline-edit-head"><h3>매장 편입</h3><div class="btn-group">${ui.button({ label: '취소', action: 'addCancel' })}${ui.button({ label: '편입', variant: 'primary', action: 'addSave', disabled: !G.pick })}</div></div>
+        ${candidates.length ? ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'pick', placeholder: '매장 고르기', options: candidates.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })), label: '편입할 매장' }) : ui.msg(`${App.brand(g.brandId).name} 소속 매장은 모두 편입했어요`, 'ok')}</div>` : '';
+      return html`<div class="page">
+        ${ui.pageHead({ back, title: g.name })}
+        <div class="stack">
+          ${ui.panel({ title: '기본 정보', actions: G.edit ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save' })}` : ui.button({ label: '수정', action: 'edit' }), body: info })}
+          ${ui.panel({
+            title: '통합결제',
+            tip: ['그룹관 설정이 아니라 관리자사이트에서만 여는 별도 계약이에요'],
+            actions: ui.toggle({ id: 'gd-unified', checked: g.unified, action: 'unified', value: g.unified ? 'off' : 'on', label: '통합결제 사용' }),
+            body: html`${ui.msg('지금은 내부관리자의 복합주문기능 플래그가 우선해서 여기서 켜도 실제로는 켜지지 않아요. 내부관리자를 닫을 때 그 플래그를 걷어내요', 'warn')}`,
+          })}
+          ${ui.panel({ title: '배너', body: html`<div class="banner-box">${ui.icon('upload', 20)}<span>${g.banner || '배너 이미지가 없어요'}</span></div><div style="margin-top:var(--sp-12)">${ui.button({ label: '배너 올리기', icon: 'upload', action: 'banner' })}</div>` })}
+          ${ui.panel({
+            title: '편입 매장 및 노출 순서',
+            tip: ['소속 브랜드의 매장만 편입할 수 있어요', '매장을 행사용으로 둔다고 따라오지 않아요'],
+            actions: ui.button({ label: '매장 편입', icon: 'plus', action: 'addOpen', disabled: G.adding }),
+            flush: true,
+            body: html`<div style="padding:var(--sp-16) var(--sp-24) 0">${addRow}</div>${ui.table({
+              rows: members, rowKey: 'code', label: '편입 매장',
+              empty: ui.empty({ text: '편입한 매장이 없어요. 매장 편입으로 소속 브랜드 매장을 넣어 주세요' }),
+              columns: [
+                { key: 'order', label: '순서', width: 64, num: true, render: (s) => members.indexOf(s) + 1 },
+                { key: 'name', label: '매장명', width: 200, render: (s) => html`<a class="cell-link" href="#/stores/${s.code}">${s.name}</a>` },
+                { key: 'code', label: '매장식별코드', width: 120, tnum: true },
+                { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
+                { key: 'act', label: '', width: 232, render: (s) => html`<div class="btn-group">${ui.button({ label: '위로', size: 'sm', variant: 'ghost', action: 'up', value: s.code, disabled: members.indexOf(s) === 0 })}${ui.button({ label: '아래로', size: 'sm', variant: 'ghost', action: 'down', value: s.code, disabled: members.indexOf(s) === members.length - 1 })}${ui.button({ label: '편입 해제', size: 'sm', variant: 'ghost', action: 'remove', value: s.code })}</div>` },
+              ],
+            })}`,
+          })}
+        </div>
+      </div>`;
+    },
+    actions: {
+      edit: () => { const g = group(); G.edit = true; G.d = { name: g.name, period: g.period, desc: g.desc, alimtalk: g.alimtalk, display: g.display }; App.render(); },
+      cancel: () => { G.edit = false; G.errors = {}; App.dirty = false; App.render(); },
+      d: (el, v) => { G.d[el.id.slice(3)] = v; delete G.errors[el.id.slice(3)]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
+      save: () => {
+        if (!G.d.name.trim()) { G.errors.name = '그룹관명을 넣어 주세요'; return App.render(); }
+        Object.assign(group(), { ...G.d, name: G.d.name.trim() });
+        G.edit = false; App.dirty = false;
+        App.toast('저장했어요');
+        App.render();
+      },
+      unified: async (el, v) => {
+        const on = v === 'on';
+        const g = group();
+        const ok = await App.modal({ title: on ? '통합결제를 켤까요?' : '통합결제를 끌까요?', body: on ? '이 그룹관 매장을 한 번에 담아 결제할 수 있게 표시해요' : '손님이 매장마다 따로 결제해요', ok: on ? '켜기' : '끄기', danger: !on });
+        if (ok) { g.unified = on; App.toast(on ? '통합결제를 켰어요' : '통합결제를 껐어요'); }
+        App.render();
+      },
+      banner: () => App.toast('프로토타입에서는 파일을 올리지 않아요', 'info'),
+      addOpen: () => { G.adding = true; G.pick = ''; App.render(); },
+      addCancel: () => { G.adding = false; App.render(); },
+      pick: (el, v) => { G.pick = v; App.render(); },
+      addSave: () => { const s = App.storeBy(G.pick); s.groupIds.push(G.id); G.adding = false; App.toast(`${App.josa(s.name, '을', '를')} 편입했어요`); App.render(); },
+      remove: async (el, code) => {
+        const s = App.storeBy(code);
+        const ok = await App.modal({ title: '편입을 해제할까요?', body: `${App.josa(s.name, '이', '가')} 이 그룹관 화면에서 빠져요. 매장 동작은 그대로예요`, ok: '편입 해제', danger: true });
+        if (!ok) return;
+        s.groupIds = s.groupIds.filter((x) => x !== G.id);
+        App.toast('편입을 해제했어요');
+        App.render();
+      },
+      up: (el, code) => move(code, -1),
+      down: (el, code) => move(code, 1),
+    },
+  };
+  /* 노출 순서는 매장 배열 순서로 흉내 낸다 */
+  function move(code, dir) {
+    const members = storesOfGroup(G.id);
+    const i = members.findIndex((s) => s.code === code);
+    const other = members[i + dir];
+    if (!other) return;
+    const a = D.stores.indexOf(members[i]), b = D.stores.indexOf(other);
+    [D.stores[a], D.stores[b]] = [D.stores[b], D.stores[a]];
+    App.render();
+  }
+
+  /* ---------- 6. 기업 ---------- */
+  const NC = { on: false, name: '', bizNo: '', billing: '매장별 청구', errors: {} };
+  App.screens.companies = App.listScreen({
+    id: 'co', menu: 'companies', title: '기업 목록', rowKey: 'id', rowHref: (c) => `#/stores?company=${c.id}`,
+    tip: ['행을 누르면 이 기업 매장만 매장 목록에서 봐요'],
+    rows: () => D.companies,
+    emptyText: '등록한 기업이 없어요',
+    headActions: () => ui.button({ label: '기업 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NC.on }),
+    above: () => (NC.on ? ui.panel({
+      title: '기업 추가',
+      actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '기업명', forId: 'nc-name', control: ui.input({ id: 'nc-name', value: NC.name, w: 'm', max: 30, on: 'newF', bad: !!NC.errors.name }), error: NC.errors.name })}
+        ${ui.field({ label: '사업자등록번호', forId: 'nc-bizNo', control: ui.input({ id: 'nc-bizNo', value: NC.bizNo, w: 'm', max: 12, on: 'newF', placeholder: '000-00-00000', bad: !!NC.errors.bizNo }), error: NC.errors.bizNo })}
+        ${ui.field({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: NC.billing, action: 'newBilling', label: '청구 방식' }) })}
+      </div>`,
+    }) : ''),
+    filters: [
+      { key: 'name', label: '기업명', type: 'text', get: (c) => c.name },
+      { key: 'bizNo', label: '사업자등록번호', type: 'text', get: (c) => c.bizNo },
+      { key: 'billing', label: '청구 방식', type: 'select', options: ['매장별 청구', '기업 일괄 청구'], get: (c) => c.billing },
+      { key: 'stores', label: '소속 매장 수', type: 'num', suffix: '곳', get: (c) => D.stores.filter((s) => App.brand(s.brandId).companyId === c.id).length },
+    ],
+    columns: () => [
+      { key: 'name', label: '기업명', width: 200, render: (c) => html`<a class="cell-link" href="#/stores?company=${c.id}">${c.name}</a>` },
+      { key: 'bizNo', label: '사업자등록번호', width: 144, tnum: true },
+      { key: 'brands', label: '소속 브랜드 수', width: 128, num: true, render: (c) => `${D.brands.filter((b) => b.companyId === c.id).length}개` },
+      { key: 'stores', label: '소속 매장 수', width: 120, num: true, render: (c) => `${D.stores.filter((s) => App.brand(s.brandId).companyId === c.id).length}곳` },
+      { key: 'billing', label: '청구 방식', width: 136 },
+    ],
+    actions: {
+      newOpen: () => { Object.assign(NC, { on: true, name: '', bizNo: '', billing: '매장별 청구', errors: {} }); App.render(); },
+      newCancel: () => { NC.on = false; App.dirty = false; App.render(); },
+      newF: (el, v) => { NC[el.id.slice(3)] = v; delete NC.errors[el.id.slice(3)]; App.dirty = true; },
+      newBilling: (el, v) => { NC.billing = v; App.render(); },
+      newSave: () => {
+        NC.errors = {};
+        if (!NC.name.trim()) NC.errors.name = '기업명을 넣어 주세요';
+        if (!/^\d{3}-\d{2}-\d{5}$/.test(NC.bizNo)) NC.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
+        else if (D.companies.some((c) => c.bizNo === NC.bizNo)) NC.errors.bizNo = '이미 등록한 사업자등록번호예요';
+        if (Object.keys(NC.errors).length) return App.render();
+        D.companies.unshift({ id: 'c' + (D.companies.length + 10), name: NC.name.trim(), bizNo: NC.bizNo, billing: NC.billing });
+        NC.on = false; App.dirty = false;
+        App.toast('기업을 추가했어요');
+        App.render();
+      },
+    },
+  });
+
+  /* ---------- 6. 브랜드 ---------- */
+  const NB = { on: false, name: '', companyId: '', cls: '매장용', errors: {} };
+  /* 브랜드 영업 지급 수수료율: 브랜드마다 따로 둔다. 관리자만, 적용 시작 결제일자 및 사유를 받는다 (2026-12-08 결정) */
+  const BRT = { id: null, d: null, errors: {} };
+  /* 브랜드 무료 기간 일수: 소속 매장의 기본값. 기본 30일, 사유 필수 (2026-12-08 결정) */
+  const BFD = { id: null, d: null, errors: {} };
+  function brandFreeBox() {
+    const b = App.brand(BFD.id);
+    const d = BFD.d;
+    const e = BFD.errors;
+    return ui.panel({
+      title: `${b.name} 무료 기간 일수`,
+      actions: html`${ui.button({ label: '취소', action: 'bfdCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bfdSave' })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '일수', tip: ['이 브랜드 소속 매장의 기본 무료 기간이에요', '비우면 기본값 30일을 따라요', '이미 설치한 매장의 무료 기간은 바뀌지 않아요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
+        ${ui.field({ label: '사유', forId: 'bf-reason', control: ui.input({ id: 'bf-reason', value: d.reason, w: 'l', max: 100, on: 'bfdF', bad: !!e.reason }), error: e.reason })}
+      </div>`,
+    });
+  }
+  function brandRateBox() {
+    const b = App.brand(BRT.id);
+    const d = BRT.d;
+    const e = BRT.errors;
+    return ui.panel({
+      title: `${b.name} 영업 지급 수수료율`,
+      actions: html`${ui.button({ label: '취소', action: 'brtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'brtSave' })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '지급률', tip: ['영업 귀속이 이 브랜드인 매장에서 이 브랜드에 지급해요'], forId: 'bt-rate', control: ui.input({ id: 'bt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'brtF', bad: !!e.rate }), error: e.rate })}
+        ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'bt-from', control: ui.input({ id: 'bt-from', type: 'date', value: d.from, w: 's', on: 'brtF', bad: !!e.from }), error: e.from })}
+        ${ui.field({ label: '사유', forId: 'bt-reason', control: ui.input({ id: 'bt-reason', value: d.reason, w: 'l', max: 100, on: 'brtF', bad: !!e.reason }), error: e.reason })}
+      </div>`,
+    });
+  }
+
+  App.screens.brands = App.listScreen({
+    id: 'br', menu: 'brands', title: '브랜드 목록', rowKey: 'id', rowHref: (b) => `#/stores?brand=${b.id}`,
+    tip: ['브랜드는 기업 없이 만들 수 없어요', '행을 누르면 이 브랜드 매장만 매장 목록에서 봐요'],
+    rows: () => D.brands,
+    emptyText: '등록한 브랜드가 없어요',
+    headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
+    above: () => (BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
+      title: '브랜드 추가',
+      actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '브랜드명', forId: 'nb-name', control: ui.input({ id: 'nb-name', value: NB.name, w: 'm', max: 30, on: 'newF', bad: !!NB.errors.name }), error: NB.errors.name })}
+        ${ui.field({ label: '소속 기업', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, on: 'newF', placeholder: '기업 고르기', options: companyOpts(), bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
+        ${ui.field({ label: '기본 매장 분류', tip: ['이 브랜드로 들어오는 매장의 매장 분류 초깃값이에요'], control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: NB.cls, action: 'newCls', label: '기본 매장 분류' }) })}
+      </div>`,
+    }) : ''),
+    filters: [
+      { key: 'name', label: '브랜드명', type: 'text', get: (b) => b.name },
+      { key: 'company', label: '소속 기업', type: 'select', options: companyOpts, get: (b) => b.companyId },
+      { key: 'cls', label: '기본 매장 분류', type: 'select', options: ['매장용', '행사용'], get: (b) => b.defaultClass, w: 's' },
+      { key: 'stores', label: '소속 매장 수', type: 'num', suffix: '곳', get: (b) => storesOfBrand(b.id).length },
+    ],
+    columns: () => [
+      { key: 'name', label: '브랜드명', width: 176, render: (b) => html`<a class="cell-link" href="#/stores?brand=${b.id}">${b.name}</a>` },
+      { key: 'company', label: '소속 기업', width: 176, render: (b) => App.company(b.companyId).name },
+      { key: 'stores', label: '소속 매장 수', width: 120, num: true, render: (b) => `${storesOfBrand(b.id).length}곳` },
+      { key: 'groups', label: '그룹관 수', width: 104, num: true, render: (b) => html`<a class="cell-link" href="#/groups">${D.groups.filter((g) => g.brandId === b.id).length}개</a>` },
+      { key: 'cls', label: '기본 매장 분류', width: 128, render: (b) => b.defaultClass },
+      { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
+      { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
+      { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays : App.FREE_DAYS}일${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
+      { key: 'bfdEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
+      { key: 'brtEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'brtOpen', value: b.id, disabled: !App.canFeeAdmin() || !!BRT.id || NB.on, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
+    ],
+    actions: {
+      bfdOpen: (el, id) => { const b = App.brand(id); BFD.id = id; BFD.d = { days: b.freeDays != null ? String(b.freeDays) : '', reason: '' }; BFD.errors = {}; App.render(); },
+      bfdCancel: () => { BFD.id = null; BFD.errors = {}; App.dirty = false; App.render(); },
+      bfdF: (el, v) => { const k = el.id.slice(3); BFD.d[k] = v; delete BFD.errors[k]; App.dirty = true; App.render(); },
+      bfdSave: () => {
+        const b = App.brand(BFD.id);
+        const raw = String(BFD.d.days).trim();
+        const n = Number(raw);
+        const e = {};
+        if (raw !== '' && (!Number.isInteger(n) || n < 0 || n > 365)) e.days = '0에서 365 사이 숫자로 넣어 주세요';
+        if (!BFD.d.reason.trim()) e.reason = '사유를 넣어 주세요';
+        BFD.errors = e;
+        if (Object.keys(e).length) return App.render();
+        const before = b.freeDays != null ? b.freeDays : App.FREE_DAYS;
+        b.freeDays = raw === '' ? null : n;
+        (b.freeLog = b.freeLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text: `무료 기간 ${before}일에서 ${b.freeDays != null ? b.freeDays : App.FREE_DAYS}일`, reason: BFD.d.reason.trim() });
+        BFD.id = null; App.dirty = false;
+        App.toast('무료 기간 일수를 바꿨어요');
+        App.render();
+      },
+      brtOpen: (el, id) => { const b = App.brand(id); BRT.id = id; BRT.d = { rate: String(b.salesRate || 0), from: App.TODAY, reason: '' }; BRT.errors = {}; App.render(); },
+      brtCancel: () => { BRT.id = null; BRT.errors = {}; App.dirty = false; App.render(); },
+      brtF: (el, v) => { const k = el.id.slice(3); BRT.d[k] = v; delete BRT.errors[k]; App.dirty = true; App.render(); },
+      brtSave: async () => {
+        const b = App.brand(BRT.id);
+        const d = BRT.d;
+        const e = {};
+        if (d.rate === '' || isNaN(Number(d.rate)) || Number(d.rate) < 0 || Number(d.rate) > 10) e.rate = '0에서 10 사이 숫자로 넣어 주세요';
+        if (!d.from || d.from < App.TODAY) e.from = '오늘 이후 날짜로 골라 주세요';
+        if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
+        BRT.errors = e;
+        if (Object.keys(e).length) return App.render();
+        const rate = Number(d.rate);
+        const n = D.stores.filter((s) => s.serviceStatus !== '해지' && s.salesAttr.type === 'brand' && s.salesAttr.id === b.id).length;
+        if (!(await App.confirmOverwrite(b.ratePending))) return;
+        const ok = await App.modal({ title: '지급률을 바꿀까요?', body: `${fmt.date(d.from)} 결제분부터 영업 귀속이 ${b.name}인 매장 ${n}곳의 영업 지급 수수료가 바뀌어요`, ok: '저장' });
+        if (!ok) return;
+        (b.rateLog = b.rateLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text: `지급률 ${fmt.pct(b.salesRate || 0)}에서 ${fmt.pct(rate)}`, from: d.from, reason: d.reason.trim() });
+        if (d.from === App.TODAY) { b.salesRate = rate; b.ratePending = null; } else b.ratePending = { rate, from: d.from, reason: d.reason.trim() };
+        BRT.id = null; App.dirty = false;
+        App.toast(d.from === App.TODAY ? '지급률을 바꿨어요' : '지급률 변경을 예약했어요');
+        App.render();
+      },
+      newOpen: () => { Object.assign(NB, { on: true, name: '', companyId: '', cls: '매장용', errors: {} }); App.render(); },
+      newCancel: () => { NB.on = false; App.dirty = false; App.render(); },
+      newF: (el, v) => { NB[el.id.slice(3)] = v; delete NB.errors[el.id.slice(3)]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
+      newCls: (el, v) => { NB.cls = v; App.render(); },
+      newSave: () => {
+        NB.errors = {};
+        if (!NB.name.trim()) NB.errors.name = '브랜드명을 넣어 주세요';
+        if (!NB.companyId) NB.errors.companyId = '소속 기업을 골라 주세요';
+        if (Object.keys(NB.errors).length) return App.render();
+        D.brands.unshift({ id: 'b' + (D.brands.length + 10), salesRate: 0, name: NB.name.trim(), companyId: NB.companyId, defaultClass: NB.cls });
+        NB.on = false; App.dirty = false;
+        App.toast('브랜드를 추가했어요');
+        App.render();
+      },
+    },
+  });
+
+  /* ---------- 7. 대리점 관리 ---------- */
+  const recruited = (a) => D.stores.filter((s) => s.salesAttr.type === 'agency' && s.salesAttr.id === a.id).length;
+  const LINK = { open: null };
+  /* 대리점 지급률 수정: 관리자만, 적용 시작 결제일자 및 사유를 받는다. 상한은 두지 않는다 (2026-12-08 결정) */
+  const RT = { id: null, d: null, errors: {} };
+  const GR = { d: null, errors: {} };
+  /* 대리점 등급별 기본 지급률: 개별값이 없는 대리점이 따른다. 관리자만 고친다 (2026-12-08 결정) */
+  const GRADES = ['총판', '대리점', '딜러'];
+  function gradeLine() {
+    const g = D.gradeRates;
+    return html`<div class="alert-line"><p>등급 기본 지급률 <span class="sub">${GRADES.map((k) => `${k} ${fmt.pct(g[k].rate)}${k === '딜러' ? '' : `(하위 ${fmt.pct(g[k].subRate)})`}`).join(', ')}</span>${D.gradePending ? html` <span class="sub">${fmt.date(D.gradePending.from)}부터 변경 예약</span>` : ''}</p>${ui.button({ label: '기본값 수정', size: 'sm', action: 'grOpen', disabled: !App.canFeeAdmin() || !!RT.id || !!GR.d, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' })}</div>`;
+  }
+  function gradeBox() {
+    const d = GR.d;
+    const e = GR.errors;
+    const inp = (k, f, label) => ui.field({ label, forId: `gr-${k}-${f}`, control: ui.input({ id: `gr-${k}-${f}`, value: d[k][f], w: 'xs', max: 5, num: true, suffix: '%', on: 'grF', bad: !!e[`${k}-${f}`] }) });
+    const n = D.agencies.filter((a) => !App.agCustom(a)).length;
+    return ui.panel({
+      title: '등급 기본 지급률',
+      tip: [`개별값이 없는 대리점 ${n}곳이 이 값을 따라요`, '개별값을 둔 대리점은 그대로예요'],
+      actions: html`${ui.button({ label: '취소', action: 'grCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'grSave' })}`,
+      body: html`<div class="inline-fields">
+        ${inp('총판', 'rate', '총판 직접 모집')}${inp('총판', 'subRate', '총판 하위 모집')}
+        ${inp('대리점', 'rate', '대리점 직접 모집')}${inp('대리점', 'subRate', '대리점 하위 모집')}
+        ${inp('딜러', 'rate', '딜러 직접 모집')}
+      </div>
+      <div class="inline-fields" style="margin-top:var(--sp-12)">
+        ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'gr-from', control: ui.input({ id: 'gr-from', type: 'date', value: d.from, w: 's', on: 'grF', bad: !!e.from }), error: e.from })}
+        ${ui.field({ label: '사유', forId: 'gr-reason', control: ui.input({ id: 'gr-reason', value: d.reason, w: 'l', max: 100, on: 'grF', bad: !!e.reason }), error: e.reason })}
+      </div>`,
+    });
+  }
+
+  App.screens.agencies = App.listScreen({
+    id: 'ag', menu: 'agencies', title: '대리점 관리', rowKey: 'id',
+    tip: ['전용 가입 링크로 들어온 매장은 영업 귀속을 그 대리점으로 자동 지정해요'],
+    rows: () => D.agencies,
+    emptyText: '등록한 대리점이 없어요',
+    above: () => {
+      if (GR.d) return gradeBox();
+      if (!RT.id) return gradeLine();
+      const a = App.agency(RT.id);
+      const d = RT.d;
+      const e = RT.errors;
+      return ui.panel({
+        title: `${a.name} 영업 지급 수수료율`,
+        actions: html`${ui.button({ label: '취소', action: 'rtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'rtSave' })}`,
+        body: html`<div class="inline-fields">
+          ${ui.field({ label: '값', control: ui.segmented({ items: [{ value: '등급 기본값', label: '등급 기본값' }, { value: '개별값', label: '개별값' }], value: d.custom ? '개별값' : '등급 기본값', action: 'rtCustom', label: '지급률 값' }) })}
+          ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['이 대리점이 직접 모집한 매장에서 이 대리점에 지급해요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
+          ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 이 대리점에 따로 지급해요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
+          ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'rt-from', control: ui.input({ id: 'rt-from', type: 'date', value: d.from, w: 's', on: 'rtF', bad: !!e.from }), error: e.from })}
+          ${ui.field({ label: '사유', forId: 'rt-reason', control: ui.input({ id: 'rt-reason', value: d.reason, w: 'l', max: 100, on: 'rtF', bad: !!e.reason }), error: e.reason })}
+        </div>`,
+      });
+    },
+    filters: [
+      { key: 'name', label: '대리점명', type: 'text', get: (a) => a.name },
+      { key: 'grade', label: '등급', type: 'select', options: ['총판', '대리점', '딜러'], get: (a) => a.grade, w: 's' },
+      { key: 'parent', label: '상위 대리점', type: 'select', options: () => D.agencies.filter((a) => a.grade !== '딜러').map((a) => ({ value: a.id, label: a.name })), get: (a) => a.parent },
+      { key: 'status', label: '상태', type: 'select', options: ['활성', '중지'], get: (a) => a.status, w: 's' },
+      { key: 'count', label: '모집 매장 수', type: 'num', suffix: '곳', get: recruited },
+      { key: 'rate', label: '직접 모집 지급률', type: 'num', suffix: '%', get: (a) => App.agRate(a) },
+    ],
+    columns: () => [
+      { key: 'name', label: '대리점명', width: 176 },
+      { key: 'grade', label: '등급', width: 80 },
+      { key: 'parent', label: '상위 대리점', width: 152, render: (a) => (a.parent ? App.agency(a.parent).name : '-') },
+      { key: 'count', label: '모집 매장 수', width: 112, num: true, render: (a) => html`<a class="cell-link" href="#/stores">${recruited(a)}곳</a>` },
+      { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html` ${ui.badge('개별', 'brand')}` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
+      { key: 'subRate', label: '하위 모집 지급률', width: 136, num: true, render: (a) => (a.grade === '딜러' ? html`<span class="muted">-</span>` : html`${fmt.pct(App.agSub(a))}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.subRate)}</div>` : ''}`) },
+      { key: 'rtEdit', label: '', width: 80, render: (a) => ui.button({ label: '수정', size: 'sm', action: 'rtOpen', value: a.id, disabled: !App.canFeeAdmin() || !!RT.id, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
+      { key: 'policy', label: '수수료 정책', width: 160, render: (a) => (a.policyId ? App.policy(a.policyId).name : html`<span class="muted">없음</span>`) },
+      { key: 'status', label: '상태', width: 80, render: (a) => ui.badge(a.status) },
+      { key: 'link', label: '전용 가입 링크', width: 304, render: (a) => (a.link
+        ? html`<div class="btn-group"><span class="tnum" title="${a.link}">${a.link}</span>${ui.button({ label: '복사', size: 'sm', variant: 'ghost', action: 'copy', value: a.id })}</div>`
+        : ui.button({ label: '링크 만들기', size: 'sm', action: 'makeLink', value: a.id, disabled: a.status !== '활성', title: a.status !== '활성' ? '중지한 대리점은 링크를 만들 수 없어요' : null })) },
+    ],
+    actions: {
+      makeLink: async (el, id) => {
+        const a = App.agency(id);
+        const ok = await App.modal({ title: '전용 가입 링크를 만들까요?', body: `이 링크로 가입한 매장은 영업 귀속을 ${App.ro(a.name)} 자동 지정해요`, ok: '링크 만들기' });
+        if (!ok) return;
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        a.link = 'qrorder.ai.kr/join/' + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        App.toast('전용 가입 링크를 만들었어요');
+        App.render();
+      },
+      rtCustom: (el, v) => { RT.d.custom = v === '개별값'; App.dirty = true; App.render(); },
+      grOpen: () => { const g = D.gradeRates; GR.d = { ...Object.fromEntries(Object.entries(g).map(([k, x]) => [k, { rate: String(x.rate), subRate: String(x.subRate) }])), from: App.TODAY, reason: '' }; GR.errors = {}; App.render(); },
+      grCancel: () => { GR.d = null; GR.errors = {}; App.dirty = false; App.render(); },
+      grF: (el, v) => { const [, k, f] = el.id.split('-'); if (f) GR.d[k][f] = v; else GR.d[k] = v; delete GR.errors[f ? `${k}-${f}` : k]; App.dirty = true; App.render(); },
+      grSave: async () => {
+        const d = GR.d;
+        const e = {};
+        const bad = (v) => v === '' || isNaN(Number(v)) || Number(v) < 0 || Number(v) > 10;
+        ['총판', '대리점', '딜러'].forEach((k) => ['rate', 'subRate'].forEach((f) => { if (!(k === '딜러' && f === 'subRate') && bad(d[k][f])) e[`${k}-${f}`] = true; }));
+        if (!d.from || d.from < App.TODAY) e.from = '오늘 이후 날짜로 골라 주세요';
+        if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
+        GR.errors = e;
+        if (Object.keys(e).length) return App.render();
+        const next = Object.fromEntries(['총판', '대리점', '딜러'].map((k) => [k, { rate: Number(d[k].rate), subRate: k === '딜러' ? 0 : Number(d[k].subRate) }]));
+        const n = D.agencies.filter((a) => !App.agCustom(a)).length;
+        if (!(await App.confirmOverwrite(D.gradePending))) return;
+        const ok = await App.modal({ title: '기본 지급률을 바꿀까요?', body: `${fmt.date(d.from)} 결제분부터 개별값이 없는 대리점 ${n}곳의 지급률이 바뀌어요`, ok: '저장' });
+        if (!ok) return;
+        if (d.from === App.TODAY) { D.gradeRates = next; D.gradePending = null; } else D.gradePending = { rates: next, from: d.from, reason: d.reason.trim() };
+        GR.d = null; App.dirty = false;
+        App.toast(d.from === App.TODAY ? '기본 지급률을 바꿨어요' : '기본 지급률 변경을 예약했어요');
+        App.render();
+      },
+      rtOpen: (el, id) => { const a = App.agency(id); RT.id = id; RT.d = { custom: App.agCustom(a), rate: String(App.agRate(a)), subRate: String(App.agSub(a)), from: App.TODAY, reason: '' }; RT.errors = {}; App.render(); },
+      rtCancel: () => { RT.id = null; RT.errors = {}; App.dirty = false; App.render(); },
+      rtF: (el, v) => { const k = el.id.slice(3); RT.d[k] = v; delete RT.errors[k]; App.dirty = true; App.render(); },
+      rtSave: async () => {
+        const a = App.agency(RT.id);
+        const d = RT.d;
+        const e = {};
+        const bad = (v) => v === '' || isNaN(Number(v)) || Number(v) < 0 || Number(v) > 10;
+        if (d.custom && bad(d.rate)) e.rate = '0에서 10 사이 숫자로 넣어 주세요';
+        if (d.custom && a.grade !== '딜러' && bad(d.subRate)) e.subRate = '0에서 10 사이 숫자로 넣어 주세요';
+        if (!d.from || d.from < App.TODAY) e.from = '오늘 이후 날짜로 골라 주세요';
+        if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
+        RT.errors = e;
+        if (Object.keys(e).length) return App.render();
+        const def = D.gradeRates[a.grade];
+        const rate = d.custom ? Number(d.rate) : null;
+        const subRate = !d.custom ? null : a.grade === '딜러' ? 0 : Number(d.subRate);
+        const nr = rate != null ? rate : def.rate;
+        const ns = a.grade === '딜러' ? 0 : subRate != null ? subRate : def.subRate;
+        const n = D.stores.filter((s) => s.serviceStatus !== '해지' && App.salesSplit(s.salesAttr).some((x) => x.name === a.name)).length;
+        if (!(await App.confirmOverwrite(a.ratePending))) return;
+        const ok = await App.modal({ title: '지급률을 바꿀까요?', body: `${fmt.date(d.from)} 결제분부터 ${a.name}에 지급하는 매장 ${n}곳의 영업 지급 수수료가 바뀌어요`, ok: '저장' });
+        if (!ok) return;
+        const text = [!d.custom && App.agCustom(a) && '등급 기본값으로 되돌림', nr !== App.agRate(a) && `직접 모집 지급률 ${fmt.pct(App.agRate(a))}에서 ${fmt.pct(nr)}`, a.grade !== '딜러' && ns !== App.agSub(a) && `하위 모집 지급률 ${fmt.pct(App.agSub(a))}에서 ${fmt.pct(ns)}`].filter(Boolean).join(', ') || '값 그대로';
+        if (d.from === App.TODAY) { a.rate = rate; a.subRate = subRate; a.ratePending = null; } else a.ratePending = { rate: nr, subRate: ns, custom: { rate, subRate }, from: d.from, reason: d.reason.trim() };
+        (a.rateLog = a.rateLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text, from: d.from, reason: d.reason.trim() });
+        RT.id = null; App.dirty = false;
+        App.toast(d.from === App.TODAY ? '지급률을 바꿨어요' : '지급률 변경을 예약했어요');
+        App.render();
+      },
+      copy: (el, id) => { const a = App.agency(id); if (navigator.clipboard) navigator.clipboard.writeText('https://' + a.link).catch(() => {}); App.toast('링크를 복사했어요'); },
+    },
+  });
+  void LINK;
+})();

@@ -1,0 +1,58 @@
+/* 디자인 토큰: docs/design-tokens.md 기준. 값을 바꿀 때는 문서를 먼저 고친다 */
+:root {
+  /* 브랜드 */
+  --brand-900: #0E3A96; /* 눌린 상태 */
+  --brand-700: #1247B8; /* 마우스 올린 상태 */
+  --brand-600: #1654DC; /* 주요 버튼, 선택된 탭과 메뉴, 링크 */
+  --brand-200: #B9C8EE; /* 끈 상태의 켜진 토글 */
+  --brand-100: #E7EEFC; /* 선택된 행 배경, 선택된 메뉴 배경 */
+  --brand-050: #F4F7FE; /* 아주 옅은 강조 배경 */
+
+  /* 글자와 면 */
+  --text-900: #16181A;
+  --text-600: #5F6670;
+  --text-400: #949AA2;
+  --line-200: #E3E6EA;
+  --line-100: #EEF0F3;
+  --line-300: #C4CAD1; /* 마우스 올린 테두리, 체크박스 테두리 */
+  --surface: #FFFFFF;
+  --canvas: #F5F6F8;
+
+  /* 상태. 더 만들지 않는다 */
+  --ok-600: #11893E;
+  --ok-050: #E2F5E8;
+  --warn-600: #B05F00;
+  --warn-050: #FFEFD6;
+  --bad-600: #D42F27;
+  --bad-050: #FDE6E4;
+
+  /* 글자 */
+  --font: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --fs-title: 20px;   /* 화면 제목, 700 */
+  --fs-section: 14px; /* 패널 제목, 700 */
+  --fs-body: 14px;    /* 본문, 입력값 */
+  --fs-table: 13px;   /* 표 본문 */
+  --fs-label: 12px;   /* 입력 칸 라벨, 표 머리글 */
+  --fs-caption: 11px; /* 보조 숫자, 단계 번호 */
+
+  /* 간격: 4, 8, 12, 16, 24, 32만 쓴다 */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+
+  /* 모양 */
+  --r-control: 7px; /* 버튼, 입력 칸 */
+  --r-card: 10px;
+  --r-chip: 20px;
+  --shadow-card: 0 1px 2px rgba(22, 24, 26, .04), 0 2px 8px rgba(22, 24, 26, .045);
+  --shadow-press: inset 0 1px 2px rgba(22, 24, 26, .16);
+
+  /* 레이아웃 */
+  --control-h: 36px;
+  --control-h-sm: 28px;
+  --topbar-h: 56px;
+  --sidebar-w: 208px;
+}

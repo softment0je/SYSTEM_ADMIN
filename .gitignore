@@ -1,0 +1,5 @@
+docs/
+CLAUDE.md
+.claude/
+tools/
+__pycache__/

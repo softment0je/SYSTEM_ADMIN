@@ -1,0 +1,30 @@
+/* 주소와 화면 연결. screens.md 순서대로 */
+(function () {
+  const R = App.route;
+  R('/stores', 'storeList');
+  R('/stores/new', 'storeNew');
+  R('/stores/:code/:tab?', 'storeDetail');
+  R('/applications', 'applications');
+  R('/applications/:id', 'applicationDetail');
+  R('/groups', 'groups');
+  R('/groups/:id', 'groupDetail');
+  R('/companies', 'companies');
+  R('/brands', 'brands');
+  R('/agencies', 'agencies');
+  R('/qr', 'qr');
+  R('/deliveries', 'deliveries');
+  R('/usage', 'usage');
+  R('/billing', 'billing');
+  R('/fees/:tab?', 'fees');
+  R('/orders', 'orders');
+  R('/sales', 'sales');
+  R('/order-errors', 'orderErrors');
+  R('/settlements/calendar', 'settleCal');
+  R('/settlements', 'settlements');
+  R('/notices', 'notices');
+  R('/notices/new', 'noticeEdit');
+  R('/notices/:id', 'noticeEdit');
+  R('/accounts', 'accounts');
+  R('/ui', 'gallery');
+  App.start();
+})();

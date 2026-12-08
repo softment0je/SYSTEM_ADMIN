@@ -1,0 +1,141 @@
+/* 13. 주문 내역 / 매출 관리 / 14. 계정 및 권한
+   역할별 메뉴 범위는 기준서에 없어 역할 편집은 자리만 잡아 둔다 */
+(function () {
+  const { html, ui, fmt } = App;
+  const D = App.data;
+  const nameOf = (code) => (App.storeBy(code) || {}).name || code;
+
+  /* ---------- 13. 주문 내역 ---------- */
+  App.screens.orders = App.listScreen({
+    id: 'or', menu: 'orders', title: '주문 내역', rowKey: 'no',
+    tip: ['최근 14일 주문을 보여 줘요'],
+    rows: () => D.orders,
+    emptyText: '아직 들어온 주문이 없어요',
+    chips: { items: ['전체', '주문접수', '준비완료', '완료', '취소'], test: (o, c) => c === '전체' || o.status === c },
+    filters: [
+      { key: 'no', label: '주문번호', type: 'text', get: (o) => o.no, w: 's' },
+      { key: 'store', label: '매장명', type: 'text', get: (o) => nameOf(o.store) + o.store, placeholder: '매장명 또는 코드' },
+      { key: 'method', label: '주문 방식', type: 'select', options: ['먹고가기', '포장하기', '픽업'], get: (o) => o.method, w: 's' },
+      { key: 'timing', label: '결제 시점', type: 'select', options: ['먼저 결제', '나중에 결제'], get: (o) => o.timing, w: 's' },
+      { key: 'at', label: '주문일시', type: 'date', get: (o) => o.at },
+      { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (o) => o.amount, w: 's' },
+    ],
+    columns: () => [
+      { key: 'no', label: '주문번호', width: 136, tnum: true },
+      { key: 'store', label: '매장명', width: 192, render: (o) => html`<a class="cell-link" href="#/stores/${o.store}">${nameOf(o.store)}</a>` },
+      { key: 'method', label: '주문 방식', width: 104 },
+      { key: 'timing', label: '결제 시점', width: 112 },
+      { key: 'amount', label: '금액', width: 112, num: true, render: (o) => fmt.won(o.amount) },
+      { key: 'status', label: '상태', width: 104, render: (o) => ui.badge(o.status) },
+      { key: 'at', label: '주문일시', width: 152, tnum: true, render: (o) => fmt.dt(o.at) },
+    ],
+    footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건, 금액 <b class="tnum">${fmt.won(rows.filter((o) => o.status !== '취소').reduce((t, o) => t + o.amount, 0))}</b> <span class="sub">취소 제외</span>`,
+  });
+
+  /* ---------- 13. 매출 관리 ---------- */
+  App.screens.sales = App.listScreen({
+    id: 'sa', menu: 'sales', title: '매출 관리', rowKey: 'key',
+    tip: ['취소 주문은 빼고 일자 및 매장으로 묶어요', '수수료는 결제 수수료를 받는 매장만 세 항목 합으로 계산해요', '정산 예정일은 결제일에서 영업일 3일 뒤예요. 주말 및 공휴일은 세지 않아요'],
+    rows: () => D.sales.map((x) => ({ ...x, key: x.date + x.store })),
+    emptyText: '아직 매출이 없어요',
+    filters: [
+      { key: 'date', label: '결제일자', type: 'date', get: (x) => x.date },
+      { key: 'store', label: '매장명', type: 'text', get: (x) => nameOf(x.store) + x.store, placeholder: '매장명 또는 코드' },
+      { key: 'count', label: '주문 건수', type: 'num', suffix: '건', get: (x) => x.count },
+      { key: 'amount', label: '매출액', type: 'num', suffix: '원', get: (x) => x.amount, w: 's' },
+      { key: 'settleDate', label: '정산 예정일', type: 'date', get: (x) => App.settleDate(x.date) },
+    ],
+    columns: () => [
+      { key: 'date', label: '결제일자', width: 112, tnum: true, render: (x) => fmt.date(x.date) },
+      { key: 'store', label: '매장명', width: 200, render: (x) => html`<a class="cell-link" href="#/stores/${x.store}/fee">${nameOf(x.store)}</a>` },
+      { key: 'count', label: '주문 건수', width: 104, num: true, render: (x) => `${x.count}건` },
+      { key: 'amount', label: '매출액', width: 128, num: true, render: (x) => fmt.won(x.amount) },
+      { key: 'fee', label: '수수료', width: 112, num: true, render: (x) => fmt.won(x.fee) },
+      { key: 'settle', label: '정산 예정액', width: 136, num: true, render: (x) => fmt.won(x.settle) },
+      { key: 'settleDate', label: '정산 예정일', width: 128, tnum: true, render: (x) => { const d = App.settleDate(x.date); return d <= App.TODAY ? html`${fmt.date(d)} <span class="sub">정산됨</span>` : fmt.date(d); } },
+    ],
+    footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건, 매출액 <b class="tnum">${fmt.won(rows.reduce((t, x) => t + x.amount, 0))}</b>, 정산 예정액 <b class="tnum">${fmt.won(rows.reduce((t, x) => t + x.settle, 0))}</b>`,
+  });
+
+  /* ---------- 14. 계정 및 권한 ---------- */
+  const PENDING_TIP = '정해야 할 업무 규칙이라 아직 열지 않았어요';
+  const NA = { on: false, d: null, errors: {} };
+  const ORGS = ['서비스운영팀', '정산팀', '영업팀'];
+  const accScreen = App.listScreen({
+    id: 'ac', menu: 'accounts', title: '계정 및 권한', rowKey: 'id',
+    tip: ['역할에 허용된 메뉴만 보여요'],
+    rows: () => D.accounts,
+    emptyText: '등록한 계정이 없어요',
+    headActions: () => ui.button({ label: '계정 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NA.on }),
+    above: () => html`${NA.on ? ui.panel({
+      title: '계정 추가',
+      actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '계정', forId: 'na-email', control: ui.input({ id: 'na-email', value: NA.d.email, w: 's', max: 20, on: 'newF', bad: !!NA.errors.email }), error: NA.errors.email })}
+        ${ui.field({ label: '이름', forId: 'na-name', control: ui.input({ id: 'na-name', value: NA.d.name, w: 's', max: 20, on: 'newF', bad: !!NA.errors.name }), error: NA.errors.name })}
+        ${ui.field({ label: '소속', forId: 'na-org', control: ui.select({ id: 'na-org', value: NA.d.org, w: 's', on: 'newF', options: ORGS }) })}
+        ${ui.field({ label: '역할', forId: 'na-role', control: ui.select({ id: 'na-role', value: NA.d.role, w: 's', on: 'newF', options: D.roles.map((r) => ({ value: r.id, label: r.name })) }) })}
+      </div>`,
+    }) : ''}`,
+    below: () => html`<div style="margin-top:var(--sp-16)">${ui.panel({
+      title: '역할별 메뉴',
+      tip: ['역할은 관리자, 서비스운영, 정산 셋이에요', '메뉴마다 고치기, 보기만, 안 보임 중 하나예요', '보기만인 메뉴에서는 검색 및 조회만 할 수 있어요'],
+      flush: true,
+      body: html`<div class="table-scroll" style="max-height:none">${ui.table({
+        rows: D.roles, rowKey: 'id', label: '역할별 메뉴', sticky: 1,
+        columns: [
+          { key: 'name', label: '역할', width: 104 },
+          ...App.MENU.flatMap((g) => g.items).map(([k, label]) => ({ key: k, label, width: 96, align: 'center', render: (r) => (r.menus[k] === 'edit' ? '고치기' : r.menus[k] === 'view' ? html`<span class="sub">보기만</span>` : html`<span class="muted">-</span>`) })),
+          { key: 'fee', label: '수수료 정책', width: 104, align: 'center', render: (r) => (r.feeAdmin ? '고치기' : html`<span class="muted">-</span>`) },
+          { key: 'docs', label: '서류 열람', width: 96, align: 'center', render: (r) => (r.docs ? '가능' : html`<span class="muted">-</span>`) },
+        ],
+      })}</div>`,
+    })}</div>`,
+    filters: [
+      { key: 'email', label: '계정', type: 'text', get: (a) => a.email, w: 's' },
+      { key: 'name', label: '이름', type: 'text', get: (a) => a.name, w: 's' },
+      { key: 'org', label: '소속', type: 'select', options: ORGS, get: (a) => a.org, w: 's' },
+      { key: 'role', label: '역할', type: 'select', options: () => D.roles.map((r) => ({ value: r.id, label: r.name })), get: (a) => a.role, w: 's' },
+      { key: 'last', label: '최근 접속', type: 'date', get: (a) => a.last },
+    ],
+    viewport: false,
+    columns: () => [
+      { key: 'email', label: '계정', width: 120 },
+      { key: 'name', label: '이름', width: 104 },
+      { key: 'org', label: '소속', width: 136 },
+      { key: 'role', label: '역할', width: 152, render: (a) => ui.select({ id: 'ar-' + a.id, value: a.role, w: 's', on: 'roleSet', label: `${a.name} 역할`, options: D.roles.map((r) => ({ value: r.id, label: r.name })), disabled: a.id === App.state.accountId }) },
+      { key: 'last', label: '최근 접속', width: 152, tnum: true, render: (a) => (a.last ? fmt.dt(a.last) : '접속 전') },
+      { key: 'act', label: '', width: 144, render: (a) => ui.button({ label: '비밀번호 초기화', size: 'sm', variant: 'ghost', action: 'resetPw', value: a.id }) },
+    ],
+    actions: {
+      newOpen: () => { NA.on = true; NA.d = { email: '', name: '', org: ORGS[0], role: 'ops' }; NA.errors = {}; App.render(); },
+      newCancel: () => { NA.on = false; App.dirty = false; App.render(); },
+      newF: (el, v) => { NA.d[el.id.slice(3)] = v; delete NA.errors[el.id.slice(3)]; App.dirty = true; },
+      newSave: () => {
+        const d = NA.d;
+        NA.errors = {};
+        if (!/^[a-z0-9]{3,20}$/.test(d.email)) NA.errors.email = '영문 소문자 및 숫자 3~20자로 넣어 주세요';
+        else if (D.accounts.some((a) => a.email === d.email)) NA.errors.email = '이미 쓰는 계정이에요';
+        if (!d.name.trim()) NA.errors.name = '이름을 넣어 주세요';
+        if (Object.keys(NA.errors).length) return App.render();
+        D.accounts.push({ id: 'u' + (D.accounts.length + 1), email: d.email, name: d.name.trim(), org: d.org, role: d.role, last: null });
+        NA.on = false; App.dirty = false;
+        App.toast('계정을 추가했어요. 첫 로그인 안내를 보냈어요');
+        App.render();
+      },
+      roleSet: async (el, v) => {
+        const a = D.accounts.find((x) => x.id === el.id.slice(3));
+        const to = D.roles.find((r) => r.id === v);
+        const ok = await App.modal({ title: `${a.name}의 역할을 ${to.name}${to.id === 'admin' ? '로' : '으로'} 바꿀까요?`, body: '다음 화면 이동부터 바뀐 메뉴만 보여요', ok: '역할 바꾸기' });
+        if (ok) { a.role = v; App.toast('역할을 바꿨어요'); }
+        App.render();
+      },
+      resetPw: async (el, id) => {
+        const a = D.accounts.find((x) => x.id === id);
+        const ok = await App.modal({ title: `${a.name}의 비밀번호를 초기화할까요?`, body: '지금 비밀번호로는 로그인할 수 없게 돼요', ok: '초기화', danger: true });
+        if (ok) App.toast('비밀번호를 초기화했어요');
+      },
+    },
+  });
+  App.screens.accounts = accScreen;
+})();

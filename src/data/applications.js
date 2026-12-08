@@ -1,0 +1,111 @@
+/* 목 데이터: 가입 신청. 네 경로가 한 목록으로 들어온다. 관리자사이트에서 직접 등록한 매장은 여기를 거치지 않는다 */
+(function () {
+  const D = App.data;
+  const r = App.rng(31337);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const int = (a, b) => a + Math.floor(r() * (b - a + 1));
+  const weighted = (pairs) => { let x = r() * pairs.reduce((s, p) => s + p[1], 0); for (const [v, w] of pairs) { x -= w; if (x < 0) return v; } return pairs[0][0]; };
+
+  D.appRoutes = ['홈페이지 가입', '사장님사이트 신청', '대리점 가입 신청', '비즈사이트 매장 생성 요청'];
+  D.appStatuses = ['작성 중', '승인 대기', '서류 보완', '계약 대기', '상담 필요'];
+  const NAMES = ['한솥밥상', '빵굽는언덕', '오롯커피', '담솥', '연희동국시', '바삭치킨', '모퉁이분식', '포근카페', '정갈한식', '청춘우동', '골목초밥', '해들김밥', '달달디저트', '산들식당', '마당쌈밥', '두레국밥', '봄내음베이커리', '숯불한판', '노을카페', '온새미로', '참맛순두부', '정원파스타'];
+  const CONSULT = [
+    { name: '2027 청춘야시장 봄', who: '행사 주최사예요', org: '2027 청춘야시장 봄', period: '2027-03-20 ~ 2027-05-31', count: 24 },
+    { name: '한빛 프랜차이즈 본사 상담', who: '브랜드 본사예요', org: '한빛만두', period: '2027-01 부터', count: 40 },
+    { name: '강변 푸드트럭 페스타', who: '매장 사장님이에요 / 축제나 행사장에서 해요', org: '강변 푸드트럭 페스타', period: '2027-04-05 ~ 2027-04-07', count: 1 },
+    { name: '망원동 국수집 (개업 준비)', who: '매장 사장님이에요 / 사업자등록 전이에요', org: '망원동 국수집', period: '2027-01 개업 예정', count: 1 },
+  ];
+  const DOCS = ['사업자등록증', '영업신고증', '통장 사본', '대표자 신분증'];
+  const person = () => pick('김이박최정강조윤장임한오'.split('')) + pick(['민준', '서연', '도윤', '하은', '지호', '수빈', '현우', '유진', '성민', '다은']);
+
+  D.applications = [];
+  let seq = 1;
+  const mk = (o) => {
+    const id = 'AP' + String(2612000 + seq++);
+    D.applications.push({ id, ...o });
+  };
+
+  NAMES.forEach((name, i) => {
+    const route = weighted([['홈페이지 가입', 4], ['사장님사이트 신청', 3], ['대리점 가입 신청', 3], ['비즈사이트 매장 생성 요청', 2]]);
+    const status = weighted([['작성 중', 3], ['승인 대기', 5], ['서류 보완', 3], ['계약 대기', 3]]);
+    const brand = route === '비즈사이트 매장 생성 요청' ? pick(D.brands.filter((b) => b.defaultClass === '매장용' && b.id !== 'b0')) : r() < 0.7 ? App.brand('b0') : pick(D.brands.filter((b) => b.defaultClass === '매장용'));
+    const agency = route === '대리점 가입 신청' ? pick(D.agencies) : null;
+    const opForm = weighted([['먹고가기', 7], ['포장하기', 2], ['픽업', 1]]);
+    const payTiming = opForm === '먹고가기' ? weighted([['나중에 결제', 5], ['먼저 결제', 5]]) : '먼저 결제';
+    const stages = Array(8).fill('wait');
+    stages[0] = 'done';
+    const prog = status === '작성 중' ? 1 : status === '서류 보완' ? 1 : status === '계약 대기' ? 5 : int(2, 5);
+    for (let k = 0; k < prog; k++) stages[k] = 'done';
+    if (status === '계약 대기') stages[5] = 'wait';
+    if (status === '승인 대기' && payTiming === '먼저 결제') { stages[5] = 'done'; }
+    const contract = status === '계약 대기' ? '진행 중' : status === '승인 대기' && payTiming === '먼저 결제' ? '완료' : stages[5] === 'done' ? '완료' : '미요청';
+    const docs = DOCS.map((d, k) => {
+      let st = '제출';
+      if (status === '작성 중' && k >= 2) st = '미제출';
+      return { name: d, status: st, at: st === '미제출' ? null : App.addDays(App.TODAY, -int(1, 20)) };
+    });
+    if (status === '서류 보완') docs[int(0, 3)].status = '보완 필요';
+    const applied = App.addDays(App.TODAY, -int(0, 28));
+    mk({
+      storeName: brand.id === 'b0' ? name : `${brand.name} ${pick(['신당', '망원', '광교', '동탄', '세종', '김해', '구미', '포항'])}점`,
+      bizNo: `${int(101, 899)}-${int(10, 99)}-${int(10000, 99999)}`,
+      route, status, appliedAt: applied, owner: person(), phone: `010-${int(2000, 9999)}-${int(1000, 9999)}`,
+      answer: '매장 사장님이에요 / 가게를 운영해요', opForm, payTiming, stages, contract, docs,
+      consents: [
+        { name: '서비스 이용약관', at: `${applied} 10:${String(int(10, 59))}` },
+        { name: '개인정보 수집/이용', at: `${applied} 10:${String(int(10, 59))}` },
+        { name: '전자금융거래 이용약관', at: `${applied} 10:${String(int(10, 59))}` },
+        { name: '마케팅 정보 수신', at: r() < 0.5 ? `${applied} 10:${String(int(10, 59))}` : null },
+      ],
+      assign: {
+        companyId: brand.companyId, brandId: brand.id, manageOrg: agency ? agency.name : '서비스운영팀',
+        salesAttr: agency ? 'agency:' + agency.id : brand.id === 'b0' ? 'direct' : 'brand:' + brand.id,
+        cls: '매장용', billingType: '구독형', plan: '베이직', tier: r() < 0.85 ? pick(['영세', '중소1', '중소2', '중소3', '일반']) : '일반',
+        softpay: '', sales: agency ? String(App.agRate(agency)) : '', start: '', end: '', reason: '',
+      },
+      tierVerified: r() < 0.85,
+      /* 대리점 신청은 희망 과금 유형을 받는다. 과금 유형은 승인 때 운영팀이 정한다 (2026-12-08 결정) */
+      wantBilling: agency ? weighted([['구독형', 5], ['수수료형', 4], ['단기 계약', 1]]) : null,
+    });
+    void i;
+  });
+
+  CONSULT.forEach((c) => mk({
+    storeName: c.name, bizNo: '-', route: '홈페이지 가입', status: '상담 필요', appliedAt: App.addDays(App.TODAY, -int(0, 10)),
+    owner: person(), phone: `010-${int(2000, 9999)}-${int(1000, 9999)}`, answer: c.who,
+    consult: { contact: `010-${int(2000, 9999)}-${int(1000, 9999)}`, org: c.org, period: c.period, count: c.count },
+    stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [], consents: [],
+  }));
+
+  D.applications.forEach((a) => { if (a.assign && !a.tierVerified) a.assign.tier = '일반'; });
+
+  /* 처리 이력: 반려, 알림톡, 숨김, 재제출, 운영팀 기록. 지우지 않는다 */
+  let hseq = 1;
+  App.appLog = (a, kind, text, by, at) => { a.history.unshift({ id: 'H' + hseq++, kind, at: at || App.nowStamp(), text, by: by || App.me().name }); };
+  D.applications.forEach((a) => {
+    a.history = [];
+    a.hidden = false;
+    App.appLog(a, '신청', `${a.route}로 신청했어요`, '사장님', `${a.appliedAt} 10:05`);
+  });
+  /* 예시: 반려 뒤 고쳐서 다시 제출한 건, 반려 보관 중인 건, 숨긴 반려 건 */
+  const byStatus = (st) => D.applications.filter((a) => a.status === st);
+  const re = byStatus('승인 대기')[1];
+  if (re) {
+    App.appLog(re, '반려', '영업신고증 상호가 매장명과 달라요', '김도윤', `${App.addDays(re.appliedAt, 1)} 15:10`);
+    App.appLog(re, '알림톡', '반려 사유를 알림톡으로 보냈어요', '자동 발송', `${App.addDays(re.appliedAt, 1)} 15:10`);
+    App.appLog(re, '재제출', '사장님이 반려 건을 고쳐 다시 제출했어요', '사장님', `${App.addDays(re.appliedAt, 2)} 09:40`);
+  }
+  byStatus('작성 중').slice(0, 2).forEach((a, i) => {
+    a.status = '반려';
+    a.rejectReason = i === 0 ? '사업자등록증의 업종이 음식점이 아니에요' : '같은 사업자등록번호로 이미 운영 중인 매장이 있어요';
+    App.appLog(a, '반려', a.rejectReason, '이서영', `${App.addDays(a.appliedAt, 1)} 11:20`);
+    App.appLog(a, '알림톡', '반려 사유를 알림톡으로 보냈어요', '자동 발송', `${App.addDays(a.appliedAt, 1)} 11:20`);
+    if (i === 1) {
+      a.hidden = true;
+      App.appLog(a, '숨김', '중복 신청이라 목록에서 숨겨요', '이서영', `${App.addDays(a.appliedAt, 2)} 10:00`);
+    }
+  });
+  D.applications.sort((a, b) => (a.appliedAt < b.appliedAt ? 1 : -1));
+  App.appBy = (id) => D.applications.find((a) => a.id === id);
+  App.nextStoreCode = () => 'QR' + (Math.max(...D.stores.map((s) => Number(s.code.slice(2)))) + 1);
+})();
