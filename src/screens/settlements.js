@@ -213,7 +213,7 @@
       ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}`),
       { key: 'no', label: '주문번호', width: 248, tnum: true },
       { key: 'group', label: '그룹관 ID', width: 104, render: (x) => x.group || html`<span class="muted">-</span>` },
-      { key: 'msg', label: '에러 내용', width: 240, render: (x) => html`${x.msg} ${ui.button({ label: '상세 보기', size: 'sm', action: 'oeView', value: x.no })}` },
+      { key: 'msg', label: '에러 내용', width: 240, title: (x) => x.msg, render: (x) => html`<button type="button" class="cell-link" data-action="oeView" data-value="${x.no}">${x.msg}</button>` },
       { key: 'at', label: '발생 일시', width: 168, tnum: true, render: (x) => fmt.dt(x.at) },
     ],
     footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건`,

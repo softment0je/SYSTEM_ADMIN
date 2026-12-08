@@ -19,9 +19,10 @@
     const e = PL.errors;
     const plan = d && !d.isNew ? D.plans.find((p) => p.id === d.id) : null;
     const users = plan ? planUsers(plan) : [];
-    const box = d ? html`<div style="padding:var(--sp-16) var(--sp-24) 0">
+    const box = d ? html`<div class="plan-form">
+      <h3>${d.isNew ? '새 요금제' : html`${plan.name} 금액 수정 <span class="sub">지금 월 ${fmt.won(plan.price)}</span>`}</h3>
       <div class="inline-fields">
-        ${d.isNew ? ui.field({ label: '요금제명', forId: 'pl-name', control: ui.input({ id: 'pl-name', value: d.name, w: 'm', max: 20, on: 'plF', bad: !!e.name }), error: e.name }) : html`<p><b>${plan.name}</b> <span class="sub">지금 월 ${fmt.won(plan.price)}</span></p>`}
+        ${d.isNew ? ui.field({ label: '요금제명', forId: 'pl-name', control: ui.input({ id: 'pl-name', value: d.name, w: 'm', max: 20, on: 'plF', bad: !!e.name }), error: e.name }) : ''}
         ${ui.field({ label: '월 이용료', forId: 'pl-price', control: ui.input({ id: 'pl-price', value: d.price, w: 's', max: 9, num: true, suffix: '원', on: 'plF', bad: !!e.price }), error: e.price })}
         ${ui.field({ label: d.isNew ? '판매 시작일' : '적용 시작 결제일자', tip: d.isNew ? ['이날부터 가입 승인 때 고를 수 있어요'] : ['이날 이후 가입하는 매장부터 새 금액이에요', '지난 결제분에는 소급하지 않아요'], forId: 'pl-from', control: ui.input({ id: 'pl-from', type: 'date', value: d.from, w: 's', on: 'plF', bad: !!e.from }), error: e.from })}
         ${ui.field({ label: '사유', forId: 'pl-reason', control: ui.input({ id: 'pl-reason', value: d.reason, w: 'l', max: 100, on: 'plF', bad: !!e.reason }), error: e.reason })}
@@ -37,11 +38,12 @@
           { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
         ],
       })}</div>` : ''}`}
+      <div class="plan-form-actions">${ui.button({ label: '취소', action: 'plCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'plSave' })}</div>
     </div>` : '';
     return ui.panel({
       title: '요금제',
       tip: ['매장은 가입할 때의 금액을 그대로 써요', '금액을 바꾸면 적용 시작 결제일자 이후 가입하는 매장부터 새 금액이에요'],
-      actions: d ? html`${ui.button({ label: '취소', action: 'plCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'plSave' })}` : ui.button({ label: '요금제 추가', icon: 'plus', action: 'plNew', disabled: !can, title: tip }),
+      actions: ui.button({ label: '요금제 추가', icon: 'plus', action: 'plNew', disabled: !can || !!d, title: tip }),
       flush: true,
       body: html`${box}${ui.table({
         rows: D.plans, rowKey: 'id', label: '요금제',
@@ -56,11 +58,13 @@
       })}`,
     });
   }
+  /* 요금제는 드물게 고치는 참고 정보라 두 번째 탭으로 둔다 (2026-12-08) */
+  const usageTabs = (k) => ui.tabs([{ key: 'stores', label: '매장별 이용 현황', href: '#/usage' }, { key: 'plans', label: '요금제', href: '#/usage/plans' }], k);
   App.screens.usage = App.listScreen({
     id: 'us', menu: 'usage', title: '이용 현황', rowKey: 'code', rowHref: (s) => `#/stores/${s.code}/fee`,
     rows: () => D.stores.filter((s) => s.serviceStatus !== '해지'),
     emptyText: '이용 중인 매장이 없어요',
-    above: planPanel,
+    above: () => usageTabs('stores'),
     chips: {
       items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패'],
       test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : s.billingType === c),
@@ -128,6 +132,13 @@
       },
     },
   });
+
+  App.screens.usagePlans = {
+    menu: 'usage',
+    title: '이용 현황',
+    render: () => html`<div class="page">${ui.pageHead({ title: '이용 현황' })}${usageTabs('plans')}${planPanel()}</div>`,
+    get actions() { return App.screens.usage.actions; },
+  };
 
   /* ---------- 11. 청구 이력 ---------- */
   const allBills = () => D.stores.flatMap((s) => s.bills.map((b) => ({ ...b, store: s }))).sort((a, b) => (a.date < b.date ? 1 : -1));

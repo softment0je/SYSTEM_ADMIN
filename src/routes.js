@@ -13,6 +13,7 @@
   R('/agencies', 'agencies');
   R('/qr', 'qr');
   R('/deliveries', 'deliveries');
+  R('/usage/plans', 'usagePlans');
   R('/usage', 'usage');
   R('/billing', 'billing');
   R('/fees/:tab?', 'fees');
