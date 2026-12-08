@@ -12,7 +12,7 @@
   const CONSULT = [
     { name: '2027 청춘야시장 봄', who: '행사 주최사예요', org: '2027 청춘야시장 봄', period: '2027-03-20 ~ 2027-05-31', count: 24 },
     { name: '한빛 프랜차이즈 본사 상담', who: '브랜드 본사예요', org: '한빛만두', period: '2027-01 부터', count: 40 },
-    { name: '강변 푸드트럭 페스타', who: '매장 사장님이에요 / 축제나 행사장에서 해요', org: '강변 푸드트럭 페스타', period: '2027-04-05 ~ 2027-04-07', count: 1 },
+    { name: '강변 푸드트럭 페스타', who: '매장 사장님이에요 / 푸드트럭이나 행사 부스처럼 옮겨 다녀요', org: '강변 푸드트럭 페스타', period: '2027-04-05 ~ 2027-04-07', count: 1 },
     { name: '망원동 국수집 (개업 준비)', who: '매장 사장님이에요 / 사업자등록 전이에요', org: '망원동 국수집', period: '2027-01 개업 예정', count: 1 },
   ];
   const DOCS = ['사업자등록증', '영업신고증', '통장 사본', '대표자 신분증'];
@@ -50,7 +50,7 @@
       storeName: brand.id === 'b0' ? name : `${brand.name} ${pick(['신당', '망원', '광교', '동탄', '세종', '김해', '구미', '포항'])}점`,
       bizNo: `${int(101, 899)}-${int(10, 99)}-${int(10000, 99999)}`,
       route, status, appliedAt: applied, owner: person(), phone: `010-${int(2000, 9999)}-${int(1000, 9999)}`,
-      answer: '매장 사장님이에요 / 가게를 운영해요', opForm, payTiming, stages, contract, docs,
+      answer: '매장 사장님이에요 / 한곳에 고정된 가게예요', opForm, payTiming, stages, contract, docs,
       consents: [
         { name: '서비스 이용약관', at: `${applied} 10:${String(int(10, 59))}` },
         { name: '개인정보 수집/이용', at: `${applied} 10:${String(int(10, 59))}` },
@@ -114,7 +114,6 @@
   App.SIGNUP_KEY = 'qro.signups';
   App.SIGNUP_STORE_KEY = 'qro.signupStores';
   const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
-  const OPFORM = { '매장에서 먹고 가요': '먹고가기', '포장해 가요': '포장하기', '주문 후 찾으러 와요': '픽업' };
   const b0 = App.brand('b0');
   function fromSignup(x) {
     const at = `${App.TODAY} ${x.time}`;
@@ -129,11 +128,13 @@
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [] };
     } else {
       const st = x.store;
-      const opForm = OPFORM[x.opForm] || '먹고가기';
+      /* 사장님 답(여러 개)은 초깃값으로만 쓴다. 먹고 가요가 있으면 먹고가기, 아니면 포장하기. 운영 형태는 운영팀이 정한다 */
+      const ways = x.ways || [];
+      const opForm = ways.includes('매장에서 먹고 가요') || !ways.length ? '먹고가기' : '포장하기';
       const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
       a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
-        owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 가게를 운영해요',
-        opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '먼저 결제',
+        owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 가게예요',
+        ways, opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '먼저 결제',
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
         assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
         tierVerified: false, wantBilling: null };

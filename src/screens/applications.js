@@ -152,7 +152,7 @@
         ${row('요금제', type === '수수료형'
           ? ui.select({ id: 'as-plan', value: '', w: 'm', disabled: true, placeholder: '수수료형은 요금제가 없어요', options: [] })
           : ui.select({ id: 'as-plan', value: d.plan, w: 'm', on: 'd', disabled: dis, options: D.plans.map((p) => ({ value: p.name, label: `${p.name} 월 ${fmt.won(p.price)}` })) }), null, null, 'as-plan')}
-        ${row('운영 형태', html`<span>${a.opForm} / ${a.payTiming}</span>`, null, ['사장님이 신청할 때 고른 값이에요'])}
+        ${row('운영 형태', html`<span>${a.opForm} / ${a.payTiming}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청할 때 고른 값이에요'])}
       </div>${fee}${contract}`,
     });
   }
