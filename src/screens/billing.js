@@ -182,18 +182,17 @@
   const targetName = (kind, id) => (kind === '대리점' ? App.agency(id).name : kind === '브랜드' ? App.brand(id).name : App.storeBy(id).name);
   const targetOf = (kind, id) => (kind === '대리점' ? App.agency(id) : kind === '브랜드' ? App.brand(id) : App.storeBy(id));
 
-  function policyList(can) {
-    return ui.table({
-      rows: D.feePolicies, rowKey: 'id', label: '수수료 정책',
-      rowClass: (p) => (p.id === F.pol ? 'is-selected' : ''),
-      columns: [
-        { key: 'name', label: '정책명', width: 184, render: (p) => html`<button type="button" class="cell-link" data-action="polPick" data-value="${p.id}">${p.name}</button>${p.sample ? html` ${ui.badge('예시', 'neutral')}` : ''}` },
-        { key: 'note', label: '설명', width: 280, grow: true },
-        { key: 'methods', label: '받는 결제수단', width: 120, num: true, render: (p) => `${Object.values(p.rows).filter(Boolean).length}개` },
-        { key: 'used', label: '정책을 건 곳', width: 200, render: (p) => { if (p.id === 'p0') return '정책이 없는 매장'; const u = usedBy(p.id); return [u.agencies.length && `대리점 ${u.agencies.length}`, u.brands.length && `브랜드 ${u.brands.length}`, u.stores.length && `매장 ${u.stores.length}`].filter(Boolean).join(', ') || '-'; } },
-        { key: 'reach', label: '따르는 매장', width: 112, num: true, render: (p) => `${reach(p.id)}곳` },
-      ],
-    });
+  /* 정책 목록은 왼쪽 세로 목록, 고른 정책의 결제수단별 수수료는 오른쪽에 둔다 (2026-12-08) */
+  function policyList() {
+    return html`<div class="panel pol-list" role="list">${D.feePolicies.map((p) => {
+      const u = usedBy(p.id);
+      const where = p.id === 'p0' ? '정책이 없는 매장' : [u.agencies.length && `대리점 ${u.agencies.length}`, u.brands.length && `브랜드 ${u.brands.length}`, u.stores.length && `매장 ${u.stores.length}`].filter(Boolean).join(', ') || '건 곳 없음';
+      return html`<button type="button" role="listitem" class="pol-item${p.id === F.pol ? ' is-on' : ''}" data-action="polPick" data-value="${p.id}" aria-current="${p.id === F.pol ? 'true' : 'false'}"${F.pEdit ? ' disabled' : ''}>
+        <span class="pol-item-top"><span class="pol-item-name">${p.name}</span>${p.sample ? ui.badge('예시', 'neutral') : ''}<span class="pol-item-count tnum">${reach(p.id)}곳</span></span>
+        ${p.note ? html`<span class="pol-item-note">${p.note}</span>` : ''}
+        <span class="pol-item-meta"><span>${where}</span><span>결제수단 ${Object.values(p.rows).filter(Boolean).length}개</span></span>
+      </button>`;
+    })}</div>`;
   }
 
   function policyDetail(can) {
@@ -206,19 +205,24 @@
       ${d.isNew ? '' : ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 이 정책을 따르는 매장 모두에 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'pe-from', control: ui.input({ id: 'pe-from', type: 'date', value: d.from, w: 's', on: 'pe', bad: !!e.peFrom }), error: e.peFrom })}
       ${ui.field({ label: '사유', forId: 'pe-reason', control: ui.input({ id: 'pe-reason', value: d.reason, w: 'l', max: 100, on: 'pe', bad: !!e.peReason }), error: e.peReason })}
     </div>` : '';
+    /* 같은 구분끼리 모아 구분은 첫 줄에만 적는다 */
+    const groups = [...new Set(D.payMethods.map((m) => m.group))];
+    const methods = groups.flatMap((g) => D.payMethods.filter((m) => m.group === g));
+    const first = (m) => { const i = methods.indexOf(m); return i === 0 || methods[i - 1].group !== m.group; };
     const table = ui.table({
-      rows: D.payMethods, rowKey: 'key', label: `${p.name} 결제수단`,
+      rows: methods, rowKey: 'key', label: `${p.name} 결제수단`,
+      rowClass: (m) => (first(m) && methods.indexOf(m) > 0 ? 'grp-start' : ''),
       columns: [
-        { key: 'name', label: '결제수단', width: 128 },
-        { key: 'group', label: '구분', width: 112, render: (m) => html`<span class="sub">${m.group}</span>` },
-        { key: 'pg', label: 'PG사', width: 176, render: (m) => (d ? ui.select({ id: 'pp-' + m.key, value: d.rows[m.key].pg, w: 's', on: 'peRow', placeholder: '받지 않음', options: App.pgOptions(m.key), label: m.name + ' PG사' }) : p.rows[m.key] ? html`${p.rows[m.key].pg}${App.pgContract(p.rows[m.key].pg, m.key) ? '' : html` ${ui.badge('미계약', 'warn')}`}` : html`<span class="muted">받지 않음</span>`) },
-        { key: 'cost', label: '1차 원가', width: 168, num: true, render: (m) => { const pg = d ? d.rows[m.key].pg : p.rows[m.key] && p.rows[m.key].pg; return pg ? App.pgCostText(pg, m.key) : '-'; } },
+        { key: 'group', label: '구분', width: 120, render: (m) => (first(m) ? m.group : html`<span></span>`) },
+        { key: 'name', label: '결제수단', width: 152 },
+        { key: 'pg', label: 'PG사', width: d ? 176 : 128, render: (m) => (d ? ui.select({ id: 'pp-' + m.key, value: d.rows[m.key].pg, w: 's', on: 'peRow', placeholder: '받지 않음', options: App.pgOptions(m.key), label: m.name + ' PG사' }) : p.rows[m.key] ? html`${p.rows[m.key].pg}${App.pgContract(p.rows[m.key].pg, m.key) ? '' : html` ${ui.badge('미계약', 'warn')}`}` : html`<span class="muted">받지 않음</span>`) },
+        { key: 'cost', label: '1차 원가', width: 176, num: true, render: (m) => { const pg = d ? d.rows[m.key].pg : p.rows[m.key] && p.rows[m.key].pg; return pg ? App.pgCostText(pg, m.key) : '-'; } },
         { key: 'soft', label: '소프트페이 매출', width: 144, num: true, render: (m) => (d ? (d.rows[m.key].pg ? ui.input({ id: 'ps-' + m.key, value: d.rows[m.key].soft, w: 'xs', max: 5, num: true, suffix: '%', on: 'peRow', bad: !!e['ps-' + m.key], label: m.name + ' 소프트페이 매출' }) : '-') : p.rows[m.key] ? fmt.pct(p.rows[m.key].soft) : '-') },
       ],
     });
     const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24) 0">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
     return ui.panel({
-      title: d && d.isNew ? '새 정책 결제수단별 수수료' : `${p.name}${p.sample ? ' (예시)' : ''} 결제수단별 수수료`,
+      title: d && d.isNew ? '새 정책 결제수단별 수수료' : `${p.name} 결제수단별 수수료`,
       tip: ['같은 결제수단 안에서도 정책마다 다른 PG사를 붙일 수 있어요', '1차 원가는 PG사 원가표에서 따라와요. 카드 및 국내 간편결제는 매장의 매출구간에 맞춰요'],
       actions: d ? html`${ui.button({ label: '취소', action: 'peCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'peSave' })}` : html`${ui.button({ label: '복사해서 새 정책', icon: 'plus', action: 'peNew', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}${ui.button({ label: '수정', action: 'peOpen', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}`,
       flush: true,
@@ -322,13 +326,13 @@
         ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
-          ${tab === 'policy' ? html`${ui.panel({
+          ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
             title: '정책 목록',
-            tip: ['정책명을 누르면 아래에 그 정책의 결제수단별 수수료가 나와요', '대리점, 브랜드, 매장에 정책을 걸어요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
+            tip: ['정책을 누르면 오른쪽에 그 정책의 결제수단별 수수료가 나와요', '오른쪽 숫자는 이 정책을 따르는 매장 수예요', '대리점, 브랜드, 매장에 정책을 걸어요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
+            body: policyList(),
             flush: true,
-            body: policyList(can),
           })}
-          ${policyDetail(can)}` : ''}
+          ${policyDetail(can)}</div>` : ''}
           ${tab === 'assign' ? ui.panel({
             title: '정책 적용 대상',
             tip: ['기본 정책이 아닌 정책을 건 대상과, 행을 직접 수정한 매장이에요', '특정 매장만 다르게 받으려면 매장 상세에서 직접 수정해요'],

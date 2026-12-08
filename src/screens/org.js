@@ -105,7 +105,7 @@
             tip: ['소속 브랜드의 매장만 편입할 수 있어요', '매장을 행사용으로 둔다고 따라오지 않아요'],
             actions: ui.button({ label: '매장 편입', icon: 'plus', action: 'addOpen', disabled: G.adding }),
             flush: true,
-            body: html`<div style="padding:var(--sp-16) var(--sp-24) 0">${addRow}</div>${ui.table({
+            body: html`${G.adding ? html`<div style="padding:var(--sp-16) var(--sp-24) 0">${addRow}</div>` : ''}${ui.table({
               rows: members, rowKey: 'code', label: '편입 매장',
               empty: ui.empty({ text: '편입한 매장이 없어요. 매장 편입으로 소속 브랜드 매장을 넣어 주세요' }),
               columns: [

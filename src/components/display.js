@@ -37,13 +37,11 @@
       : html`<button ${attrs({ type: 'button', class: 'tab' + (on ? ' is-active' : ''), role: 'tab', 'aria-selected': on ? 'true' : 'false', 'data-action': t.action, 'data-value': t.key })}>${t.label}</button>`;
   })}</nav>`;
 
-  /* 패널: 제목 줄 오른쪽에 저장/취소 같은 동작을 둔다 */
-  /* 표를 담은 패널(flush)은 제목을 카드 밖 위에 두고, 카드에는 표만 담는다 (2026-12-08 결정, 전체 공통) */
-  ui.panel = ({ title, tip, actions, body, flush, id }) => (flush ? html`<section ${attrs({ class: 'table-block', id })}>${
+  /* 패널: 제목은 상자 밖 위에 두고, 상자에는 내용만 담는다. 상자는 위 선과 아래 선으로만 나눈다 (2026-12-08 결정, 전체 공통)
+     flush 는 표처럼 안쪽 여백 없이 꽉 채우는 내용 */
+  ui.panel = ({ title, tip, actions, body, flush, id }) => html`<section ${attrs({ class: 'block', id })}>${
     title || actions ? html`<header class="block-head"><div class="panel-title"><h2>${title}</h2>${tip ? ui.tip(tip, 'left') : ''}</div>${actions ? html`<div class="panel-actions">${actions}</div>` : ''}</header>` : ''
-  }<div class="panel"><div class="panel-body flush">${body}</div></div></section>` : html`<section ${attrs({ class: 'panel', id })}>${
-    title || actions ? html`<header class="panel-head"><div class="panel-title"><h2>${title}</h2>${tip ? ui.tip(tip, 'left') : ''}</div>${actions ? html`<div class="panel-actions">${actions}</div>` : ''}</header>` : ''
-  }<div class="panel-body">${body}</div></section>`);
+  }<div class="block-body${flush ? ' flush' : ''}">${body}</div></section>`;
 
   /* 정보 묶음: 라벨을 값 바로 왼쪽에 붙여 한 줄로 읽히게 하고, 줄마다 가는 선으로 나눈다. 한 줄에 셋까지 (2026-12-08) */
   ui.kv = (items, cols = 3) => html`<dl class="kv" style="--cols:${Math.min(cols, 3)}">${items.filter(Boolean).map((it) => html`<div class="kv-item${it.span ? ' span-' + it.span : ''}"><dt>${it.label}${it.tip ? ui.tip(it.tip) : ''}</dt><dd class="${it.num ? 'tnum' : ''}">${it.value == null || it.value === '' ? '-' : it.value}</dd></div>`)}</dl>`;

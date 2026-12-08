@@ -176,18 +176,22 @@
 .panel-actions { display: flex; align-items: center; gap: var(--sp-8); }
 .panel-body { padding: var(--sp-16) var(--sp-24) var(--sp-24); }
 .panel-body.flush { padding: 0; }
-.table-block > .block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 36px; margin-bottom: var(--sp-8); }
-.table-block > .panel { overflow: hidden; }
+.block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 36px; margin-bottom: var(--sp-8); }
+.block-body { background: var(--surface); border-top: 1px solid var(--line-300); border-bottom: 1px solid var(--line-200); padding: var(--sp-16) var(--sp-24) var(--sp-24); }
+.block-body.flush, .block-body:has(> .kv:only-child) { padding: 0; }
+.block-body.flush { overflow: hidden; }
+.block-body.flush .table tbody tr:last-child td { border-bottom: 0; }
 .table th.filler, .table td.filler { padding: 0; }
 
 /* 항목과 값 */
 /* 좁은 패널에서는 한 칸이 264px 아래로 줄지 않게 열 수를 스스로 줄인다 */
-.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(264px, calc((100% - (var(--cols, 3) - 1) * var(--sp-32)) / var(--cols, 3))), 1fr)); column-gap: var(--sp-32); }
-.kv-item { display: flex; align-items: baseline; gap: var(--sp-12); min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--line-100); }
-.kv dt { flex: none; width: 112px; display: flex; align-items: center; gap: var(--sp-4); font-size: var(--fs-table); color: var(--text-600); }
-.kv dd { margin: 0; min-width: 0; flex: 1; font-size: var(--fs-body); color: var(--text-900); word-break: keep-all; overflow-wrap: anywhere; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(352px, calc(100% / var(--cols, 3))), 1fr)); }
+.kv-item { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line-100); }
+.kv dt { flex: none; width: 168px; display: flex; align-items: center; gap: var(--sp-4); padding: 10px var(--sp-16); background: var(--canvas); font-size: var(--fs-table); color: var(--text-600); }
+.kv dd { margin: 0; min-width: 0; flex: 1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-8); padding: 10px var(--sp-16); font-size: var(--fs-body); color: var(--text-900); word-break: keep-all; overflow-wrap: anywhere; }
 .kv .span-2 { grid-column: span 2; }
 .kv .span-3 { grid-column: span 3; }
+.kv .span-2:last-child, .kv .span-3:last-child { grid-column: 1 / -1; }
 
 /* 운영 단계 점 여덟 개 */
 .dots { display: inline-flex; align-items: center; gap: var(--sp-4); padding: var(--sp-4) 0; }
