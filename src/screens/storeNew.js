@@ -28,9 +28,9 @@
       title: '매장 정보',
       body: html`<div class="form-grid">
         ${row('매장명', ui.input({ id: 'sn-name', value: d.name, w: 'l', max: 30, on: 'snF', bad: !!e.name }), e.name, null, 'sn-name')}
-        ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, placeholder: '000-00-00000', on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
+        ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
         ${row('대표자', ui.input({ id: 'sn-owner', value: d.owner, w: 'm', max: 20, on: 'snF', bad: !!e.owner }), e.owner, null, 'sn-owner')}
-        ${row('연락처', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, placeholder: '010-0000-0000', on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
+        ${row('연락처', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
       </div>`,
     });
     const org = ui.panel({

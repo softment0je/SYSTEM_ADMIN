@@ -35,7 +35,7 @@
     },
     chips: { items: ['전체', ...D.noticeCats], test: (n, c) => c === '전체' || n.cat === c },
     filters: [
-      { key: 'title', label: '제목', type: 'text', get: (n) => n.title, placeholder: '제목 일부' },
+      { key: 'title', label: '제목', type: 'text', get: (n) => n.title },
       { key: 'to', label: '받는 곳', type: 'select', options: ['대리점', '사장님', '모두'].map((v) => ({ value: v, label: v === '모두' ? '대리점/사장님' : v })), get: (n) => n.to, w: 's' },
       { key: 'status', label: '상태', type: 'select', options: ['게시', '임시 저장', '내림'], get: (n) => n.status, w: 's' },
       { key: 'postedAt', label: '게시일', type: 'date', get: (n) => n.postedAt },
@@ -80,7 +80,7 @@
         ${row('받는 곳', ui.segmented({ items: TO, value: d.to, action: 'ntTo', label: '받는 곳' }))}
         ${agency ? row('대리점 등급', html`<div class="check-row">${GRADES.map((g) => ui.checkbox({ id: 'nt-g-' + g, checked: d.grades.includes(g), label: g, on: 'ntGrade', value: g }))}</div>`, e.grades, ['세 등급을 모두 고르면 대리점 전체에 보내요']) : ''}
         ${row('받는 수', html`<span>${reachOf(d)}</span>`, null, ['활성 대리점 및 해지하지 않은 매장 기준이에요'])}
-        ${row('상단 배너', html`<div class="inline-fields">${ui.toggle({ id: 'nt-banner', checked: d.banner, action: 'ntBanner', label: '상단 배너' })}${d.banner ? ui.input({ id: 'nt-bannerText', value: d.bannerText, w: 'l', max: 60, on: 'ntF', placeholder: '배너에 띄울 한 줄', bad: !!e.bannerText, label: '배너 문구' }) : ''}</div>`, e.bannerText, ['받는 화면 맨 위에 한 줄로 띄워요', '배너는 하나만 떠요. 새로 켜면 이전 배너는 내려가요'])}
+        ${row('상단 배너', html`<div class="inline-fields">${ui.toggle({ id: 'nt-banner', checked: d.banner, action: 'ntBanner', label: '상단 배너' })}${d.banner ? ui.input({ id: 'nt-bannerText', value: d.bannerText, w: 'l', max: 60, on: 'ntF', bad: !!e.bannerText, label: '배너 문구' }) : ''}</div>`, e.bannerText, ['받는 화면 맨 위에 한 줄로 띄워요', '배너는 하나만 떠요. 새로 켜면 이전 배너는 내려가요'])}
       </div>`,
     })}
     ${ui.panel({

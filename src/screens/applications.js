@@ -46,8 +46,8 @@
       const panel = ui.searchPanel({
         open: L.open, count: activeCount(),
         items: [
-          { field: ui.field({ label: '매장명', forId: 'ap-name', control: ui.input({ id: 'ap-name', value: f.name, w: 'm', max: 30, placeholder: '매장명 일부', on: 'f' }) }) },
-          { field: ui.field({ label: '사업자등록번호', forId: 'ap-bizNo', control: ui.input({ id: 'ap-bizNo', value: f.bizNo, w: 'm', max: 12, placeholder: '숫자만 넣어도 돼요', on: 'f' }) }) },
+          { field: ui.field({ label: '매장명', forId: 'ap-name', control: ui.input({ id: 'ap-name', value: f.name, w: 'm', max: 30, on: 'f' }) }) },
+          { field: ui.field({ label: '사업자등록번호', forId: 'ap-bizNo', control: ui.input({ id: 'ap-bizNo', value: f.bizNo, w: 'm', max: 12, on: 'f' }) }) },
           { field: sel('route', '경로', D.appRoutes) },
           { field: sel('brand', '소속 브랜드', D.brands.map((b) => ({ value: b.id, label: b.name }))) },
           { span: 2, field: ui.field({ label: '신청일', control: ui.range({ from: 'ap-from', to: 'ap-to', values: [f.from, f.to], type: 'date', on: 'f', error: bad ? '시작일이 종료일보다 늦어요' : null }) }) },
@@ -58,7 +58,7 @@
         ? ui.empty({ icon: 'inbox', text: '새로 들어온 가입 신청이 없어요. 홈페이지, 사장님사이트, 대리점, 비즈사이트에서 들어오면 여기에 쌓여요' })
         : ui.empty({ icon: 'search', text: '조건에 맞는 신청이 없어요. 조건을 하나씩 풀어 보세요', action: ui.button({ label: '조건 초기화', action: 'reset' }) });
       return html`<div class="page">
-        ${ui.pageHead({ title: '가입 신청', tip: ['홈페이지 가입, 사장님사이트 신청, 대리점 가입 신청, 비즈사이트 매장 생성 요청이 모두 여기로 들어와요', '관리자사이트에서 직접 등록한 매장은 이 목록을 거치지 않아요'] })}
+        ${ui.pageHead({ title: '가입 신청', tip: ['홈페이지 가입, 사장님사이트 신청, 대리점 가입 신청, 비즈사이트 매장 생성 요청이 모두 여기로 들어와요', '관리자사이트에서 직접 등록한 매장은 이 목록을 거치지 않아요'], actions: ui.button({ label: '사장님 가입 화면 열기', href: 'signup.html', target: '_blank' }) })}
         ${panel}
         <div class="list-bar">${ui.chips({ items: CHIPS, active: L.chip, action: 'chip', counts })}${ui.checkbox({ id: 'ap-hidden', checked: L.showHidden, label: `숨긴 신청도 보기 (${hiddenN})`, on: 'showHidden' })}</div>
         ${ui.tableCard({
@@ -163,7 +163,7 @@
     const viewer = doc ? html`<div class="doc-viewer">
       <div class="inline-edit-head"><h3>${doc.name}</h3><div class="btn-group">
         ${ui.select({ id: 'doc-reason', value: S.reason, w: 'm', on: 'reason', placeholder: '열람 사유 고르기', options: READ_REASONS, label: '열람 사유', disabled: S.opened })}
-        ${S.reason === ETC ? ui.input({ id: 'doc-etc', value: S.etc, w: 'm', max: 40, on: 'docEtc', placeholder: '열람 사유 적기', label: '열람 사유 직접 입력', disabled: S.opened }) : ''}
+        ${S.reason === ETC ? ui.input({ id: 'doc-etc', value: S.etc, w: 'm', max: 40, on: 'docEtc', label: '열람 사유 직접 입력', disabled: S.opened }) : ''}
         ${S.opened ? '' : ui.button({ label: '열기', variant: 'primary', action: 'docView', disabled: !readReason() })}
         ${ui.button({ label: '내려받기', icon: 'download', action: 'docDown', value: doc.name })}
         ${ui.button({ label: '닫기', action: 'docClose' })}
@@ -282,7 +282,7 @@
       body: html`<div class="form-grid">
         ${ui.formRow({ label: '기업', forId: 'cb-companyId', control: ui.select({ id: 'cb-companyId', value: b.companyId, on: 'cb', placeholder: '기업 고르기', bad: !!e.companyId, options: [{ value: 'new', label: '새 기업 만들기' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }), error: e.companyId })}
         ${isNew ? ui.formRow({ label: '새 기업명', forId: 'cb-companyName', control: ui.input({ id: 'cb-companyName', value: b.companyName, w: 'm', max: 30, on: 'cb', bad: !!e.companyName }), error: e.companyName }) : ''}
-        ${isNew ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, placeholder: '000-00-00000', on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
+        ${isNew ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
         ${isNew ? ui.formRow({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: b.billing, action: 'cbBilling', label: '청구 방식' }) }) : ''}
         ${ui.formRow({ label: '브랜드명', forId: 'cb-brandName', control: ui.input({ id: 'cb-brandName', value: b.brandName, w: 'm', max: 30, on: 'cb', bad: !!e.brandName }), error: e.brandName })}
         ${ui.formRow({ label: '기본 매장 분류', tip: ['이 브랜드로 들어오는 매장의 매장 분류 초깃값이에요'], control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: b.cls, action: 'cbCls', label: '기본 매장 분류' }) })}
@@ -472,6 +472,7 @@
         };
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
+        if (a.fromSignup) App.saveSignupStore(a.id, s);
         D.applications.splice(D.applications.indexOf(a), 1);
         App.dirty = false;
         App.toast(`승인했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);

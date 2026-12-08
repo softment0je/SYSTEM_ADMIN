@@ -97,7 +97,7 @@
 
     /* 5열에 세 줄로 모으고 칸은 칸 너비를 꽉 채운다 (2026-12-08) */
     return html`<section class="search-panel" aria-label="상세 검색"><div class="search-grid is-5">
-      <div class="span-2">${ui.field({ label: '검색어', forId: 'sl-q', control: html`<div class="search-key">${ui.select({ id: 'sl-qk', value: S.qk, w: 's', on: 'qk', label: '검색 기준', options: QKEYS.map(([k, l]) => ({ value: k, label: l })) })}${ui.input({ id: 'sl-q', value: f.q, w: 'full', max: 30, placeholder: `${QKEYS.find(([k]) => k === S.qk)[1]} 일부`, on: 'f' })}</div>` })}</div>
+      <div class="span-2">${ui.field({ label: '검색어', forId: 'sl-q', control: html`<div class="search-key">${ui.select({ id: 'sl-qk', value: S.qk, w: 's', on: 'qk', label: '검색 기준', options: QKEYS.map(([k, l]) => ({ value: k, label: l })) })}${ui.input({ id: 'sl-q', value: f.q, w: 'full', max: 30, on: 'f' })}</div>` })}</div>
       ${sel('company', '기업', D.companies.map((c) => ({ value: c.id, label: c.name })))}
       ${sel('brand', '브랜드', brands.map((b) => ({ value: b.id, label: b.name })))}
       ${ui.field({ label: '수수료율', tip: ['결제 수수료를 받는 매장의 총 수수료율로 찾아요'], control: range('feeMin', 'feeMax', 'text', 'xs', '%', bad.fee ? '최솟값이 최댓값보다 커요' : null) })}
@@ -117,7 +117,7 @@
       key: 'sl-cols',
       trigger: ui.button({ label: '열 설정', icon: 'columns', action: 'app.popover', value: 'sl-cols', size: 'sm' }),
       body: html`<div class="col-picker">
-        <span class="input-search">${ui.icon('search', 16)}${ui.input({ id: 'sl-colq', value: S.colQ, w: 'full', max: 20, placeholder: '열 이름으로 찾기', on: 'colQ', label: '열 이름으로 찾기' })}</span>
+        <span class="input-search">${ui.icon('search', 16)}${ui.input({ id: 'sl-colq', value: S.colQ, w: 'full', max: 20, on: 'colQ', label: '열 이름으로 찾기' })}</span>
         <p class="popover-title">열 표시</p>
         <div class="col-list">${allColumns().filter((c) => !S.colQ.trim() || c.label.includes(S.colQ.trim())).map((c) => {
           const pinned = PINNED.includes(c.key);

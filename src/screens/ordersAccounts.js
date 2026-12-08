@@ -14,7 +14,7 @@
     chips: { items: ['전체', '주문접수', '준비완료', '완료', '취소'], test: (o, c) => c === '전체' || o.status === c },
     filters: [
       { key: 'no', label: '주문번호', type: 'text', get: (o) => o.no, w: 's' },
-      { key: 'store', label: '매장명', type: 'text', get: (o) => nameOf(o.store) + o.store, placeholder: '매장명 또는 코드' },
+      { key: 'store', label: '매장명', type: 'text', get: (o) => nameOf(o.store) + o.store },
       { key: 'method', label: '주문 방식', type: 'select', options: ['먹고가기', '포장하기', '픽업'], get: (o) => o.method, w: 's' },
       { key: 'timing', label: '결제 시점', type: 'select', options: ['먼저 결제', '나중에 결제'], get: (o) => o.timing, w: 's' },
       { key: 'at', label: '주문일시', type: 'date', get: (o) => o.at },
@@ -40,7 +40,7 @@
     emptyText: '아직 매출이 없어요',
     filters: [
       { key: 'date', label: '결제일자', type: 'date', get: (x) => x.date },
-      { key: 'store', label: '매장명', type: 'text', get: (x) => nameOf(x.store) + x.store, placeholder: '매장명 또는 코드' },
+      { key: 'store', label: '매장명', type: 'text', get: (x) => nameOf(x.store) + x.store },
       { key: 'count', label: '주문 건수', type: 'num', suffix: '건', get: (x) => x.count },
       { key: 'amount', label: '매출액', type: 'num', suffix: '원', get: (x) => x.amount, w: 's' },
       { key: 'settleDate', label: '정산 예정일', type: 'date', get: (x) => App.settleDate(x.date) },

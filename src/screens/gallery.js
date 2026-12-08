@@ -26,7 +26,7 @@
           <div class="gallery-row">${ui.button({ label: '승인', variant: 'primary' })}${ui.button({ label: '보완 요청' })}${ui.button({ label: '조건 초기화', variant: 'ghost', icon: 'refresh' })}${ui.button({ label: '해지 접수', variant: 'danger-line' })}${ui.button({ label: '삭제', variant: 'danger' })}${ui.button({ label: '승인', variant: 'primary', disabled: true })}</div>
           <div class="gallery-row">${ui.button({ label: '열 설정', icon: 'columns', size: 'sm' })}${ui.button({ label: '재결제', variant: 'primary', size: 'sm' })}${ui.button({ title: '내려받기', icon: 'download' })}</div>` })}
         ${ui.panel({ title: '입력 칸', tip: ['칸 너비는 넣을 수 있는 글자 수에 맞춰요.', '설명은 칸 아래가 아니라 이 물음표에 둬요.'], body: html`<div class="form-grid">
-          ${ui.formRow({ label: '사업자등록번호', tip: ['000-00-00000 형식으로 넣어요'], forId: 'g-biz', control: ui.input({ id: 'g-biz', w: 's', max: 12, placeholder: '000-00-00000' }) })}
+          ${ui.formRow({ label: '사업자등록번호', tip: ['000-00-00000 형식으로 넣어요'], forId: 'g-biz', control: ui.input({ id: 'g-biz', w: 's', max: 12 }) })}
           ${ui.formRow({ label: '매장명', forId: 'g-name', control: ui.input({ id: 'g-name', w: 'l', max: 30, value: '한결국밥 성수점' }) })}
           ${ui.formRow({ label: '영업 지급 수수료', forId: 'g-rate', control: ui.input({ id: 'g-rate', w: 'xs', max: 5, num: true, value: '0.20', suffix: '%' }) })}
           ${ui.formRow({ label: '대표자', forId: 'g-owner', control: ui.input({ id: 'g-owner', w: 's', max: 20, value: '' }), error: '대표자 이름을 넣어 주세요' })}

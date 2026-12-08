@@ -67,7 +67,7 @@
       test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : s.billingType === c),
     },
     filters: [
-      { key: 'name', label: '매장명', type: 'text', get: (s) => s.name + s.code, placeholder: '매장명 또는 코드' },
+      { key: 'name', label: '매장명', type: 'text', get: (s) => s.name + s.code },
       { key: 'billing', label: '과금 유형', type: 'select', options: ['구독형', '단기 계약', '무상', '수수료형'], get: (s) => s.billingType, w: 's' },
       { key: 'plan', label: '요금제', type: 'select', options: () => D.plans.map((p) => p.name), get: (s) => (s.plan ? s.plan.name : ''), w: 's' },
       { key: 'pay', label: '결제 상태', type: 'select', options: ['정상', '결제 실패', '무료 기간', '해당 없음'], test: (s, v) => (v === '해당 없음' ? s.payStatus === '-' : s.payStatus === v), w: 's' },
@@ -140,9 +140,9 @@
     emptyText: '청구한 내역이 없어요',
     filters: [
       { key: 'date', label: '결제일자', type: 'date', get: (b) => b.date },
-      { key: 'name', label: '매장명', type: 'text', get: (b) => b.store.name + b.code, placeholder: '매장명 또는 코드' },
+      { key: 'name', label: '매장명', type: 'text', get: (b) => b.store.name + b.code },
       { key: 'status', label: '상태', type: 'select', options: ['결제완료', '결제 실패', '재결제 완료'], get: (b) => b.status, w: 's' },
-      { key: 'item', label: '항목', type: 'text', get: (b) => b.item, placeholder: '월 이용료, QR카드' },
+      { key: 'item', label: '항목', type: 'text', get: (b) => b.item },
       { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (b) => b.amount, w: 's' },
     ],
     columns: () => [
@@ -288,7 +288,7 @@
     return html`<div style="padding:var(--sp-16) var(--sp-24) 0"><div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0"><div class="inline-edit-head"><h3>정책 걸기</h3><div class="btn-group">${ui.button({ label: '취소', action: 'asCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'asSave' })}</div></div><div class="inline-fields">
       ${ui.field({ label: '대상', control: ui.segmented({ items: ['대리점', '브랜드', '매장'].map((k) => ({ value: k, label: k })), value: x.kind, action: 'asKind', label: '대상 종류' }) })}
       ${opts ? ui.field({ label: x.kind, forId: 'as-id', control: ui.select({ id: 'as-id', value: x.id, w: 'm', placeholder: `${x.kind} 고르기`, on: 'asF', bad: !!e.asId, options: opts }), error: e.asId })
-        : ui.field({ label: '매장식별코드', tip: ['대리점이나 브랜드에 정책이 없는 매장만 걸 수 있어요'], forId: 'as-id', control: ui.input({ id: 'as-id', value: x.id, w: 's', max: 7, placeholder: 'QR10001', on: 'asF', bad: !!e.asId }), error: e.asId })}
+        : ui.field({ label: '매장식별코드', tip: ['대리점이나 브랜드에 정책이 없는 매장만 걸 수 있어요'], forId: 'as-id', control: ui.input({ id: 'as-id', value: x.id, w: 's', max: 7, on: 'asF', bad: !!e.asId }), error: e.asId })}
       ${ui.field({ label: '정책', forId: 'as-policyId', control: ui.select({ id: 'as-policyId', value: x.policyId, w: 'm', on: 'asF', options: [{ value: 'none', label: '정책 빼기' }, ...D.feePolicies.filter((p) => p.id !== 'p0').map((p) => ({ value: p.id, label: p.name }))] }) })}
       ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'as-from', control: ui.input({ id: 'as-from', type: 'date', value: x.from, w: 's', on: 'asF', bad: !!e.asFrom }), error: e.asFrom })}
       ${ui.field({ label: '사유', forId: 'as-reason', control: ui.input({ id: 'as-reason', value: x.reason, w: 'l', max: 100, on: 'asF', bad: !!e.asReason }), error: e.asReason })}

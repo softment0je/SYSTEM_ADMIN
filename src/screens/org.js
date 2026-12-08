@@ -25,12 +25,12 @@
       </div>`,
     }) : ''),
     filters: [
-      { key: 'name', label: '그룹관명', type: 'text', get: (g) => g.name, placeholder: '그룹관명 일부' },
+      { key: 'name', label: '그룹관명', type: 'text', get: (g) => g.name },
       { key: 'brand', label: '소속 브랜드', type: 'select', options: brandOpts, get: (g) => g.brandId },
       { key: 'alimtalk', label: '알림톡 세트', type: 'select', options: () => D.alimtalkSets, get: (g) => g.alimtalk, w: 's' },
       { key: 'unified', label: '통합결제', type: 'select', options: ['사용', '사용 안 함'], get: (g) => (g.unified ? '사용' : '사용 안 함'), w: 's' },
       { key: 'count', label: '편입 매장 수', type: 'num', get: (g) => storesOfGroup(g.id).length, suffix: '곳' },
-      { key: 'period', label: '운영 기간', type: 'text', get: (g) => g.period, placeholder: '상시, 2026-12' },
+      { key: 'period', label: '운영 기간', type: 'text', get: (g) => g.period },
     ],
     columns: () => [
       { key: 'name', label: '그룹관명', width: 208, render: (g) => html`<a class="cell-link" href="#/groups/${g.id}">${g.name}</a>` },
@@ -77,7 +77,7 @@
       const info = G.edit
         ? html`<div class="form-grid">
             ${ui.formRow({ label: '그룹관명', forId: 'gd-name', control: ui.input({ id: 'gd-name', value: d.name, w: 'l', max: 30, on: 'd', bad: !!G.errors.name }), error: G.errors.name })}
-            ${ui.formRow({ label: '운영 기간', forId: 'gd-period', control: ui.input({ id: 'gd-period', value: d.period, w: 'l', max: 30, on: 'd', placeholder: '상시 또는 2026-12-12 ~ 2027-01-31' }) })}
+            ${ui.formRow({ label: '운영 기간', forId: 'gd-period', control: ui.input({ id: 'gd-period', value: d.period, w: 'l', max: 30, on: 'd' }) })}
             ${ui.formRow({ label: '설명', forId: 'gd-desc', control: ui.input({ id: 'gd-desc', value: d.desc, w: 'xl', max: 60, on: 'd' }) })}
             ${ui.formRow({ label: '알림톡 세트', forId: 'gd-alimtalk', control: ui.select({ id: 'gd-alimtalk', value: d.alimtalk, w: 's', on: 'd', options: D.alimtalkSets }) })}
             ${ui.formRow({ label: '그룹관 전용 표시 정보', tip: ['손님 화면의 그룹관 안에서만 보여요'], forId: 'gd-display', control: ui.input({ id: 'gd-display', value: d.display, w: 'xl', max: 40, on: 'd' }) })}
@@ -179,7 +179,7 @@
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
         ${ui.field({ label: '기업명', forId: 'nc-name', control: ui.input({ id: 'nc-name', value: NC.name, w: 'm', max: 30, on: 'newF', bad: !!NC.errors.name }), error: NC.errors.name })}
-        ${ui.field({ label: '사업자등록번호', forId: 'nc-bizNo', control: ui.input({ id: 'nc-bizNo', value: NC.bizNo, w: 'm', max: 12, on: 'newF', placeholder: '000-00-00000', bad: !!NC.errors.bizNo }), error: NC.errors.bizNo })}
+        ${ui.field({ label: '사업자등록번호', forId: 'nc-bizNo', control: ui.input({ id: 'nc-bizNo', value: NC.bizNo, w: 'm', max: 12, on: 'newF', bad: !!NC.errors.bizNo }), error: NC.errors.bizNo })}
         ${ui.field({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: NC.billing, action: 'newBilling', label: '청구 방식' }) })}
       </div>`,
     }) : ''),

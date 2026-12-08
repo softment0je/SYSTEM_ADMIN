@@ -108,4 +108,64 @@
   D.applications.sort((a, b) => (a.appliedAt < b.appliedAt ? 1 : -1));
   App.appBy = (id) => D.applications.find((a) => a.id === id);
   App.nextStoreCode = () => 'QR' + (Math.max(...D.stores.map((s) => Number(s.code.slice(2)))) + 1);
+
+  /* 사장님 가입 화면(signup.html)에서 보낸 신청. 서버가 없어 같은 브라우저의 localStorage로 주고받는다
+     qro.signups: 사장님이 보낸 신청, qro.signupStores: 그 신청을 승인해 만든 매장(새로고침해도 남게) */
+  App.SIGNUP_KEY = 'qro.signups';
+  App.SIGNUP_STORE_KEY = 'qro.signupStores';
+  const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } };
+  const OPFORM = { '매장에서 먹고 가요': '먹고가기', '포장해 가요': '포장하기', '주문 후 찾으러 와요': '픽업' };
+  const b0 = App.brand('b0');
+  function fromSignup(x) {
+    const at = `${App.TODAY} ${x.time}`;
+    const consents = (x.terms || []).map((name) => ({ name, at }));
+    const base = { id: x.id, route: '홈페이지 가입', appliedAt: App.TODAY, consents, history: [], hidden: false, fromSignup: true };
+    let a;
+    if (x.kind === 'consult') {
+      const c = x.consult;
+      a = { ...base, storeName: c.org, bizNo: '-', status: '상담 필요', owner: c.name, phone: c.phone,
+        answer: x.who === '매장 사장님이에요' ? `${x.who} / ${x.where}` : x.who,
+        consult: { contact: c.phone, org: c.org, period: c.period || '-', count: Number(c.count) || 1 },
+        stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [] };
+    } else {
+      const st = x.store;
+      const opForm = OPFORM[x.opForm] || '먹고가기';
+      const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
+      a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
+        owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 가게를 운영해요',
+        opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '먼저 결제',
+        stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
+        assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
+        tierVerified: false, wantBilling: null };
+    }
+    App.appLog(a, '신청', '홈페이지 가입으로 신청했어요', '사장님', at);
+    return a;
+  }
+  /* 새로 들어온 신청 수를 돌려준다. 가입 화면에서 지운 신청은 목록에서도 뺀다 */
+  App.loadSignups = () => {
+    const list = readLS(App.SIGNUP_KEY);
+    const done = new Set(readLS(App.SIGNUP_STORE_KEY).map((x) => x.appId));
+    const ids = new Set(list.map((x) => x.id));
+    for (let i = D.applications.length - 1; i >= 0; i--) if (D.applications[i].fromSignup && !ids.has(D.applications[i].id)) D.applications.splice(i, 1);
+    let added = 0;
+    list.forEach((x) => {
+      if (done.has(x.id) || D.applications.some((a) => a.id === x.id)) return;
+      D.applications.unshift(fromSignup(x));
+      added++;
+    });
+    return added;
+  };
+  App.saveSignupStore = (appId, store) => {
+    const all = readLS(App.SIGNUP_STORE_KEY);
+    all.push({ appId, store });
+    localStorage.setItem(App.SIGNUP_STORE_KEY, JSON.stringify(all));
+  };
+  readLS(App.SIGNUP_STORE_KEY).forEach((x) => { if (!D.stores.some((s) => s.code === x.store.code)) D.stores.unshift(x.store); });
+  App.loadSignups();
+  window.addEventListener('storage', (e) => {
+    if (e.key !== App.SIGNUP_KEY && e.key !== null) return;
+    const n = App.loadSignups();
+    if (n) App.toast(`사장님 가입 화면에서 새 신청이 ${n}건 들어왔어요`);
+    App.render();
+  });
 })();

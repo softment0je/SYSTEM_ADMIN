@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>QR오더 가입하기</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="src/styles/tokens.css">
+  <style>
+    /* 사장님 가입 화면 프로토타입. 관리자사이트와 같은 디자인 토큰을 쓴다 */
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 15px; line-height: 1.5; }
+    .top { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line-200); }
+    .top img { height: 22px; width: auto; display: block; }
+    .top a { font-size: 13px; color: var(--text-600); text-decoration: none; }
+    .top a:hover { color: var(--brand-600); }
+    .wrap { max-width: 460px; margin: 32px auto 24px; padding: 0 16px; }
+    .card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 32px 32px 24px; }
+    .step { font-size: 13px; color: var(--text-600); font-variant-numeric: tabular-nums; }
+    .bar { height: 4px; background: var(--line-100); border-radius: 2px; margin: 8px 0 24px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--brand-600); transition: width .2s; }
+    h1 { font-size: 22px; line-height: 1.4; margin: 0 0 24px; font-weight: 700; }
+    .opts { display: grid; gap: 8px; }
+    .opt { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: var(--r-control); background: var(--canvas); font: inherit; font-size: 16px; color: var(--text-900); text-align: left; cursor: pointer; }
+    .opt:hover { background: var(--line-100); }
+    .opt.on { background: var(--brand-100); color: var(--brand-900); font-weight: 600; }
+    .opt svg { flex: none; opacity: 0; }
+    .opt.on svg { opacity: 1; }
+    .f { margin-bottom: 16px; }
+    .f label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .f input { width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--line-200); border-radius: var(--r-control); font: inherit; font-size: 16px; color: var(--text-900); background: var(--surface); }
+    .f input:focus { outline: none; border-color: var(--brand-600); box-shadow: 0 0 0 3px var(--brand-100); }
+    .f.bad input { border-color: var(--bad-600); }
+    .err { color: var(--bad-600); font-size: 13px; margin-top: 4px; }
+    .q { font-size: 15px; font-weight: 600; margin: 24px 0 8px; }
+    .docs { display: grid; gap: 4px; }
+    .doc { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line-100); }
+    .doc:last-child { border-bottom: 0; }
+    .doc b { font-weight: 600; display: block; }
+    .doc small { color: var(--text-600); font-size: 13px; display: block; word-break: break-all; }
+    .doc small.ok { color: var(--ok-600); }
+    .doc input { display: none; }
+    .sbtn { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line-200); border-radius: var(--r-control); background: var(--surface); font: inherit; font-size: 14px; color: var(--text-900); cursor: pointer; }
+    .sbtn:hover { background: var(--canvas); }
+    .note { font-size: 13px; color: var(--text-600); margin: 16px 0 0; }
+    .agree { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; font-size: 15px; }
+    .agree input { width: 20px; height: 20px; accent-color: var(--brand-600); margin: 0; }
+    .agree.all { font-weight: 700; border-bottom: 1px solid var(--line-200); padding-bottom: 16px; margin-bottom: 4px; }
+    .agree span em { font-style: normal; color: var(--text-600); font-size: 13px; margin-left: 4px; }
+    .nav { display: flex; gap: 8px; margin-top: 32px; }
+    .btn { height: 52px; border-radius: var(--r-control); border: 0; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; padding: 0 20px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-p { flex: 1; background: var(--brand-600); color: var(--surface); }
+    .btn-p:hover { background: var(--brand-700); }
+    .btn-p:disabled { background: var(--brand-200); cursor: default; }
+    .btn-s { background: var(--canvas); color: var(--text-900); }
+    .btn-s:hover { background: var(--line-100); }
+    .done-mark { width: 56px; height: 56px; border-radius: 50%; background: var(--ok-050); color: var(--ok-600); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+    .sum { margin: 0; display: grid; grid-template-columns: 96px 1fr; row-gap: 8px; font-size: 14px; }
+    .sum dt { color: var(--text-600); }
+    .sum dd { margin: 0; font-weight: 500; }
+    .done-nav { display: grid; gap: 8px; margin-top: 32px; }
+    .foot { max-width: 460px; margin: 0 auto 40px; padding: 0 16px; display: flex; justify-content: space-between; font-size: 13px; color: var(--text-400); }
+    .foot button { border: 0; background: none; font: inherit; color: var(--text-600); cursor: pointer; padding: 0; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header class="top"><img src="assets/qrorder_logo.png" alt="QR오더"><a href="index.html#/applications" target="_blank" rel="noopener">관리자사이트 가입 신청 목록</a></header>
+  <main class="wrap"><div class="card" id="card"></div></main>
+  <div class="foot"><span id="sent"></span><button type="button" data-a="clear">체험으로 보낸 신청 지우기</button></div>
+
+<script>
+/* 사장님 가입 화면 프로토타입
+   가입 흐름은 docs/domain.md '가입 흐름'을 따른다. 서버가 없어서 보낸 신청은 이 브라우저의 localStorage(qro.signups)에 쌓이고,
+   관리자사이트(index.html)가 같은 저장소를 읽어 가입 신청 목록에 '홈페이지 가입' 경로로 넣는다 */
+(function () {
+  const KEY = 'qro.signups';
+  const DOCS = ['사업자등록증', '영업신고증', '통장 사본', '대표자 신분증'];
+  const TERMS = [
+    { name: '서비스 이용약관', need: true },
+    { name: '개인정보 수집/이용', need: true },
+    { name: '전자금융거래 이용약관', need: true },
+    { name: '마케팅 정보 수신', need: false },
+  ];
+  const CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+
+  const fresh = () => ({
+    step: 'who', who: '', where: '',
+    store: { storeName: '', bizNo: '', owner: '', phone: '' },
+    consult: { name: '', phone: '', org: '', period: '', count: '' },
+    opForm: '', docs: {}, terms: {}, err: {}, sent: null,
+  });
+  let S = fresh();
+
+  /* 단계 순서. 매장 사장님이 가게를 운영하면 셀프 가입, 그 밖에는 상담 접수 */
+  const SELF = ['who', 'where', 'store', 'op', 'docs', 'terms'];
+  const flow = () => {
+    if (S.who && S.who !== '매장 사장님이에요') return ['who', 'consult', 'terms'];
+    if (S.where === '축제나 행사장에서 해요') return ['who', 'where', 'consult', 'terms'];
+    return SELF;
+  };
+  const isConsult = () => flow().includes('consult');
+
+  const field = (grp, key, label, opt = {}) => {
+    const v = S[grp][key];
+    const e = S.err[key];
+    return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="off">${e ? `<div class="err">${e}</div>` : ''}</div>`;
+  };
+  const opts = (key, list) => `<div class="opts">${list.map((o) => `<button type="button" class="opt${S[key] === o ? ' on' : ''}" data-a="pick" data-k="${key}" data-v="${esc(o)}"><span>${o}</span>${CHECK}</button>`).join('')}</div>`;
+
+  const VIEWS = {
+    who: () => ({ title: '어떤 분이신가요?', body: opts('who', ['매장 사장님이에요', '브랜드 본사예요', '행사 주최사예요']), ok: !!S.who }),
+    where: () => ({ title: '주로 어디서 매장을 운영하세요?', body: opts('where', ['가게를 운영해요', '축제나 행사장에서 해요']), ok: !!S.where }),
+    store: () => ({
+      title: '매장 정보를 알려 주세요',
+      body: field('store', 'storeName', '매장명') + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + field('store', 'owner', '대표자 이름', { max: 20 }) + field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13 }),
+      ok: true,
+    }),
+    op: () => ({ title: '손님은 주로 어떻게 주문하나요?', body: opts('opForm', ['매장에서 먹고 가요', '포장해 가요', '주문 후 찾으러 와요']), ok: !!S.opForm }),
+    docs: () => {
+      const n = DOCS.filter((d) => S.docs[d]).length;
+      return {
+        title: '서류를 올려 주세요',
+        body: `<div class="docs">${DOCS.map((d, i) => `<div class="doc"><div><b>${d}</b>${S.docs[d] ? `<small class="ok">${esc(S.docs[d])}</small>` : '<small>아직 올리지 않았어요</small>'}</div><label class="sbtn" for="file-${i}">${S.docs[d] ? '다시 올리기' : '올리기'}</label><input type="file" id="file-${i}" data-doc="${d}" accept="image/*,.pdf"></div>`).join('')}</div>
+          <p class="note">${n === DOCS.length ? '서류를 모두 올렸어요' : '지금 올리지 않아도 신청을 보낼 수 있어요. 서류를 모두 올려야 심사를 시작할 수 있어요'}</p>`,
+        ok: true,
+      };
+    },
+    consult: () => ({
+      title: S.who === '브랜드 본사예요' ? '브랜드 정보를 알려 주시면 담당자가 연락드릴게요' : '행사 정보를 알려 주시면 담당자가 연락드릴게요',
+      body: field('consult', 'name', '담당자 이름', { max: 20 }) + field('consult', 'phone', '연락처', { mode: 'numeric', max: 13 }) + field('consult', 'org', S.who === '브랜드 본사예요' ? '브랜드명' : '행사명') + field('consult', 'period', '운영 예정 기간') + field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 }),
+      ok: true,
+    }),
+    terms: () => {
+      const list = isConsult() ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS;
+      const all = list.every((t) => S.terms[t.name]);
+      return {
+        title: '약관에 동의해 주세요',
+        body: `<label class="agree all"><input type="checkbox" data-a="all" ${all ? 'checked' : ''}><span>모두 동의해요</span></label>${list.map((t) => `<label class="agree"><input type="checkbox" data-term="${t.name}" ${S.terms[t.name] ? 'checked' : ''}><span>${t.name}<em>${t.need ? '필수' : '선택'}</em></span></label>`).join('')}`,
+        ok: list.filter((t) => t.need).every((t) => S.terms[t.name]),
+        last: true,
+      };
+    },
+  };
+
+  function render() {
+    const card = document.getElementById('card');
+    const n = load().length;
+    document.getElementById('sent').textContent = n ? `이 브라우저에서 보낸 신청 ${n}건` : '';
+    if (S.sent) return renderDone(card);
+    const f = flow();
+    const i = f.indexOf(S.step);
+    const v = VIEWS[S.step]();
+    card.innerHTML = `<div class="step">${i + 1} / ${f.length}</div><div class="bar"><i style="width:${((i + 1) / f.length) * 100}%"></i></div>
+      <h1>${v.title}</h1>${v.body}
+      <div class="nav">${i > 0 ? '<button type="button" class="btn btn-s" data-a="prev">이전</button>' : ''}<button type="button" class="btn btn-p" data-a="next" ${v.ok ? '' : 'disabled'}>${v.last ? '신청 보내기' : '다음'}</button></div>`;
+  }
+
+  function renderDone(card) {
+    const a = S.sent;
+    const rows = a.kind === 'consult'
+      ? [['신청 번호', a.id], ['담당자', a.consult.name], ['연락처', a.consult.phone], [a.who === '브랜드 본사예요' ? '브랜드명' : '행사명', a.consult.org]]
+      : [['신청 번호', a.id], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo], ['서류', `${a.docs.length}/${DOCS.length} 올림`]];
+    card.innerHTML = `<div class="done-mark">${CHECK}</div>
+      <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입 신청을 보냈어요'}</h1>
+      <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <p class="note">${a.kind === 'consult' ? '담당자가 연락드릴게요' : a.docs.length === DOCS.length ? '운영팀이 서류를 확인한 뒤 결과를 알림톡으로 알려 드릴게요' : '남은 서류를 올리면 운영팀이 심사를 시작해요'}</p>
+      <div class="done-nav"><a class="btn btn-p" href="index.html#/applications/${a.id}" target="_blank" rel="noopener">관리자사이트에서 이 신청 보기</a><button type="button" class="btn btn-s" data-a="again">새로 신청하기</button></div>`;
+  }
+
+  /* 숫자 칸 형식 맞추기: 사업자등록번호 000-00-00000, 휴대폰 010-0000-0000 */
+  const fmtBiz = (v) => { const d = v.replace(/\D/g, '').slice(0, 10); return d.length > 5 ? `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
+  const fmtPhone = (v) => { const d = v.replace(/\D/g, '').slice(0, 11); return d.length > 7 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
+
+  function validate() {
+    const e = {};
+    if (S.step === 'store') {
+      const s = S.store;
+      if (!s.storeName.trim()) e.storeName = '매장명을 넣어 주세요';
+      if (s.bizNo.replace(/\D/g, '').length !== 10) e.bizNo = '사업자등록번호 10자리를 넣어 주세요';
+      if (!s.owner.trim()) e.owner = '대표자 이름을 넣어 주세요';
+      if (!/^01\d{8,9}$/.test(s.phone.replace(/\D/g, ''))) e.phone = '휴대폰 번호를 다시 확인해 주세요';
+    }
+    if (S.step === 'consult') {
+      const c = S.consult;
+      if (!c.name.trim()) e.name = '담당자 이름을 넣어 주세요';
+      if (c.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 다시 확인해 주세요';
+      if (!c.org.trim()) e.org = S.who === '브랜드 본사예요' ? '브랜드명을 넣어 주세요' : '행사명을 넣어 주세요';
+    }
+    S.err = e;
+    return !Object.keys(e).length;
+  }
+
+  function submit() {
+    const now = new Date();
+    const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const consult = isConsult();
+    const list = consult ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS;
+    const rec = {
+      id: 'AP' + String(Date.now()).slice(-7),
+      kind: consult ? 'consult' : 'self',
+      who: S.who, where: S.where, time: hm,
+      store: { ...S.store }, consult: { ...S.consult },
+      opForm: S.opForm,
+      docs: DOCS.filter((d) => S.docs[d]),
+      terms: list.filter((t) => S.terms[t.name]).map((t) => t.name),
+    };
+    const all = load();
+    all.push(rec);
+    localStorage.setItem(KEY, JSON.stringify(all));
+    S.sent = rec;
+  }
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-a]');
+    if (!t) return;
+    const a = t.dataset.a;
+    if (a === 'pick') {
+      S[t.dataset.k] = t.dataset.v;
+      if (t.dataset.k === 'who') S.where = '';
+    } else if (a === 'next') {
+      if (!validate()) return render();
+      const f = flow();
+      const i = f.indexOf(S.step);
+      if (i === f.length - 1) submit(); else S.step = f[i + 1];
+    } else if (a === 'prev') {
+      const f = flow();
+      S.step = f[Math.max(0, f.indexOf(S.step) - 1)]; S.err = {};
+    } else if (a === 'again') {
+      S = fresh();
+    } else if (a === 'clear') {
+      localStorage.removeItem(KEY);
+    } else if (a === 'all') {
+      return;
+    }
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  document.addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (!el.dataset.g) return;
+    let v = el.value;
+    if (el.dataset.k === 'bizNo') v = fmtBiz(v);
+    if (el.dataset.k === 'phone') v = fmtPhone(v);
+    if (v !== el.value) el.value = v;
+    S[el.dataset.g][el.dataset.k] = v;
+  });
+
+  document.addEventListener('change', (ev) => {
+    const el = ev.target;
+    if (el.dataset.doc) { if (el.files[0]) S.docs[el.dataset.doc] = el.files[0].name; return render(); }
+    if (el.dataset.a === 'all') {
+      const list = isConsult() ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS;
+      list.forEach((t) => { S.terms[t.name] = el.checked; });
+      return render();
+    }
+    if (el.dataset.term) { S.terms[el.dataset.term] = el.checked; return render(); }
+  });
+
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) render(); });
+  render();
+})();
+</script>
+</body>
+</html>

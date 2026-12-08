@@ -31,10 +31,10 @@
     listBarRight: () => html`<div class="btn-group">${Q.sel.size ? html`<span class="sub">${Q.sel.size}장 골랐어요</span>` : ''}${ui.button({ label: '출력 파일', icon: 'download', size: 'sm', action: 'print', disabled: !Q.sel.size })}${ui.button({ label: '매장에 배정', size: 'sm', action: 'asgOpen', disabled: !Q.sel.size || [...Q.sel].some((c) => D.qrs.find((q) => q.code === c).status !== '재고'), title: '재고 상태인 QR만 배정할 수 있어요' })}</div>`,
     select: () => ({ selected: Q.sel, action: 'sel', allAction: 'selAll' }),
     filters: [
-      { key: 'code', label: 'QR 코드', type: 'text', get: (q) => q.code, w: 's', placeholder: 'QC000001' },
+      { key: 'code', label: 'QR 코드', type: 'text', get: (q) => q.code, w: 's' },
       { key: 'status', label: '상태', type: 'select', options: ['재고', '배정만 됨', '연결됨'], get: (q) => q.status, w: 's' },
-      { key: 'store', label: '배정 매장', type: 'text', get: (q) => (q.store ? storeName(q.store) + q.store : ''), placeholder: '매장명 또는 코드' },
-      { key: 'target', label: '연결 대상', type: 'text', get: (q) => q.target, placeholder: '테이블 3, 매장' },
+      { key: 'store', label: '배정 매장', type: 'text', get: (q) => (q.store ? storeName(q.store) + q.store : '') },
+      { key: 'target', label: '연결 대상', type: 'text', get: (q) => q.target },
       { key: 'kind', label: '종류', type: 'select', options: ['테이블 QR', '포장 QR', '픽업 QR', '비주문형 QR'], get: (q) => q.kind, w: 's' },
       { key: 'assigned', label: '배정일', type: 'date', get: (q) => q.assignedAt },
     ],
@@ -110,7 +110,7 @@
       });
     },
     filters: [
-      { key: 'store', label: '매장', type: 'text', get: (x) => storeName(x.store) + x.store, placeholder: '매장명 또는 코드' },
+      { key: 'store', label: '매장', type: 'text', get: (x) => storeName(x.store) + x.store },
       { key: 'courier', label: '택배사', type: 'select', options: () => D.couriers, get: (x) => x.courier, w: 's' },
       { key: 'invoice', label: '송장번호', type: 'text', get: (x) => x.invoice },
       { key: 'status', label: '상태', type: 'select', options: ['배송준비', '배송중', '배송완료'], get: (x) => x.status, w: 's' },
