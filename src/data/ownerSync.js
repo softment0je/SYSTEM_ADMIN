@@ -1,0 +1,41 @@
+/* 사장님사이트와 관리자사이트가 같은 매장 값을 보게 하는 연결 (서버가 없어 같은 브라우저 localStorage로 주고받는다)
+   사장님사이트에서 바꾼 매장 값(영업 상태, 해지 신청, 결제 카드, QR카드 연결, 이력 등)을 qro.ownerSync 에 매장식별코드별로 쌓고,
+   두 사이트 모두 목 데이터를 만든 뒤 이 값을 덮어 같은 매장 상태를 보여 준다 */
+(function () {
+  const D = App.data;
+  const KEY = 'qro.ownerSync';
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+  const blank = () => ({ fields: {}, logs: [], bills: [], qrs: {}, deliveries: [] });
+
+  App.OWNER_SYNC_KEY = KEY;
+  App.syncAll = read;
+  /* fn(patch, store) 안에서 patch 를 고치면 저장하고 바로 그 매장에 다시 덮는다 */
+  App.syncPatch = (code, fn) => {
+    const all = read();
+    const p = all[code] || blank();
+    fn(p, App.storeBy(code));
+    all[code] = p;
+    localStorage.setItem(KEY, JSON.stringify(all));
+    apply(code, p);
+  };
+  App.syncClear = (code) => { const all = read(); delete all[code]; localStorage.setItem(KEY, JSON.stringify(all)); };
+
+  function apply(code, p) {
+    const s = App.storeBy(code);
+    if (!s) return;
+    Object.assign(s, JSON.parse(JSON.stringify(p.fields || {})));
+    const ids = new Set(s.logs.map((l) => l.id));
+    (p.logs || []).forEach((l) => { if (!ids.has(l.id)) s.logs.unshift({ ...l }); });
+    s.logs.sort((a, b) => (a.at < b.at ? 1 : -1));
+    const bids = new Set(s.bills.map((b) => b.id));
+    (p.bills || []).forEach((b) => { if (!bids.has(b.id)) s.bills.unshift({ ...b }); else Object.assign(s.bills.find((x) => x.id === b.id), b); });
+    s.bills.sort((a, b) => (a.date < b.date ? 1 : -1));
+    Object.entries(p.qrs || {}).forEach(([qc, v]) => { const q = D.qrs.find((x) => x.code === qc); if (q) Object.assign(q, v); });
+    const dids = new Set(D.deliveries.map((d) => d.id));
+    (p.deliveries || []).forEach((d) => { if (!dids.has(d.id)) D.deliveries.unshift({ ...d }); });
+  }
+  App.syncApplyAll = () => Object.entries(read()).forEach(([code, p]) => apply(code, p));
+  App.syncApplyAll();
+  /* 다른 탭(사장님사이트)에서 바꾸면 이 탭에도 바로 반영한다 */
+  window.addEventListener('storage', (e) => { if (e.key === KEY) { App.syncApplyAll(); if (App.ctx) App.render(); } });
+})();

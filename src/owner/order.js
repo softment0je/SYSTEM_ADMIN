@@ -1,0 +1,356 @@
+/* 주문 받는 방식, 주문 처리 단계, 직원 호출, 테이블 및 QR (기준서 '주문 받는 방식과 QR', '주문 처리 단계 설정')
+   주문 흐름을 바꾸는 설정은 영업 일시중지이고 진행 중 주문 0건일 때만 저장한다. 사장님이 직접 바꾼다 (2026-12-08 사용자 결정) */
+(function () {
+  const { html, ui, fmt, attrs } = App;
+  const O = App.owner;
+  const D = App.data;
+
+  const MODES = [
+    { value: 'table', label: '자리에 앉아서 주문', sub: '테이블에 붙인 QR로 주문하고 자리에서 받아요' },
+    { value: 'pickup', label: '주문하고 직접 받기', sub: '매장 QR로 주문하고 호출번호로 불러요' },
+    { value: 'menu', label: '메뉴만 보여 주기', sub: '주문 없이 메뉴판만 보여 줘요' },
+  ];
+  const contracted = () => O.store().payTiming === '먼저 결제';
+  const NO_CONTRACT = '전자결제 계약을 마치면 고를 수 있어요. 이용료 및 결제에서 먼저 결제를 신청할 수 있어요';
+
+  /* 운영 형태에 맞는 QR만 보여 준다 (US-11) */
+  O.qrKinds = (setup) => {
+    const s = setup || O.st.setup;
+    if (s.mode === 'menu') return ['비주문형 QR'];
+    if (s.mode === 'pickup') return ['픽업 QR'];
+    return s.take ? ['테이블 QR', '포장 QR'] : ['테이블 QR'];
+  };
+  const storeKind = (setup) => O.qrKinds(setup).find((k) => k !== '테이블 QR') || null;
+  const opFormOf = (s) => (s.mode === 'menu' ? '비주문형' : s.mode === 'pickup' ? '픽업' : '먹고가기');
+
+  function lockLine(lock) {
+    if (!lock) return '';
+    const s = O.store();
+    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason}. 지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건</span>${s.bizStatus !== '일시중지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
+  }
+  const radioCard = ({ name, value, checked, label, sub, disabled, tip, action }) => html`<label class="o-radio${checked ? ' is-on' : ''}${disabled ? ' is-disabled' : ''}"><input ${attrs({ type: 'radio', name, value, checked: !!checked, disabled: !!disabled, 'data-change': action })}><span class="o-radio-mark"></span><span class="o-radio-text"><b>${label}${tip ? ui.tip(tip) : ''}</b>${sub ? html`<span>${sub}</span>` : ''}</span></label>`;
+
+  /* ---------- 주문 받는 방식 ---------- */
+  const S = { d: null, err: {}, tab: null };
+  const changed = () => JSON.stringify(S.d) !== JSON.stringify(O.st.setup);
+  App.screens.orderSetup = {
+    title: '주문 받는 방식',
+    onEnter() { S.d = JSON.parse(JSON.stringify(O.st.setup)); S.err = {}; S.tab = null; },
+    render() {
+      const d = S.d;
+      const lock = O.flowLock();
+      const off = !!lock;
+      const c = contracted();
+      const q1 = html`<div class="o-q"><h3>손님은 어떻게 주문하나요?</h3><div class="o-radios">${MODES.map((m) => radioCard({
+        name: 'mode', value: m.value, checked: d.mode === m.value, label: m.label, sub: m.sub, action: 'os.mode',
+        disabled: off || (m.value === 'pickup' && !c), tip: m.value === 'pickup' && !c ? NO_CONTRACT : null,
+      }))}</div></div>`;
+      const q2 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>어떤 주문을 받나요?</h3><div class="check-row">
+        ${ui.checkbox({ id: 'os-eat', checked: d.eat, label: '먹고가기', on: 'os.chk', disabled: off || d.mode === 'table' })}
+        ${ui.checkbox({ id: 'os-take', checked: d.take, label: '포장', on: 'os.chk', disabled: off })}
+        ${d.mode === 'table' ? ui.tip('자리에 앉아서 주문하면 먹고가기 주문이에요. 포장을 켜면 포장 QR을 함께 써요') : ''}
+      </div>${S.err.kind ? ui.msg(S.err.kind) : ''}</div>`;
+      const payRow = (key, title, opts) => html`<div class="o-pay"><span class="o-pay-label">${title}</span><div class="o-radios is-row">${opts.map((o) => radioCard({ name: key, value: o.value, checked: d[key] === o.value, label: o.label, disabled: off || o.disabled, tip: o.tip, action: 'os.pay' }))}</div>${key === 'payTake' && d.payTake === 'later' ? html`<span class="o-risk">${ui.icon('alert', 14)}미방문 위험</span>` : ''}</div>`;
+      const q3 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>언제 결제하나요?</h3>
+        ${d.eat ? payRow('payEat', '먹고가기', d.mode === 'pickup'
+          ? [{ value: 'now', label: '주문할 때 결제' }, { value: 'later', label: '나중에 결제', disabled: true, tip: '주문하고 직접 받는 매장의 먹고가기 나중에 결제는 정하는 중이에요' }]
+          : [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산' }]) : ''}
+        ${d.take ? payRow('payTake', '포장', [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '받아 갈 때 결제' }]) : ''}
+      </div>`;
+      const cn = d.callNo;
+      const needCall = d.mode === 'pickup' || (d.mode === 'table' && d.take);
+      const q4 = !needCall ? '' : html`<div class="o-q"><h3>호출번호</h3>
+        <div class="o-radios is-row">${radioCard({ name: 'cnType', value: 'phone4', checked: cn.type === 'phone4', label: '휴대폰번호 뒤 4자리', action: 'os.cnType', disabled: off, tip: '고르면 손님 주문 화면에서 휴대폰번호가 필수예요' })}${radioCard({ name: 'cnType', value: 'own', checked: cn.type === 'own', label: '매장이 정한 번호', action: 'os.cnType', disabled: off })}</div>
+        ${cn.type === 'own' ? html`<div class="inline-fields o-gap">
+          ${ui.field({ label: '시작 번호', forId: 'cn-start', control: ui.input({ id: 'cn-start', value: cn.start, w: 'xs', num: true, max: 4, on: 'os.cn', disabled: off, bad: !!S.err.cn }) })}
+          ${ui.field({ label: '마지막 번호', forId: 'cn-end', control: ui.input({ id: 'cn-end', value: cn.end, w: 'xs', num: true, max: 4, on: 'os.cn', disabled: off, bad: !!S.err.cn }) })}
+          ${ui.field({ label: '자릿수', forId: 'cn-digits', control: ui.select({ id: 'cn-digits', value: cn.digits, options: [2, 3, 4].map((n) => ({ value: n, label: n + '자리' })), w: 'xs', on: 'os.cnSel', disabled: off }) })}
+          ${ui.field({ label: '처음으로 돌아가는 시각', forId: 'cn-reset', control: ui.input({ id: 'cn-reset', value: cn.reset, type: 'time', w: 's', on: 'os.cn', disabled: off }) })}
+        </div>${S.err.cn ? ui.msg(S.err.cn) : html`<p class="o-help">${String(cn.start).padStart(cn.digits, '0')}번부터 차례로 부르고 ${String(cn.end).padStart(cn.digits, '0')}번 다음은 다시 ${String(cn.start).padStart(cn.digits, '0')}번이에요. 매일 ${cn.reset}에 처음 번호로 돌아가요</p>`}` : ''}
+      </div>`;
+
+      /* 오른쪽 미리 보기: QR별 손님 화면, 주문 받는 곳 표시, 필요한 QR카드 수 */
+      const kinds = O.qrKinds(d);
+      const tab = kinds.includes(S.tab) ? S.tab : kinds[0];
+      const tables = O.st.tables.length;
+      const callTxt = cn.type === 'phone4' ? '5678' : String(cn.start).padStart(cn.digits, '0');
+      const pv = {
+        '테이블 QR': { head: '테이블 3', lines: [d.payEat === 'now' ? '주문할 때 결제해요' : '주문이 테이블에 쌓이고 나갈 때 카운터에서 계산해요', '주문은 테이블로 가져다 드려요'], where: '테이블 3' },
+        '포장 QR': { head: '포장', lines: [d.payTake === 'now' ? '주문할 때 결제해요' : '받아 갈 때 결제해요', '준비되면 호출번호로 알려 드려요'], where: `포장 ${callTxt}` },
+        '픽업 QR': { head: d.eat && d.take ? '먹고가기 / 포장 고르기' : d.take ? '포장' : '먹고가기', lines: ['주문할 때 결제해요', '준비되면 호출번호로 알려 드려요'], where: `${d.eat && d.take ? '먹고가기 또는 포장 ' : d.take ? '포장 ' : ''}${callTxt}` },
+        '비주문형 QR': { head: O.st.profile.displayName, lines: ['메뉴판만 보여 줘요'], where: '주문 없음' },
+      }[tab];
+      const cards = d.mode === 'table' ? (tables ? tables : 0) + (d.take ? 1 : 0) : 1;
+      const preview = html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>손님 화면 미리 보기</h2></div></header><div class="block-body">
+        ${kinds.length > 1 ? ui.tabs(kinds.map((k) => ({ key: k, label: k, action: 'os.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
+        <div class="o-phone"><div class="o-phone-head"><span class="o-phone-store">${O.st.profile.displayName}</span><b>${pv.head}</b></div>${pv.lines.map((l) => html`<p>${l}</p>`)}${tab !== '비주문형 QR' ? html`<span class="o-phone-btn">주문하기</span>` : ''}</div>
+        ${ui.kv([{ label: '주문 받는 곳 표시', value: pv.where, num: true }, { label: '필요한 QR카드', value: d.mode === 'table' ? (tables ? `${cards}장 (테이블 ${tables}개${d.take ? ', 포장 1장' : ''})` : `테이블 수만큼${d.take ? ', 포장 1장' : ''}`) : '매장에 1장' }], 1)}
+      </div></section>`;
+
+      const isChanged = changed();
+      return O.page({
+        title: '주문 받는 방식',
+        tip: ['바꾼 설정은 저장한 뒤 들어오는 주문부터 적용해요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
+        actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'os.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'os.save', disabled: !isChanged || off })}`,
+        body: html`${lockLine(lock)}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '설정', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
+      });
+    },
+    actions: {
+      'os.tab': (el, v) => { S.tab = v; App.render(); },
+      'os.mode': (el, v) => {
+        const d = S.d;
+        d.mode = v;
+        if (v === 'table') { d.eat = true; }
+        if (v === 'pickup') { d.payEat = 'now'; if (contracted()) d.payTake = d.payTake || 'now'; if (!d.eat && !d.take) d.take = true; }
+        if (v === 'menu') { d.eat = false; d.take = false; }
+        if (v !== 'menu' && !d.eat && !d.take) d.eat = true;
+        delete S.err.kind; App.dirty = changed(); App.render();
+      },
+      'os.chk': (el, v) => { S.d[el.id === 'os-eat' ? 'eat' : 'take'] = v; delete S.err.kind; App.dirty = changed(); App.render(); },
+      'os.pay': async (el, v) => {
+        const key = el.name;
+        if (key === 'payTake' && v === 'later') {
+          const ok = await App.modal({ title: '포장을 받아 갈 때 결제로 바꿀까요?', body: '손님이 오지 않으면 그 손해는 매장이 부담해요. 주문 받는 곳에는 미결제 주문으로 보이고, 주문 완료 알림톡에 받아 갈 때 결제 안내가 들어가요', ok: '받아 갈 때 결제로 바꾸기', cancel: '그대로 두기' });
+          if (!ok) return App.render();
+        }
+        S.d[key] = v; App.dirty = changed(); App.render();
+      },
+      'os.cnType': (el, v) => { S.d.callNo.type = v; delete S.err.cn; App.dirty = changed(); App.render(); },
+      'os.cn': (el, v) => { const k = { 'cn-start': 'start', 'cn-end': 'end', 'cn-reset': 'reset' }[el.id]; S.d.callNo[k] = k === 'reset' ? v : v.replace(/\D/g, '') === '' ? '' : Number(v.replace(/\D/g, '')); delete S.err.cn; App.dirty = changed(); App.render(); },
+      'os.cnSel': (el, v) => { S.d.callNo.digits = Number(v); delete S.err.cn; App.dirty = changed(); App.render(); },
+      'os.reset': () => { S.d = JSON.parse(JSON.stringify(O.st.setup)); S.err = {}; App.dirty = false; App.render(); },
+      'os.save': async () => {
+        const d = S.d;
+        S.err = {};
+        if (O.flowLock()) return App.render();
+        if (d.mode === 'pickup' && !d.eat && !d.take) S.err.kind = '먹고가기와 포장 중 하나는 켜 주세요';
+        const cn = d.callNo;
+        if (cn.type === 'own' && (d.mode === 'pickup' || d.take)) {
+          if (cn.start === '' || cn.end === '') S.err.cn = '시작 번호와 마지막 번호를 넣어 주세요';
+          else if (cn.end < cn.start) S.err.cn = '마지막 번호가 시작 번호보다 작아요';
+          else if (String(cn.end).length > cn.digits) S.err.cn = `마지막 번호가 ${cn.digits}자리를 넘어요`;
+        }
+        if (Object.keys(S.err).length) return App.render();
+        const prev = O.st.setup;
+        if (prev.mode !== d.mode) {
+          const ok = await App.modal({ title: '손님 주문 방식을 바꿀까요?', body: `붙여 둔 QR카드는 '${MODES.find((m) => m.value === d.mode).label}' 방식으로 동작해요`, ok: '바꾸기', cancel: '닫기' });
+          if (!ok) return;
+        }
+        if (O.flowLock()) { App.toast('그사이 주문이 들어와 저장하지 못했어요. 아무것도 바뀌지 않았어요', 'bad'); return App.render(); }
+        O.st.setup = JSON.parse(JSON.stringify(d)); O.save();
+        const sk = storeKind(d);
+        D.qrs.filter((q) => q.store === O.code && q.target === '매장').forEach((q) => { if (sk) O.qr(q.code, { kind: sk }); });
+        if (opFormOf(d) !== O.store().opForm) O.set({ opForm: opFormOf(d) });
+        O.log('상태 변경', `사장님이 주문 받는 방식을 바꿨어요 (${MODES.find((m) => m.value === d.mode).label}${d.eat ? ', 먹고가기' : ''}${d.take ? ', 포장' : ''})`);
+        App.dirty = false; App.toast('저장했어요. 지금부터 들어오는 주문에 적용해요'); App.render();
+      },
+    },
+  };
+
+  /* ---------- 주문 처리 단계 ---------- */
+  const STEPS = [
+    { value: 'ready', label: '수락, 준비완료', flow: ['주문', '수락', '준비완료'] },
+    { value: 'deliver', label: '수락, 전달완료', flow: ['주문', '수락', '전달완료'] },
+    { value: 'both', label: '수락, 준비완료, 전달완료', flow: ['주문', '수락', '준비완료', '전달완료'] },
+  ];
+  const CALLS = [{ value: 'none', label: '부르지 않음' }, { value: 'button', label: '호출 버튼' }, { value: 'auto', label: '준비완료 시 자동' }];
+  const F = { d: null, tab: '먹고가기' };
+  const fchanged = () => JSON.stringify(F.d) !== JSON.stringify(O.st.flow);
+  function flowSteps(d, type) {
+    const steps = STEPS.find((x) => x.value === d.steps).flow;
+    const call = type === '먹고가기' ? d.callEat : d.callTake;
+    const setup = O.st.setup;
+    const pickupLike = type === '포장' || setup.mode === 'pickup';
+    return steps.map((n) => {
+      let btn = '';
+      let talk = '';
+      if (n === '주문') { btn = '손님이 주문'; talk = pickupLike ? '주문 완료 (호출번호, 주문 내역, 금액)' : ''; }
+      if (n === '수락') { btn = d.accept === 'manual' ? '직원이 수락 누름' : '자동 수락'; talk = d.accept === 'manual' ? '주문 접수' : pickupLike ? '주문 완료 알림톡에 합쳐요' : ''; }
+      if (n === '준비완료') { btn = '직원이 준비완료 누름'; talk = call === 'auto' ? '준비 완료 (호출번호, 받는 곳)' : ''; }
+      if (n === '전달완료') { btn = '직원이 전달완료 누름'; talk = ''; }
+      return { n, btn, talk };
+    }).concat(call === 'button' ? [{ n: '호출', btn: '직원이 호출 누름', talk: '준비 완료와 같은 문구' }] : []);
+  }
+  App.screens.flow = {
+    title: '주문 처리 단계',
+    onEnter() { F.d = JSON.parse(JSON.stringify(O.st.flow)); },
+    render() {
+      const d = F.d;
+      const lock = O.flowLock();
+      const off = !!lock;
+      const setup = O.st.setup;
+      const hasReady = d.steps !== 'deliver';
+      const callSel = (key, title) => ui.formRow({ label: title, forId: key, control: ui.select({ id: key, value: d[key], options: CALLS.map((c) => ({ value: c.value, label: c.value === 'auto' && !hasReady ? '준비완료 시 자동 (준비완료 단계가 있어야 해요)' : c.label })), w: 'l', on: 'fl.call', disabled: off }) });
+      const types = setup.mode === 'menu' ? [] : [setup.eat ? '먹고가기' : null, setup.take ? '포장' : null].filter(Boolean);
+      const tab = types.includes(F.tab) ? F.tab : types[0];
+      const left = ui.panel({
+        title: '설정', tip: ['주문과 수락은 늘 들어가요', '호출 방식 기본값은 먹고가기 부르지 않음, 포장 준비완료 시 자동으로 두었어요'],
+        body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 받는 방식 보기', href: '#/store/order' }) }) : html`
+          <div class="o-q"><h3>처리 단계</h3><div class="o-radios">${STEPS.map((x) => radioCard({ name: 'steps', value: x.value, checked: d.steps === x.value, label: x.label, sub: x.flow.join(' > '), action: 'fl.steps', disabled: off }))}</div></div>
+          <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept', disabled: off })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept', disabled: off })}</div></div>
+          <div class="o-q"><h3>손님 부르기</h3>${setup.eat ? callSel('callEat', '먹고가기 주문') : ''}${setup.take ? callSel('callTake', '포장 주문') : ''}</div>`,
+      });
+      const right = !types.length ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2>${ui.tip('알림톡 발송 기준과 문구는 개발팀 확인 뒤 정해요', 'left')}</div></header><div class="block-body">
+        ${types.length > 1 ? ui.tabs(types.map((t) => ({ key: t, label: t, action: 'fl.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
+        <div class="o-flow">${flowSteps(d, tab).map((x, i) => html`<div class="o-flow-row"><span class="o-flow-no tnum">${i + 1}</span><div><b>${x.n}</b><span>${x.btn}</span></div><div class="o-flow-talk">${x.talk ? html`${ui.badge('알림톡', 'brand')}<span>${x.talk}</span>` : html`<span class="muted">알림톡 없음</span>`}</div></div>`)}</div>
+        ${flowSteps(d, tab).some((x) => x.talk) ? html`<p class="o-help">알림톡이 나가면 손님 주문 화면에서 휴대폰번호가 필수예요</p>` : ''}
+      </div></section>`;
+      const isChanged = fchanged();
+      return O.page({
+        title: '주문 처리 단계',
+        tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
+        actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'fl.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'fl.save', disabled: !isChanged || off })}`,
+        body: html`${lockLine(lock)}<div class="two-col o-setup">${left}${right}</div>`,
+      });
+    },
+    actions: {
+      'fl.tab': (el, v) => { F.tab = v; App.render(); },
+      'fl.steps': (el, v) => { F.d.steps = v; if (v === 'deliver') { ['callEat', 'callTake'].forEach((k) => { if (F.d[k] === 'auto') F.d[k] = 'button'; }); } App.dirty = fchanged(); App.render(); },
+      'fl.accept': (el, v) => { F.d.accept = v; App.dirty = fchanged(); App.render(); },
+      'fl.call': (el, v) => { if (v === 'auto' && F.d.steps === 'deliver') { App.toast('준비완료 단계가 있어야 고를 수 있어요', 'info'); return App.render(); } F.d[el.id] = v; App.dirty = fchanged(); App.render(); },
+      'fl.reset': () => { F.d = JSON.parse(JSON.stringify(O.st.flow)); App.dirty = false; App.render(); },
+      'fl.save': () => {
+        if (O.flowLock()) { App.toast('그사이 주문이 들어와 저장하지 못했어요. 아무것도 바뀌지 않았어요', 'bad'); return App.render(); }
+        O.st.flow = JSON.parse(JSON.stringify(F.d)); O.save();
+        O.log('상태 변경', `사장님이 주문 처리 단계를 바꿨어요 (${STEPS.find((x) => x.value === F.d.steps).label}, ${F.d.accept === 'manual' ? '직접 수락' : '자동 수락'})`);
+        App.dirty = false; App.toast('저장했어요. 지금부터 들어오는 주문에 적용해요'); App.render();
+      },
+    },
+  };
+
+  /* ---------- 직원 호출: 그 외 설정이라 언제든 바꾼다 ---------- */
+  const C = { item: '' };
+  App.screens.staffCall = {
+    title: '직원 호출',
+    render() {
+      const c = O.st.staffCall;
+      const row = (k, label) => html`<div class="o-toggle-row"><span>${label}</span>${ui.toggle({ checked: c[k], action: 'sc.t', value: k, label, disabled: k !== 'on' && !c.on })}</div>`;
+      return O.page({
+        title: '직원 호출',
+        tip: O.st.setup.mode === 'pickup' ? '주문하고 직접 받는 매장에서 직원 호출을 어떻게 쓸지는 정하는 중이에요' : '손님 주문 화면에 직원 호출 버튼이 보여요',
+        body: html`<div class="two-col o-even">${ui.panel({ title: '호출 설정', body: html`${row('on', '직원 호출 쓰기')}${row('voice', '호출하면 소리로 알리기')}${row('print', '호출하면 주문서 출력하기')}` })}
+          ${ui.panel({ title: '호출 항목', body: html`<div class="o-tags">${c.items.map((x, i) => html`<span class="o-tag">${x}<button type="button" data-action="sc.del" data-value="${i}" aria-label="${x} 빼기">${ui.icon('close', 12)}</button></span>`)}</div>
+            <div class="o-inline">${ui.input({ id: 'sc-item', value: C.item, w: 'm', max: 10, on: 'sc.item', enter: 'sc.add', label: '호출 항목', disabled: !c.on || c.items.length >= 8 })}${ui.button({ label: '항목 더하기', icon: 'plus', size: 'sm', action: 'sc.add', disabled: !c.on || !C.item.trim() || c.items.length >= 8 })}</div>${c.items.length >= 8 ? html`<p class="o-help">호출 항목은 8개까지 둘 수 있어요</p>` : ''}` })}</div>`,
+      });
+    },
+    actions: {
+      'sc.t': (el, k) => { O.st.staffCall[k] = !O.st.staffCall[k]; O.save(); App.render(); },
+      'sc.item': (el, v) => { C.item = v; App.render(); },
+      'sc.add': () => { const v = C.item.trim(); const c = O.st.staffCall; if (!v || c.items.includes(v) || c.items.length >= 8) return; c.items.push(v); O.save(); C.item = ''; App.render(); },
+      'sc.del': (el, i) => { O.st.staffCall.items.splice(Number(i), 1); O.save(); App.render(); },
+    },
+  };
+
+  /* ---------- 테이블 및 QR: 테이블 생성과 배치는 주문접수프로그램에서만. 여기서는 조회와 QR카드 연결만 (기준서 매장 설정) ---------- */
+  const Q = { tab: 'link', qty: 9 };
+  const myQrs = () => D.qrs.filter((q) => q.store === O.code);
+  const unpaid = (target) => O.orders.some((o) => o.where === target && o.status === '계산 전');
+  async function connect(target, kind, replace) {
+    const free = myQrs().filter((q) => q.status === '배정만 됨');
+    if (!free.length) { App.toast('연결할 수 있는 QR카드가 없어요. 추가 제작을 신청해 주세요', 'info'); return; }
+    let pickVal = free[0].code;
+    const content = html`<div class="field"><div class="field-label"><label for="qc-pick">연결할 QR카드</label></div>${ui.select({ id: 'qc-pick', value: pickVal, options: free.map((q) => q.code), w: 'l' })}</div><p class="o-help">휴대폰으로 사장님사이트에 들어오면 카드를 카메라로 찍어 바로 연결할 수 있어요</p>`;
+    const code = await App.modal({ title: replace ? `${target} QR카드를 바꿀까요?` : `${target}에 QR카드를 연결할까요?`, body: replace ? '지금 카드는 연결이 풀리고 새 카드를 찍으면 이 자리 주문 화면이 열려요' : null, content: content.s, ok: replace ? '바꾸기' : '연결하기', cancel: '닫기', onOk: (root) => root.querySelector('#qc-pick').value });
+    if (!code) return;
+    if (replace) O.qr(replace, { status: '배정만 됨', target: null, kind: null });
+    O.qr(code, { status: '연결됨', target, kind });
+    O.log('상태 변경', `사장님이 ${target}에 QR카드 ${code}를 ${replace ? '바꿔 ' : ''}연결했어요`);
+    App.toast(`${target}에 ${code}를 연결했어요`); App.render();
+  }
+  App.screens.qr = {
+    title: '테이블 및 QR',
+    render() {
+      const s = O.store();
+      const st = O.st;
+      const kinds = O.qrKinds();
+      const cards = myQrs();
+      const linked = (t) => cards.find((q) => q.target === t && q.status === '연결됨');
+      const rows = [];
+      if (kinds.includes('테이블 QR')) st.tables.forEach((t) => rows.push({ id: t.id, target: t.name, area: t.area, kind: '테이블 QR' }));
+      const sk = kinds.find((k) => k !== '테이블 QR');
+      if (sk) rows.push({ id: 'store', target: '매장', area: '-', kind: sk });
+      const linkTable = ui.table({
+        label: '테이블 및 QR 연결',
+        columns: [
+          { key: 'target', label: '연결할 자리', width: 160 },
+          { key: 'area', label: '구역', width: 96 },
+          { key: 'kind', label: 'QR', width: 120 },
+          { key: 'card', label: '연결한 카드', width: 140, tnum: true, render: (r) => (linked(r.target) || {}).code || '-' },
+          { key: 'st', label: '상태', width: 112, render: (r) => ui.badge(linked(r.target) ? '연결됨' : '연결 전', linked(r.target) ? 'ok' : 'neutral') },
+          { key: 'act', label: '', width: 200, render: (r) => { const q = linked(r.target); const busy = unpaid(r.target); return q ? html`<div class="btn-group">${ui.button({ label: '바꾸기', size: 'sm', action: 'qc.swap', value: r.target, disabled: busy, title: busy ? '계산 전 주문이 있어 바꿀 수 없어요' : null })}${ui.button({ label: '연결 풀기', size: 'sm', variant: 'ghost', action: 'qc.off', value: r.target, disabled: busy, title: busy ? '계산 전 주문이 있어 풀 수 없어요' : null })}</div>` : ui.button({ label: '연결하기', size: 'sm', variant: 'primary', action: 'qc.on', value: r.target }); } },
+        ],
+        rows,
+        empty: ui.empty({ text: kinds.includes('테이블 QR') ? '주문접수프로그램에서 테이블을 만들면 여기에 보여요' : '연결할 자리가 없어요' }),
+      });
+      const cardTable = ui.table({
+        label: '받은 QR카드',
+        columns: [
+          { key: 'code', label: 'QR카드 코드', width: 140, tnum: true },
+          { key: 'status', label: '상태', width: 112, render: (q) => ui.badge(q.status === '배정만 됨' ? '연결 전' : q.status, q.status === '연결됨' ? 'ok' : 'neutral') },
+          { key: 'target', label: '연결한 자리', width: 140, render: (q) => q.target || '-' },
+          { key: 'kind', label: 'QR', width: 120, render: (q) => q.kind || '-' },
+          { key: 'assignedAt', label: '받은 날', width: 112, tnum: true, render: (q) => fmt.date(q.assignedAt) },
+        ],
+        rows: cards,
+        empty: ui.empty({ text: '운영팀이 QR카드를 배정하면 여기에 보여요' }),
+      });
+      const dls = D.deliveries.filter((d) => d.store === s.code);
+      const shipTable = ui.table({
+        label: '배송',
+        columns: [
+          { key: 'shipDate', label: '보낸 날', width: 112, tnum: true, render: (d) => fmt.date(d.shipDate) },
+          { key: 'status', label: '상태', width: 112, render: (d) => ui.badge(d.status) },
+          { key: 'courier', label: '택배사', width: 120 },
+          { key: 'invoice', label: '송장번호', width: 160, tnum: true },
+          { key: 'address', label: '받는 주소', width: 280, grow: true },
+        ],
+        rows: dls,
+        empty: ui.empty({ text: 'QR카드를 보내면 배송 상태가 여기에 보여요' }),
+      });
+      const usedFree = Math.min(18, cards.length);
+      const amount = Q.qty * 2000;
+      const req = html`<div class="plan-form"><div class="plan-form-head"><h3>QR카드 추가 제작 신청</h3>${ui.button({ label: '신청하기', variant: 'primary', action: 'qr.req', disabled: !s.installDate || !s.payMethod })}</div>
+        <div class="inline-fields">${ui.field({ label: '장수', forId: 'qr-qty', control: ui.select({ id: 'qr-qty', value: Q.qty, options: [9, 18, 27, 36].map((n) => ({ value: n, label: n + '장' })), w: 's', on: 'qr.qty' }) })}${ui.field({ label: '금액', control: html`<b class="o-amount tnum">${fmt.won(amount)}</b>` })}</div>
+        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 운영팀이 승인하면 등록한 카드로 한 번 결제해요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
+      const reqTable = ui.table({
+        label: '추가 제작 신청',
+        columns: [
+          { key: 'at', label: '신청일', width: 112, tnum: true, render: (x) => fmt.date(x.at) },
+          { key: 'qty', label: '장수', width: 80, num: true, render: (x) => x.qty + '장' },
+          { key: 'amount', label: '금액', width: 112, num: true, render: (x) => fmt.won(x.amount) },
+          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, 'warn') },
+        ],
+        rows: st.qrReq,
+        empty: ui.empty({ text: '신청한 추가 제작이 없어요' }),
+      });
+      const TABS = [['link', '테이블 및 QR 연결'], ['cards', `받은 QR카드 ${cards.length}`], ['ship', '배송'], ['more', '추가 제작']];
+      const body = { link: linkTable, cards: cardTable, ship: shipTable, more: html`${req}${reqTable}` }[Q.tab];
+      return O.page({
+        title: '테이블 및 QR',
+        tip: ['테이블은 주문접수프로그램에서 만들고 배치해요', '여기서는 받은 QR카드를 테이블이나 매장에 연결해요', `지금 주문 방식에 맞는 QR만 보여요 (${kinds.join(', ')})`],
+        body: html`${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'qr.tab' })), Q.tab)}<div class="table-card"><div class="table-scroll">${body}</div></div>`,
+      });
+    },
+    actions: {
+      'qr.tab': (el, v) => { Q.tab = v; App.render(); },
+      'qc.on': (el, target) => connect(target, target === '매장' ? O.qrKinds().find((k) => k !== '테이블 QR') : '테이블 QR', null),
+      'qc.swap': (el, target) => { const q = myQrs().find((x) => x.target === target && x.status === '연결됨'); connect(target, q.kind, q.code); },
+      'qc.off': async (el, target) => {
+        const q = myQrs().find((x) => x.target === target && x.status === '연결됨');
+        const ok = await App.modal({ title: `${target} QR카드 연결을 풀까요?`, body: `${q.code}를 찍어도 ${target} 주문 화면이 열리지 않아요`, ok: '연결 풀기', cancel: '닫기' });
+        if (!ok) return;
+        O.qr(q.code, { status: '배정만 됨', target: null, kind: null });
+        O.log('상태 변경', `사장님이 ${target} QR카드 ${q.code} 연결을 풀었어요`);
+        App.toast('연결을 풀었어요'); App.render();
+      },
+      'qr.qty': (el, v) => { Q.qty = Number(v); App.render(); },
+      'qr.req': async () => {
+        const ok = await App.modal({ title: `QR카드 ${Q.qty}장을 신청할까요?`, body: `운영팀이 승인하면 ${App.ro(O.store().payMethod)} ${fmt.won(Q.qty * 2000)}을 결제하고 만들어 보내요`, ok: '신청하기', cancel: '닫기' });
+        if (!ok) return;
+        O.st.qrReq.unshift({ at: App.TODAY, qty: Q.qty, amount: Q.qty * 2000, status: '승인 대기' }); O.save();
+        O.log('상태 변경', `사장님이 QR카드 ${Q.qty}장 추가 제작을 신청했어요`);
+        App.toast('추가 제작을 신청했어요'); App.render();
+      },
+    },
+  };
+})();

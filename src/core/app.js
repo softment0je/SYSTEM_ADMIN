@@ -5,6 +5,7 @@
     screens: {}, data: {}, ui: {}, actions: {},
     state: { accountId: 'u1', gq: '', gopen: false, popover: null },
     dirty: false,
+    HOME: '/stores', /* 주소가 비었을 때 여는 화면. 사장님사이트는 /home */
   });
 
   /* 템플릿: 값은 자동으로 이스케이프하고 컴포넌트 결과(Raw)만 그대로 넣는다 */
@@ -75,7 +76,7 @@
     routes.push({ re, keys, screen });
   };
   function parse(hash) {
-    const h = (hash || '').replace(/^#/, '') || '/stores';
+    const h = (hash || '').replace(/^#/, '') || App.HOME;
     const [path, qs] = h.split('?');
     const query = Object.fromEntries(new URLSearchParams(qs || ''));
     for (const r of routes) {
@@ -278,7 +279,7 @@
   App.start = () => {
     App.applyDue();
     window.addEventListener('hashchange', onHash);
-    if (!location.hash) location.replace('#/stores');
+    if (!location.hash) location.replace('#' + App.HOME);
     navigate(location.hash);
   };
 })();

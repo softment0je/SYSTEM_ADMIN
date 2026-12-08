@@ -152,7 +152,8 @@
     const at = `${App.TODAY} ${x.time}`;
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
-      opForm, payTiming: '나중에 결제', stages: ['done', 'done', 'done', 'wait', 'wait', 'wait', 'wait', 'wait'],
+      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났고, 나중에 결제만 쓰므로 전자결제 계약은 해당 없음 */
+      opForm, payTiming: '나중에 결제', stages: ['done', 'done', 'done', 'wait', 'done', 'na', 'wait', 'wait'], ways,
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,

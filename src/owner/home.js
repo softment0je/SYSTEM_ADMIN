@@ -1,0 +1,74 @@
+/* 홈: 사용까지 남은 단계(둘러보기), 오늘 주문 및 매출, 이용료, 공지 */
+(function () {
+  const { html, ui, fmt } = App;
+  const O = App.owner;
+  const D = App.data;
+
+  /* 사장님에게 보이는 운영 단계. 단계 이름은 관리자사이트와 같고, 단계마다 사장님이 할 일을 붙인다 */
+  function stepRows(s) {
+    const st = O.st;
+    const dl = D.deliveries.find((d) => d.store === s.code);
+    const first = O.orders.length ? O.orders[O.orders.length - 1] : null;
+    const info = [
+      { sub: `${fmt.date(s.createdAt)} 가입했어요` },
+      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올려 주세요. 가입 때 건너뛰었어요', link: st.bizDoc ? null : { label: '올리기', href: '#/store' } },
+      { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제', link: s.payTiming === '먼저 결제' ? null : { label: '먼저 결제 신청', href: '#/billing?tab=prepay', ghost: true } },
+      { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요. 운영팀이 주문 화면을 검수하면 다음 단계로 넘어가요` : '메뉴를 등록해 주세요. 메뉴판 사진을 올리면 메뉴를 읽어 만들어 드려요', link: { label: st.menus.length ? '메뉴판 보기' : '메뉴판 만들기', href: '#/menu' } },
+      { sub: s.payMethod ? `${s.payMethod}를 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
+      { sub: s.stages[5] === 'na' ? '먼저 결제를 쓸 때만 해요' : st.prepay && st.prepay.status === '계약 완료' ? '전자결제 계약을 마쳤어요' : '운영팀과 전자결제 계약을 진행하고 있어요' },
+      { sub: s.installDate ? `${fmt.date(s.installDate)} 설치를 마쳤어요` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}. 설치 날짜는 운영팀이 연락드려요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요', link: { label: 'QR카드 보기', href: '#/store/qr', ghost: true } },
+      { sub: first ? `${fmt.date(first.date)} 첫 주문을 받았어요` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
+    ];
+    const now = s.stages.findIndex((x) => x === 'wait');
+    return s.stages.map((v, i) => ({ i, name: App.STAGES[i], v, now: i === now, ...info[i] }));
+  }
+
+  App.screens.home = {
+    title: '홈',
+    render() {
+      const s = O.store();
+      const st = O.st;
+      const info = App.stageInfo(s.stages);
+      const pct = Math.round((info.done / info.total) * 100);
+      const steps = ui.panel({
+        title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
+        body: html`<div class="progress-head"><span>${info.nowName ? html`지금 할 일 <b class="o-now">${info.nowName}</b>` : '모든 단계를 마쳤어요'}</span><b>${info.done}/${info.total}</b></div><div class="progress"><i style="width:${pct}%"></i></div>
+          <div class="steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}"><span class="step-no">${r.i + 1}</span><div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><div class="o-step-end">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</div></div>`)}</div>`,
+      });
+
+      const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');
+      const prog = O.inProgress();
+      const todayBody = s.installDate
+        ? html`<div class="o-stats">${[
+          ['오늘 주문', fmt.num(today.length) + '건'], ['오늘 매출', fmt.won(today.reduce((t, o) => t + o.amount, 0))], ['진행 중 주문', fmt.num(prog.length) + '건'],
+        ].map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>`
+        : ui.empty({ icon: 'chart', text: '설치를 마치면 오늘 주문과 매출이 여기에 보여요' });
+
+      const free = s.payStatus === '무료 기간';
+      const fee = ui.panel({
+        title: '이용료', actions: ui.button({ label: '이용료 및 결제', size: 'sm', href: '#/billing' }),
+        body: ui.kv([
+          { label: '요금제', value: s.plan ? `${s.plan.name} 월 ${fmt.won(s.plan.price)}` : s.billingType },
+          { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : html`<span>설치일부터 ${App.freeDaysOf(s).days}일 무료</span>` },
+          { label: free ? '무료 기간 끝' : '다음 결제일', value: s.installDate ? fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay) : '설치 후 정해져요', num: true },
+        ], 1),
+      });
+
+      const notices = D.notices.filter((n) => n.status === '게시' && (n.to === '사장님' || n.to === '모두')).slice(0, 4);
+      const nt = ui.panel({
+        title: '공지사항', actions: ui.button({ label: '전체 보기', size: 'sm', href: '#/notices' }), flush: true,
+        body: html`<div class="o-list">${notices.map((n) => html`<a class="o-list-row" href="#/notices/${n.id}">${ui.badge(n.cat, n.cat === '서비스 장애' ? 'bad' : 'neutral')}<span class="o-list-title">${n.title}</span><span class="o-list-date tnum">${fmt.date(n.postedAt)}</span></a>`)}</div>`,
+      });
+
+      const todos = [];
+      if (!st.bizDoc) todos.push(['사업자등록증을 아직 올리지 않았어요', '#/store', '올리기']);
+      if (!st.settleAcc && s.payTiming === '먼저 결제') todos.push(['정산 받을 계좌를 등록해 주세요', '#/settle/account', '계좌 등록']);
+      if (s.installDate && !D.qrs.some((q) => q.store === s.code && q.status === '연결됨')) todos.push(['받은 QR카드를 테이블이나 매장에 연결해 주세요', '#/store/qr', '연결하기']);
+
+      return O.page({
+        title: `${s.owner} 사장님, 안녕하세요`,
+        body: html`<div class="two-col o-home"><div class="stack">${steps}</div><div class="stack">${ui.panel({ title: '오늘', actions: s.installDate ? ui.button({ label: '주문 내역', size: 'sm', href: '#/orders' }) : '', body: todayBody })}${todos.length ? ui.panel({ title: '챙겨 주세요', flush: true, body: html`<div class="o-list">${todos.map(([t, h, l]) => html`<div class="o-list-row"><span class="o-list-title">${t}</span>${ui.button({ label: l, size: 'sm', href: h })}</div>`)}</div>` }) : ''}${fee}${nt}</div></div>`,
+      });
+    },
+  };
+})();

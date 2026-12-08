@@ -1,0 +1,40 @@
+/* 사장님사이트 주소와 화면 연결 */
+(function () {
+  const R = App.route;
+  const O = App.owner;
+  R('/login', 'login');
+  R('/home', 'home');
+  R('/orders', 'orders');
+  R('/orders/:id', 'orderDetail');
+  R('/sales', 'sales');
+  R('/sales/detail', 'salesDetail');
+  R('/settle/calendar', 'settleCal');
+  R('/settle', 'settleList');
+  R('/settle/account', 'settleAcc');
+  R('/menu', 'menu');
+  R('/menu/prep', 'prep');
+  R('/menu/translate', 'trans');
+  R('/store', 'storeInfo');
+  R('/store/order', 'orderSetup');
+  R('/store/flow', 'flow');
+  R('/store/call', 'staffCall');
+  R('/store/qr', 'qr');
+  R('/store/staff', 'staff');
+  R('/billing', 'billing');
+  R('/billing/history', 'bills');
+  R('/benefit/coupon', 'coupon');
+  R('/benefit/stamp', 'stamp');
+  R('/benefit/membership', 'membership');
+  R('/benefit/review', 'review');
+  R('/notices/:id?', 'notices');
+  R('/inquiry', 'inquiry');
+  R('/me', 'me');
+  O.resolve();
+  if (O.code) O.load();
+  /* 첫 주문이 있으면 '첫 주문 확인' 단계를 마친 것으로 맞춘다 */
+  const s = O.store();
+  if (s && O.orders && O.orders.length && s.stages[7] === 'wait') { const st = s.stages.slice(); st[7] = 'done'; O.set({ stages: st }); }
+  /* 주소에 붙은 ?id= ?code= 는 로그인에만 쓰고 지운다. 새로고침하면 저장한 로그인으로 연다 */
+  if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '#/home'));
+  App.start();
+})();

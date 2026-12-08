@@ -1,0 +1,176 @@
+/* 사장님사이트 껍데기: 상단 바(매장, 영업 상태, 고객센터 문의), 좌측 메뉴, 상태 안내 줄, 검토용 운영팀 처리 */
+(function () {
+  const { html, ui, attrs, fmt } = App;
+  const O = App.owner;
+  const D = App.data;
+
+  App.HOME = '/home';
+  App.OWNER_MENU = [
+    { group: '', items: [['home', '홈', '#/home', 'store']] },
+    { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 한눈에 보기', '#/sales'], ['salesDetail', '매출 상세', '#/sales/detail']] },
+    { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settle/calendar'], ['settleList', '정산 내역', '#/settle'], ['settleAcc', '정산 계좌', '#/settle/account']] },
+    { group: '메뉴', icon: 'grid', items: [['menu', '메뉴판 관리', '#/menu'], ['prep', '오늘의 준비량', '#/menu/prep'], ['trans', '언어 번역', '#/menu/translate']] },
+    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['orderSetup', '주문 받는 방식', '#/store/order'], ['flow', '주문 처리 단계', '#/store/flow'], ['staffCall', '직원 호출', '#/store/call'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
+    { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '청구 이력', '#/billing/history']] },
+    { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },
+    { group: '고객 지원', icon: 'people', items: [['notices', '공지사항', '#/notices'], ['inquiry', '1:1 문의', '#/inquiry']] },
+  ];
+  App.menuLabel = (key) => { for (const g of App.OWNER_MENU) for (const [k, l] of g.items) if (k === key) return l; return key === 'me' ? '내 정보' : ''; };
+  App.logo = (h = 24) => App.raw(`<img class="brand-logo" src="assets/qrorder_logo.png" alt="" height="${h}" width="${Math.round((h * 332) / 122)}">`);
+
+  /* 영업 상태: 영업중(개점), 일시중지(영업 시간 중 잠시 주문을 받지 않음), 영업종료(그날 마감). 사장님이 바꾼다 (결정 35) */
+  function bizSwitch(s) {
+    const off = !s.installDate || s.serviceStatus === '해지';
+    return html`<div class="biz">${ui.segmented({ label: '영업 상태', value: s.bizStatus, action: 'o.biz', disabled: off, items: ['영업중', '일시중지', '영업종료'].map((v) => ({ value: v, label: v })) })}${off ? ui.tip(s.serviceStatus === '해지' ? '해지한 매장은 영업 상태를 바꾸지 않아요' : '설치를 마치면 영업을 시작할 수 있어요', 'right') : ''}</div>`;
+  }
+  App.actions['o.biz'] = async (el, v) => {
+    const s = O.store();
+    if (v === s.bizStatus) return;
+    if (v !== '영업중') {
+      const ok = await App.modal({ title: v === '일시중지' ? '주문을 잠시 멈출까요?' : '오늘 영업을 마칠까요?', body: v === '일시중지' ? '손님 화면에 잠시 주문을 받지 않는다고 보여요. 진행 중 주문은 그대로 처리해요' : '손님 화면에 오늘 영업을 마쳤다고 보여요. 다음 개점 때까지 새 주문을 받지 않아요', ok: v === '일시중지' ? '잠시 멈추기' : '영업 마치기', cancel: '닫기' });
+      if (!ok) return;
+    }
+    O.set({ bizStatus: v });
+    O.log('상태 변경', `영업 상태를 ${v}${App.jong(v) ? '으로' : '로'} 바꿨어요`);
+    App.toast(v === '영업중' ? '주문을 받기 시작했어요' : v === '일시중지' ? '주문을 잠시 멈췄어요' : '오늘 영업을 마쳤어요');
+    App.render();
+  };
+
+  /* 고객센터: 모든 화면에 카카오톡 채널 문의를 두고, 보고 있던 화면을 함께 전달한다. 전화번호는 받으면 함께 보인다 (T1) */
+  App.actions['o.cs'] = async () => {
+    const where = App.ctx ? (App.screens[App.ctx.screen] || {}).titleText || '' : '';
+    const ok = await App.modal({ title: '고객센터 카카오톡 채팅을 열까요?', body: `보고 있던 화면(${where || '홈'})을 함께 전달해요${App.CS.phone ? `. 전화는 ${App.CS.phone}` : ''}`, ok: '카카오톡 채팅 열기', cancel: '닫기' });
+    if (ok) window.open(App.CS.kakao, '_blank', 'noopener');
+  };
+
+  function topbar(s) {
+    return html`<header class="topbar">
+      <a class="brand" href="#/home" aria-label="QR오더 사장님사이트">${App.logo(24)}<span class="brand-name">사장님사이트</span></a>
+      <div class="o-store"><b>${O.st.profile.displayName || s.name}</b><span class="tnum">${s.code}</span></div>
+      ${bizSwitch(s)}
+      <div class="topbar-right">
+        ${ui.button({ label: '고객센터 문의', icon: 'help', variant: 'ghost', action: 'o.cs' })}
+        ${ui.popover({ key: 'me', align: 'right', trigger: html`<button ${attrs({ type: 'button', class: 'user-btn', 'data-action': 'app.popover', 'data-value': 'me', 'aria-label': '내 계정' })}><span class="avatar">${(s.owner || '사').slice(0, 1)}</span><span><span class="user-name">${s.owner} 사장님</span><br><span class="user-org">${s.loginId || '아이디 없음'}</span></span></button>`,
+          body: html`<a class="menu-item" href="#/me">내 정보</a><a class="menu-item" href="${App.adminHref()}" target="_blank" rel="noopener">관리자사이트에서 이 매장 보기</a><button type="button" class="menu-item" data-action="o.logout">로그아웃</button>` })}
+      </div>
+    </header>`;
+  }
+  App.adminHref = () => { const s = O.store(); const app = (JSON.parse(localStorage.getItem('qro.signupStores') || '[]').find((x) => x.store.code === s.code) || {}).appId; return app ? `index.html#/applications/${app}` : `index.html#/stores/${s.code}`; };
+  App.actions['o.logout'] = async () => {
+    const ok = await App.modal({ title: '로그아웃할까요?', body: '다시 들어오려면 아이디로 로그인해야 해요', ok: '로그아웃', cancel: '닫기' });
+    if (!ok) return;
+    O.logout();
+    App.go('#/login');
+  };
+
+  function sidebar(active) {
+    return html`<nav class="sidebar" aria-label="메뉴">${App.OWNER_MENU.map((g) => html`<div class="nav-group">${g.group ? html`<div class="nav-group-title">${ui.icon(g.icon, 16)}<span>${g.group}</span></div>` : ''}${
+      g.items.map(([k, label, href, icon]) => html`<a ${attrs({ class: 'nav-item' + (icon ? ' is-top' : '') + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}>${icon ? html`<span class="nav-top">${ui.icon(icon, 16)}<span>${label}</span></span>` : html`<span>${label}</span>`}</a>`)
+    }</div>`)}</nav>`;
+  }
+
+  /* 화면 위 상태 안내: 배경 상자 없이 줄 하나 */
+  O.blockLines = () => O.blocks().map((b) => html`<div class="o-line tone-${b.tone}">${ui.icon(b.tone === 'brand' ? 'help' : 'alert', 16)}<span>${b.text}</span>${b.action ? ui.button({ label: b.action.label, size: 'sm', variant: b.tone === 'bad' ? 'primary' : 'secondary', href: b.action.href }) : ''}</div>`);
+
+  /* 검토용: 운영팀이 관리자사이트에서 하는 처리를 여기서 바로 흉내 낸다. 관리자사이트에도 같은 값이 보인다 */
+  function reviewBar() {
+    const s = O.store();
+    const items = [
+      ['o.rvShip', 'QR카드 배정 및 배송 완료', !!D.qrs.find((q) => q.store === s.code)],
+      ['o.rvInstall', '설치 완료 처리', !!s.installDate],
+      ['o.rvContract', '전자결제 계약 완료', s.payTiming === '먼저 결제' || !O.st.prepay],
+      ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패'],
+      ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
+    ];
+    return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '운영팀 처리 흉내', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),
+      body: html`<p class="popover-title">관리자사이트에서 운영팀이 하는 처리</p>${items.map(([a, l, dis]) => html`<button ${attrs({ type: 'button', class: 'menu-item', 'data-action': a, disabled: dis })}>${l}</button>`)}<button type="button" class="menu-item" data-action="o.rvReset">처음 가입한 상태로 되돌리기</button>` })}</div>`;
+  }
+  App.actions['o.rvShip'] = () => {
+    const s = O.store();
+    const stock = D.qrs.filter((q) => q.status === '재고').slice(0, 18);
+    stock.forEach((q) => O.qr(q.code, { status: '배정만 됨', store: s.code, assignedAt: App.TODAY }));
+    App.syncPatch(O.code, (p) => { p.deliveries.push({ id: 'OD-' + s.code, store: s.code, courier: 'CJ대한통운', invoice: '6' + String(Date.now()).slice(-11), shipDate: App.addDays(App.TODAY, -1), address: O.st.profile.address || s.address, status: '배송완료', createdAt: App.addDays(App.TODAY, -2) }); });
+    O.set({ qrShip: '배송완료' });
+    O.log('상태 변경', `QR카드 ${stock.length}장을 배정하고 배송을 마쳤어요`);
+    App.state.popover = null; App.toast(`QR카드 ${stock.length}장을 배정하고 배송 완료로 바꿨어요`); App.render();
+  };
+  App.actions['o.rvInstall'] = () => {
+    const s = O.store();
+    const stages = s.stages.slice(); stages[6] = 'done';
+    const free = App.freeDaysOf(s).days;
+    O.set({ installDate: App.TODAY, stages, payStatus: s.billingType === '구독형' ? '무료 기간' : s.payStatus, freeEnd: App.addDays(App.TODAY, free), nextPay: s.billingType === '구독형' ? App.addDays(App.TODAY, free) : s.nextPay, bizStatus: '영업종료', training: App.TODAY });
+    if (O.st.setup.mode === 'table' && !O.st.tables.length) O.st.tables = Array.from({ length: 6 }, (_, i) => ({ id: 'T' + (i + 1), name: `테이블 ${i + 1}`, area: i < 4 ? '1층' : '2층', seats: 4 }));
+    O.save(); O.remakeOrders();
+    O.log('상태 변경', '설치 완료로 처리했어요');
+    App.state.popover = null; App.toast(`설치 완료로 바꿨어요. 오늘부터 ${free}일 무료 기간이 시작돼요`); App.render();
+  };
+  App.actions['o.rvContract'] = () => {
+    const s = O.store();
+    const stages = s.stages.slice(); stages[5] = 'done';
+    O.set({ payTiming: '먼저 결제', stages });
+    O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: App.TODAY }; O.save();
+    O.log('상태 변경', '전자결제 계약을 마쳐 먼저 결제를 쓸 수 있어요');
+    App.state.popover = null; App.toast('전자결제 계약 완료로 바꿨어요'); App.render();
+  };
+  App.actions['o.rvFail'] = () => {
+    const s = O.store();
+    const id = 'OB-' + s.code + '-' + Date.now();
+    O.bill({ id, code: s.code, service: 'QR오더', date: App.TODAY, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제 실패' });
+    O.set({ payStatus: '결제 실패', failedOn: App.TODAY, nextPay: App.TODAY });
+    O.log('상태 변경', '결제 실패로 새 주문을 막았어요');
+    App.state.popover = null; App.toast('이용료 결제 실패로 바꿨어요'); App.render();
+  };
+  App.actions['o.rvDone'] = () => { O.inProgress().forEach((o) => { o.status = '전달 완료'; }); App.state.popover = null; App.toast('진행 중 주문을 모두 마쳤어요'); App.render(); };
+  App.actions['o.rvReset'] = async () => {
+    const ok = await App.modal({ title: '처음 가입한 상태로 되돌릴까요?', body: '이 매장에서 바꾼 값과 운영팀 처리 흉내를 모두 지워요', ok: '되돌리기', irreversible: true });
+    if (ok) O.reset();
+  };
+
+  const titleOf = (scr, ctx) => (typeof scr.title === 'function' ? scr.title(ctx) : scr.title);
+  App.shell = () => {
+    const ctx = App.ctx;
+    if (ctx.screen === 'login' || !O.store()) return App.screens.login.render(ctx);
+    const scr = App.screens[ctx.screen] || App.screens.notFound;
+    scr.titleText = titleOf(scr, ctx);
+    document.title = `${scr.titleText} | QR오더 사장님사이트`;
+    const content = ctx.loading
+      ? html`<div class="page">${ui.pageHead({ title: scr.titleText })}<div class="panel state-panel">${ui.loading({ rows: 6 })}</div></div>`
+      : scr.render(ctx);
+    return html`<a class="skip-link" href="#main" data-action="app.skip">본문으로 건너뛰기</a><div class="app">${topbar(O.store())}${sidebar(scr.menu || ctx.screen)}<main class="main" data-keep-scroll="main" id="main">${content}</main></div>${reviewBar()}`;
+  };
+  App.actions['app.skip'] = () => { const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); };
+
+  /* 화면 제목 아래 상태 안내 줄까지 함께 그리는 페이지 틀 */
+  O.page = ({ title, tip, actions, back, badges, body, lines = true }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${lines ? O.blockLines() : ''}${body}</div>`;
+
+  /* 로그인: 가입 때 정한 아이디로 들어온다. 비밀번호는 저장하지 않아 프로토타입에서는 아이디만 맞으면 통과한다 */
+  const L = { id: '', pw: '', err: '' };
+  App.screens.login = {
+    title: '로그인',
+    render() {
+      document.title = '로그인 | QR오더 사장님사이트';
+      return html`<div class="o-login"><div class="o-login-card">
+        <div class="o-login-brand">${App.logo(28)}<span>사장님사이트</span></div>
+        <h1>로그인</h1>
+        ${ui.field({ label: '아이디', forId: 'lg-id', control: ui.input({ id: 'lg-id', value: L.id, w: 'xl', on: 'lg.id', enter: 'lg.go', bad: !!L.err }) })}
+        ${ui.field({ label: '비밀번호', forId: 'lg-pw', control: ui.input({ id: 'lg-pw', value: L.pw, w: 'xl', type: 'password', on: 'lg.pw', enter: 'lg.go' }), error: L.err })}
+        ${ui.button({ label: '로그인', variant: 'primary', action: 'lg.go' })}
+        <p class="o-login-foot"><span>처음이신가요?</span><a href="signup.html">사장님 가입하기</a></p>
+      </div></div>`;
+    },
+  };
+  App.actions['lg.id'] = (el, v) => { L.id = v; L.err = ''; };
+  App.actions['lg.pw'] = (el, v) => { L.pw = v; };
+  App.actions['lg.go'] = () => {
+    if (!L.id.trim()) { L.err = '아이디를 넣어 주세요'; return App.render(); }
+    if (!O.login(L.id)) { L.err = '가입한 아이디가 아니에요. 아이디를 다시 확인해 주세요'; return App.render(); }
+    L.id = ''; L.pw = ''; L.err = '';
+    App.go('#/home');
+    App.render();
+  };
+
+  App.screens.notFound = {
+    title: '없는 주소',
+    render() { return O.page({ title: '없는 주소', lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '주소에 맞는 화면이 없어요. 왼쪽 메뉴에서 다시 골라 주세요', action: ui.button({ label: '홈으로', href: '#/home' }) })}</div>` }); },
+  };
+})();

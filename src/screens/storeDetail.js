@@ -612,10 +612,8 @@
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
       /* 사장님사이트(owner.html)를 새 탭으로 연다. 가입 화면에서 만든 매장은 그 가입으로, 나머지는 매장 정보를 넘겨 연다 */
       ownerSite: () => {
-        const s = store();
-        const appId = App.signupAppOf ? App.signupAppOf(s.code) : null;
-        const q = appId ? new URLSearchParams({ id: appId }) : new URLSearchParams({ code: s.code, name: s.name, owner: s.owner || '', login: s.loginId || '', bizNo: s.bizNo || '', phone: s.phone || '' });
-        window.open(`owner.html?${q}`, '_blank', 'noopener');
+        /* 사장님사이트도 같은 매장 데이터를 읽어 매장식별코드만 넘긴다 */
+        window.open(`owner.html?code=${encodeURIComponent(store().code)}#/home`, '_blank', 'noopener');
       },
       resetPw: async () => {
         const ok = await App.modal({ title: '비밀번호를 초기화할까요?', body: '지금 비밀번호로는 사장님이 로그인할 수 없게 돼요', ok: '초기화', danger: true });
