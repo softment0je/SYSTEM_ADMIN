@@ -32,8 +32,7 @@
         select: { selected: PL.sel, action: 'plSel', allAction: 'plSelAll' },
         empty: ui.empty({ text: '이 요금제를 쓰는 매장이 없어요' }),
         columns: [
-          { key: 'name', label: '매장명', width: 200 },
-          { key: 'code', label: '매장식별코드', width: 120, tnum: true },
+          ui.seqCol(), ...ui.storeCols((s) => s.code),
           { key: 'price', label: '지금 월 이용료', width: 128, num: true, render: (s) => fmt.won(s.plan.price) },
           { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
         ],
@@ -74,8 +73,9 @@
       { key: 'fee', label: '수수료율', type: 'num', suffix: '%', test: (s, [a, b]) => { const f = App.feeOf(s); return f.applies && (a === '' || f.total >= Number(a)) && (b === '' || f.total <= Number(b)); } },
       { key: 'install', label: '설치일', type: 'date', get: (s) => s.installDate },
     ],
+    sticky: 5,
     columns: () => [
-      { key: 'name', label: '매장명', width: 192, render: (s) => html`<a class="cell-link" href="#/stores/${s.code}/fee">${s.name}</a>` },
+      ui.seqCol(), ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}/fee`),
       { key: 'billingType', label: '과금 유형', width: 104 },
       { key: 'plan', label: '요금제', width: 160, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
       { key: 'payDay', label: '결제일', width: 104, render: payDay },
@@ -145,9 +145,10 @@
       { key: 'item', label: '항목', type: 'text', get: (b) => b.item },
       { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (b) => b.amount, w: 's' },
     ],
+    sticky: 5,
     columns: () => [
+      ui.seqCol(), ...ui.storeCols((b) => b.code, (b) => `#/stores/${b.code}/billing`),
       { key: 'date', label: '결제일자', width: 112, tnum: true, render: (b) => fmt.date(b.date) },
-      { key: 'store', label: '매장명', width: 192, render: (b) => html`<a class="cell-link" href="#/stores/${b.code}/billing">${b.store.name}</a>` },
       { key: 'service', label: '서비스', width: 96 },
       { key: 'item', label: '항목', width: 200 },
       { key: 'amount', label: '금액', width: 120, num: true, render: (b) => fmt.won(b.amount) },
@@ -345,7 +346,7 @@
               rows: up.missing, rowKey: 'code', label: '구간을 찾지 못한 매장',
               empty: ui.empty({ text: '구간을 모두 찾았어요' }),
               columns: [
-                { key: 'name', label: '매장명', width: 192, render: (s) => html`<a class="cell-link" href="#/stores/${s.code}/fee">${s.name}</a>` },
+                ui.seqCol(), ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}/fee`),
                 { key: 'bizNo', label: '사업자등록번호', width: 144, tnum: true },
                 { key: 'tier', label: '지금 구간', width: 112 },
                 { key: 'set', label: '구간 지정', width: 160, render: (s) => ui.select({ id: 'mt-' + s.code, value: s.tier, w: 's', on: 'setTier', options: D.tiers, label: '구간 지정' }) },

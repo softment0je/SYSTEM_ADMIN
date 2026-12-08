@@ -73,7 +73,7 @@
           ${cfg.chips || cfg.listBarRight ? html`<div class="list-bar">${cfg.chips ? ui.chips({ items: cfg.chips.items, active: L.chip, action: 'list.chip', counts }) : html`<span></span>`}${cfg.listBarRight ? cfg.listBarRight(rows) : ''}</div>` : ''}
           ${ui.tableCard({
             key: id, viewport: cfg.viewport !== false,
-            table: ui.table({ columns: cfg.columns(), rows: pg.rows, rowKey: cfg.rowKey, sticky: cfg.sticky || 1, rowHref: cfg.rowHref, empty: emptyState, label: cfg.title, select: cfg.select ? cfg.select(pg.rows) : null, foot: cfg.foot ? cfg.foot(rows) : null }),
+            table: ui.table({ columns: cfg.columns(), rows: pg.rows, rowKey: cfg.rowKey, sticky: cfg.sticky || 1, rowHref: cfg.rowHref, seqStart: (pg.page - 1) * (cfg.pageSize || 50), empty: emptyState, label: cfg.title, select: cfg.select ? cfg.select(pg.rows) : null, foot: cfg.foot ? cfg.foot(rows) : null }),
             total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'list.page', footLeft: cfg.footLeft ? cfg.footLeft(rows) : null,
           })}
           ${cfg.below ? cfg.below(ctx) : ''}

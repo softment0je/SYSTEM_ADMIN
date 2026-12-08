@@ -150,8 +150,9 @@
         ${ui.button({ label: '엑셀 내려받기', icon: 'download', size: 'sm', action: 'stExcel' })}</div>`;
     },
     select: () => ({ selected: T.sel, action: 'stSel', allAction: 'stSelAll' }),
+    sticky: 5,
     columns: () => [
-      { key: 'store', label: '매장명', width: 184, render: (x) => html`<a class="cell-link" href="#/stores/${x.store}/fee">${nameOf(x.store)}</a>` },
+      ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
       { key: 'settleOn', label: '정산일', width: 104, tnum: true, render: (x) => fmt.date(x.settleOn) },
       { key: 'approvedOn', label: '승인일', width: 104, tnum: true, render: (x) => fmt.date(x.approvedOn) },
       { key: 'count', label: '건수', width: 72, num: true, render: (x) => `${x.count}건` },
@@ -207,9 +208,10 @@
       { key: 'store', label: '매장', type: 'text', get: (x) => nameOf(x.store) + x.store },
       { key: 'msg', label: '에러 내용', type: 'select', options: () => [...new Set(D.orderErrors.map((x) => x.msg))], get: (x) => x.msg },
     ],
+    sticky: 5,
     columns: () => [
+      ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}`),
       { key: 'no', label: '주문번호', width: 248, tnum: true },
-      { key: 'store', label: '매장', width: 184, render: (x) => html`<a class="cell-link" href="#/stores/${x.store}">${nameOf(x.store)}</a>` },
       { key: 'group', label: '그룹관 ID', width: 104, render: (x) => x.group || html`<span class="muted">-</span>` },
       { key: 'msg', label: '에러 내용', width: 240, render: (x) => html`${x.msg} ${ui.button({ label: '상세 보기', size: 'sm', action: 'oeView', value: x.no })}` },
       { key: 'at', label: '발생 일시', width: 168, tnum: true, render: (x) => fmt.dt(x.at) },

@@ -20,9 +20,10 @@
       { key: 'at', label: '주문일시', type: 'date', get: (o) => o.at },
       { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (o) => o.amount, w: 's' },
     ],
+    sticky: 5,
     columns: () => [
+      ui.seqCol(), ...ui.storeCols((o) => o.store, (o) => `#/stores/${o.store}`),
       { key: 'no', label: '주문번호', width: 136, tnum: true },
-      { key: 'store', label: '매장명', width: 192, render: (o) => html`<a class="cell-link" href="#/stores/${o.store}">${nameOf(o.store)}</a>` },
       { key: 'method', label: '주문 방식', width: 104 },
       { key: 'timing', label: '결제 시점', width: 112 },
       { key: 'amount', label: '금액', width: 112, num: true, render: (o) => fmt.won(o.amount) },
@@ -45,9 +46,10 @@
       { key: 'amount', label: '매출액', type: 'num', suffix: '원', get: (x) => x.amount, w: 's' },
       { key: 'settleDate', label: '정산 예정일', type: 'date', get: (x) => App.settleDate(x.date) },
     ],
+    sticky: 5,
     columns: () => [
+      ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
       { key: 'date', label: '결제일자', width: 112, tnum: true, render: (x) => fmt.date(x.date) },
-      { key: 'store', label: '매장명', width: 200, render: (x) => html`<a class="cell-link" href="#/stores/${x.store}/fee">${nameOf(x.store)}</a>` },
       { key: 'count', label: '주문 건수', width: 104, num: true, render: (x) => `${x.count}건` },
       { key: 'amount', label: '매출액', width: 128, num: true, render: (x) => fmt.won(x.amount) },
       { key: 'fee', label: '수수료', width: 112, num: true, render: (x) => fmt.won(x.fee) },

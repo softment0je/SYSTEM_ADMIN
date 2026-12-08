@@ -110,8 +110,7 @@
               empty: ui.empty({ text: '편입한 매장이 없어요. 매장 편입으로 소속 브랜드 매장을 넣어 주세요' }),
               columns: [
                 { key: 'order', label: '순서', width: 64, num: true, render: (s) => members.indexOf(s) + 1 },
-                { key: 'name', label: '매장명', width: 200, render: (s) => html`<a class="cell-link" href="#/stores/${s.code}">${s.name}</a>` },
-                { key: 'code', label: '매장식별코드', width: 120, tnum: true },
+                ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}`),
                 { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
                 { key: 'act', label: '', width: 232, render: (s) => html`<div class="btn-group">${ui.button({ label: '위로', size: 'sm', variant: 'ghost', action: 'up', value: s.code, disabled: members.indexOf(s) === 0 })}${ui.button({ label: '아래로', size: 'sm', variant: 'ghost', action: 'down', value: s.code, disabled: members.indexOf(s) === members.length - 1 })}${ui.button({ label: '편입 해제', size: 'sm', variant: 'ghost', action: 'remove', value: s.code })}</div>` },
               ],

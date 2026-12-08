@@ -5,7 +5,20 @@
   const { html, attrs, fmt } = App;
   const ui = App.ui;
 
-  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label }) => {
+  /* 매장이 나오는 표의 공통 앞 열: 순번, 매장식별코드, 기업, 브랜드명, 매장명 (2026-12-08 결정. 매장 목록과 같은 순서) */
+  ui.seqCol = () => ({ key: 'seq', label: '순번', width: 56, num: true, seq: true });
+  ui.storeCols = (codeOf, hrefOf) => {
+    const st = (r) => { const c = codeOf(r); return c ? App.storeBy(c) : null; };
+    return [
+      { key: 'storeCode', label: '매장식별코드', width: 112, tnum: true, render: (r) => codeOf(r) || '-' },
+      { key: 'storeCompany', label: '기업', width: 128, render: (r) => { const s = st(r); return s ? App.company(App.brand(s.brandId).companyId).name : '-'; } },
+      { key: 'storeBrand', label: '브랜드명', width: 112, render: (r) => { const s = st(r); return s ? App.brand(s.brandId).name : '-'; } },
+      { key: 'storeName', label: '매장명', width: 176, title: (r) => { const s = st(r); return s ? s.name : null; },
+        render: (r) => { const s = st(r); if (!s) return codeOf(r) ? codeOf(r) : '-'; const h = hrefOf ? hrefOf(r) : null; return h ? html`<a class="cell-link" href="${h}">${s.name}</a>` : s.name; } },
+    ];
+  };
+
+  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label, seqStart = 0 }) => {
     const cols = columns.filter(Boolean);
     const hasSel = !!select;
     const minWidth = cols.reduce((s, c) => s + (c.width || 120), 0) + (hasSel ? 44 : 0);
@@ -22,14 +35,14 @@
     }</tr></thead>`;
 
     const body = rows.length
-      ? rows.map((r) => {
+      ? rows.map((r, ri) => {
         const key = r[rowKey];
         const selected = hasSel && select.selected.has(key);
         const rc = [selected ? 'is-selected' : '', rowClass ? rowClass(r) : ''].filter(Boolean).join(' ') || null;
         return html`<tr ${attrs({ 'data-href': rowHref ? rowHref(r) : null, class: rc })}>${
           hasSel ? html`<td ${attrs({ class: cls({}, 0) })}>${ui.checkbox({ checked: selected, on: select.action, value: key, ariaLabel: '고르기' })}</td>` : ''
         }${cols.map((c, i) => {
-          const v = c.render ? c.render(r) : r[c.key];
+          const v = c.seq ? seqStart + ri + 1 : c.render ? c.render(r) : r[c.key];
           return html`<td ${attrs({ class: cls(c, i + off), title: c.title ? c.title(r) : null })}>${v == null || v === '' ? '-' : v}</td>`;
         })}</tr>`;
       })
