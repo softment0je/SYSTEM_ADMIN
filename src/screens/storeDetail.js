@@ -247,7 +247,7 @@
     const e = S.errors;
     const can = App.canPgAdmin();
     const d = S.pg;
-    const edit = d ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>${k ? 'PG Key 고치기' : 'PG Key 넣기'}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '등록', variant: 'primary', action: 'pgSave' })}</div></div><div class="inline-fields">
+    const edit = d ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>${k ? 'PG Key 수정' : 'PG Key 넣기'}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '등록', variant: 'primary', action: 'pgSave' })}</div></div><div class="inline-fields">
         ${PG_FIELDS.map((f) => ui.field({ label: f.label, forId: 'pg-' + f.key, control: ui.input({ id: 'pg-' + f.key, value: d[f.key], w: 'm', max: 100, on: 'pg', bad: !!e['pg-' + f.key] }), error: e['pg-' + f.key] }))}
       </div><div class="inline-fields">
         ${ui.field({ label: '결제에 쓸 PG사', tip: ['손님 결제는 여기서 고른 PG사의 PG Key로 일어나요', '고른 PG사의 PG Key가 있어야 해요'], forId: 'pg-use', control: ui.select({ id: 'pg-use', value: d.use, w: 's', on: 'pg', bad: !!e['pg-use'], options: PG_USE.map((f) => ({ value: f.pg, label: f.pg })) }), error: e['pg-use'] })}
@@ -257,7 +257,7 @@
     return ui.panel({
       title: '결제 연동',
       tip: ['PG Key는 매장마다 따로 넣고 관리자사이트에서만 넣고 고쳐요', '전자결제 계약을 마치면 PG사에서 PG Key가 나와요', 'NICE, KICC 중 하나만 넣어도 돼요. 결제에 쓸 PG사를 고르면 그 키로 결제를 받아요'],
-      actions: d ? '' : ui.button({ label: k ? 'PG Key 고치기' : 'PG Key 넣기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 역할만 넣고 고칠 수 있어요' }),
+      actions: d ? '' : ui.button({ label: k ? '수정' : 'PG Key 넣기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 역할만 넣고 고칠 수 있어요' }),
       body: html`${k ? '' : ui.msg('결제에 쓸 PG사의 PG Key를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${ui.kv([
         { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
         { label: '결제에 쓰는 PG사', value: k ? k.use : '-' },
