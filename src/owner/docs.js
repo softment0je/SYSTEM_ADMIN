@@ -79,7 +79,7 @@
     const s = O.store();
     O.st.prepay = { status: '서류 제출', at: App.TODAY, docs: Object.fromEntries(PRE.map((k) => [k, pd[k].name])) }; O.save();
     const stages = s.stages.slice(); if (stages[5] === 'na') stages[5] = 'wait';
-    O.set({ stages });
+    O.set({ stages, prepayAt: App.TODAY });
     O.log('상태 변경', '사장님이 먼저 결제를 신청하고 통장 사본 및 대표자 신분증을 냈어요');
     App.render();
     const ok = await App.modal({ title: '전자결제 계약 안내를 카카오톡으로 받을까요?', body: '서류를 냈어요. 운영팀이 확인하고 카카오톡 채널로 계약을 안내해요', ok: '카카오톡 채팅 열기', cancel: '닫기' });

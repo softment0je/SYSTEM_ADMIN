@@ -4,7 +4,7 @@
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
-  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, feeDraft: null };
+  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, feeDraft: null, pg: null };
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '대신 수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
@@ -58,7 +58,7 @@
   App.applyContract = applyContract;
   /* 해지는 예약 방식. 구독형은 이미 결제한 기간 끝, 그 밖의 과금 유형은 계약 종료일에 끝난다 (2026-12-08 결정) */
   const cancelEnd = (s) => (s.billingType === '구독형' ? (s.nextPay ? App.addDays(s.nextPay, -1) : null) : s.contract ? s.contract.end : null);
-  const resetEdit = () => { S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.logNew = null; S.logEdit = null; App.dirty = false; };
+  const resetEdit = () => { S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; App.dirty = false; };
   const startEdit = (key, draft) => { S.edit = key; S.draft = draft; S.errors = {}; };
   const editButtons = (key) => (S.edit === key
     ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save', value: key })}`
@@ -225,9 +225,33 @@
     return html`${s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !can || !!S.edit, title: tip }) : ''}${ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !can || !!S.edit, title: tip })}`;
   }
 
+  /* 결제 연동: PG Key는 매장에만 넣는다. 전자결제 계약을 마치면 PG사에서 나오고, 넣으면 전자결제 계약 완료로 바뀌어 주문할 때 결제를 받는다 (2026-12-09 결정) */
+  const needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '먼저 결제' || !!s.prepayAt);
+  const fakeKey = (code) => { let h = 7; for (const ch of String(code)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'PGK' + h.toString(16).toUpperCase().padStart(8, '0') + String(code).replace(/\D/g, '').slice(-4); };
+  const pgOf = (s) => { if (s.pgKey === undefined && s.payTiming === '먼저 결제' && s.stages[5] === 'done') s.pgKey = { value: fakeKey(s.code), at: s.installDate || App.TODAY, by: '서비스운영팀' }; return s.pgKey || null; };
+  function pgPanel(s) {
+    const k = pgOf(s);
+    const e = S.errors;
+    const edit = S.pg ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>${k ? 'PG Key 바꾸기' : 'PG Key 넣기'}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '바꾸기' : '등록', variant: 'primary', action: 'pgSave' })}</div></div><div class="inline-fields">
+        ${ui.field({ label: 'PG Key', forId: 'pg-value', control: ui.input({ id: 'pg-value', value: S.pg.value, w: 'l', max: 100, on: 'pg', bad: !!e.pgValue }), error: e.pgValue })}
+        ${k ? ui.field({ label: '사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: S.pg.reason, w: 'l', max: 100, on: 'pg', bad: !!e.pgReason }), error: e.pgReason }) : ''}
+      </div></div>` : '';
+    return ui.panel({
+      title: '결제 연동',
+      tip: ['PG Key는 매장마다 따로 넣어요', '전자결제 계약을 마치면 PG사에서 PG Key가 나와요', 'PG Key를 넣으면 전자결제 계약이 완료되고 손님이 주문할 때 결제를 받을 수 있어요'],
+      actions: S.pg ? '' : ui.button({ label: k ? 'PG Key 바꾸기' : 'PG Key 넣기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit }),
+      body: html`${k ? '' : ui.msg('PG Key를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${ui.kv([
+        { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
+        { label: 'PG Key', value: k ? html`<span class="tnum">${k.value}</span>` : '넣기 전' },
+        { label: '넣은 날', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
+      ], 3)}${edit}`,
+    });
+  }
+
   function feeTab(s) {
     const t = s.billingType;
     const parts = [];
+    if (needPg(s)) parts.push(pgPanel(s));
     if (t === '구독형') {
       const failed = s.payStatus === '결제 실패';
       const freeEdit = S.free
@@ -607,6 +631,31 @@
         App.addLog(s, '무료 기간', `${n}일 추가했어요. 다음 결제일을 ${fmt.date(before)}에서 ${roOf(fmt.date(s.nextPay))} 미뤘어요. 사유: ${S.free.reason.trim()}`);
         S.free = null; App.dirty = false;
         App.toast(`다음 결제일을 ${roOf(fmt.date(s.nextPay))} 미뤘어요`);
+        App.render();
+      },
+      pgOpen: () => { const k = pgOf(store()); S.pg = { value: k ? k.value : '', reason: '' }; S.errors = {}; App.render(); },
+      pgCancel: () => { S.pg = null; S.errors = {}; App.dirty = false; App.render(); },
+      pg: (el, v) => { S.pg[el.id === 'pg-value' ? 'value' : 'reason'] = v; delete S.errors[el.id === 'pg-value' ? 'pgValue' : 'pgReason']; App.dirty = true; },
+      pgSave: async () => {
+        const s = store();
+        const k = pgOf(s);
+        const v = S.pg.value.trim();
+        if (!v) S.errors.pgValue = 'PG Key를 넣어 주세요';
+        else if (/\s/.test(v)) S.errors.pgValue = '띄어쓰기 없이 넣어 주세요';
+        else if (k && v === k.value) S.errors.pgValue = '지금 PG Key와 같아요';
+        if (k && !S.pg.reason.trim()) S.errors.pgReason = '바꾸는 사유를 넣어 주세요';
+        if (S.errors.pgValue || S.errors.pgReason) return App.render();
+        const ok = await App.modal(k
+          ? { title: 'PG Key를 바꿀까요?', body: '바꾼 뒤 들어오는 결제부터 새 PG Key로 받아요', ok: '바꾸기' }
+          : { title: 'PG Key를 등록할까요?', body: '전자결제 계약 완료로 바뀌고 손님이 주문할 때 결제를 받을 수 있어요', ok: '등록' });
+        if (!ok) return;
+        const pgKey = { value: v, at: App.TODAY, by: App.me().name };
+        const stages = s.stages.slice(); stages[5] = 'done';
+        App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKey, stages, payTiming: '먼저 결제' }); });
+        if (k) App.addLog(s, '대신 수정', `PG Key를 바꿨어요. 사유: ${S.pg.reason.trim()}`);
+        else App.addLog(s, '상태 변경', 'PG Key를 넣어 전자결제 계약을 마쳤어요. 이제 주문할 때 결제를 받아요');
+        S.pg = null; App.dirty = false;
+        App.toast(k ? 'PG Key를 바꿨어요' : '전자결제 계약을 완료했어요');
         App.render();
       },
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
