@@ -15,6 +15,7 @@
   R('/menu/prep', 'prep');
   R('/menu/translate', 'trans');
   R('/store', 'storeInfo');
+  R('/docs', 'docs');
   R('/store/order', 'orderSetup');
   R('/store/flow', 'flow');
   R('/store/call', 'staffCall');

@@ -1,0 +1,88 @@
+/* 서류: 사장님이 낼 서류를 한 목록으로 보여 주고, 올린 서류는 바로 저장한다
+   단계형 입력 화면 기준(할 일 목록과 자동 저장): 마친 것은 체크로 구분하고, 남은 것은 언제든 이어서 올린다 */
+(function () {
+  const { html, ui, fmt } = App;
+  const O = App.owner;
+
+  const TIPS = {
+    사업자등록증: '모든 글자가 보이게 찍은 사진이나 PDF를 올려 주세요',
+    '통장 사본': '예금주와 계좌번호가 보이게 올려 주세요',
+    '대표자 신분증': '주민등록번호 뒷자리는 저장할 때 저절로 가려요',
+  };
+  const PRE = ['통장 사본', '대표자 신분증'];
+
+  /* 먼저 결제 서류는 신청 전에도 하나씩 올려 둘 수 있다. 다 올리면 신청 버튼이 열린다 */
+  O.preDocs = () => { if (!O.st.prepayDocs) O.st.prepayDocs = {}; return O.st.prepayDocs; };
+
+  function row(name, doc, action, locked) {
+    return html`<div class="o-doc-row${doc ? ' is-done' : ''}">
+      <span class="o-doc-mark">${doc ? ui.icon('check', 16) : ui.icon('file', 16)}</span>
+      <div class="o-doc-body"><b>${name}</b><span>${doc ? `${doc.name}, ${fmt.date(doc.at)} 올렸어요` : TIPS[name]}</span></div>
+      ${locked ? ui.badge('냈어요') : html`<label class="btn btn-${doc ? 'secondary' : 'primary'} btn-sm o-file">${ui.icon('upload', 14)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="${action}" data-value="${name}"></label>`}
+    </div>`;
+  }
+
+  App.screens.docs = {
+    title: '서류',
+    render() {
+      const s = O.store();
+      const st = O.st;
+      const p = st.prepay;
+      const pd = O.preDocs();
+      const prepayOn = s.payTiming === '먼저 결제' || !!p;
+      const list = [['사업자등록증', st.bizDoc], ...PRE.map((k) => [k, p && p.docs ? { name: p.docs[k], at: p.at } : pd[k]])];
+      const done = list.filter(([, d]) => d).length;
+      const pct = Math.round((done / list.length) * 100);
+      const preReady = PRE.every((k) => pd[k]);
+
+      const head = html`<div class="progress-head"><span>${done === list.length ? '서류를 모두 올렸어요' : `${list.length}개 중 ${done}개 올렸어요`}</span><b class="tnum">${done}/${list.length}</b></div><div class="progress"><i style="width:${pct}%"></i></div>
+        <p class="o-help">올린 서류는 바로 저장돼요. 남은 서류는 언제든 이어서 올릴 수 있어요</p>`;
+
+      const join = ui.panel({ title: '가입 서류', flush: true, body: html`<div class="o-doc-list">${row('사업자등록증', st.bizDoc, 'dc.biz')}</div>` });
+
+      const preActions = prepayOn ? (p ? ui.badge(p.status, p.status === '계약 완료' ? 'ok' : 'warn') : '')
+        : ui.button({ label: '먼저 결제 신청', size: 'sm', variant: preReady ? 'primary' : 'secondary', action: 'dc.apply', disabled: !preReady });
+      const pre = ui.panel({
+        title: '먼저 결제 서류',
+        tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '두 서류를 올리고 신청하면 운영팀이 확인하고 전자결제 계약을 안내해요'],
+        actions: preActions,
+        flush: true,
+        body: html`<div class="o-doc-list">${PRE.map((k) => row(k, p && p.docs ? { name: p.docs[k], at: p.at } : pd[k], 'dc.pre', !!p))}</div>
+          ${!p && !preReady ? html`<p class="o-help o-doc-foot">먼저 결제를 쓸 때만 내요. 두 서류를 모두 올리면 신청할 수 있어요</p>` : ''}`,
+      });
+
+      return O.page({ title: '서류', body: html`<div class="o-docs stack">${ui.panel({ title: '올린 서류', body: head })}${join}${pre}</div>` });
+    },
+    actions: {
+      'dc.biz': (el) => {
+        const f = el.files && el.files[0];
+        if (!f) return;
+        O.st.bizDoc = { name: f.name, at: App.TODAY }; O.save();
+        App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; });
+        O.log('상태 변경', '사장님이 사업자등록증을 올렸어요');
+        App.toast('사업자등록증을 올리고 저장했어요'); App.render();
+      },
+      'dc.pre': (el) => {
+        const f = el.files && el.files[0];
+        if (!f) return;
+        O.preDocs()[el.dataset.value] = { name: f.name, at: App.TODAY }; O.save();
+        App.toast(`${el.dataset.value}을 올리고 저장했어요`); App.render();
+      },
+      'dc.apply': () => O.applyPrepay(),
+    },
+  };
+
+  /* 먼저 결제 신청: 서류 화면과 이용료 및 결제 화면이 같이 쓴다 */
+  O.applyPrepay = async () => {
+    const pd = O.preDocs();
+    if (!PRE.every((k) => pd[k])) return;
+    const s = O.store();
+    O.st.prepay = { status: '서류 제출', at: App.TODAY, docs: Object.fromEntries(PRE.map((k) => [k, pd[k].name])) }; O.save();
+    const stages = s.stages.slice(); if (stages[5] === 'na') stages[5] = 'wait';
+    O.set({ stages });
+    O.log('상태 변경', '사장님이 먼저 결제를 신청하고 통장 사본 및 대표자 신분증을 냈어요');
+    App.render();
+    const ok = await App.modal({ title: '전자결제 계약 안내를 카카오톡으로 받을까요?', body: '서류를 냈어요. 운영팀이 확인하고 카카오톡 채널로 계약을 안내해요', ok: '카카오톡 채팅 열기', cancel: '닫기' });
+    if (ok) window.open(App.CS.kakao, '_blank', 'noopener');
+  };
+})();

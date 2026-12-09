@@ -11,7 +11,7 @@
     const first = O.orders.length ? O.orders[O.orders.length - 1] : null;
     const info = [
       { sub: `${fmt.date(s.createdAt)} 가입했어요` },
-      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올려 주세요. 가입 때 건너뛰었어요', link: st.bizDoc ? null : { label: '올리기', href: '#/store' } },
+      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올려 주세요. 가입 때 건너뛰었어요', link: st.bizDoc ? null : { label: '올리기', href: '#/docs' } },
       { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제', link: s.payTiming === '먼저 결제' ? null : { label: '먼저 결제 신청', href: '#/billing?tab=prepay', ghost: true } },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요. 운영팀이 주문 화면을 검수하면 다음 단계로 넘어가요` : '메뉴를 등록해 주세요. 메뉴판 사진을 올리면 메뉴를 읽어 만들어 드려요', link: { label: st.menus.length ? '메뉴판 보기' : '메뉴판 만들기', href: '#/menu' } },
       { sub: s.payMethod ? `${s.payMethod}를 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
@@ -61,7 +61,7 @@
       });
 
       const todos = [];
-      if (!st.bizDoc) todos.push(['사업자등록증을 아직 올리지 않았어요', '#/store', '올리기']);
+      if (!st.bizDoc) todos.push(['사업자등록증을 올려 주세요', '#/docs', '올리기']);
       if (!st.settleAcc && s.payTiming === '먼저 결제') todos.push(['정산 받을 계좌를 등록해 주세요', '#/settle/account', '계좌 등록']);
       if (s.installDate && !D.qrs.some((q) => q.store === s.code && q.status === '연결됨')) todos.push(['받은 QR카드를 테이블이나 매장에 연결해 주세요', '#/store/qr', '연결하기']);
 

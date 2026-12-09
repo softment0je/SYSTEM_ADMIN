@@ -68,7 +68,7 @@
         hours: [{ id: 1, days: ['월', '화', '수', '목', '금'], open: '10:00', close: '21:00', last: '20:30' }, { id: 2, days: ['토', '일'], open: '11:00', close: '20:00', last: '19:30' }],
         holidays: [],
       },
-      bizDoc: sample ? { name: '사업자등록증.pdf', at: s.createdAt || App.TODAY } : null,
+      bizDoc: sample ? { name: '사업자등록증.pdf', at: s.createdAt || App.TODAY } : s.signupBizDoc ? { name: s.signupBizDoc, at: s.createdAt || App.TODAY } : null,
       settleAcc: sample ? { bank: '신한은행', last4: '1234', holder: s.owner, at: s.createdAt || App.TODAY, verified: true } : null,
       settleAccLog: [],
       setup: {

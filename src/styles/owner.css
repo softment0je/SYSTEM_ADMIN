@@ -163,3 +163,15 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-login-brand { display: flex; align-items: center; gap: var(--sp-8); font-weight: 700; font-size: 16px; }
 .o-login-card h1 { font-size: var(--fs-title); font-weight: 700; }
 .o-login-foot { display: flex; justify-content: center; gap: var(--sp-8); color: var(--text-600); font-size: var(--fs-table); }
+
+/* 서류 */
+.o-docs { max-width: 880px; }
+.o-doc-list { display: flex; flex-direction: column; }
+.o-doc-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-12); padding: var(--sp-12) var(--sp-24); border-top: 1px solid var(--line-100); }
+.o-doc-row:first-child { border-top: 0; }
+.o-doc-mark { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--canvas); color: var(--text-400); }
+.o-doc-row.is-done .o-doc-mark { background: var(--ok-050); color: var(--ok-600); }
+.o-doc-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.o-doc-body b { font-weight: 600; }
+.o-doc-body span { font-size: var(--fs-table); color: var(--text-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-doc-foot { padding: 0 var(--sp-24) var(--sp-16); margin-top: 0; }

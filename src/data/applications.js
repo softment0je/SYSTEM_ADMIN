@@ -158,6 +158,8 @@
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,
       createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [], fromSignup: true,
+      /* 가입 때 올린 사업자등록증은 사장님사이트 서류 화면에 이어서 보인다 */
+      signupBizDoc: (x.docs || []).includes('사업자등록증') ? ((x.docFiles || {})['사업자등록증'] || '사업자등록증') : null,
     };
     s.logs.unshift({ id: App.nextLogId(), kind: '상태 변경', at, text: `홈페이지에서 가입하고 ${plan.name} 구독을 시작했어요 (신청 번호 ${x.id})`, by: '사장님' });
     D.stores.unshift(s);

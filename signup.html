@@ -320,6 +320,7 @@
       plan: !consult && instant() ? PLANS.find((p) => p.label === S.plan) : null,
       card: !consult && instant() ? S.card.no.replace(/\D/g, '').slice(-4) : null,
       docs: docList().filter((d) => S.docs[d]),
+      docFiles: Object.fromEntries(docList().filter((d) => S.docs[d]).map((d) => [d, S.docs[d]])),
       terms: list.filter((t) => S.terms[t.name]).map((t) => t.name),
     };
     const all = load();
