@@ -184,7 +184,7 @@
     const d = editable ? S.feeDraft : null;
     const e = S.errors;
     const canPick = f.source === '매장' || f.source === '기본';
-    const policyLine = html`<div class="alert-line" style="margin-bottom:var(--sp-12)"><p>적용 정책 <b>${f.policy.name}</b> <span class="sub">${f.source === '기본' ? '건 정책 없음' : f.source === '매장' ? '매장에 직접 건 정책' : `${f.by} ${f.source}에 건 정책. ${f.source}에서 바꿀 수 있어요`}</span></p>${s.overrideLog && !editable ? html`<span class="sub">직접 수정 ${fmt.date(s.overrideLog.from)}부터, 사유: ${s.overrideLog.reason}</span>` : ''}</div>`;
+    const policyLine = html`<div class="alert-line" style="margin-bottom:var(--sp-12)"><p>적용 정책 <b>${f.policy.name}</b> <span class="sub">${f.source === '기본' ? '건 정책 없음' : f.source === '매장' ? '매장에 직접 건 정책' : html`${f.by} ${f.source}에 건 정책. <a href="#/fees/assign">수수료 설정의 정책 적용 대상</a>에서 바꿀 수 있어요`}</span></p>${s.overrideLog && !editable ? html`<span class="sub">직접 수정 ${fmt.date(s.overrideLog.from)}부터, 사유: ${s.overrideLog.reason}</span>` : ''}</div>`;
     const pend = s.feePending && !editable ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.feePending.from)} 결제분부터 수수료를 바꾸도록 예약했어요. 사유: ${s.feePending.reason}`, 'warn')}${App.canFeeAdmin() ? ui.button({ label: '예약 취소', size: 'sm', action: 'feePendCancel' }) : ''}</div>` : '';
     const editHead = d ? html`<div class="inline-fields" style="margin-bottom:var(--sp-12)">
       ${canPick ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 걸 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: d.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((p) => ({ value: p.id, label: p.name })) }) }) : ''}
