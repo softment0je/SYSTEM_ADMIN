@@ -54,7 +54,7 @@
     if (!s) { O.st = null; return; }
     O.st = read(KEY(), null) || seed(s);
     /* 관리자사이트에서 PG Key를 넣으면 전자결제 계약 완료로 따라온다 */
-    if (s.pgKey && O.st.prepay && O.st.prepay.status !== '계약 완료') { O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: s.pgKey.at }; O.save(); }
+    if (s.pgKeys && O.st.prepay && O.st.prepay.status !== '계약 완료') { O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: s.pgKeys.at }; O.save(); }
     O.orders = makeOrders(s);
   };
   O.reset = () => { localStorage.removeItem(KEY()); App.syncClear(O.code); location.reload(); };
