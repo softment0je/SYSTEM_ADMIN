@@ -23,8 +23,9 @@
     const hasSel = !!select;
     const minWidth = cols.reduce((s, c) => s + (c.width || 120), 0) + (hasSel ? 44 : 0);
     const stickyN = sticky + (hasSel ? 1 : 0);
-    /* 남는 너비는 grow 열이 받는다. grow 열이 없으면 맨 끝 빈 열이 받아 열 간격이 벌어지지 않게 한다 */
-    const filler = !cols.some((c) => c.grow);
+    /* 남는 너비는 grow 열이 받는다. grow 열이 없으면 모든 열이 정한 너비 비율대로 나눠 받아 오른쪽에 빈 칸을 남기지 않는다 (2026-12-10) */
+    const filler = false;
+    const colW = (c) => (c.grow ? null : `width:${c.width || 120}px`);
     const cls = (c, idx) => [
       c.num ? 'num' : '', c.align === 'center' ? 'center' : '', c.tnum ? 'tnum' : '',
       idx < stickyN ? 'sticky' : '', idx === stickyN - 1 ? 'sticky-last' : '',
@@ -33,7 +34,7 @@
     const allOn = hasSel && rows.length > 0 && rows.every((r) => select.selected.has(r[rowKey]));
 
     const head = html`<thead><tr>${hasSel ? html`<th ${attrs({ class: cls({}, 0), style: 'width:44px' })}>${ui.checkbox({ checked: allOn, on: select.allAction, ariaLabel: '이 페이지 모두 고르기' })}</th>` : ''}${
-      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: c.grow ? null : `width:${c.width || 120}px`, scope: 'col' })}>${c.label}</th>`)
+      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: colW(c), scope: 'col' })}>${c.label}</th>`)
     }${filler ? html`<th class="filler" aria-hidden="true"></th>` : ''}</tr></thead>`;
 
     const body = rows.length
