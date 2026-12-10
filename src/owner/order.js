@@ -261,13 +261,19 @@
       const c = setOf();
       const ops = O.via === 'admin';
       const s = O.store();
-      const tg = (k, label, opt = {}) => html`<div class="o-toggle-row"><span>${label}</span>${ui.toggle({ checked: c[k], action: 'ss.t', value: k, label, disabled: opt.dis })}</div>`;
-      const sl = (k, label, options, opt = {}) => html`<div class="o-toggle-row"><span>${label}</span>${ui.select({ id: 'ss-' + k, value: c[k], w: 's', on: 'ss.v', options, label, disabled: opt.dis })}</div>`;
+      /* 기업과 브랜드가 막아 둔 항목: 회색으로 보이고 막은 곳을 알린다. 운영팀 대신 수정도 같은 제한을 따른다 (기준서 설정 변경 제한) */
+      const locks = s.locks || {};
+      const lockTxt = (k) => (locks[k] ? html`<small class="o-lock">${ui.icon('lock', 12)}${locks[k].by}에서 막아 둔 설정이에요</small>` : '');
+      const name = (k, label) => html`<span class="o-toggle-name${locks[k] ? ' is-locked' : ''}">${label}${lockTxt(k)}</span>`;
+      const tg = (k, label, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.toggle({ checked: c[k], action: 'ss.t', value: k, label, disabled: opt.dis || !!locks[k] })}</div>`;
+      const sl = (k, label, options, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.select({ id: 'ss-' + k, value: c[k], w: 's', on: 'ss.v', options, label, disabled: opt.dis || !!locks[k] })}</div>`;
+      const lockBy = [...new Set(Object.values(locks).map((l) => l.by))];
+      const lockLine = lockBy.length ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${lockBy.join(', ')}에서 막아 둔 설정 ${Object.keys(locks).length}개는 회색으로 보여요. 바꾸려면 ${lockBy.join(', ')}에 문의해 주세요</span></div>` : '';
       const opsTip = ops ? null : '운영팀이 정하는 값이에요. 바꾸려면 고객센터로 문의할 수 있어요';
       return O.page({
         title: '매장 설정',
         tip: '바꾼 값은 바로 주문접수앱과 손님 주문 화면에 적용돼요',
-        body: html`<div class="two-col o-even"><div class="stack">
+        body: html`${lockLine}<div class="two-col o-even"><div class="stack">
           ${ui.panel({ title: '주문 접수', body: html`${tg('autoAccept', '들어온 주문 자동으로 수락하기')}${tg('autoDone', '수락 후 정한 시간이 지나면 조리 완료로 바꾸기')}${sl('autoDoneMin', '조리 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
           ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
         </div><div class="stack">
@@ -278,7 +284,7 @@
       });
     },
     actions: {
-      'ss.t': (el, k) => setSave(k, !setOf()[k]),
+      'ss.t': (el, k) => { if ((O.store().locks || {})[k]) return; setSave(k, !setOf()[k]); },
       'ss.v': (el, v) => setSave(el.id.slice(3), v),
     },
   };

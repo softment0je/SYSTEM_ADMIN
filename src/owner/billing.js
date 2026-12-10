@@ -11,6 +11,8 @@
   const B = { card: null, cancel: null, pre: null };
   const subs = (s) => s.billingType === '구독형';
   const paidStarted = (s) => s.bills.some((b) => b.status === '결제완료' && /이용료/.test(b.item));
+  /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
+  const corpOf = (s) => O.corp(s);
   const periodEnd = (s) => (s.nextPay ? App.addDays(s.nextPay, -1) : s.contract ? s.contract.end : App.TODAY);
 
   /* 해지를 받을 수 있는지: 매장 상태별 제한 표 */
@@ -58,11 +60,17 @@
   function payPanel(s) {
     const free = s.payStatus === '무료 기간';
     const fail = s.payStatus === '결제 실패';
+    const corp = corpOf(s);
+    if (corp && subs(s)) return ui.panel({ title: '결제', body: ui.kv([
+      { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
+      { label: '결제 주체', value: `${corp.name} 일괄 청구` },
+      { label: '결제 카드', value: '기업이 관리해요' },
+    ], 1) });
     const c = B.card;
     const form = !c ? '' : html`<div class="o-form o-gap">
       <div class="o-radios is-row">${['개인카드', '법인카드'].map((k) => html`<label class="o-radio${c.kind === k ? ' is-on' : ''}"><input type="radio" name="cardKind" value="${k}" ${c.kind === k ? 'checked' : ''} data-change="cd.kind"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${k}</b></span></label>`)}</div>
-      ${ui.field({ label: '카드번호', forId: 'cd-no', control: ui.input({ id: 'cd-no', value: c.no, w: 'l', num: true, max: 19, on: 'cd.f', bad: !!c.err }), error: c.err })}
-      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close' })}${ui.button({ label: fail ? '카드 바꾸고 바로 결제' : '카드 바꾸기', variant: 'primary', action: 'cd.save' })}</div>
+      ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣어요. QR오더에는 카드 뒤 4자리만 남아요</p>`}
+      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail ? '인증창 열고 바로 결제' : '결제사 인증창 열기', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
     </div>`;
     return ui.panel({
       title: '결제', actions: subs(s) && !c ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
@@ -130,6 +138,8 @@
   const dayName = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 ${WD[new Date(d + 'T00:00:00').getDay()]}요일`;
   function billHero(s) {
     if (!subs(s)) return '';
+    const corp = corpOf(s);
+    if (corp) return O.hero({ lead: '이용료', big: `${corp.name}에서 내요`, sub: '소속 매장 이용료를 기업이 한꺼번에 결제해요. 결제 카드도 기업이 관리해요' });
     const price = (s.plan && s.plan.price) || 0;
     const vat = Math.floor(price * 0.1);
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });
@@ -139,6 +149,7 @@
     return O.hero({ lead: `다음 결제는 ${dayName(s.nextPay)}이에요`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제해요` : ''}` });
   }
 
+  const BH = { rows: [] };
   App.screens.billing = {
     title: '이용료 및 결제',
     onEnter(ctx) { B.card = null; B.cancel = null; B.pre = null; },
@@ -173,19 +184,21 @@
       'cd.open': () => { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); },
       'cd.close': () => { B.card = null; App.render(); },
       'cd.kind': (el, v) => { B.card.kind = v; App.render(); },
-      'cd.f': (el, v) => { B.card.no = v.replace(/[^\d-]/g, ''); B.card.err = ''; },
       'cd.save': () => {
         const c = B.card;
-        const d = c.no.replace(/\D/g, '');
-        if (d.length < 15) { c.err = '카드번호 15~16자리를 넣어 주세요'; return App.render(); }
-        const s = O.store();
-        const m = `${c.kind} ****${d.slice(-4)}`;
-        const fail = s.payStatus === '결제 실패';
-        const stages = s.stages.slice(); if (stages[4] === 'wait') stages[4] = 'done';
-        O.set({ payMethod: m, stages });
-        O.log('상태 변경', `사장님이 결제 카드를 ${App.ro(m)} 바꿨어요`);
-        if (fail) repay(O.store(), m);
-        B.card = null; App.toast(fail ? '카드를 바꾸고 밀린 이용료를 결제했어요. 새 주문을 다시 받아요' : '결제 카드를 바꿨어요'); App.render();
+        c.wait = true; App.render();
+        setTimeout(() => {
+          if (B.card !== c) return;
+          const d = String(1000 + Math.floor(Math.random() * 9000));
+          const s = O.store();
+          const m = `${c.kind} ****${d.slice(-4)}`;
+          const fail = s.payStatus === '결제 실패';
+          const stages = s.stages.slice(); if (stages[4] === 'wait') stages[4] = 'done';
+          O.set({ payMethod: m, stages });
+          O.log('상태 변경', `사장님이 결제 카드를 ${App.ro(m)} 바꿨어요`);
+          if (fail) repay(O.store(), m);
+          B.card = null; App.toast(fail ? '카드를 등록하고 밀린 이용료를 결제했어요. 새 주문을 다시 받아요' : '결제 카드를 등록했어요'); App.render();
+        }, 1200);
       },
       'pr.open': () => { B.pre = { docs: {}, err: false }; App.render(); },
       'pr.close': () => { B.pre = null; App.render(); },
@@ -230,6 +243,7 @@
       const s = O.store();
       const extra = O.st.qrReq.filter((x) => x.status === '승인 대기').map((x, i) => ({ id: 'QQ' + i, date: x.at, item: `QR카드 추가 제작 ${x.qty}장`, amount: x.amount, method: s.payMethod, status: '승인 대기' }));
       const rows = extra.concat(s.bills);
+      BH.rows = rows;
       const table = ui.table({
         label: '청구 이력',
         columns: [
@@ -238,7 +252,7 @@
           { key: 'amount', label: '금액', width: 120, num: true, render: (b) => fmt.won(b.amount) },
           { key: 'method', label: '결제수단', width: 168, render: (b) => b.method || '-' },
           { key: 'status', label: '상태', width: 112, render: (b) => ui.badge(b.status) },
-          { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '다시 결제', size: 'sm', variant: 'primary', action: 'bl.repay' }) : b.status === '결제완료' || b.status === '재결제 완료' ? ui.button({ label: '영수증', size: 'sm', variant: 'ghost', action: 'bh.rcpt' }) : '') },
+          { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '다시 결제', size: 'sm', variant: 'primary', action: 'bl.repay' }) : b.status === '결제완료' || b.status === '재결제 완료' ? ui.button({ label: '매출전표', size: 'sm', variant: 'ghost', action: 'bh.rcpt', value: rows.indexOf(b) }) : '') },
         ],
         rows,
         empty: ui.empty({ text: subs(s) ? '무료 기간이 끝나고 첫 이용료를 결제하면 여기에 보여요' : '청구한 내역이 없어요' }),
@@ -251,7 +265,26 @@
     },
     actions: {
       'bl.repay': (...a) => App.screens.billing.actions['bl.repay'](...a),
-      'bh.rcpt': () => App.toast('영수증을 받았어요'),
+      /* 이용료 매출전표: 사장님사이트의 이용료 증빙 (기준서 증빙, 세금계산서 대신) */
+      'bh.rcpt': async (el, v) => {
+        const b = BH.rows[Number(v)];
+        if (!b) return;
+        const s = O.store();
+        const vat = Math.floor(b.amount * 0.1);
+        const body = html`<div class="o-slip">${ui.kv([
+          { label: '판매자', value: '(주)소프트먼트' },
+          { label: '판매자 사업자번호', value: '220-88-12345', num: true },
+          { label: '구매자', value: `${s.name}, ${s.bizNo}` },
+          { label: '항목', value: b.item },
+          { label: '결제일', value: fmt.date(b.date), num: true },
+          { label: '결제수단', value: b.method || '-' },
+          { label: '공급가액', value: fmt.won(b.amount), num: true },
+          { label: 'VAT', value: fmt.won(vat), num: true },
+          { label: '합계', value: html`<b>${fmt.won(b.amount + vat)}</b>`, num: true },
+        ], 1)}</div>`;
+        const ok = await App.modal({ title: '이 매출전표를 내려받을까요?', content: body.s, ok: '내려받기', cancel: '닫기' });
+        if (ok) App.toast('매출전표를 PDF로 내려받았어요');
+      },
     },
   };
 })();

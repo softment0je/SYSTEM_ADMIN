@@ -14,11 +14,24 @@
   /* 먼저 결제 서류는 신청 전에도 하나씩 올려 둘 수 있다. 다 올리면 신청 버튼이 열린다 */
   O.preDocs = () => { if (!O.st.prepayDocs) O.st.prepayDocs = {}; return O.st.prepayDocs; };
 
+  /* 운영팀이 보완을 요청한 서류: 관리자사이트에서 보낸 요청을 매장 값(docFix)으로 받는다 (기준서 서류 보완 요청) */
+  O.docFix = () => { const f = O.store().docFix; return f && f.docs && f.docs.length ? f : null; };
+  const needFix = (name) => { const f = O.docFix(); return !!(f && f.docs.includes(name)); };
+  /* 다시 올리면 그 서류는 요청 목록에서 빠지고, 다 올리면 요청을 마친다 */
+  O.fixDone = (name) => {
+    const f = O.docFix();
+    if (!f || !f.docs.includes(name)) return;
+    const docs = f.docs.filter((d) => d !== name);
+    O.set({ docFix: docs.length ? { ...f, docs } : null });
+    O.log('상태 변경', `사장님이 보완 요청한 ${App.josa(name, '을', '를')} 다시 올렸어요`);
+  };
+
   function row(name, doc, action, locked) {
-    return html`<div class="o-doc-row${doc ? ' is-done' : ''}">
-      <span class="o-doc-mark">${doc ? ui.icon('check', 16) : ui.icon('file', 16)}</span>
-      <div class="o-doc-body"><b>${name}</b><span>${doc ? `${doc.name}, ${fmt.date(doc.at)} 올렸어요` : TIPS[name]}</span></div>
-      ${locked ? ui.badge('냈어요') : html`<label class="btn btn-${doc ? 'secondary' : 'primary'} btn-sm o-file">${ui.icon('upload', 14)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="${action}" data-value="${name}"></label>`}
+    const fix = !locked && needFix(name);
+    return html`<div class="o-doc-row${doc && !fix ? ' is-done' : ''}${fix ? ' is-fix' : ''}">
+      <span class="o-doc-mark">${doc && !fix ? ui.icon('check', 16) : fix ? ui.icon('alert', 16) : ui.icon('file', 16)}</span>
+      <div class="o-doc-body"><b>${name}</b><span>${fix ? `다시 올려 주세요${O.docFix().text ? `. ${O.docFix().text}` : ''}` : doc ? `${doc.name}, ${fmt.date(doc.at)} 올렸어요` : TIPS[name]}</span></div>
+      ${locked ? ui.badge('냈어요') : html`<label class="btn btn-${doc && !fix ? 'secondary' : 'primary'} btn-sm o-file">${ui.icon('upload', 14)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="${action}" data-value="${name}"></label>`}
     </div>`;
   }
 
@@ -30,7 +43,7 @@
       const p = st.prepay;
       const pd = O.preDocs();
       const prepayOn = s.payTiming === '먼저 결제' || !!p;
-      const list = [['사업자등록증', st.bizDoc], ...PRE.map((k) => [k, p && p.docs ? { name: p.docs[k], at: p.at } : pd[k]])];
+      const list = [['사업자등록증', O.docFix() && O.docFix().docs.includes('사업자등록증') ? null : st.bizDoc], ...PRE.map((k) => [k, p ? { name: (p.docs && p.docs[k]) || k, at: p.at } : pd[k]])];
       const done = list.filter(([, d]) => d).length;
       const pct = Math.round((done / list.length) * 100);
       const preReady = PRE.every((k) => pd[k]);
@@ -51,7 +64,9 @@
           ${!p && !preReady ? html`<p class="o-help o-doc-foot">먼저 결제를 쓸 때만 내요. 두 서류를 모두 올리면 신청할 수 있어요</p>` : ''}`,
       });
 
-      return O.page({ title: '서류', body: html`<div class="o-docs stack">${ui.panel({ title: '올린 서류', body: head })}${join}${pre}</div>` });
+      const fx = O.docFix();
+      const fixLine = fx ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>운영팀이 ${fx.docs.join(', ')} 보완을 요청했어요. 다시 올리면 바로 확인해요</span></div>` : '';
+      return O.page({ title: '서류', body: html`${fixLine}<div class="o-docs stack">${ui.panel({ title: '올린 서류', body: head })}${join}${pre}</div>` });
     },
     actions: {
       'dc.biz': (el) => {
@@ -60,12 +75,14 @@
         O.st.bizDoc = { name: f.name, at: App.TODAY }; O.save();
         App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; });
         O.log('상태 변경', '사장님이 사업자등록증을 올렸어요');
+        O.fixDone('사업자등록증');
         App.toast('사업자등록증을 올리고 저장했어요'); App.render();
       },
       'dc.pre': (el) => {
         const f = el.files && el.files[0];
         if (!f) return;
         O.preDocs()[el.dataset.value] = { name: f.name, at: App.TODAY }; O.save();
+        O.fixDone(el.dataset.value);
         App.toast(`${el.dataset.value}을 올리고 저장했어요`); App.render();
       },
       'dc.apply': () => O.applyPrepay(),

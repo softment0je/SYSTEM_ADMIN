@@ -336,3 +336,13 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-hero-sub .is-down { color: var(--text-900); font-weight: 700; }
 .o-hero.is-bad .o-hero-lead { color: var(--bad-600, #d22); }
 @media (prefers-reduced-motion: reduce) { .o-hero-big { animation: none; } }
+
+/* 결제사 인증창을 기다리는 줄 */
+.o-pg-wait { display: flex; align-items: center; gap: 8px; }
+/* 보완을 요청받은 서류 줄 */
+.o-doc-row.is-fix .o-doc-mark { color: var(--bad-600); }
+.o-doc-row.is-fix .o-doc-body span { color: var(--bad-600); }
+/* 기업, 브랜드가 막아 둔 설정 */
+.o-toggle-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.o-toggle-name.is-locked { color: var(--text-400); }
+.o-lock { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-label); color: var(--text-400); }

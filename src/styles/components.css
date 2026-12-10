@@ -349,3 +349,6 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .pg-block-head strong { min-width: 56px; font-weight: 600; color: var(--text-900); }
 .pg-block-body { margin: var(--sp-8) 0 0 64px; }
 .pg-reason { margin-top: var(--sp-16); }
+
+/* 표 안 한 줄 입력: 날짜, 시각, 버튼을 한 줄에 */
+.inline-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

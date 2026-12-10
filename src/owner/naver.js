@@ -130,7 +130,7 @@
       const reward = html`<div class="o-nv-soon"><span class="o-nv-perk-ic">${ui.icon('gift', 18)}</span><div><b>리뷰를 남긴 손님에게 혜택을 줄 수 있어요</b><span>쿠폰 기능과 함께 열어요</span></div>${ui.badge('준비 중', 'neutral')}</div>`;
 
       return O.page({ title: '네이버 플레이스', badges: badge, lines: false, body: html`<div class="o-nv">
-        <div class="stack"><section class="block"><div class="block-body o-nv-main">${main}</div></section>${nv && !N.step && !N.done ? html`<section class="block"><div class="block-body">${reward}</div></section>` : ''}</div>
+        <div class="stack"><section class="block"><div class="block-body o-nv-main">${main}</div></section>${nv && !N.step && !N.done && App.ownerOn('nvReward') ? html`<section class="block"><div class="block-body">${reward}</div></section>` : ''}</div>
         <div class="stack">${phone(nv)}</div>
       </div>` });
     },

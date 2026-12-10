@@ -7,6 +7,21 @@
   /* ---------- 매장 정보 ---------- */
   const S = { edit: null, err: {}, hours: null, hol: '' };
   const dirty = () => { App.dirty = true; };
+  /* 브랜드 소속 동의: 관리자가 연결을 요청하면 사장님이 여기서 동의한다. 소속을 옮겨도 매장식별코드와 이력은 그대로 (기준서 브랜드 소속 변경) */
+  function invitePanel(s) {
+    const v = s.brandInvite;
+    if (!v) return '';
+    return ui.panel({
+      title: '브랜드 소속 요청',
+      actions: html`${ui.button({ label: '동의하지 않기', action: 'bi.no' })}${ui.button({ label: '동의하기', variant: 'primary', action: 'bi.ok' })}`,
+      body: ui.kv([
+        { label: '요청한 브랜드', value: `${v.brandName} (${v.companyName})` },
+        { label: '요청일', value: fmt.date(v.at), num: true },
+        { label: '지금 소속', value: (App.brand(s.brandId) || {}).name || '-' },
+      ], 3),
+    });
+  }
+
   App.screens.storeInfo = {
     title: '매장 정보',
     onEnter() { S.edit = null; S.hours = null; S.err = {}; },
@@ -60,6 +75,7 @@
       return O.page({
         title: '매장 정보',
         body: html`<div class="stack">
+          ${invitePanel(s)}
           ${ui.panel({ title: '기본 정보', actions: e ? html`${ui.button({ label: '취소', action: 'pf.cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'pf.save' })}` : ui.button({ label: '수정', action: 'pf.edit' }), body: basic })}
           ${ui.panel({ title: '사업자 정보', body: fixed })}
           ${ui.panel({ title: '사업자등록증', body: docBody })}
@@ -71,6 +87,22 @@
       });
     },
     actions: {
+      'bi.ok': async () => {
+        const v = O.store().brandInvite;
+        const ok = await App.modal({ title: `${v.brandName} 브랜드 소속이 될까요?`, body: `동의하면 ${v.brandName}에서 정한 기본 설정과 설정 제한을 따라요. 매장식별코드와 주문, 정산 이력은 그대로예요`, ok: '동의하기', cancel: '닫기' });
+        if (!ok) return;
+        O.set({ brandId: v.brandId, brandInvite: null });
+        O.log('상태 변경', `사장님이 ${v.brandName} 브랜드 소속에 동의했어요`);
+        App.toast(`${v.brandName} 브랜드 소속이 됐어요`); App.render();
+      },
+      'bi.no': async () => {
+        const v = O.store().brandInvite;
+        const ok = await App.modal({ title: `${v.brandName} 브랜드 소속에 동의하지 않을까요?`, body: '지금 소속 그대로 써요. 요청한 곳에 동의하지 않았다고 알려요', ok: '동의하지 않기', cancel: '닫기', danger: true });
+        if (!ok) return;
+        O.set({ brandInvite: null });
+        O.log('상태 변경', `사장님이 ${v.brandName} 브랜드 소속에 동의하지 않았어요`);
+        App.toast('지금 소속 그대로 써요'); App.render();
+      },
       'pf.edit': () => { const p = O.st.profile; S.edit = { displayName: p.displayName, storePhone: p.storePhone, address: p.address, link: p.link, intro: p.intro }; S.err = {}; App.render(); },
       'pf.cancel': () => { S.edit = null; S.err = {}; App.dirty = false; App.render(); },
       'pf.f': (el, v) => { const k = { 'pf-name': 'displayName', 'pf-tel': 'storePhone', 'pf-addr': 'address', 'pf-link': 'link', 'pf-intro': 'intro' }[el.id]; S.edit[k] = v; delete S.err[k]; dirty(); },
@@ -110,6 +142,7 @@
         if (!f) return;
         O.st.bizDoc = { name: f.name, at: App.TODAY }; O.save();
         App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; });
+        O.fixDone('사업자등록증');
         O.log('상태 변경', '사장님이 사업자등록증을 올렸어요');
         App.toast('사업자등록증을 올렸어요'); App.render();
       },

@@ -58,7 +58,7 @@
   App.applyContract = applyContract;
   /* 해지는 예약 방식. 구독형은 이미 결제한 기간 끝, 그 밖의 과금 유형은 계약 종료일에 끝난다 (2026-12-08 결정) */
   const cancelEnd = (s) => (s.billingType === '구독형' ? (s.nextPay ? App.addDays(s.nextPay, -1) : null) : s.contract ? s.contract.end : null);
-  const resetEdit = () => { S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; App.dirty = false; };
+  const resetEdit = () => { S.visit = null; S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; App.dirty = false; };
   const startEdit = (key, draft) => { S.edit = key; S.draft = draft; S.errors = {}; };
   const editButtons = (key) => (S.edit === key
     ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save', value: key })}`
@@ -167,12 +167,13 @@
       title: '설치',
       tip: ['설치일은 운영팀이 설치 완료로 처리한 날이에요', '배송 완료만으로는 설치 완료가 되지 않아요', '설치일이 무료 기간 시작일이자 사용 정착 관리 기준일이에요'],
       actions: installed ? '' : ui.button({ label: '설치 완료 처리', variant: 'primary', action: 'install', disabled: !!installBlock, title: installBlock }),
-      body: ui.kv([
+      body: html`${ui.kv([
         { label: '설치일', value: fmt.date(s.installDate), num: true },
         { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : freeText, num: true },
+        { label: '설치 및 교육 일정', value: html`${s.visit ? html`<span class="tnum">${fmt.date(s.visit.date)} ${s.visit.time}</span> ` : installed ? '-' : ''}${installed || S.visit ? '' : ui.button({ label: s.visit ? '바꾸기' : '일정 잡기', size: 'sm', action: 'visitOpen' })}` },
         { label: '사용 교육', value: s.training ? fmt.date(s.training) : installed ? ui.button({ label: '교육 완료로 기록', size: 'sm', action: 'training' }) : '-' },
         { label: 'QR카드 배송 상태', value: s.qrShip ? html`${ui.badge(s.qrShip)} <a href="#/deliveries?q=${encodeURIComponent(s.name)}">배송 관리에서 보기</a>` : '-' },
-      ], 2),
+      ], 2)}${S.visit ? html`<div class="inline-edit"><div class="inline-row">${ui.input({ id: 'vs-date', type: 'date', value: S.visit.date, w: 'm', on: 'visitF', label: '방문 날짜' })}${ui.input({ id: 'vs-time', type: 'time', value: S.visit.time, w: 's', on: 'visitF', label: '방문 시각' })}<div class="btn-group">${ui.button({ label: '취소', size: 'sm', action: 'visitCancel' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'visitSave' })}</div></div>${S.errors.visit ? ui.msg(S.errors.visit) : ''}</div>` : ''}`,
     });
     return html`<div class="two-col">${progress}${install}</div>`;
   }
@@ -666,6 +667,19 @@
         App.addLog(s, '상태 변경', '설치 완료로 처리했어요');
         App.toast('설치 완료로 처리했어요');
         App.render();
+      },
+      /* 설치 및 사용 교육 일정: 사장님사이트 홈에 바로 보인다 */
+      visitOpen: () => { const s = store(); S.visit = s.visit ? { date: s.visit.date, time: s.visit.time } : { date: App.addDays(App.TODAY, 3), time: '14:00' }; delete S.errors.visit; App.render(); },
+      visitCancel: () => { S.visit = null; delete S.errors.visit; App.render(); },
+      visitF: (el, v) => { S.visit[el.id === 'vs-date' ? 'date' : 'time'] = v; },
+      visitSave: () => {
+        const s = store();
+        if (!S.visit.date || !S.visit.time) { S.errors.visit = '날짜와 시각을 넣어 주세요'; return App.render(); }
+        if (S.visit.date < App.TODAY) { S.errors.visit = '오늘 이후 날짜를 골라 주세요'; return App.render(); }
+        const v = { ...S.visit, by: App.me().name, at: App.TODAY };
+        App.syncPatch(s.code, (p) => { p.fields.visit = v; });
+        App.addLog(s, '연락 기록', `설치 및 사용 교육 일정을 ${fmt.date(v.date)} ${v.time}으로 잡았어요`);
+        S.visit = null; App.toast('일정을 잡았어요. 사장님사이트 홈에 바로 보여요'); App.render();
       },
       training: () => { const s = store(); s.training = App.TODAY; App.addLog(s, '연락 기록', '사용 교육을 마쳤어요'); App.toast('사용 교육 완료로 기록했어요'); App.render(); },
       repay: () => {

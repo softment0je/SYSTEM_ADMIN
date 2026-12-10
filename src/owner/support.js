@@ -114,6 +114,8 @@
     App.screens[k] = {
       title,
       render() {
+        /* 꺼 둔 기능은 주소로 들어와도 홈으로 돌려보낸다 */
+        if (!App.ownerOn(k)) { setTimeout(() => { location.hash = '#/home'; }); return ''; }
         return O.page({ title, lines: false, badges: ui.badge('준비 중', 'neutral'), body: html`<div class="panel state-panel">${ui.empty({ icon: 'megaphone', text: `${text}. 세부 기획을 정한 뒤 열어요` })}</div>` });
       },
     };

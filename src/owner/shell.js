@@ -15,6 +15,10 @@
     { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },
     { group: '고객 지원', icon: 'people', items: [['notices', '공지사항', '#/notices'], ['inquiry', '1:1 문의', '#/inquiry']] },
   ];
+  /* 기능마다 켜고 끈다. 세부 기획 전인 기능은 '준비 중'으로 보이지 않고 메뉴에서 빠진다 (기준서 개발 순서) */
+  App.OWNER_FEATURES = { coupon: false, stamp: false, membership: false, review: false, nvReward: false };
+  App.ownerOn = (k) => App.OWNER_FEATURES[k] !== false;
+  const MENU = () => App.OWNER_MENU.map((g) => ({ ...g, items: g.items.filter(([k]) => App.ownerOn(k)) })).filter((g) => g.items.length);
   App.menuLabel = (key) => { for (const g of App.OWNER_MENU) for (const [k, l] of g.items) if (k === key) return l; return key === 'me' ? '내 정보' : ''; };
   App.logo = (h = 24) => App.raw(`<img class="brand-logo" src="assets/qrorder_logo.png" alt="" height="${h}" width="${Math.round((h * 332) / 122)}">`);
 
@@ -64,7 +68,7 @@
   };
 
   function sidebar(active) {
-    return html`<nav class="sidebar" aria-label="메뉴">${App.OWNER_MENU.map((g) => html`<div class="nav-group">${g.group ? html`<div class="nav-group-title">${ui.icon(g.icon, 16)}<span>${g.group}</span></div>` : ''}${
+    return html`<nav class="sidebar" aria-label="메뉴">${MENU().map((g) => html`<div class="nav-group">${g.group ? html`<div class="nav-group-title">${ui.icon(g.icon, 16)}<span>${g.group}</span></div>` : ''}${
       g.items.map(([k, label, href, icon]) => html`<a ${attrs({ class: 'nav-item' + (icon ? ' is-top' : '') + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}>${icon ? html`<span class="nav-top">${ui.icon(icon, 16)}<span>${label}</span></span>` : html`<span>${label}</span>`}</a>`)
     }</div>`)}</nav>`;
   }
@@ -82,6 +86,10 @@
       ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패'],
       ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
       ['o.rvNaver', '네이버 로그인 만료', !s.naver || s.naver.status !== '연결 완료'],
+      ['o.rvDocFix', '서류 보완 요청', !O.st.bizDoc || !!(s.docFix && s.docFix.docs && s.docFix.docs.length)],
+      ['o.rvVisit', '설치 및 교육 일정 잡기', !!s.installDate],
+      ['o.rvBrand', '브랜드 소속 요청', !!s.brandInvite],
+      ['o.rvLock', '브랜드 설정 제한', !!(s.locks && Object.keys(s.locks).length)],
     ];
     if (localStorage.getItem('qro.reviewFold') === '1') return html`<div class="review is-folded">${ui.button({ title: '검토용 운영팀 처리 펼치기', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '0' })}</div>`;
     return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '운영팀 처리 흉내', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),
@@ -123,6 +131,34 @@
     O.set({ payStatus: '결제 실패', failedOn: App.TODAY, nextPay: App.TODAY });
     O.log('상태 변경', '결제 실패로 새 주문을 막았어요');
     App.state.popover = null; App.toast('이용료 결제 실패로 바꿨어요'); App.render();
+  };
+  App.actions['o.rvDocFix'] = () => {
+    O.set({ docFix: { docs: ['사업자등록증'], text: '글자가 흐려 사업자등록번호가 보이지 않아요', at: App.TODAY, by: '서비스운영팀' } });
+    O.log('보완 요청', '사업자등록증 보완을 요청했어요 (글자가 흐려 사업자등록번호가 보이지 않아요)');
+    App.state.popover = null; App.toast('사업자등록증 보완을 요청했어요'); App.render();
+  };
+  App.actions['o.rvVisit'] = () => {
+    const date = App.addDays(App.TODAY, 3);
+    O.set({ visit: { date, time: '14:00', by: '서비스운영팀', at: App.TODAY } });
+    O.log('상태 변경', `설치 및 사용 교육 일정을 ${date} 14:00으로 잡았어요`);
+    App.state.popover = null; App.toast('설치 및 교육 일정을 잡았어요'); App.render();
+  };
+  /* 브랜드 소속 요청: 관리자가 연결을 요청하고 사장님이 동의해야 소속이 바뀐다 */
+  App.actions['o.rvBrand'] = () => {
+    const s = O.store();
+    const b = D.brands.find((x) => x.id !== s.brandId && x.companyId && (App.company(x.companyId) || {}).billing === '매장별 청구');
+    O.set({ brandInvite: { brandId: b.id, brandName: b.name, companyName: App.company(b.companyId).name, at: App.TODAY, by: '서비스운영팀' } });
+    O.log('상태 변경', `${b.name} 브랜드 소속 동의를 요청했어요`);
+    App.state.popover = null; App.toast(`${b.name} 브랜드 소속 동의를 요청했어요`); App.render();
+  };
+  /* 브랜드 설정 제한: 브랜드가 매장 설정 일부를 못 바꾸게 막는다 */
+  App.actions['o.rvLock'] = () => {
+    const s = O.store();
+    const by = (App.brand(s.brandId) || {}).name || '브랜드';
+    const l = { by, at: App.TODAY };
+    O.set({ locks: { autoAccept: l, receipt: l, multiLang: l } });
+    O.log('상태 변경', `${by}에서 매장 설정 3개를 바꾸지 못하게 막았어요`);
+    App.state.popover = null; App.toast('브랜드 설정 제한을 걸었어요'); App.render();
   };
   App.actions['o.rvDone'] = () => { O.inProgress().forEach((o) => { o.status = '전달 완료'; }); App.state.popover = null; App.toast('진행 중 주문을 모두 마쳤어요'); App.render(); };
   App.actions['o.rvReset'] = async () => {
