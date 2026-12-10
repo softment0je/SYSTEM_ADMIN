@@ -60,6 +60,9 @@
 .w-ml { width: 240px; }
 .w-l { width: 320px; }
 .w-xl { width: 480px; }
+/* 표 칸 안 입력: 칸 너비에 맞춰 테두리가 잘리지 않게 한다 */
+.w-fill { width: 100%; min-width: 0; }
+td .input, td .select { max-width: 100%; }
 .input-wrap { position: relative; display: inline-flex; align-items: center; }
 .input-wrap .input { padding-right: var(--sp-32); }
 .input-suffix { position: absolute; right: var(--sp-12); color: var(--text-600); pointer-events: none; }

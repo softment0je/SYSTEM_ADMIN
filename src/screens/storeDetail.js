@@ -287,7 +287,7 @@
       const used = usedBy(pg).length; const key = hasKey(pg);
       return ug && key ? ui.badge('보관 중', 'neutral') : used ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
     };
-    const keyCell = (f) => (!f ? html`<span class="muted">-</span>` : d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], w: 'l', max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : val(k && k[f.key]));
+    const keyCell = (f) => (!f ? html`<span class="muted">-</span>` : d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], w: 'fill', max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : val(k && k[f.key]));
     const keyTable = ui.table({ rows: PG_USE.map((x) => ({ pg: x.pg })), rowKey: 'pg', label: 'PG사별 키', columns: [
       { key: 'pg', label: 'PG사', width: 120 },
       { key: 'st', label: '상태', width: 120, render: (r) => keyState(r.pg) },
