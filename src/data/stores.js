@@ -135,6 +135,9 @@
   });
 
   D.stores = list.sort((a, b) => (a.code < b.code ? 1 : -1));
+  /* 사장님사이트 체험용 아이디: 영업 중인 매장 하나, 가입 직후 매장 하나. 비밀번호는 저장하지 않아 아무 값이나 통과한다 */
+  const DEMO = { QR10050: 'cafe10050', QR10095: 'ramen10095' };
+  D.stores.forEach((x) => { if (DEMO[x.code] && !x.loginId) x.loginId = DEMO[x.code]; });
   /* 수수료 정책 목 데이터: 브랜드 두 곳과 대리점 두 곳에 정책을 걸고, 매장 몇 곳은 행을 직접 수정해 둔다 */
   App.brand('b8').policyId = 'p1';
   App.brand('b9').policyId = 'p1';
