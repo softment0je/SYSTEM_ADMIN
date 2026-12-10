@@ -144,8 +144,14 @@
 
   /* 결제 연동 PG사(키 이름) → 원가표 PG사. 지금 키를 받는 PG사는 NICE, KICC 두 곳이다 */
   App.KEY_PG = { NICE: '나이스페이먼츠', KICC: 'KICC' };
-  /* 그 PG사 키로 받을 수 있는 결제수단: 원가표에 그 결제수단이 있는 것 */
-  App.keyPgMethods = (label) => D.payMethods.filter((m) => App.pgEntry(App.KEY_PG[label], m.key)).map((m) => m.key);
+  /* 그 PG사 키로 받을 수 있는 결제수단. 예시 값은 내부관리자 브랜드 '사용PG' 체크 기준이다 (2026-12-10 확인, PG 담당 확정 전)
+     KICC: KICC_일반, KICC_네이버페이, KICC_카카오페이, KICC_토스페이, SM_KICC_해외, 이지페이(알리페이), 이지페이(위챗페이)
+     NICE: 신규_일반결제, 신규_네이버페이, 신규_카카오페이, 신규_토스페이 */
+  App.KEY_PG_METHODS = {
+    KICC: ['card', 'naver_c', 'naver_m', 'kakao_c', 'kakao_m', 'toss_c', 'toss_m', 'intlcard', 'alipay', 'wechat'],
+    NICE: ['card', 'naver_c', 'naver_m', 'kakao_c', 'kakao_m', 'toss_c', 'toss_m'],
+  };
+  App.keyPgMethods = (label) => (App.KEY_PG_METHODS[label] || []).filter((k) => App.pgEntry(App.KEY_PG[label], k));
   App.methodPg = (p, m) => (!p ? null : p.methods ? p.methods[m] || null : (App.keyPgMethods(p.use).includes(m) ? p.use : null));
   const fakeKey = (code, salt) => { let h = 7; for (const ch of String(code) + salt) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(16).toUpperCase().padStart(8, '0') + String(code).replace(/\D/g, '').slice(-4); };
   App.fakeKey = fakeKey;
@@ -153,10 +159,13 @@
   /* 결제 연동 값. 목 데이터는 결제 연동을 마친 먼저 결제 매장에 키를 만들어 둔다 */
   App.pgOf = (s) => {
     if (s.pgKeys === undefined && s.payTiming === '먼저 결제' && s.stages && s.stages[5] === 'done') {
-      const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 3 ? 'NICE' : 'KICC';
+      /* 내부관리자 기준 선불 매장은 대부분 KICC이고 NICE(신규_)는 일부다 */
+      const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 5 ? 'KICC' : 'NICE';
       /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
       const both = parseInt(fakeKey(s.code, 'b').slice(5, 7), 16) % 3 === 0;
       s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, methods: null, at: s.installDate || App.TODAY, by: '서비스운영팀' };
+      /* 수기결제를 쓰는 매장 일부는 수기결제 Key를 따로 둔다 */
+      if (parseInt(fakeKey(s.code, 'q').slice(5, 7), 16) % 4 === 0) s.pgKeys[use === 'KICC' ? 'kiccKeyin' : 'niceKeyin'] = (use === 'KICC' ? 'KIK' : 'NIK') + fakeKey(s.code, 'q');
       /* 두 키를 다 가진 매장 일부는 결제수단마다 다르게 받는 특이건으로 둔다 */
       if (both && parseInt(fakeKey(s.code, 'm').slice(5, 7), 16) % 6 === 0) s.pgKeys.methods = Object.fromEntries(App.keyPgMethods('KICC').map((k) => [k, ['naver_c', 'naver_m', 'kakao_c', 'kakao_m'].includes(k) ? 'NICE' : 'KICC']));
     }

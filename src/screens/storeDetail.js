@@ -182,6 +182,9 @@
     { key: 'nice', label: 'NICE PG Key', pg: 'NICE' },
     { key: 'kicc', label: 'KICC PG Key', pg: 'KICC' },
     { key: 'kiccTid', label: 'KICC OffPG TID', of: 'KICC' },
+    /* 수기결제(Key in)는 결제 키를 따로 받는다. 쓰는 매장만 넣는다 */
+    { key: 'kiccKeyin', label: 'KICC 수기결제 Key', of: 'KICC', keyin: true },
+    { key: 'niceKeyin', label: 'NICE 수기결제 Key', of: 'NICE', keyin: true },
   ];
   const PG_USE = PG_FIELDS.filter((f) => f.pg);
   App.PG_FIELDS = PG_FIELDS;
@@ -290,7 +293,8 @@
       { key: 'st', label: '상태', width: 120, render: (r) => keyState(r.pg) },
       { key: 'n', label: '쓰는 결제수단', width: 120, num: true, render: (r) => (usedBy(r.pg).length ? `${usedBy(r.pg).length}개` : html`<span class="muted">없음</span>`) },
       { key: 'key', label: 'PG Key', width: 240, render: (r) => keyCell(PG_USE.find((x) => x.pg === r.pg)) },
-      { key: 'tid', label: 'OffPG TID', width: 200, grow: true, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg)) },
+      { key: 'tid', label: 'OffPG TID', width: 200, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && !x.keyin)) },
+      { key: 'keyin', label: '수기결제 Key', width: 240, grow: true, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && x.keyin)) },
     ] });
     const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/assign">${f.by} ${f.source}</a>`}</span>`;
     const fdHead = fd ? html`<div class="inline-fields" style="margin-top:var(--sp-16)">
