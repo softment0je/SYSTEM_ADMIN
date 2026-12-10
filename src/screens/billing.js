@@ -354,7 +354,7 @@
             tip: ['반기마다 들어오는 구간 파일을 올리면 사업자등록번호로 자동 대조해요', '구간을 찾지 못한 매장만 확인 목록으로 따로 보여요', '구간을 확인하지 못한 새 매장은 일반으로 두고, 나중에 우대 구간으로 확인되면 차액을 환급해요'],
             actions: ui.button({ label: '구간 파일 올리기', icon: 'upload', action: 'upload' }),
             flush: !!up,
-            body: up ? html`<div class="flush-msg">${ui.msg(`${up.file}에서 ${fmt.num(up.matched)}곳을 대조해 반영했어요. 구간을 찾지 못한 ${up.missing.length}곳을 확인해 주세요`, up.missing.length ? 'warn' : 'ok')}</div>${ui.table({
+            body: up ? html`<div class="flush-msg">${ui.msg(html`${up.file}에서 ${fmt.num(up.matched)}곳을 대조했고 ${fmt.num(up.changed)}곳의 매출구간을 바꿨어요${up.missing.length ? html`<br>구간을 찾지 못한 ${up.missing.length}곳을 확인해 주세요` : ''}`, up.missing.length ? 'warn' : 'ok')}</div>${ui.table({
               rows: up.missing, rowKey: 'code', label: '구간을 찾지 못한 매장',
               empty: ui.empty({ text: '구간을 모두 찾았어요' }),
               columns: [
@@ -497,7 +497,17 @@
       upload: () => {
         const pool = D.stores.filter((s) => s.serviceStatus !== '해지');
         const missing = pool.filter((s, i) => i % 23 === 5);
-        F.upload = { file: '매출구간_2027상반기.xlsx', matched: pool.length - missing.length, missing };
+        /* 대조된 매장은 파일의 구간으로 바로 바꾸고 매장 이력에 남긴다. 수수료는 매장 구간을 읽어 따라 바뀐다 */
+        const file = '매출구간_2027상반기.xlsx';
+        let changed = 0;
+        pool.forEach((s, i) => {
+          if (missing.includes(s) || i % 9 !== 2) return;
+          const next = D.tiers[(D.tiers.indexOf(s.tier) + 1 + (i % 3)) % D.tiers.length];
+          if (next === s.tier) return;
+          App.addLog(s, '수정', `구간 파일 대조로 매출구간을 ${s.tier}에서 ${App.ro(next)} 바꿨어요 (${file})`);
+          s.tier = next; changed += 1;
+        });
+        F.upload = { file, matched: pool.length - missing.length, changed, missing };
         App.toast('구간 파일을 대조했어요');
         App.render();
       },

@@ -219,7 +219,7 @@
       title: '수수료',
       tip: ['수수료 정책의 결제수단별 소프트페이 매출이에요'],
       actions,
-      body: html`${pend}${ui.kv([{ label: '수수료 정책', value: policyVal }, { label: '매출구간', value: s.tier }, { label: '영업 지급', value: App.salesText(s.salesAttr) }], 3)}${fdHead}
+      body: html`${pend}<div class="facts"><span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span></div>${fdHead}
         <h3 class="pg-sec">결제수단별 수수료</h3><div class="table-scroll" style="max-height:none">${table}</div>`,
     });
   }
@@ -279,16 +279,19 @@
     const methodTable = html`<div class="table-scroll" style="max-height:none">${ui.table({ rows: rowKeys.map((m) => ({ m })), rowKey: 'm', label: '결제수단별 PG사 및 수수료', columns: cols, empty: ui.empty({ text: 'PG를 연결하면 결제수단이 보여요' }) })}</div>`;
     const off = PAY_KEYS.length - rowKeys.length;
     /* PG사별 키 묶음. 쓰지 않는 PG사 키는 지우지 않고 보관 중으로 둔다 */
-    const block = (pg) => {
-      const used = usedBy(pg);
-      const key = hasKey(pg);
-      const badge = ug && key ? ui.badge('보관 중', 'neutral') : used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
-      const showFields = d || key;
-      return html`<div class="pg-block">
-        <div class="pg-block-head"><strong>${pg}</strong>${badge}<span class="muted">${used.length ? `결제수단 ${used.length}개` : '쓰는 결제수단 없음'}</span></div>
-        ${showFields ? html`<div class="pg-block-body">${ui.kv(fieldsOf(pg).map((x) => ({ label: x.label, value: d ? cell('pg-' + x.key, ui.input({ id: 'pg-' + x.key, value: d[x.key], max: 100, on: 'pg', bad: !!e['pg-' + x.key], label: x.label })) : val(k[x.key]) })), 2)}</div>` : ''}
-      </div>`;
+    /* PG사별 키: PG사 한 줄씩 표로 본다. 쓰지 않는 PG사 키는 지우지 않고 보관 중으로 둔다 */
+    const keyState = (pg) => {
+      const used = usedBy(pg).length; const key = hasKey(pg);
+      return ug && key ? ui.badge('보관 중', 'neutral') : used ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
     };
+    const keyCell = (f) => (!f ? html`<span class="muted">-</span>` : d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], w: 'l', max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : val(k && k[f.key]));
+    const keyTable = ui.table({ rows: PG_USE.map((x) => ({ pg: x.pg })), rowKey: 'pg', label: 'PG사별 키', columns: [
+      { key: 'pg', label: 'PG사', width: 120 },
+      { key: 'st', label: '상태', width: 120, render: (r) => keyState(r.pg) },
+      { key: 'n', label: '쓰는 결제수단', width: 120, num: true, render: (r) => (usedBy(r.pg).length ? `${usedBy(r.pg).length}개` : html`<span class="muted">없음</span>`) },
+      { key: 'key', label: 'PG Key', width: 240, render: (r) => keyCell(PG_USE.find((x) => x.pg === r.pg)) },
+      { key: 'tid', label: 'OffPG TID', width: 200, grow: true, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg)) },
+    ] });
     const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/assign">${f.by} ${f.source}</a>`}</span>`;
     const fdHead = fd ? html`<div class="inline-fields" style="margin-top:var(--sp-16)">
       ${f.source === '매장' || f.source === '기본' ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 적용할 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: fd.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((x) => ({ value: x.id, label: x.name })) }) }) : ''}
@@ -302,19 +305,13 @@
       tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
       body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
-        ${ui.kv([
-          { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
-          { label: '받는 방식', value: ug ? `그룹관 통합결제 ${ug.up.pg}` : cur ? (cur.methods || (d && d.split) ? '결제수단별로 PG사 지정' : `${cur.use} 하나로 받기`) : '-' },
-          { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
-          ...(f.applies ? [
-            { label: '수수료 정책', value: policyVal },
-            { label: '매출구간', value: s.tier },
-            { label: '영업 지급', value: App.salesText(s.salesAttr) },
-          ] : []),
-        ], 3)}
+        <div class="facts">
+          <span><em>전자결제 계약</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
+          ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
+        </div>
         ${fdHead}
         <h3 class="pg-sec">결제수단별 PG사${f.applies ? ' 및 수수료' : ''}</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}${!d && !fd && off > 0 && cur ? html`<p class="sub" style="margin-top:var(--sp-8)">받지 않는 결제수단 ${off}개</p>` : ''}
-        <h3 class="pg-sec">PG사별 키</h3>${PG_USE.map((x) => block(x.pg))}
+        <h3 class="pg-sec">PG사별 키</h3><div class="table-scroll" style="max-height:none">${keyTable}</div>
         ${upBlock(s, d, e)}
         ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단별로 PG사를 지정하는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });

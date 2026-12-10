@@ -349,6 +349,10 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .pg-block-head { display: flex; align-items: center; gap: var(--sp-8); }
 .pg-block-head strong { min-width: 56px; font-weight: 600; color: var(--text-900); }
 .pg-block-body { margin: var(--sp-8) 0 0 64px; }
+/* 패널 맨 위 요약 한 줄: 상자 없이 항목 이름과 값만 나란히 둔다 */
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8) var(--sp-32); }
+.facts > span { display: inline-flex; align-items: center; gap: var(--sp-8); font-size: var(--fs-body); color: var(--text-900); }
+.facts em { font-style: normal; font-size: var(--fs-table); color: var(--text-600); }
 .pg-reason { margin-top: var(--sp-16); }
 
 /* 표 안 한 줄 입력: 날짜, 시각, 버튼을 한 줄에 */
