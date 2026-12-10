@@ -50,7 +50,7 @@
       storeName: brand.id === 'b0' ? name : `${brand.name} ${pick(['신당', '망원', '광교', '동탄', '세종', '김해', '구미', '포항'])}점`,
       bizNo: `${int(101, 899)}-${int(10, 99)}-${int(10000, 99999)}`,
       route, status, appliedAt: applied, owner: person(), phone: `010-${int(2000, 9999)}-${int(1000, 9999)}`,
-      answer: '매장 사장님이에요 / 한곳에 고정된 가게예요', opForm, payTiming, stages, contract, docs,
+      answer: '매장 사장님이에요 / 한곳에 고정된 매장이에요', opForm, payTiming, stages, contract, docs,
       consents: [
         { name: '서비스 이용약관', at: `${applied} 10:${String(int(10, 59))}` },
         { name: '개인정보 수집/이용', at: `${applied} 10:${String(int(10, 59))}` },
@@ -133,7 +133,7 @@
       const opForm = ways.includes('매장에서 먹고 가요') || !ways.length ? '먹고가기' : '포장하기';
       const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
       a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
-        owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 가게예요',
+        owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 매장이에요',
         loginId: x.account ? x.account.loginId : null,
         ways, opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '먼저 결제',
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
