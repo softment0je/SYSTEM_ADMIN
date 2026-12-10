@@ -15,8 +15,8 @@
     { key: 'phone', label: '휴대폰 번호 인증', mark: '', color: 'var(--brand-600)', ink: '#fff' },
   ];
   const MODES = [
-    { value: 'none', label: '바로 주문해요', sub: '아무것도 묻지 않고 메뉴판이 바로 열려요' },
-    { value: 'login', label: '간편 로그인을 받아요', sub: '카카오, 네이버 같은 로그인으로 들어와요' },
+    { value: 'none', label: '받지 않아요', sub: '아무것도 묻지 않고 메뉴판이 바로 열려요' },
+    { value: 'login', label: '로그인을 받아요', sub: '카카오, 네이버 같은 로그인으로 들어와요' },
     { value: 'phone', label: '휴대폰 번호만 받아요', sub: '로그인 없이 번호만 적고 주문해요' },
   ];
   const MAX = 4;
@@ -52,18 +52,18 @@
     onEnter() { E.d = saved(); },
     render() {
       const d = E.d;
-      const q1 = html`<div class="o-q"><h3>손님이 주문을 시작할 때 무엇을 받을까요?</h3><div class="o-radios">${MODES.map((m) => radio(m, d.mode === m.value))}</div></div>`;
+      const q1 = html`<div class="o-q"><h3>주문하기 전에 손님에게 로그인이나 휴대폰 번호를 받을까요?</h3><div class="o-radios">${MODES.map((m) => radio(m, d.mode === m.value))}</div></div>`;
       let more = '';
       if (d.mode === 'login') {
-        more = html`<div class="o-q"><h3>어떤 로그인을 열까요?</h3>
+        more = html`<div class="o-q"><h3>손님이 어떤 계정으로 로그인하게 할까요?</h3>
           <div class="o-en-chips">${PROVIDERS.map((p) => { const on = d.providers.includes(p.key); const full = !on && d.providers.length >= MAX; return html`<button ${attrs({ type: 'button', class: 'o-en-chip' + (on ? ' is-on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-action': 'en.p', 'data-value': p.key, disabled: full })}>${on ? ui.icon('check', 14) : ''}${p.label}</button>`; })}</div>
           <p class="o-help tnum">${d.providers.length ? `${d.providers.length}개 열었어요. ${MAX}개까지 열 수 있어요` : '하나 이상 골라 주세요'}</p></div>
-          <div class="o-q"><h3>로그인 없이도 주문할 수 있게 할까요?</h3>
+          <div class="o-q"><h3>로그인하지 않은 손님도 주문할 수 있게 할까요?</h3>
             ${row('로그인 없이 주문하기 버튼 두기', d.guest ? '손님이 로그인을 건너뛰고 바로 주문할 수 있어요' : '로그인한 손님만 주문할 수 있어요', 'guest', d.guest)}
             ${d.guest ? row('건너뛴 손님에게 휴대폰 번호 받기', '주문이 준비되면 이 번호로 알려 드릴 수 있어요', 'guestPhone', d.guestPhone) : ''}
           </div>`;
       } else if (d.mode === 'phone') {
-        more = html`<div class="o-q"><h3>번호 없이도 주문할 수 있게 할까요?</h3>${row('번호 없이 주문하기 버튼 두기', d.phoneSkip ? '번호를 적지 않아도 주문할 수 있어요' : '번호를 적어야 주문할 수 있어요', 'phoneSkip', d.phoneSkip)}</div>`;
+        more = html`<div class="o-q"><h3>휴대폰 번호를 적지 않은 손님도 주문할 수 있게 할까요?</h3>${row('번호 없이 주문하기 버튼 두기', d.phoneSkip ? '번호를 적지 않아도 주문할 수 있어요' : '번호를 적어야 주문할 수 있어요', 'phoneSkip', d.phoneSkip)}</div>`;
       }
       const isChanged = changed();
       const bad = d.mode === 'login' && !d.providers.length;

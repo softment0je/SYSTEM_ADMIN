@@ -125,6 +125,20 @@
     });
   }
 
+  /* 맨 위 한 문장: 다음에 언제 얼마를 내는지 먼저 알려 준다 */
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const dayName = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 ${WD[new Date(d + 'T00:00:00').getDay()]}요일`;
+  function billHero(s) {
+    if (!subs(s)) return '';
+    const price = (s.plan && s.plan.price) || 0;
+    const vat = Math.floor(price * 0.1);
+    if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });
+    if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.freeDaysOf(s).days}일은 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
+    if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
+    if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
+    return O.hero({ lead: `다음 결제는 ${dayName(s.nextPay)}이에요`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제해요` : ''}` });
+  }
+
   App.screens.billing = {
     title: '이용료 및 결제',
     onEnter(ctx) { B.card = null; B.cancel = null; B.pre = null; },
@@ -134,7 +148,7 @@
       return O.page({
         title: '이용료 및 결제',
         actions: ui.button({ label: '청구 이력', href: '#/billing/history' }),
-        body: html`<div class="two-col o-even"><div class="stack">${planPanel(s)}${payPanel(s)}${pre}</div><div class="stack">${prepayPanel(s)}${cancelPanel(s)}</div></div>`,
+        body: html`${billHero(s)}<div class="two-col o-even"><div class="stack">${planPanel(s)}${payPanel(s)}${pre}</div><div class="stack">${prepayPanel(s)}${cancelPanel(s)}</div></div>`,
       });
     },
     actions: {

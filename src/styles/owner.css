@@ -325,3 +325,14 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-en-pv-item i { width: 44px; height: 44px; border-radius: 10px; background: var(--canvas); }
 .o-en-pv-item span { flex: 1; font-weight: 600; }
 .o-en-pv-item em { font-style: normal; color: var(--text-600); }
+
+/* 맨 위 한 문장 요약 (매출, 정산, 이용료) */
+.o-hero { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-24); padding: var(--sp-24) var(--sp-32); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); margin-bottom: var(--sp-16); }
+.o-hero-main { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.o-hero-lead { font-size: 15px; font-weight: 600; color: var(--text-600); }
+.o-hero-big { font-size: 32px; line-height: 1.25; font-weight: 800; color: var(--text-900); letter-spacing: -0.02em; animation: o-rise .4s ease-out both; }
+.o-hero-sub { font-size: 14px; color: var(--text-500); }
+.o-hero-sub .is-up { color: var(--brand-600); font-weight: 700; }
+.o-hero-sub .is-down { color: var(--text-900); font-weight: 700; }
+.o-hero.is-bad .o-hero-lead { color: var(--bad-600, #d22); }
+@media (prefers-reduced-motion: reduce) { .o-hero-big { animation: none; } }

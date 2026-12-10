@@ -146,6 +146,8 @@
   App.actions['app.skip'] = () => { const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); };
 
   /* 화면 제목 아래 상태 안내 줄까지 함께 그리는 페이지 틀 */
+  /* 화면 맨 위 한 문장 요약: 작은 머리말, 큰 숫자 문장, 비교나 다음 일을 알려 주는 한 줄 */
+  O.hero = ({ lead, big, sub, tone, side }) => html`<div class="o-hero${tone ? ' is-' + tone : ''}"><div class="o-hero-main"><p class="o-hero-lead">${lead}</p><p class="o-hero-big tnum">${big}</p>${sub ? html`<p class="o-hero-sub">${sub}</p>` : ''}</div>${side ? html`<div class="o-hero-side">${side}</div>` : ''}</div>`;
   O.page = ({ title, tip, actions, back, badges, body, lines = true }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${lines ? O.blockLines() : ''}${body}</div>`;
 
   /* 로그인: 가입 때 정한 아이디로 들어온다. 비밀번호는 저장하지 않아 프로토타입에서는 아이디만 맞으면 통과한다 */

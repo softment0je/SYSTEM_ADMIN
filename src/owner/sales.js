@@ -124,13 +124,24 @@
       const top = Object.entries(menuMap).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => ({ k, v }));
       const byType = [...new Set(ok.map((o) => o.type))].map((t) => ({ k: t, v: sum(ok.filter((o) => o.type === t)) }));
       const byPay = [...new Set(ok.map((o) => O.methodName(o.method)))].map((m) => ({ k: m, v: sum(ok.filter((o) => O.methodName(o.method) === m)) })).sort((a, b) => b.v - a.v);
-      const stats = [['매출', fmt.won(total)], ['주문', fmt.num(ok.length) + '건'], ['객단가', fmt.won(ok.length ? Math.round(total / ok.length) : 0)], ['취소', `${fmt.num(cancel.length)}건 ${fmt.won(sum(cancel))}`]];
+      /* 바로 앞 같은 길이 기간과 견준다. 앞 기간에 주문이 없으면 하루 평균을 알려 준다 */
+      const len = days.length;
+      const pr = [App.addDays(r[0], -len), App.addDays(r[0], -1)];
+      const prevOk = O.orders.filter((o) => inRange(o, pr) && o.status !== '취소');
+      const diff = total - sum(prevOk);
+      const prevName = SS.period === 'today' ? '어제' : SS.period === 'month' || SS.period === 'prev' ? '그 전 같은 기간' : `그 전 ${len}일`;
+      const sub = !ok.length ? '이 기간에는 주문이 없었어요' : prevOk.length
+        ? (diff === 0 ? `${prevName}과 매출이 같아요` : html`${prevName}보다 <b class="${diff > 0 ? 'is-up' : 'is-down'}">${fmt.won(Math.abs(diff))} ${diff > 0 ? '늘었어요' : '줄었어요'}</b>`)
+        : `하루 평균 ${fmt.won(Math.round(total / len))}씩 팔았어요`;
+      const label = (PERIODS.find(([v]) => v === SS.period) || [, ''])[1];
+      const hero = O.hero({ lead: `${label} 매출`, big: fmt.won(total), sub });
+      const stats = [['주문', fmt.num(ok.length) + '건'], ['객단가', fmt.won(ok.length ? Math.round(total / ok.length) : 0)], ['취소', `${fmt.num(cancel.length)}건 ${fmt.won(sum(cancel))}`]];
       return O.page({
         title: '매출 한눈에 보기',
         tip: '매출은 취소한 주문을 빼고 메뉴 금액으로 세요',
         actions: ui.button({ label: '매출 상세', href: '#/sales/detail' }),
         body: html`<div class="o-filter">${periodSeg(SS.period, 'sl.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>
-          <div class="o-stats is-4">${stats.map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
+          ${hero}<div class="o-stats">${stats.map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
           ${days.length > 1 ? ui.panel({ title: '날짜별 매출', body: bars(byDay, (v) => (v >= 10000 ? Math.round(v / 10000) + '만' : fmt.num(v))) }) : ''}
           <div class="two-col o-even">${ui.panel({ title: '시간대별 주문', body: bars(byHour, (v) => v + '건') })}${ui.panel({ title: '많이 팔린 메뉴', body: top.length ? hbars(top, fmt.won) : ui.empty({ text: '이 기간에 판 메뉴가 없어요' }) })}</div>
           <div class="two-col o-even">${ui.panel({ title: '유형별 매출', body: byType.length ? hbars(byType, fmt.won) : ui.empty({ text: '이 기간에 주문이 없어요' }) })}${ui.panel({ title: '결제수단별 매출', body: byPay.length ? hbars(byPay, fmt.won) : ui.empty({ text: '이 기간에 주문이 없어요' }) })}</div>`,
@@ -207,6 +218,18 @@
     return a ? html`<span class="o-acc">${a.bank} ****${a.last4} ${a.holder}</span>` : html`<span class="o-acc">정산 계좌가 없어요</span>`;
   };
 
+  /* 정산 화면 맨 위: 다음에 들어올 돈을 먼저 알려 준다 */
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+  const dayName = (d) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일 ${WD[new Date(d + 'T00:00:00').getDay()]}요일`;
+  function nextHero(rows) {
+    const due = rows.filter((x) => x.status === '입금 예정').sort((a, b) => (a.pay < b.pay ? -1 : 1));
+    if (!due.length) return O.hero({ lead: '다음 입금', big: '들어올 정산이 없어요', sub: '결제가 생기면 영업일 3일 뒤에 들어와요' });
+    const d = due[0].pay;
+    const amt = due.filter((x) => x.pay === d).reduce((t, x) => t + x.net, 0);
+    const rest = due.filter((x) => x.pay !== d).reduce((t, x) => t + x.net, 0);
+    return O.hero({ lead: `${dayName(d)}에 들어와요`, big: fmt.won(amt), sub: rest ? `그 뒤로 ${fmt.won(rest)}이 더 들어올 예정이에요` : '지금 정해진 입금은 이게 전부예요' });
+  }
+
   const SL = { page: 1 };
   App.screens.settleList = {
     title: '정산 내역',
@@ -235,7 +258,7 @@
         title: '정산 내역',
         tip: ['결제일에서 영업일 3일 뒤 정산 계좌로 입금해요', '결제 수수료는 결제수단별 수수료를 합한 금액이고 VAT는 별도예요'],
         actions: ui.button({ label: '엑셀로 받기', icon: 'download', action: 'st.xls' }),
-        body: html`<div class="o-stats is-3">${[['입금 예정', fmt.won(due.reduce((t, x) => t + x.net, 0))], ['이번 달 입금', fmt.won(month.reduce((t, x) => t + x.net, 0))], ['입금 계좌', accLine()]].map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
+        body: html`${nextHero(rows)}<div class="o-stats is-3">${[['입금 예정', fmt.won(due.reduce((t, x) => t + x.net, 0))], ['이번 달 입금', fmt.won(month.reduce((t, x) => t + x.net, 0))], ['입금 계좌', accLine()]].map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
           ${ui.tableCard({ table, total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'st.page', key: 'settle' })}`,
       });
     },
@@ -260,7 +283,7 @@
       return O.page({
         title: '정산 달력',
         tip: '입금일에 들어오는 정산 금액이에요. 주말 및 공휴일에는 입금하지 않아요',
-        body: html`<div class="cal-bar"><div class="cal-month">${ui.button({ title: '이전 달', icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'sc.move', value: -1 })}<b class="tnum">${y}년 ${Number(m)}월</b>${ui.button({ title: '다음 달', icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'sc.move', value: 1 })}${ui.button({ label: '이번 달', size: 'sm', action: 'sc.today' })}</div><div class="cal-sum"><span>이 달 입금 <b class="tnum is-out">${fmt.won(monthSum)}</b></span></div></div>
+        body: html`${nextHero(rows)}<div class="cal-bar"><div class="cal-month">${ui.button({ title: '이전 달', icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'sc.move', value: -1 })}<b class="tnum">${y}년 ${Number(m)}월</b>${ui.button({ title: '다음 달', icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'sc.move', value: 1 })}${ui.button({ label: '이번 달', size: 'sm', action: 'sc.today' })}</div><div class="cal-sum"><span>이 달 입금 <b class="tnum is-out">${fmt.won(monthSum)}</b></span></div></div>
           <div class="table-card cal-card"><div class="cal">${['일', '월', '화', '수', '목', '금', '토'].map((d, i) => html`<div class="cal-head${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}">${d}</div>`)}${weeks.map((d) => {
             const w = new Date(d + 'T00:00:00').getDay();
             const hol = App.holidayName ? App.holidayName(d) : '';

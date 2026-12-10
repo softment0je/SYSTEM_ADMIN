@@ -41,17 +41,17 @@
       const lock = O.flowLock();
       const off = !!lock;
       const c = contracted();
-      const q1 = html`<div class="o-q"><h3>손님은 어떻게 주문하나요?</h3><div class="o-radios">${MODES.map((m) => radioCard({
+      const q1 = html`<div class="o-q"><h3>손님은 어디에서 주문하고 어떻게 받나요?</h3><div class="o-radios">${MODES.map((m) => radioCard({
         name: 'mode', value: m.value, checked: d.mode === m.value, label: m.label, sub: m.sub, action: 'os.mode',
         disabled: off || (m.value === 'pickup' && !c), tip: m.value === 'pickup' && !c ? NO_CONTRACT : null,
       }))}</div></div>`;
-      const q2 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>어떤 주문을 받나요?</h3><div class="check-row">
+      const q2 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>먹고가기/포장 중 어떤 주문을 받나요?</h3><div class="check-row">
         ${ui.checkbox({ id: 'os-eat', checked: d.eat, label: '먹고가기', on: 'os.chk', disabled: off || d.mode === 'table' })}
         ${ui.checkbox({ id: 'os-take', checked: d.take, label: '포장', on: 'os.chk', disabled: off })}
         ${d.mode === 'table' ? ui.tip('자리에 앉아서 주문하면 먹고가기 주문이에요. 포장을 켜면 포장 QR을 함께 써요') : ''}
       </div>${S.err.kind ? ui.msg(S.err.kind) : ''}</div>`;
       const payRow = (key, title, opts) => html`<div class="o-pay"><span class="o-pay-label">${title}</span><div class="o-radios is-row">${opts.map((o) => radioCard({ name: key, value: o.value, checked: d[key] === o.value, label: o.label, disabled: off || o.disabled, tip: o.tip, action: 'os.pay' }))}</div>${key === 'payTake' && d.payTake === 'later' ? html`<span class="o-risk">${ui.icon('alert', 14)}미방문 위험</span>` : ''}</div>`;
-      const q3 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>언제 결제하나요?</h3>
+      const q3 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>손님은 언제 결제하나요?</h3>
         ${d.eat ? payRow('payEat', '먹고가기', d.mode === 'pickup'
           ? [{ value: 'now', label: '주문할 때 결제' }, { value: 'later', label: '나중에 결제', disabled: true, tip: '주문하고 직접 받는 매장의 먹고가기 나중에 결제는 정하는 중이에요' }]
           : [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산' }]) : ''}
