@@ -30,7 +30,8 @@
   --font: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --fs-stat: 22px;    /* 요약 숫자, 700 */
   --fs-title: 20px;   /* 화면 제목, 700 */
-  --fs-section: 14px; /* 패널 제목, 700 */
+  --fs-panel: 17px;   /* 패널 제목, 700 */
+  --fs-section: 14px; /* 묶음 제목, 700 */
   --fs-body: 14px;    /* 본문, 입력값 */
   --fs-table: 13px;   /* 표 본문 */
   --fs-label: 12px;   /* 입력 칸 라벨, 표 머리글 */

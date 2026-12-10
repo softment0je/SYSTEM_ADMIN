@@ -106,7 +106,7 @@
   position: fixed; top: 0; left: 0; /* 화면 기준으로 띄워 스크롤 영역이나 패널에 잘리지 않게 한다. 위치는 app.js 가 잡는다 */
   width: max-content; max-width: 480px; padding: var(--sp-8) var(--sp-12);
   background: var(--text-900); color: var(--surface); border-radius: var(--r-control);
-  font-size: var(--fs-label); font-weight: 400; line-height: 1.6; white-space: nowrap; text-align: left;
+  font-size: var(--fs-label); font-weight: 400; line-height: 1.6; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; text-align: left;
   opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 50; pointer-events: none;
 }
 .tip:hover .tip-bubble, .tip:focus .tip-bubble { opacity: 1; visibility: visible; }
@@ -170,7 +170,7 @@
 .panel { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 56px; padding: var(--sp-12) var(--sp-24); border-bottom: 1px solid var(--line-100); }
 .panel-title { display: flex; align-items: center; gap: var(--sp-4); }
-.panel-title h2 { font-size: var(--fs-section); font-weight: 700; }
+.panel-title h2 { font-size: var(--fs-panel); font-weight: 700; color: var(--text-900); }
 .panel-actions { display: flex; align-items: center; gap: var(--sp-8); }
 .panel-body { padding: var(--sp-16) var(--sp-24) var(--sp-24); }
 .panel-body.flush { padding: 0; }
@@ -188,7 +188,7 @@
 /* 좁은 패널에서는 한 칸이 264px 아래로 줄지 않게 열 수를 스스로 줄인다 */
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(352px, calc(100% / var(--cols, 3))), 1fr)); }
 .kv-item { display: flex; align-items: stretch; min-width: 0; border-bottom: 1px solid var(--line-100); }
-.kv dt { flex: none; width: 168px; display: flex; align-items: center; gap: var(--sp-4); padding: 10px var(--sp-16); background: var(--canvas); font-size: var(--fs-table); color: var(--text-600); }
+.kv dt { flex: none; width: 168px; display: flex; align-items: center; gap: var(--sp-4); padding: 10px var(--sp-16); background: var(--line-100); font-size: var(--fs-table); font-weight: 600; color: var(--text-600); }
 .kv dd { margin: 0; min-width: 0; flex: 1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-8); padding: 10px var(--sp-16); font-size: var(--fs-body); color: var(--text-900); word-break: keep-all; overflow-wrap: anywhere; }
 /* 보던 칸을 그대로 입력 칸으로 바꿀 때 */
 .kv dd > .input { flex: 1; width: auto; min-width: 0; }
