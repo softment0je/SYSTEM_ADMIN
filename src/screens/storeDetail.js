@@ -234,8 +234,12 @@
     { key: 'kiccTid', label: 'KICC OffPG TID', of: 'KICC' },
   ];
   const PG_USE = PG_FIELDS.filter((f) => f.pg);
-  /* 결제수단은 고른 PG사가 주는 것으로 따라 바뀐다. 따로 체크하지 않는다 (2026-12-10 결정) */
+  /* 결제수단과 그 결제수단을 주는 PG사. 기본은 모든 결제수단을 PG사 하나로 받고, 특이건만 결제수단마다 PG사를 따로 붙인다 (2026-12-10 결정) */
   const PG_METHODS = { NICE: ['카드', '네이버페이', '카카오페이', '토스페이'], KICC: ['카드', '해외카드', '네이버페이', '카카오페이', '토스페이'] };
+  const ALL_METHODS = ['카드', '해외카드', '네이버페이', '카카오페이', '토스페이'];
+  const pgsFor = (m) => Object.keys(PG_METHODS).filter((pg) => PG_METHODS[pg].includes(m));
+  const methodPg = (p, m) => (p.methods ? p.methods[m] || null : (PG_METHODS[p.use].includes(m) ? p.use : null));
+  App.PG_METHODS = PG_METHODS;
   const fieldsOf = (pg) => PG_FIELDS.filter((f) => (f.pg || f.of) === pg);
   App.PG_FIELDS = PG_FIELDS;
   const needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '먼저 결제' || !!s.prepayAt);
@@ -245,44 +249,73 @@
       const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 3 ? 'NICE' : 'KICC';
       /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
       const both = parseInt(fakeKey(s.code, 'b').slice(5, 7), 16) % 3 === 0;
-      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, at: s.installDate || App.TODAY, by: '서비스운영팀' };
+      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, methods: null, at: s.installDate || App.TODAY, by: '서비스운영팀' };
+      /* 두 키를 다 가진 매장 일부는 결제수단마다 다르게 받는 특이건으로 둔다 */
+      if (both && parseInt(fakeKey(s.code, 'm').slice(5, 7), 16) % 6 === 0) s.pgKeys.methods = { 카드: 'KICC', 해외카드: 'KICC', 네이버페이: 'KICC', 카카오페이: 'NICE', 토스페이: 'KICC' };
     }
     return s.pgKeys || null;
   };
   App.pgOf = pgOf;
   App.needPg = needPg;
-  /* 결제 연동 한 영역 안에서 PG사를 고르고, 그 PG사의 결제수단과 키를 같이 본다. 쓰지 않는 PG사 키는 지우지 않고 아래에 보관한다 */
+  /* 결제 연동: 위는 결제수단마다 받는 PG사, 아래는 PG사마다 키 묶음. PG사가 늘어도 묶음 하나씩만 늘어난다 */
   function pgPanel(s) {
     const k = pgOf(s);
     const e = S.errors;
     const can = App.canPgAdmin();
     const d = S.pg;
-    const use = d ? d.use : k ? k.use : null;
+    const cur = d || k;
     const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
     const cell = (id, control) => html`${control}${ui.fieldMsg(e[id])}`;
-    const keyCell = (f) => (d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : k ? val(k[f.key]) : '-');
-    const useCell = d
-      ? cell('pg-use', ui.segmented({ items: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), value: d.use, action: 'pgUse', label: '결제에 쓰는 PG사' }))
-      : use || '-';
-    const other = use ? PG_USE.map((f) => f.pg).filter((x) => x !== use) : [];
-    const kept = other.flatMap((pg) => fieldsOf(pg)).filter((f) => (d ? d[f.key] : k && k[f.key]));
+    const mainKey = (pg) => PG_USE.find((f) => f.pg === pg).key;
+    const hasKey = (pg) => !!(cur && String(cur[mainKey(pg)] || '').trim());
+    const usedBy = (pg) => (cur ? ALL_METHODS.filter((m) => methodPg(cur, m) === pg) : []);
     const actions = d
-      ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '등록', variant: 'primary', action: 'pgSave' })}`
+      ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '연결', variant: 'primary', action: 'pgSave' })}`
       : ui.button({ label: k ? '수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' });
-    const changing = d && k && d.use !== k.use;
+    /* 결제수단별 PG사 */
+    const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: '모든 결제수단 같은 PG사' }, { value: 'split', label: '결제수단마다 다르게' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '결제수단에 PG사 붙이는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), value: d.use, action: 'pgUse', label: '모든 결제수단에 쓸 PG사' })}</div>` : '';
+    const status = (m) => {
+      const pg = cur ? methodPg(cur, m) : null;
+      if (!pg) return ui.badge(cur && !(d ? d.split : cur.methods) && !pgsFor(m).includes(cur.use) ? `${cur.use}는 이 결제수단을 받지 않아요` : '받지 않음', 'neutral');
+      return hasKey(pg) ? ui.badge('받는 중', 'ok') : ui.badge('키 필요', 'warn');
+    };
+    const pgCell = (m) => (d && d.split
+      ? ui.select({ id: 'pgm-' + m, value: d.methods[m] || '', w: 's', on: 'pgMethod', label: `${m} 받는 PG사`, options: [{ value: '', label: '받지 않음' }, ...pgsFor(m).map((pg) => ({ value: pg, label: pg }))] })
+      : (cur && methodPg(cur, m)) || html`<span class="muted">-</span>`);
+    const methodTable = ui.table({
+      rows: ALL_METHODS.map((m) => ({ m })), rowKey: 'm', label: '결제수단별 PG사',
+      columns: [
+        { key: 'm', label: '결제수단', width: 160 },
+        { key: 'pg', label: '받는 PG사', width: 200, render: (r) => pgCell(r.m) },
+        { key: 'st', label: '상태', width: 200, render: (r) => status(r.m) },
+      ],
+    });
+    /* PG사별 키 묶음. 쓰지 않는 PG사 키는 지우지 않고 보관 중으로 둔다 */
+    const block = (pg) => {
+      const used = usedBy(pg);
+      const key = hasKey(pg);
+      const badge = used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
+      const fields = fieldsOf(pg);
+      const showFields = d || key;
+      return html`<div class="pg-block">
+        <div class="pg-block-head"><strong>${pg}</strong>${badge}<span class="muted">${used.length ? used.join(', ') : '쓰는 결제수단 없음'}</span></div>
+        ${showFields ? html`<div class="pg-block-body">${ui.kv(fields.map((f) => ({ label: f.label, value: d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : val(k[f.key]) })), 2)}</div>` : ''}
+      </div>`;
+    };
+    const needReason = d && (k || d.split);
     return ui.panel({
       title: '결제 연동',
-      tip: ['결제에 쓸 PG사를 고르고 그 PG사 키를 같은 곳에서 넣어요', '결제수단은 고른 PG사가 주는 것으로 따라 바뀌어요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
+      tip: ['결제수단마다 받는 PG사와 PG사 키를 한 곳에서 넣고 고쳐요', '보통은 모든 결제수단을 PG사 하나로 받아요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${k || d ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${changing ? ui.msg(`저장한 뒤 들어오는 새 주문부터 ${d.use}로 결제해요. 이미 결제한 주문의 취소 및 정산은 ${k.use}로 처리해요`, 'warn') : ''}${ui.kv([
-        { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
-        { label: '결제에 쓰는 PG사', value: useCell },
-        { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
-        { label: '결제수단', value: use ? PG_METHODS[use].join(', ') : '-', span: 3 },
-        ...(use ? fieldsOf(use) : PG_USE).map((f) => ({ label: f.label, value: keyCell(f) })),
-        kept.length ? { label: '보관 중인 키', value: html`<span class="muted">${kept.map((f) => f.label).join(', ')}</span>`, span: 3, tip: ['다시 이 PG사로 돌릴 때 그대로 써요'] } : null,
-        d && k ? { label: '수정 사유', value: cell('pg-reason', ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'], label: '수정 사유' })), span: 3 } : null,
-      ], 3)}`,
+      body: html`${k || d ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}
+        ${ui.kv([
+          { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
+          { label: '받는 방식', value: cur ? (cur.methods || (d && d.split) ? '결제수단마다 다르게' : `모든 결제수단 ${cur.use}`) : '-' },
+          { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
+        ], 3)}
+        <h3 class="pg-sec">결제수단별 PG사</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}
+        <h3 class="pg-sec">PG사별 키</h3>${PG_USE.map((f) => block(f.pg))}
+        ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단마다 다르게 받는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
   }
 
@@ -680,37 +713,53 @@
         App.toast(`다음 결제일을 ${roOf(fmt.date(s.nextPay))} 미뤘어요`);
         App.render();
       },
-      pgOpen: () => { const k = pgOf(store()); S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: k ? k.use : 'NICE', reason: '' }; S.errors = {}; App.render(); },
+      pgOpen: () => {
+        const k = pgOf(store());
+        const base = k || { use: 'NICE', methods: null };
+        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(base, m) || ''])), reason: '' };
+        S.errors = {}; App.render();
+      },
       pgCancel: () => { S.pg = null; S.errors = {}; App.dirty = false; App.render(); },
-      pg: (el, v) => { S.pg[el.id.slice(3)] = v; delete S.errors[el.id]; delete S.errors['pg-use']; App.dirty = true; },
-      pgUse: (el, v) => { S.pg.use = v; delete S.errors['pg-use']; App.dirty = true; App.render(); },
+      pg: (el, v) => { S.pg[el.id.slice(3)] = v; delete S.errors[el.id]; App.dirty = true; },
+      pgUse: (el, v) => { S.pg.use = v; S.pg.methods = Object.fromEntries(ALL_METHODS.map((m) => [m, PG_METHODS[v].includes(m) ? v : ''])); S.errors = {}; App.dirty = true; App.render(); },
+      pgMode: (el, v) => {
+        const d = S.pg; d.split = v === 'split';
+        if (!d.split) d.methods = Object.fromEntries(ALL_METHODS.map((m) => [m, PG_METHODS[d.use].includes(m) ? d.use : '']));
+        S.errors = {}; App.dirty = true; App.render();
+      },
+      pgMethod: (el, v) => { S.pg.methods[el.id.slice(4)] = v; S.errors = {}; App.dirty = true; App.render(); },
       pgSave: async () => {
         const s = store();
         const k = pgOf(s);
         const d = S.pg;
+        S.errors = {};
         /* 붙여 넣을 때 섞인 띄어쓰기 및 줄바꿈은 오류로 막지 않고 빼고 저장한다 */
         const next = Object.fromEntries(PG_FIELDS.map((f) => [f.key, String(d[f.key] || '').replace(/\s+/g, '')]));
-        const useField = PG_USE.find((f) => f.pg === d.use);
-        if (!next[useField.key]) S.errors['pg-' + useField.key] = `${d.use} PG Key를 넣어 주세요`;
-        const changed = !k || d.use !== k.use || PG_FIELDS.some((f) => next[f.key] !== (k[f.key] || ''));
-        if (k && !changed) { S.pg = null; S.errors = {}; App.dirty = false; return App.render(); }
-        if (k && !d.reason.trim()) S.errors['pg-reason'] = '고치는 사유를 넣어 주세요';
+        const methods = d.split ? { ...d.methods } : null;
+        const map = Object.fromEntries(ALL_METHODS.map((m) => [m, d.split ? d.methods[m] || null : (PG_METHODS[d.use].includes(m) ? d.use : null)]));
+        const used = [...new Set(Object.values(map).filter(Boolean))];
+        if (!used.length) S.errors['pg-methods'] = '결제를 받을 결제수단을 하나 이상 골라 주세요';
+        used.forEach((pg) => { const f = PG_USE.find((x) => x.pg === pg); if (!next[f.key]) S.errors['pg-' + f.key] = `${pg}로 받는 결제수단이 있어 ${f.label}를 넣어야 해요`; });
+        const oldMap = k ? Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(k, m)])) : null;
+        const moved = k ? ALL_METHODS.filter((m) => map[m] !== oldMap[m]) : [];
+        const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
+        if (k && !moved.length && !keyChanged.length) { S.pg = null; App.dirty = false; return App.render(); }
+        if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
-          ? (d.use !== k.use
-            ? { title: `결제 PG사를 ${d.use}로 바꿀까요?`, body: `새 주문부터 ${d.use}로 결제해요. 이미 결제한 주문의 취소 및 정산은 ${k.use}로 처리해요`, ok: '바꾸기' }
-            : { title: 'PG Key를 고칠까요?', body: `저장한 뒤 들어오는 결제부터 고친 ${d.use} PG Key로 받아요`, ok: '저장' })
-          : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.use}로 결제를 받아요`, ok: '연결' });
+          ? { title: '결제 연동을 고칠까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요. 이미 결제한 주문의 취소 및 정산은 결제했던 PG사로 처리해요` : '저장한 뒤 들어오는 결제부터 고친 키로 받아요', ok: '저장' }
+          : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.split ? '결제수단마다 고른 PG사' : d.use}로 결제를 받아요`, ok: '연결' });
         if (!ok) return;
-        const pgKeys = { ...next, use: d.use, at: App.TODAY, by: App.me().name };
+        const use = d.split ? used[0] : d.use;
+        const pgKeys = { ...next, use, methods, at: App.TODAY, by: App.me().name };
         const stages = s.stages.slice(); stages[5] = 'done';
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '먼저 결제' }); });
         if (k) {
-          const what = [...PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')).map((f) => f.label), ...(d.use !== k.use ? [`결제 PG사(${k.use}에서 ${d.use})`] : [])];
+          const what = [...keyChanged.map((f) => f.label), ...moved.map((m) => `${m} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
           App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 고쳤어요. 사유: ${d.reason.trim()}`);
-        } else App.addLog(s, '상태 변경', `PG Key를 넣어 전자결제 계약을 마쳤어요. ${d.use}로 주문할 때 결제를 받아요`);
+        } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.pgSummary(pgKeys)}로 결제를 받아요${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
         S.pg = null; App.dirty = false;
-        App.toast(k ? (d.use !== k.use ? `결제 PG사를 ${d.use}로 바꿨어요` : 'PG Key를 고쳤어요') : '전자결제 계약을 완료했어요');
+        App.toast(k ? '결제 연동을 고쳤어요' : '전자결제 계약을 완료했어요');
         App.render();
       },
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),

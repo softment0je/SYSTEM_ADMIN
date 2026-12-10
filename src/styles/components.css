@@ -339,3 +339,13 @@ button.col-item:hover { background: var(--canvas); }
 .drag-handle:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 1px; }
 body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: none; }
 .table tbody tr.is-dragging td { background: var(--brand-100); }
+
+/* 결제 연동: 결제수단별 PG사 표와 PG사별 키 묶음 */
+.pg-sec { margin: var(--sp-24) 0 var(--sp-8); font-size: 15px; font-weight: 600; color: var(--text-900); }
+.pg-mode { display: flex; gap: var(--sp-12); flex-wrap: wrap; margin-bottom: var(--sp-12); }
+.pg-block { border-top: 1px solid var(--line-100); padding: var(--sp-12) 0; }
+.pg-block:last-of-type { border-bottom: 1px solid var(--line-100); }
+.pg-block-head { display: flex; align-items: center; gap: var(--sp-8); }
+.pg-block-head strong { min-width: 56px; font-weight: 600; color: var(--text-900); }
+.pg-block-body { margin: var(--sp-8) 0 0 64px; }
+.pg-reason { margin-top: var(--sp-16); }
