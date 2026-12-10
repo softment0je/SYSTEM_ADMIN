@@ -11,7 +11,7 @@
   App.syncAll = read;
   /* fn(patch, store) 안에서 patch 를 고치면 저장하고 바로 그 매장에 다시 덮는다 */
   /* 결제수단마다 받는 PG사 요약. 사장님사이트와 관리자사이트가 같이 쓴다 */
-  App.pgSummary = (p) => (!p ? '' : p.methods ? ['카드', '해외카드', '네이버페이', '카카오페이', '토스페이'].filter((m) => p.methods[m]).map((m) => `${m} ${p.methods[m]}`).join(', ') : p.use);
+  App.pgSummary = (p) => (!p ? '' : p.methods ? App.data.payMethods.filter((m) => p.methods[m.key]).map((m) => `${m.name} ${p.methods[m.key]}`).join(', ') : `모든 결제수단 ${p.use}`);
   App.syncPatch = (code, fn) => {
     const all = read();
     const p = all[code] || blank();

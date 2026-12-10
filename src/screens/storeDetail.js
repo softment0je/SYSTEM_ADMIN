@@ -8,8 +8,6 @@
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
-  /* 수수료 표 아래 길게 쓰던 설명은 툴팁으로 옮겼다 */
-  const FEE_TIP = ['1차 원가는 PG사 원가표에서 매출구간에 맞춰 따라와요', '영업 지급 수수료는 소프트먼트 몫이 아니라 내줘야 하는 비용이에요', '사장님사이트에는 결제수단별 총 수수료율만 보여요'];
   const PENDING_TIP = '정해야 할 업무 규칙이라 아직 열지 않았어요';
 
   const store = () => App.storeBy(S.code);
@@ -178,145 +176,115 @@
 
   /* ---------- 이용료/결제: 과금 유형에 따라 내용이 통째로 달라진다 ---------- */
   /* 결제수단별 수수료: 정책을 따르고, 특정 매장만 행을 직접 수정할 수 있다 (2026-12-08 결정) */
-  function feeRows(s, editable) {
-    const f = App.feeOf(s);
-    if (!f.applies) return ui.msg(!s.opForm ? '운영 형태를 정하면 결제 수수료 적용 여부가 정해져요' : s.opForm === '비주문형' ? '비주문형 매장이라 결제 수수료를 받지 않아요' : '나중에 결제 매장이라 결제 수수료를 받지 않아요', 'ok');
-    const d = editable ? S.feeDraft : null;
-    const e = S.errors;
-    const canPick = f.source === '매장' || f.source === '기본';
-    const policyLine = html`<div class="alert-line" style="margin-bottom:var(--sp-12)"><p>적용 정책 <b>${f.policy.name}</b> <span class="sub">${f.source === '기본' ? '건 정책 없음' : f.source === '매장' ? '매장에 직접 건 정책' : html`${f.by} ${f.source}에 건 정책. <a href="#/fees/assign">수수료 설정의 정책 적용 대상</a>에서 바꿀 수 있어요`}</span></p>${s.overrideLog && !editable ? html`<span class="sub">직접 수정 ${fmt.date(s.overrideLog.from)}부터, 사유: ${s.overrideLog.reason}</span>` : ''}</div>`;
-    const pend = s.feePending && !editable ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.feePending.from)} 결제분부터 수수료를 바꾸도록 예약했어요 (사유: ${s.feePending.reason})`, 'warn')}${App.canFeeAdmin() ? ui.button({ label: '예약 취소', size: 'sm', action: 'feePendCancel' }) : ''}</div>` : '';
-    const editHead = d ? html`<div class="inline-fields" style="margin-bottom:var(--sp-12)">
-      ${canPick ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 걸 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: d.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((p) => ({ value: p.id, label: p.name })) }) }) : ''}
-      ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'fd-from', control: ui.input({ id: 'fd-from', type: 'date', value: d.from, w: 's', on: 'feeDraft', bad: !!e.fdFrom }), error: e.fdFrom })}
-      ${ui.field({ label: '사유', forId: 'fd-reason', control: ui.input({ id: 'fd-reason', value: d.reason, w: 'l', max: 100, on: 'feeDraft', bad: !!e.fdReason }), error: e.fdReason })}
-    </div>` : '';
-    const policy = d ? App.policy(d.policyId) : f.policy;
-    const rows = D.payMethods.map((m) => {
-      if (!d) return f.rows.find((x) => x.key === m.key);
-      const base = policy.rows[m.key];
-      const x = d.rows[m.key];
-      const cost = x.pg ? App.pgCostOf(x.pg, m.key, s.tier) : null;
-      const soft = Number(x.soft);
-      return { ...m, on: !!x.pg, pg: x.pg, cost, soft, sales: App.salesSum(s.salesAttr), total: x.pg && !isNaN(soft) ? +(cost + soft + App.salesSum(s.salesAttr)).toFixed(2) : null, overridden: (base ? base.pg : '') !== x.pg || (base && x.pg && Number(x.soft) !== base.soft), base };
-    });
-    const visible = rows.filter((x) => d || x.on || x.overridden);
-    const table = ui.table({
-      rows: visible, rowKey: 'key', label: '결제수단별 수수료',
-      columns: [
-        { key: 'name', label: '결제수단', width: 128 },
-        { key: 'pg', label: 'PG사', width: 168, render: (x) => (d ? ui.select({ id: 'fp-' + x.key, value: d.rows[x.key].pg, w: 's', on: 'feeRow', placeholder: '받지 않음', options: App.pgOptions(x.key), label: x.name + ' PG사' }) : x.on ? html`${x.pg}${x.contract ? '' : html` ${ui.badge('미계약', 'warn')}`}` : html`<span class="muted">받지 않음</span>`) },
-        { key: 'cost', label: '1차 원가', width: 96, num: true, render: (x) => (x.on ? fmt.pct(x.cost) : '-') },
-        { key: 'soft', label: '소프트페이 매출', width: 136, num: true, render: (x) => (d ? (x.on ? ui.input({ id: 'fs-' + x.key, value: d.rows[x.key].soft, w: 'xs', max: 5, num: true, suffix: '%', on: 'feeRow', bad: !!e['fs-' + x.key], label: x.name + ' 소프트페이 매출' }) : '-') : x.on ? fmt.pct(x.soft) : '-') },
-        { key: 'sales', label: '영업 지급 수수료', width: 128, num: true, render: (x) => (x.on ? fmt.pct(x.sales) : '-') },
-        { key: 'total', label: '총 수수료율', width: 112, num: true, render: (x) => (x.on && x.total != null ? html`<b>${fmt.pct(x.total)}</b>` : '-') },
-        { key: 'mark', label: '', width: 96, render: (x) => (x.overridden ? ui.badge('직접 수정', 'brand') : '') },
-      ],
-    });
-    return html`${policyLine}${pend}${editHead}<div class="table-scroll" style="max-height:none">${table}</div>
-      <p class="sub" style="margin-top:var(--sp-8)">매출구간 ${s.tier}, 영업 지급 ${App.salesText(s.salesAttr)}</p>`;
-  }
-
-  function feeActions(s) {
-    if (!App.feeOf(s).applies) return '';
-    const can = App.canFeeAdmin();
-    const tip = can ? null : '관리자 역할만 고칠 수 있어요';
-    if (S.edit === 'fee') return editButtons('fee');
-    return html`${s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !can || !!S.edit, title: tip }) : ''}${ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !can || !!S.edit, title: tip })}`;
-  }
-
-  /* 결제 연동: PG Key는 매장에만 넣고 관리자사이트에서만 넣고 고친다. 전자결제 계약을 마치면 PG사에서 나오고, 결제에 쓸 PG사의 키를 넣으면 전자결제 계약 완료가 되어 주문할 때 결제를 받는다 (2026-12-09 결정)
-     지금은 소프트먼트 PIS에서 만드는 NICE, KICC 키와 KICC OffPG TID 세 값을 받는다. 2차 PG 구조가 아닌 PG사가 붙으면 PG_FIELDS에 항목을 더한다 */
+  /* 결제 연동 및 수수료: 결제수단마다 받는 PG사와 총 수수료율을 표 하나로 본다 (2026-12-10 결정)
+     받는 PG사는 결제 연동에서만 정하고, 수수료 정책은 소프트페이 매출만 둔다. 1차 원가는 PG사 원가표에서 따라온다 */
   const PG_FIELDS = [
     { key: 'nice', label: 'NICE PG Key', pg: 'NICE' },
     { key: 'kicc', label: 'KICC PG Key', pg: 'KICC' },
     { key: 'kiccTid', label: 'KICC OffPG TID', of: 'KICC' },
   ];
   const PG_USE = PG_FIELDS.filter((f) => f.pg);
-  /* 결제수단과 그 결제수단을 주는 PG사. 기본은 모든 결제수단을 PG사 하나로 받고, 특이건만 결제수단마다 PG사를 따로 붙인다 (2026-12-10 결정) */
-  const PG_METHODS = { NICE: ['카드', '네이버페이', '카카오페이', '토스페이'], KICC: ['카드', '해외카드', '네이버페이', '카카오페이', '토스페이'] };
-  const ALL_METHODS = ['카드', '해외카드', '네이버페이', '카카오페이', '토스페이'];
-  const pgsFor = (m) => Object.keys(PG_METHODS).filter((pg) => PG_METHODS[pg].includes(m));
-  const methodPg = (p, m) => (p.methods ? p.methods[m] || null : (PG_METHODS[p.use].includes(m) ? p.use : null));
-  App.PG_METHODS = PG_METHODS;
-  const fieldsOf = (pg) => PG_FIELDS.filter((f) => (f.pg || f.of) === pg);
   App.PG_FIELDS = PG_FIELDS;
-  const needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '먼저 결제' || !!s.prepayAt);
-  const fakeKey = (code, salt) => { let h = 7; for (const ch of String(code) + salt) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(16).toUpperCase().padStart(8, '0') + String(code).replace(/\D/g, '').slice(-4); };
-  const pgOf = (s) => {
-    if (s.pgKeys === undefined && s.payTiming === '먼저 결제' && s.stages[5] === 'done') {
-      const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 3 ? 'NICE' : 'KICC';
-      /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
-      const both = parseInt(fakeKey(s.code, 'b').slice(5, 7), 16) % 3 === 0;
-      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, methods: null, at: s.installDate || App.TODAY, by: '서비스운영팀' };
-      /* 두 키를 다 가진 매장 일부는 결제수단마다 다르게 받는 특이건으로 둔다 */
-      if (both && parseInt(fakeKey(s.code, 'm').slice(5, 7), 16) % 6 === 0) s.pgKeys.methods = { 카드: 'KICC', 해외카드: 'KICC', 네이버페이: 'KICC', 카카오페이: 'NICE', 토스페이: 'KICC' };
-    }
-    return s.pgKeys || null;
-  };
-  App.pgOf = pgOf;
-  App.needPg = needPg;
-  /* 결제 연동: 위는 결제수단마다 받는 PG사, 아래는 PG사마다 키 묶음. PG사가 늘어도 묶음 하나씩만 늘어난다 */
+  const fieldsOf = (pg) => PG_FIELDS.filter((f) => (f.pg || f.of) === pg);
+  /* 키를 받는 PG사 중 하나라도 주는 결제수단만 결제 연동 대상이다 */
+  const PAY_KEYS = D.payMethods.filter((m) => PG_USE.some((f) => App.keyPgMethods(f.pg).includes(m.key))).map((m) => m.key);
+  const mName = (k) => App.method(k).name;
+  const pgsFor = (m) => PG_USE.map((f) => f.pg).filter((pg) => App.keyPgMethods(pg).includes(m));
+  const methodPg = App.methodPg;
+  const pgOf = App.pgOf;
+  const needPg = App.needPg;
+
   function pgPanel(s) {
     const k = pgOf(s);
     const e = S.errors;
-    const can = App.canPgAdmin();
+    const canPg = App.canPgAdmin();
+    const canFee = App.canFeeAdmin();
     const d = S.pg;
+    const fd = S.edit === 'fee' ? S.feeDraft : null;
     const cur = d || k;
+    const f = App.feeOf(s);
     const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
     const cell = (id, control) => html`${control}${ui.fieldMsg(e[id])}`;
-    const mainKey = (pg) => PG_USE.find((f) => f.pg === pg).key;
+    const mainKey = (pg) => PG_USE.find((x) => x.pg === pg).key;
     const hasKey = (pg) => !!(cur && String(cur[mainKey(pg)] || '').trim());
-    const usedBy = (pg) => (cur ? ALL_METHODS.filter((m) => methodPg(cur, m) === pg) : []);
+    const usedBy = (pg) => (cur ? PAY_KEYS.filter((m) => methodPg(cur, m) === pg) : []);
     /* 그룹관 통합결제 중이면 이 매장의 모든 주문을 통합결제 키로 결제하고, 매장 키는 쓰지 않고 보관한다 (2026-12-10 결정) */
     const ug = !d && App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
-    const actions = d
-      ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '연결', variant: 'primary', action: 'pgSave' })}`
-      : ui.button({ label: k ? '수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' });
-    /* 결제수단별 PG사 */
-    const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: '모든 결제수단 같은 PG사' }, { value: 'split', label: '결제수단마다 다르게' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '결제수단에 PG사 붙이는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), value: d.use, action: 'pgUse', label: '모든 결제수단에 쓸 PG사' })}</div>` : '';
+    const busy = !!S.edit || !!d;
+    const actions = d ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '연결', variant: 'primary', action: 'pgSave' })}`
+      : fd ? editButtons('fee')
+      : html`${f.applies && s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${f.applies ? ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: k ? '결제 연동 수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: busy || !canPg, title: canPg ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' })}`;
+    const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: '모든 결제수단 같은 PG사' }, { value: 'split', label: '결제수단마다 다르게' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '결제수단에 PG사 붙이는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((x) => ({ value: x.pg, label: x.pg })), value: d.use, action: 'pgUse', label: '모든 결제수단에 쓸 PG사' })}</div>` : '';
+    const pgOfRow = (m) => (ug ? (App.keyPgMethods(ug.up.pg).includes(m) ? ug.up.pg : null) : cur ? methodPg(cur, m) : null);
     const status = (m) => {
+      const pg = pgOfRow(m);
+      if (!pg) return ui.badge('받지 않음', 'neutral');
       if (ug) return ui.badge('그룹관에서 받는 중', 'ok');
-      const pg = cur ? methodPg(cur, m) : null;
-      if (!pg) return ui.badge(cur && !(d ? d.split : cur.methods) && !pgsFor(m).includes(cur.use) ? `${cur.use}는 이 결제수단을 받지 않아요` : '받지 않음', 'neutral');
-      return hasKey(pg) ? ui.badge('받는 중', 'ok') : ui.badge('키 필요', 'warn');
+      if (!hasKey(pg)) return ui.badge('키 필요', 'warn');
+      if (!App.pgContract(App.KEY_PG[pg], m)) return ui.badge('미계약', 'warn');
+      return html`${ui.badge('받는 중', 'ok')}${f.applies && (f.rows.find((x) => x.key === m) || {}).overridden ? ui.badge('수수료 직접 수정', 'brand') : ''}`;
     };
     const pgCell = (m) => (d && d.split
-      ? ui.select({ id: 'pgm-' + m, value: d.methods[m] || '', w: 's', on: 'pgMethod', label: `${m} 받는 PG사`, options: [{ value: '', label: '받지 않음' }, ...pgsFor(m).map((pg) => ({ value: pg, label: pg }))] })
-      : ug ? `통합결제 ${ug.up.pg}` : (cur && methodPg(cur, m)) || html`<span class="muted">-</span>`);
-    const methodTable = ui.table({
-      rows: ALL_METHODS.map((m) => ({ m })), rowKey: 'm', label: '결제수단별 PG사',
-      columns: [
-        { key: 'm', label: '결제수단', width: 160 },
-        { key: 'pg', label: '받는 PG사', width: 200, render: (r) => pgCell(r.m) },
-        { key: 'st', label: '상태', width: 200, render: (r) => status(r.m) },
-      ],
-    });
+      ? ui.select({ id: 'pgm-' + m, value: d.methods[m] || '', w: 's', on: 'pgMethod', label: `${mName(m)} 받는 PG사`, options: [{ value: '', label: '받지 않음' }, ...pgsFor(m).map((pg) => ({ value: pg, label: pg }))] })
+      : pgOfRow(m) ? (ug ? `통합결제 ${pgOfRow(m)}` : pgOfRow(m)) : html`<span class="muted">-</span>`);
+    /* 총 수수료율 칸: 1차 원가, 소프트페이 매출, 영업 지급 수수료는 툴팁으로 본다 */
+    const feeCell = (m) => {
+      const r = f.rows.find((x) => x.key === m);
+      if (fd) return ui.input({ id: 'fs-' + m, value: fd.rows[m].soft, w: 'xs', max: 5, num: true, suffix: '%', on: 'feeRow', bad: !!e['fs-' + m], label: mName(m) + ' 소프트페이 매출' });
+      /* 결제 연동을 고치는 중이면 고른 PG사 기준으로 바로 다시 셈한다 */
+      const label = pgOfRow(m);
+      if (!label || r.soft == null) return html`<span class="muted">-</span>`;
+      const pg = App.KEY_PG[label];
+      const cost = App.pgCostOf(pg, m, s.tier);
+      const total = +(cost + r.soft + f.sales).toFixed(2);
+      return html`<span class="fee-total"><b class="tnum">${fmt.pct(total)}</b>${ui.tip([`1차 원가 ${fmt.pct(cost)} (${pg}, ${s.tier})`, `소프트페이 매출 ${fmt.pct(r.soft)}, 영업 지급 ${fmt.pct(f.sales)}`])}</span>`;
+    };
+    const rowKeys = d ? PAY_KEYS : PAY_KEYS.filter((m) => pgOfRow(m));
+    const cols = [
+      { key: 'm', label: '결제수단', width: 168, render: (r) => mName(r.m) },
+      { key: 'pg', label: '받는 PG사', width: 168, render: (r) => pgCell(r.m) },
+      ...(f.applies ? [{ key: 'fee', label: fd ? '소프트페이 매출' : '총 수수료율', width: 168, num: !fd, render: (r) => feeCell(r.m) }] : []),
+      { key: 'st', label: '상태', width: 160, grow: true, render: (r) => status(r.m) },
+    ];
+    const methodTable = html`<div class="table-scroll" style="max-height:none">${ui.table({ rows: rowKeys.map((m) => ({ m })), rowKey: 'm', label: '결제수단별 PG사 및 수수료', columns: cols, empty: ui.empty({ text: 'PG를 연결하면 결제수단이 보여요' }) })}</div>`;
+    const off = PAY_KEYS.length - rowKeys.length;
     /* PG사별 키 묶음. 쓰지 않는 PG사 키는 지우지 않고 보관 중으로 둔다 */
     const block = (pg) => {
       const used = usedBy(pg);
       const key = hasKey(pg);
       const badge = ug && key ? ui.badge('보관 중', 'neutral') : used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
-      const fields = fieldsOf(pg);
       const showFields = d || key;
       return html`<div class="pg-block">
-        <div class="pg-block-head"><strong>${pg}</strong>${badge}<span class="muted">${used.length ? used.join(', ') : '쓰는 결제수단 없음'}</span></div>
-        ${showFields ? html`<div class="pg-block-body">${ui.kv(fields.map((f) => ({ label: f.label, value: d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : val(k[f.key]) })), 2)}</div>` : ''}
+        <div class="pg-block-head"><strong>${pg}</strong>${badge}<span class="muted">${used.length ? `결제수단 ${used.length}개` : '쓰는 결제수단 없음'}</span></div>
+        ${showFields ? html`<div class="pg-block-body">${ui.kv(fieldsOf(pg).map((x) => ({ label: x.label, value: d ? cell('pg-' + x.key, ui.input({ id: 'pg-' + x.key, value: d[x.key], max: 100, on: 'pg', bad: !!e['pg-' + x.key], label: x.label })) : val(k[x.key]) })), 2)}</div>` : ''}
       </div>`;
     };
+    const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/assign">${f.by} ${f.source}</a>`}</span>`;
+    const fdHead = fd ? html`<div class="inline-fields" style="margin-top:var(--sp-16)">
+      ${f.source === '매장' || f.source === '기본' ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 적용할 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: fd.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((x) => ({ value: x.id, label: x.name })) }) }) : ''}
+      ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'fd-from', control: ui.input({ id: 'fd-from', type: 'date', value: fd.from, w: 's', on: 'feeDraft', bad: !!e.fdFrom }), error: e.fdFrom })}
+      ${ui.field({ label: '사유', forId: 'fd-reason', control: ui.input({ id: 'fd-reason', value: fd.reason, w: 'l', max: 100, on: 'feeDraft', bad: !!e.fdReason }), error: e.fdReason })}
+    </div>` : '';
+    const pend = s.feePending && !fd ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.feePending.from)} 결제분부터 수수료를 바꾸도록 예약했어요 (사유: ${s.feePending.reason})`, 'warn')}${App.canFeeAdmin() ? ui.button({ label: '예약 취소', size: 'sm', action: 'feePendCancel' }) : ''}</div>` : '';
     const needReason = d && (k || d.split);
     return ui.panel({
-      title: '결제 연동',
-      tip: ['결제수단마다 받는 PG사와 PG사 키를 한 곳에서 넣고 고쳐요', '보통은 모든 결제수단을 PG사 하나로 받아요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
+      title: '결제 연동 및 수수료',
+      tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
         ${ui.kv([
           { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
           { label: '받는 방식', value: ug ? `그룹관 통합결제 ${ug.up.pg}` : cur ? (cur.methods || (d && d.split) ? '결제수단마다 다르게' : `모든 결제수단 ${cur.use}`) : '-' },
           { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
+          ...(f.applies ? [
+            { label: '수수료 정책', value: policyVal },
+            { label: '매출구간', value: s.tier },
+            { label: '영업 지급', value: App.salesText(s.salesAttr) },
+          ] : []),
         ], 3)}
-        <h3 class="pg-sec">결제수단별 PG사</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}
-        <h3 class="pg-sec">PG사별 키</h3>${PG_USE.map((f) => block(f.pg))}
+        ${fdHead}
+        <h3 class="pg-sec">결제수단별 PG사${f.applies ? ' 및 수수료' : ''}</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}${!d && !fd && off > 0 && cur ? html`<p class="sub" style="margin-top:var(--sp-8)">받지 않는 결제수단 ${off}개</p>` : ''}
+        <h3 class="pg-sec">PG사별 키</h3>${PG_USE.map((x) => block(x.pg))}
         ${upBlock(s, d, e)}
         ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단마다 다르게 받는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
@@ -365,7 +333,7 @@
   function feeTab(s) {
     const t = s.billingType;
     const parts = [];
-    if (needPg(s)) parts.push(pgPanel(s));
+    if (needPg(s) || App.feeOf(s).applies) parts.push(pgPanel(s));
     if (t === '구독형') {
       const failed = s.payStatus === '결제 실패';
       const freeEdit = S.free
@@ -392,17 +360,14 @@
           { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
         ], 3)}${freeEdit}`,
       }));
-      parts.push(ui.panel({ title: '결제 수수료', tip: ['구독형은 먼저 결제일 때만 결제 수수료를 받아요', ...FEE_TIP], actions: feeActions(s), body: feeRows(s, S.edit === 'fee') }));
     } else if (t === '수수료형') {
-      const f = App.feeOf(s);
-      parts.push(ui.panel({
+      parts.unshift(ui.panel({
         title: '이용료',
         body: ui.kv([
-          { label: '이용료', value: '0원', num: true }, { label: '매출구간', value: s.tier }, { label: '영업 귀속', value: App.attrName(s) },
-          { label: '수수료 정책', value: f.policy.name }, { label: '계약서', value: ui.button({ label: '계약서 보기', size: 'sm', icon: 'file', action: 'contract' }) },
+          { label: '이용료', value: '0원', num: true }, { label: '영업 귀속', value: App.attrName(s) },
+          { label: '계약서', value: ui.button({ label: '계약서 보기', size: 'sm', icon: 'file', action: 'contract' }) },
         ], 3),
       }));
-      parts.push(ui.panel({ title: '수수료', tip: ['수수료율은 전자결제 계약서에 적힌 값이 기준이에요', '결제수단마다 PG사를 따로 붙여요', ...FEE_TIP], actions: feeActions(s), body: feeRows(s, S.edit === 'fee') }));
     } else {
       const c = s.contract;
       parts.push(ui.panel({
@@ -414,7 +379,6 @@
           { label: '사유', value: c.reason }, { label: '승인자', value: c.approver },
         ], 3),
       }));
-      if (s.payTiming === '먼저 결제') parts.push(ui.panel({ title: '결제 수수료', tip: FEE_TIP, actions: feeActions(s), body: feeRows(s, S.edit === 'fee') }));
     }
     if (s.contract && t === '수수료형') {
       const c = s.contract;
@@ -530,7 +494,7 @@
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
-          S.feeDraft = { policyId: f.policy.id, from: App.TODAY, reason: '', rows: Object.fromEntries(f.rows.map((x) => [x.key, { pg: x.on ? x.pg : '', soft: x.on ? String(x.soft) : '' }])) };
+          S.feeDraft = { policyId: f.policy.id, from: App.TODAY, reason: '', rows: Object.fromEntries(f.rows.map((x) => [x.key, { soft: x.soft == null ? '' : String(x.soft) }])) };
         }
         App.render();
       },
@@ -562,14 +526,14 @@
         const k = el.id.slice(3);
         const d = S.feeDraft;
         d[k] = v;
-        if (k === 'policyId') d.rows = Object.fromEntries(D.payMethods.map((m) => { const b = App.policy(v).rows[m.key]; return [m.key, { pg: b ? b.pg : '', soft: b ? String(b.soft) : '' }]; }));
+        if (k === 'policyId') d.rows = Object.fromEntries(D.payMethods.map((m) => { const b = App.policy(v).rows[m.key]; return [m.key, { soft: b ? String(b.soft) : '' }]; }));
         delete S.errors['fd' + k[0].toUpperCase() + k.slice(1)];
         App.dirty = true; App.render();
       },
       feeRow: (el, v) => {
         const m = el.id.slice(3);
         const x = S.feeDraft.rows[m];
-        if (el.id.startsWith('fp-')) { x.pg = v; if (v && x.soft === '') { const b = App.policy(S.feeDraft.policyId).rows[m]; x.soft = b ? String(b.soft) : '0.3'; } } else x.soft = v;
+        x.soft = v;
         delete S.errors['fs-' + m];
         App.dirty = true; App.render();
       },
@@ -655,7 +619,7 @@
         if (key === 'fee') {
           const d = S.feeDraft;
           const policy = App.policy(d.policyId);
-          D.payMethods.forEach((m) => { const x = d.rows[m.key]; const n = Number(x.soft); if (x.pg && (x.soft === '' || isNaN(n) || n < 0 || n > 10)) S.errors['fs-' + m.key] = true; });
+          D.payMethods.forEach((m) => { const x = d.rows[m.key]; const n = Number(x.soft); if (x.soft !== '' && (isNaN(n) || n < 0 || n > 10)) S.errors['fs-' + m.key] = true; });
           if (!d.from || d.from < App.TODAY) S.errors.fdFrom = '오늘 이후 날짜로 골라 주세요';
           if (!d.reason.trim()) S.errors.fdReason = '바꾸는 사유를 넣어 주세요';
           if (Object.keys(S.errors).length) { if (Object.keys(S.errors).some((k) => k.startsWith('fs-'))) App.toast('소프트페이 매출은 0에서 10 사이 숫자로 넣어 주세요', 'bad'); return App.render(); }
@@ -664,18 +628,15 @@
           D.payMethods.forEach((m) => {
             const b = policy.rows[m.key];
             const x = d.rows[m.key];
-            if (!x.pg) { if (b) overrides[m.key] = { off: true }; return; }
-            const o = {};
-            if (!b || b.pg !== x.pg) o.pg = x.pg;
-            if (!b || b.soft !== Number(x.soft)) o.soft = Number(x.soft);
-            if (Object.keys(o).length) overrides[m.key] = o;
+            if (x.soft === '') return;
+            if (!b || b.soft !== Number(x.soft)) overrides[m.key] = { soft: Number(x.soft) };
           });
           const f = App.feeOf(s);
           const policyChanged = (f.source === '매장' || f.source === '기본') && d.policyId !== f.policy.id;
           const n = Object.keys(overrides).length;
           const pol = policyChanged ? `매장 정책을 ${roOf(policy.name)} ` : '';
           const [now, later] = n ? [`${pol ? pol.trim().replace(/ $/, '') + ' 바꾸고 ' : ''}결제수단 ${n}개를 직접 수정했어요`, `${pol ? pol + '바꾸고 ' : ''}결제수단 ${n}개를 직접 수정하도록 예약했어요`]
-            : pol ? [`${pol}바꿨어요`, `${pol}바꾸도록 예약했어요`] : ['직접 수정을 모두 풀었어요', '직접 수정을 모두 풀도록 예약했어요'];
+            : pol ? [`${pol}바꿨어요`, `${pol}바꾸도록 예약했어요`] : ['직접 수정을 모두 해제했어요', '직접 수정을 모두 해제하도록 예약했어요'];
           const change = { policyId: policyChanged ? (d.policyId === 'p0' ? null : d.policyId) : s.policyId, overrides, log: n ? { from: d.from, reason: d.reason.trim(), by: App.me().name } : null };
           if (d.from === App.TODAY) {
             s.policyId = change.policyId; s.overrides = overrides; s.overrideLog = change.log; s.feePending = null;
@@ -764,15 +725,15 @@
         const k = pgOf(store());
         const base = k || { use: 'NICE', methods: null };
         const su = store().upay;
-        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(base, m) || ''])), reason: '', up: su ? { ...su } : { groupId: '', pg: 'KICC', key: '', name: '', no: '', account: '' } };
+        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(base, m) || ''])), reason: '', up: su ? { ...su } : { groupId: '', pg: 'KICC', key: '', name: '', no: '', account: '' } };
         S.errors = {}; App.render();
       },
       pgCancel: () => { S.pg = null; S.errors = {}; App.dirty = false; App.render(); },
       pg: (el, v) => { S.pg[el.id.slice(3)] = v; delete S.errors[el.id]; App.dirty = true; },
-      pgUse: (el, v) => { S.pg.use = v; S.pg.methods = Object.fromEntries(ALL_METHODS.map((m) => [m, PG_METHODS[v].includes(m) ? v : ''])); S.errors = {}; App.dirty = true; App.render(); },
+      pgUse: (el, v) => { S.pg.use = v; S.pg.methods = Object.fromEntries(PAY_KEYS.map((m) => [m, App.keyPgMethods(v).includes(m) ? v : ''])); S.errors = {}; App.dirty = true; App.render(); },
       pgMode: (el, v) => {
         const d = S.pg; d.split = v === 'split';
-        if (!d.split) d.methods = Object.fromEntries(ALL_METHODS.map((m) => [m, PG_METHODS[d.use].includes(m) ? d.use : '']));
+        if (!d.split) d.methods = Object.fromEntries(PAY_KEYS.map((m) => [m, App.keyPgMethods(d.use).includes(m) ? d.use : '']));
         S.errors = {}; App.dirty = true; App.render();
       },
       pgUpGroup: (el, v) => {
@@ -793,12 +754,12 @@
         /* 붙여 넣을 때 섞인 띄어쓰기 및 줄바꿈은 오류로 막지 않고 빼고 저장한다 */
         const next = Object.fromEntries(PG_FIELDS.map((f) => [f.key, String(d[f.key] || '').replace(/\s+/g, '')]));
         const methods = d.split ? { ...d.methods } : null;
-        const map = Object.fromEntries(ALL_METHODS.map((m) => [m, d.split ? d.methods[m] || null : (PG_METHODS[d.use].includes(m) ? d.use : null)]));
+        const map = Object.fromEntries(PAY_KEYS.map((m) => [m, d.split ? d.methods[m] || null : (App.keyPgMethods(d.use).includes(m) ? d.use : null)]));
         const used = [...new Set(Object.values(map).filter(Boolean))];
         if (!used.length) S.errors['pg-methods'] = '결제를 받을 결제수단을 하나 이상 골라 주세요';
         used.forEach((pg) => { const f = PG_USE.find((x) => x.pg === pg); if (!next[f.key]) S.errors['pg-' + f.key] = `${pg}로 받는 결제수단이 있어 ${f.label}를 넣어야 해요`; });
-        const oldMap = k ? Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(k, m)])) : null;
-        const moved = k ? ALL_METHODS.filter((m) => map[m] !== oldMap[m]) : [];
+        const oldMap = k ? Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(k, m)])) : null;
+        const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];
         const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
         /* 통합결제 키: 그룹관을 고르면 모든 칸을 채워야 하고, 같은 그룹관 매장과 값이 같아야 한다 */
         const u = d.up;
@@ -817,7 +778,7 @@
         if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
-          ? { title: '결제 연동을 고칠까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요` : '저장한 뒤 들어오는 결제부터 고친 키로 받아요', ok: '저장' }
+          ? { title: '결제 연동을 수정할까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요` : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요', ok: '저장' }
           : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.split ? '결제수단마다 고른 PG사' : d.use}로 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
@@ -826,11 +787,11 @@
         const stages = s.stages.slice(); stages[5] = 'done';
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '먼저 결제' }); });
         if (k) {
-          const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${m} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
-          App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 고쳤어요. 사유: ${d.reason.trim()}`);
+          const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${mName(m)} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
+          App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 수정했어요. 사유: ${d.reason.trim()}`);
         } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.pgSummary(pgKeys)}로 결제를 받아요${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
         S.pg = null; App.dirty = false;
-        App.toast(k ? '결제 연동을 고쳤어요' : '전자결제 계약을 완료했어요');
+        App.toast(k ? '결제 연동을 수정했어요' : '전자결제 계약을 완료했어요');
         App.render();
       },
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),

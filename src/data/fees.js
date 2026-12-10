@@ -100,18 +100,20 @@
   App.pgCostOf = (pg, m, t) => { const e = App.pgEntry(pg, m); return !e ? null : typeof e.rate === 'number' ? e.rate : e.rate[t]; };
   App.pgCostText = (pg, m) => { const e = App.pgEntry(pg, m); return !e ? '-' : typeof e.rate === 'number' ? App.fmt.pct(e.rate) : `구간별 ${App.fmt.pct(e.rate['영세'])}~${App.fmt.pct(e.rate['일반'])}`; };
 
-  /* 수수료 정책: rows[결제수단] = { pg, soft } 또는 null(받지 않음)
+  /* 수수료 정책: rows[결제수단] = { soft } 또는 null(정책에 값 없음). 정책에는 PG사를 두지 않는다
+     결제수단마다 받는 PG사는 매장 결제 연동에서만 정하고, 1차 원가는 그 PG사와 매출구간으로 원가표에서 따라온다 (2026-12-10 결정)
      기본 정책은 QR오더 B2C 적용 수수료에서 KICC 원가를 뺀 값을 소프트페이 매출로 둔다 (2026-12-08 결정)
      나머지 정책은 화면 구조를 보여 주는 예시다(sample: true). 실제 정책은 관리자가 사이트에서 만든다 (2026-12-08 결정) */
-  const rows = (o) => Object.fromEntries(D.payMethods.map((m) => [m.key, o[m.key] || null]));
-  const all = (pg, soft, keys) => Object.fromEntries(keys.map((k) => [k, { pg, soft }]));
+  const rows = (o) => Object.fromEntries(D.payMethods.map((m) => [m.key, o[m.key] == null ? null : { soft: o[m.key] }]));
+  const all = (soft, keys) => Object.fromEntries(keys.map((k) => [k, soft]));
   const EASY_C = ['naver_c', 'kakao_c', 'toss_c'];
   const EASY_M = ['naver_m', 'kakao_m', 'toss_m'];
+  const BASE = { ...all(0.1, ['card', ...EASY_C, 'payco_c', 'apple', 'samsung']), ...all(0.2, [...EASY_M, 'payco_m']), phone: 0, intlcard: 0.4, alipay: 1.3, alipayplus: 0.8, wechat: 1.8 };
   D.feePolicies = [
-    { id: 'p0', name: '기본 정책', note: '어느 정책도 걸지 않은 매장이 따라요', rows: rows({ ...all('KICC', 0.1, ['card', ...EASY_C, 'payco_c', 'apple', 'samsung']), ...all('KICC', 0.2, [...EASY_M, 'payco_m']), phone: { pg: '다날', soft: 0 }, intlcard: { pg: 'KICC', soft: 0.4 }, alipay: { pg: 'KICC', soft: 1.3 }, alipayplus: { pg: 'KICC', soft: 0.8 }, wechat: { pg: 'KICC', soft: 1.8 } }) },
-    { id: 'p1', sample: true, name: '행사장 정책', note: '야시장, 축제처럼 해외 손님이 많은 행사', rows: rows({ ...all('나이스페이먼츠', 0.3, ['card', ...EASY_C, ...EASY_M]), phone: { pg: '다날', soft: 0.3 }, ...all('KICC', 0.7, ['intlcard', 'alipay', 'alipayplus', 'wechat']), ...all('엑심베이', 0.7, ['line', 'grab', 'paypay', 'shopee', 'paypal']) }) },
-    { id: 'p2', sample: true, name: '대리점 표준 정책', note: '대리점이 모집한 매장', rows: rows({ ...all('KICC', 0.2, ['card', ...EASY_C]), ...all('KICC', 0.3, EASY_M), ...all('KG모빌리언스', 0.2, ['apple', 'samsung']), phone: { pg: '다날', soft: 0.2 } }) },
-    { id: 'p3', sample: true, name: '프랜차이즈 우대 정책', note: '기업 계약으로 소프트페이 매출을 낮춘 브랜드', rows: rows({ ...all('KG모빌리언스', 0.05, ['card', ...EASY_C, 'apple', 'samsung']), ...all('KG모빌리언스', 0.1, EASY_M), phone: { pg: '다날', soft: 0 } }) },
+    { id: 'p0', name: '기본 정책', note: '어느 정책도 걸지 않은 매장이 따라요', rows: rows(BASE) },
+    { id: 'p1', sample: true, name: '행사장 정책', note: '야시장, 축제처럼 해외 손님이 많은 행사', rows: rows({ ...all(0.3, ['card', ...EASY_C, ...EASY_M, 'payco_c', 'payco_m', 'apple', 'samsung', 'phone']), ...all(0.7, ['intlcard', 'alipay', 'alipayplus', 'wechat', 'line', 'grab', 'paypay', 'shopee', 'paypal']) }) },
+    { id: 'p2', sample: true, name: '대리점 표준 정책', note: '대리점이 모집한 매장', rows: rows({ ...BASE, ...all(0.2, ['card', ...EASY_C, 'apple', 'samsung', 'phone']), ...all(0.3, EASY_M) }) },
+    { id: 'p3', sample: true, name: '프랜차이즈 우대 정책', note: '기업 계약으로 소프트페이 매출을 낮춘 브랜드', rows: rows({ ...BASE, ...all(0.05, ['card', ...EASY_C, 'apple', 'samsung']), ...all(0.1, EASY_M), phone: 0 }) },
   ];
   App.policy = (id) => D.feePolicies.find((p) => p.id === id);
 
@@ -140,6 +142,33 @@
   App.salesSum = (attr) => +App.salesSplit(attr).reduce((n, x) => n + x.rate, 0).toFixed(2);
   App.salesText = (attr) => { const sp = App.salesSplit(attr); return sp.length ? sp.map((x) => `${x.name}${x.role === '상위' ? '(상위)' : ''} ${App.fmt.pct(x.rate)}`).join(', ') : '지급 대상 없음(소프트먼트 직영)'; };
 
+  /* 결제 연동 PG사(키 이름) → 원가표 PG사. 지금 키를 받는 PG사는 NICE, KICC 두 곳이다 */
+  App.KEY_PG = { NICE: '나이스페이먼츠', KICC: 'KICC' };
+  /* 그 PG사 키로 받을 수 있는 결제수단: 원가표에 그 결제수단이 있는 것 */
+  App.keyPgMethods = (label) => D.payMethods.filter((m) => App.pgEntry(App.KEY_PG[label], m.key)).map((m) => m.key);
+  App.methodPg = (p, m) => (!p ? null : p.methods ? p.methods[m] || null : (App.keyPgMethods(p.use).includes(m) ? p.use : null));
+  const fakeKey = (code, salt) => { let h = 7; for (const ch of String(code) + salt) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(16).toUpperCase().padStart(8, '0') + String(code).replace(/\D/g, '').slice(-4); };
+  App.fakeKey = fakeKey;
+  App.needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '먼저 결제' || !!s.prepayAt);
+  /* 결제 연동 값. 목 데이터는 결제 연동을 마친 먼저 결제 매장에 키를 만들어 둔다 */
+  App.pgOf = (s) => {
+    if (s.pgKeys === undefined && s.payTiming === '먼저 결제' && s.stages && s.stages[5] === 'done') {
+      const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 3 ? 'NICE' : 'KICC';
+      /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
+      const both = parseInt(fakeKey(s.code, 'b').slice(5, 7), 16) % 3 === 0;
+      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, methods: null, at: s.installDate || App.TODAY, by: '서비스운영팀' };
+      /* 두 키를 다 가진 매장 일부는 결제수단마다 다르게 받는 특이건으로 둔다 */
+      if (both && parseInt(fakeKey(s.code, 'm').slice(5, 7), 16) % 6 === 0) s.pgKeys.methods = Object.fromEntries(App.keyPgMethods('KICC').map((k) => [k, ['naver_c', 'naver_m', 'kakao_c', 'kakao_m'].includes(k) ? 'NICE' : 'KICC']));
+    }
+    return s.pgKeys || null;
+  };
+  /* 매장이 이 결제수단을 받는 PG사(키 이름). 그룹관 통합결제 중이면 통합결제 PG사 */
+  App.storePg = (s, m) => {
+    const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
+    if (ug && ug.up) return App.keyPgMethods(ug.up.pg).includes(m) ? ug.up.pg : null;
+    return App.methodPg(App.pgOf(s), m);
+  };
+
   /* 매장에 걸리는 정책과 출처: 대리점 > 브랜드 > 매장 > 기본 */
   App.policyOf = (s) => {
     const ag = s.salesAttr && s.salesAttr.type === 'agency' ? App.agency(s.salesAttr.id) : null;
@@ -151,8 +180,9 @@
   };
 
   /* 매장이 내는 결제수단별 총 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료
+     받는 PG사는 결제 연동에서, 소프트페이 매출은 정책(또는 매장 직접 수정)에서 온다 (2026-12-10 결정)
      구독형은 먼저 결제일 때만 결제 수수료를 받는다 (domain.md 과금 유형)
-     대표값(pg, softpay, total)은 국내카드 행이다 */
+     대표값(pg, softpay, total)은 국내카드 행이다. 결제 연동 전 매장은 정산 목 데이터를 위해 KICC 국내카드 원가로 셈한다 */
   App.feeOf = (s) => {
     const { policy, source, by } = App.policyOf(s);
     const ov = s.overrides || {};
@@ -160,12 +190,15 @@
     const rowsOut = D.payMethods.map((m) => {
       const base = policy.rows[m.key];
       const o = ov[m.key];
-      const r = o ? (o.off ? null : { pg: o.pg || (base && base.pg), soft: o.soft != null ? o.soft : base && base.soft }) : base;
-      if (!r || !r.pg) return { ...m, on: false, overridden: !!o };
-      const cost = App.pgCostOf(r.pg, m.key, s.tier);
-      return { ...m, on: true, pg: r.pg, contract: App.pgContract(r.pg, m.key), cost, soft: r.soft, sales, total: +(cost + r.soft + sales).toFixed(2), overridden: !!o, base };
+      const soft = o && o.soft != null ? o.soft : base ? base.soft : null;
+      const label = App.storePg(s, m.key);
+      if (!label) return { ...m, on: false, soft, overridden: !!o, base };
+      const pg = App.KEY_PG[label];
+      const cost = App.pgCostOf(pg, m.key, s.tier);
+      return { ...m, on: true, label, pg, contract: App.pgContract(pg, m.key), cost, soft, sales, total: soft == null ? null : +(cost + soft + sales).toFixed(2), overridden: !!o, base };
     });
-    const rep = rowsOut.find((r) => r.key === 'card' && r.on) || rowsOut.find((r) => r.on) || { cost: 0, soft: 0, total: sales };
+    const fallback = () => { const cost = App.pgCostOf('KICC', 'card', s.tier); const soft = policy.rows.card ? policy.rows.card.soft : 0; return { cost, soft, total: +(cost + soft + sales).toFixed(2) }; };
+    const rep = rowsOut.find((r) => r.key === 'card' && r.on && r.total != null) || rowsOut.find((r) => r.on && r.total != null) || fallback();
     const applies = s.billingType === '수수료형' || s.payTiming === '먼저 결제';
     return { rows: rowsOut, policy, source, by, pg: rep.cost, pgDefault: rep.cost, softpay: rep.soft, sales, total: rep.total, applies };
   };

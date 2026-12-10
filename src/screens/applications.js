@@ -126,11 +126,9 @@
       ${row('매출구간', ui.select({ id: 'as-tier', value: d.tier, w: 's', on: 'd', disabled: dis, options: D.feeTiers.map((x) => x.tier) }), null, ['반기마다 들어오는 구간 파일에서 사업자등록번호로 찾아 넣어요'], 'as-tier')}
       ${!a.tierVerified ? html`<div class="form-row"><span></span>${ui.msg('구간 파일에서 이 사업자등록번호를 찾지 못했어요. 일반 구간으로 두었으니 서류로 확인해 주세요', 'warn')}</div>` : ''}
       ${row('수수료 정책', html`<b>${pf.policy.name}</b> <span class="sub">${pf.source === '기본' ? '대리점/브랜드에 건 정책 없음' : `${pf.by} ${pf.source} 정책`}</span>`, null, ['정책은 수수료 설정에서 대리점/브랜드에 걸어요', '특정 매장만 다르게 받으려면 승인 뒤 매장 상세에서 직접 수정해요'])}
-      ${row('받는 결제수단', html`<span>${pf.rows.filter((x) => x.on).map((x) => `${x.name} ${x.pg}`).join(', ')}</span>`)}
-      ${row('국내카드 1차 원가', html`<span class="tnum">${card && card.on ? fmt.pct(card.cost) : '-'}</span>`, null, ['PG사 원가표에서 매출구간에 맞춰 따라와요'])}
-      ${row('국내카드 소프트페이 매출', html`<span class="tnum">${card && card.on ? fmt.pct(card.soft) : '-'}</span>`)}
+      ${row('받는 PG사', html`<span>승인 뒤 매장 결제 연동에서 정해요</span>`, null, ['1차 원가 및 총 수수료율은 PG사를 정한 뒤 매장 상세에서 볼 수 있어요'])}
+      ${row('국내카드 소프트페이 매출', html`<span class="tnum">${card && card.soft != null ? fmt.pct(card.soft) : '-'}</span>`)}
       ${row('영업 지급 수수료', html`<span class="tnum">${fmt.pct(sales)}</span> <span class="sub">${App.salesText(attrObj(d.salesAttr))}</span>`, null, ['소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '영업 귀속 대상의 수수료율을 따라와요'])}
-      ${row('국내카드 총 수수료율', html`<b class="tnum">${card && card.on ? fmt.pct(card.total) : '-'}</b>`, null, ['다른 결제수단은 승인 뒤 매장 상세에서 볼 수 있어요'])}
     </div>` : '';
 
     const contract = needContract ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>계약 기록</h3></div>
