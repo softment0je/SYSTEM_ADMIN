@@ -35,6 +35,13 @@
 /* 홈 */
 .o-now { color: var(--brand-600); margin-left: var(--sp-4); }
 .o-step { grid-template-columns: 32px minmax(0, 1fr) auto; padding-top: var(--sp-8); padding-bottom: var(--sp-8); }
+.o-steps { margin-top: 0; }
+.o-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: var(--fs-table); font-weight: 700; font-variant-numeric: tabular-nums; flex: none; }
+.o-mark.is-done { background: var(--brand-600); color: var(--surface); }
+.o-mark.is-now { background: var(--surface); color: var(--brand-600); box-shadow: inset 0 0 0 2px var(--brand-600); }
+.o-mark.is-wait { background: var(--line-100); color: var(--text-600); }
+.o-mark.is-na { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-300); }
+.o-mark-dash { display: block; width: 10px; height: 2px; border-radius: 1px; background: var(--text-400); }
 .o-step-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .o-step-sub { font-size: var(--fs-table); color: var(--text-600); word-break: keep-all; }
 .o-step-end { display: flex; align-items: center; gap: var(--sp-8); flex: none; }
@@ -175,3 +182,7 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-doc-body b { font-weight: 600; }
 .o-doc-body span { font-size: var(--fs-table); color: var(--text-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .o-doc-foot { padding: 0 var(--sp-24) var(--sp-16); margin-top: 0; }
+
+/* 검토용 막대: 화면 아래에 붙어 있어 목록을 위로 연다 */
+.review .popover-panel { top: auto; bottom: calc(100% + var(--sp-8)); min-width: 240px; }
+.review.is-folded { padding: var(--sp-4); }

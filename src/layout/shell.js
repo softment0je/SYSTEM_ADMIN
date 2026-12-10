@@ -13,8 +13,9 @@
     { group: '기업 및 브랜드', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands']] },
     { group: '그룹관', icon: 'grid', items: [['groups', '그룹관 관리', '#/groups']] },
     { group: '대리점', icon: 'people', items: [['agencies', '대리점 관리', '#/agencies']] },
-    { group: '공지', icon: 'megaphone', items: [['notices', '공지사항', '#/notices']] },
-    { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts']] },
+    { group: '소통 및 혜택', icon: 'chat', items: [['inquiries', '1:1 문의', '#/inquiries'], ['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
+    { group: '손님', icon: 'user', items: [['members', '회원 정보', '#/members']] },
+    { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['dev', '개발 전용 메뉴', '#/dev']] },
   ];
   /* QR오더 로고: 받은 PNG(assets/qrorder_logo.png, 332x122)를 그대로 쓴다. 높이만 정하고 비율은 원본 그대로 둔다 */
   App.logo = (h = 24) => App.raw(`<img class="brand-logo" src="assets/qrorder_logo.png" alt="" height="${h}" width="${Math.round((h * 332) / 122)}">`);

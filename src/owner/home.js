@@ -23,17 +23,22 @@
     return s.stages.map((v, i) => ({ i, name: App.STAGES[i], v, now: i === now, ...info[i] }));
   }
 
+  /* 단계 번호 자리에 상태를 그림으로: 마침은 채운 원에 체크, 지금 할 일은 파란 테두리 번호, 남은 단계는 회색 번호, 해당 없음은 점선 원에 가로줄 */
+  const mark = (r) => {
+    const label = r.v === 'done' ? '마친 단계' : r.v === 'na' ? '해당 없는 단계' : r.now ? '지금 할 단계' : '남은 단계';
+    const inner = r.v === 'done' ? ui.icon('check', 14) : r.v === 'na' ? App.raw('<i class="o-mark-dash"></i>') : r.i + 1;
+    return html`<span class="o-mark is-${r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
+  };
+
   App.screens.home = {
     title: '홈',
     render() {
       const s = O.store();
       const st = O.st;
       const info = App.stageInfo(s.stages);
-      const pct = Math.round((info.done / info.total) * 100);
       const steps = ui.panel({
         title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
-        body: html`<div class="progress-head"><span>${info.nowName ? html`지금 할 일 <b class="o-now">${info.nowName}</b>` : '모든 단계를 마쳤어요'}</span><b>${info.done}/${info.total}</b></div><div class="progress"><i style="width:${pct}%"></i></div>
-          <div class="steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}"><span class="step-no">${r.i + 1}</span><div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><div class="o-step-end">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</div></div>`)}</div>`,
+        body: html`<div class="steps o-steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><div class="o-step-end">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</div></div>`)}</div>`,
       });
 
       const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');

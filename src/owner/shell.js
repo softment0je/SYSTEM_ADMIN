@@ -82,9 +82,12 @@
       ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패'],
       ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
     ];
+    if (localStorage.getItem('qro.reviewFold') === '1') return html`<div class="review is-folded">${ui.button({ title: '검토용 운영팀 처리 펼치기', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '0' })}</div>`;
     return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '운영팀 처리 흉내', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),
-      body: html`<p class="popover-title">관리자사이트에서 운영팀이 하는 처리</p>${items.map(([a, l, dis]) => html`<button ${attrs({ type: 'button', class: 'menu-item', 'data-action': a, disabled: dis })}>${l}</button>`)}<button type="button" class="menu-item" data-action="o.rvReset">처음 가입한 상태로 되돌리기</button>` })}</div>`;
+      body: html`<p class="popover-title">관리자사이트에서 운영팀이 하는 처리</p>${items.map(([a, l, dis]) => html`<button ${attrs({ type: 'button', class: 'menu-item', 'data-action': a, disabled: dis })}>${l}</button>`)}<button type="button" class="menu-item" data-action="o.rvReset">처음 가입한 상태로 되돌리기</button>` })}${ui.button({ title: '접기', icon: 'chevronDown', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '1' })}</div>`;
   }
+  /* 검토용 막대는 접어 둘 수 있고, 접은 상태는 이 브라우저에 기억한다 */
+  App.actions['o.rvFold'] = (el, v) => { localStorage.setItem('qro.reviewFold', v); App.state.popover = null; App.render(); };
   App.actions['o.rvShip'] = () => {
     const s = O.store();
     const stock = D.qrs.filter((q) => q.status === '재고').slice(0, 18);
