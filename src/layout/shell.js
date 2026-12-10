@@ -4,6 +4,7 @@
   const D = App.data;
 
   App.MENU = [
+    { group: '', icon: 'chart', items: [['dashboard', '대시보드', '#/dashboard']] },
     /* 2026-12-10 매장 묶음은 소속 순서(기업, 브랜드, 그룹관, 매장)로 위에서 아래로. 메뉴 하나짜리 묶음은 두지 않음 */
     { group: '매장', icon: 'store', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups'], ['stores', '매장 목록', '#/stores'], ['applications', '가입 신청', '#/applications'], ['agencies', '대리점 관리', '#/agencies']] },
     { group: 'QR카드', icon: 'qr', items: [['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
@@ -55,6 +56,8 @@
     return html`<nav class="sidebar" aria-label="메뉴">${App.MENU.map((g) => {
       const items = g.items.filter(([k]) => App.can(k));
       if (!items.length) return '';
+      /* 제목 없는 묶음(대시보드)은 아이콘을 붙인 메뉴 한 줄로 맨 위에 둔다 */
+      if (!g.group) return html`<div class="nav-group">${items.map(([k, label, href]) => html`<a ${attrs({ class: 'nav-item nav-top' + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}>${ui.icon(g.icon, 16)}<span>${label}</span></a>`)}</div>`;
       /* 묶음 제목을 누르면 접고 편다. 지금 보고 있는 화면이 든 묶음은 늘 펼쳐 두고, 접은 상태는 이 브라우저에 기억한다 */
       const here = items.some(([k]) => k === active);
       const open = here || !navFolded().includes(g.group);

@@ -1,6 +1,7 @@
 /* 주소와 화면 연결. screens.md 순서대로 */
 (function () {
   const R = App.route;
+  R('/dashboard', 'dashboard');
   R('/stores', 'storeList');
   R('/stores/new', 'storeNew');
   R('/stores/:code/:tab?', 'storeDetail');

@@ -32,7 +32,7 @@
   App.screens.applications = {
     menu: 'applications',
     title: '가입 신청',
-    onEnter() { L.page = 1; },
+    onEnter(ctx) { L.page = 1; if (ctx && ctx.query.chip && CHIPS.includes(ctx.query.chip)) L.chip = ctx.query.chip; },
     render(ctx) {
       const all = App.viewRows(ctx, filtered());
       const hiddenN = all.filter((a) => a.hidden).length;

@@ -5,7 +5,7 @@
     screens: {}, data: {}, ui: {}, actions: {},
     state: { accountId: 'u1', gq: '', gopen: false, popover: null },
     dirty: false,
-    HOME: '/stores', /* 주소가 비었을 때 여는 화면. 사장님사이트는 /home */
+    HOME: '/dashboard', /* 주소가 비었을 때 여는 화면. 사장님사이트는 /home */
   });
 
   /* 템플릿: 값은 자동으로 이스케이프하고 컴포넌트 결과(Raw)만 그대로 넣는다 */
@@ -226,7 +226,8 @@
   /* 권한: 로그인한 계정의 역할에 허용된 메뉴만 연다. 보기만 허용한 메뉴에서는 조회 말고는 막는다 (2026-12-08 결정) */
   App.me = () => App.data.accounts.find((a) => a.id === App.state.accountId);
   App.roleOf = (acc) => App.data.roles.find((r) => r.id === acc.role);
-  App.can = (menu) => !menu || !!App.roleOf(App.me()).menus[menu];
+  /* 대시보드는 모든 역할이 본다. 안의 숫자는 역할에 있는 메뉴만 보인다 */
+  App.can = (menu) => !menu || menu === 'dashboard' || !!App.roleOf(App.me()).menus[menu];
   App.canEdit = (menu) => !menu || App.roleOf(App.me()).menus[menu] === 'edit';
   App.canDocs = () => !!App.roleOf(App.me()).docs;
   /* 보기만인 화면에서도 쓰는 조회용 동작: 검색, 칩, 쪽 넘김, 탭, 정렬, 서류 열람(사유 입력) */

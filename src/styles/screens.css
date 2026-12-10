@@ -133,3 +133,12 @@ tr.is-selected td { background: var(--brand-100); }
 .pol-item-note { color: var(--text-600); font-size: var(--fs-table); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pol-item-meta { display: flex; justify-content: space-between; gap: var(--sp-8); color: var(--text-400); font-size: var(--fs-caption); }
 .table tbody tr.grp-start td { border-top: 1px solid var(--line-300); }
+
+/* 대시보드 확인할 일: 숫자를 누르면 거른 목록으로 */
+.dash-todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dash-todo-item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); padding: var(--sp-16) var(--sp-24); color: var(--text-900); border-bottom: 1px solid var(--line-100); }
+.dash-todo-item:nth-child(3n+2), .dash-todo-item:nth-child(3n) { border-left: 1px solid var(--line-100); }
+.dash-todo-item:hover { background: var(--canvas); text-decoration: none; }
+.dash-todo-item b { font-size: var(--fs-title); color: var(--brand-600); }
+.dash-todo-item.is-zero b { color: var(--text-400); }
+.dash-todo-label { color: var(--text-600); }

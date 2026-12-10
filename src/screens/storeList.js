@@ -138,6 +138,8 @@
     title: '매장 목록',
     onEnter(ctx) {
       const q = ctx.query;
+      /* 대시보드에서 숫자를 눌러 오면 그 칩으로 거른다 */
+      if (q.chip && CHIP_TEST[q.chip]) { S.f = { ...EMPTY_F }; S.d = { ...EMPTY_F }; S.chip = q.chip; }
       if (q.company || q.brand) {
         S.f = { ...EMPTY_F, company: q.company || '', brand: q.brand || '' };
         if (S.f.brand && !S.f.company) S.f.company = App.brand(S.f.brand).companyId;

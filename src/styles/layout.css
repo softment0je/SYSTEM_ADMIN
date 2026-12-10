@@ -84,3 +84,5 @@ button.nav-group-title { width: 100%; border: 0; background: none; cursor: point
 button.nav-group-title:hover:not(:disabled) { background: var(--canvas); color: var(--text-900); }
 button.nav-group-title:disabled { cursor: default; opacity: 1; }
 .nav-fold { margin-left: auto; display: inline-flex; color: var(--text-400); }
+/* 맨 위 대시보드 한 줄: 묶음 제목과 같은 들여쓰기에 아이콘 */
+.nav-item.nav-top { justify-content: flex-start; gap: var(--sp-8); padding-left: var(--sp-12); }
