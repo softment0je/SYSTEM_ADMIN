@@ -5,6 +5,8 @@
   const D = App.data;
   const KEY = 'qro.ownerSync';
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+  /* 사업자등록증을 받았는지: 운영팀이 만든 매장은 서류를 받고 만들므로 받은 것으로 본다. 셀프 가입 매장은 가입 때 올렸거나 나중에 올린 경우 */
+  App.hasBizDoc = (s) => !s.fromSignup || !!s.signupBizDoc || !!s.bizDocAt;
   const blank = () => ({ fields: {}, logs: [], bills: [], qrs: {}, deliveries: [] });
 
   App.OWNER_SYNC_KEY = KEY;

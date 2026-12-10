@@ -7,7 +7,8 @@
   const storeName = (code) => (code ? (App.storeBy(code) || {}).name || code : '-');
   const assignable = () => D.stores.filter((s) => s.serviceStatus === '이용 중' || s.serviceStatus === '해지 예약');
   /* 해지 매장은 배송을 등록할 수 없다 */
-  const blockMsg = (s) => (s.serviceStatus === '해지' ? '해지한 매장은 배송을 등록할 수 없어요' : null);
+  /* 사업자등록증을 올리지 않은 매장은 확인되지 않은 사업자라 QR카드를 보내지 않는다 (2026-12-10 결정) */
+  const blockMsg = (s) => (s.serviceStatus === '해지' ? '해지한 매장은 배송을 등록할 수 없어요' : !App.hasBizDoc(s) ? '사업자등록증을 받은 뒤 배송을 등록할 수 있어요. 사장님사이트 보기에서 대신 올릴 수 있어요' : null);
 
   /* ---------- 8. QR 관리 ---------- */
   const Q = { sel: new Set(), mk: null, asg: null, errors: {} };
@@ -99,7 +100,7 @@
       const e = N.errors;
       return ui.panel({
         title: '배송 등록',
-        tip: ['배정한 QR카드가 있어야 등록할 수 있어요', '해지한 매장은 등록할 수 없어요'],
+        tip: ['배정한 QR카드가 있고 사업자등록증을 받은 매장만 등록할 수 있어요', '해지한 매장은 등록할 수 없어요'],
         actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '등록', variant: 'primary', action: 'newSave' })}`,
         body: html`<div class="form-grid">
           ${ui.formRow({ label: '매장', forId: 'dn-store', control: ui.select({ id: 'dn-store', value: d.store, w: 'l', on: 'newF', placeholder: '매장 고르기', bad: !!e.store, options: D.stores.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }), error: e.store, warn: N.warn })}

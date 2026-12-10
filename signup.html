@@ -209,7 +209,7 @@
         ok: true, secondary: { label: '다른 파일 올리기', forFile: 'file-0' },
       };
       if (S.ocr === 'manual') return {
-        title: '매장 정보를 알려 주세요', lead: '사업자등록증에 적힌 그대로 넣어 주세요',
+        title: '매장 정보를 알려 주세요', lead: '사업자등록증은 가입한 뒤 사장님사이트에서 올릴 수 있어요. 올려야 QR카드를 보내 드려요',
         body: fields + file, ok: true, secondary: { label: '사업자등록증 올리고 자동으로 채우기', forFile: 'file-0' },
       };
       return {
@@ -306,7 +306,7 @@
     card.innerHTML = `<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>
       <div class="body"><div class="done-mark">${CHECK}</div>
       <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입을 마쳤어요'}</h1>
-      <p class="lead">${a.kind === 'consult' ? '담당자가 남긴 연락처로 연락해요' : 'QR카드를 만들어 보내요<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
+      <p class="lead">${a.kind === 'consult' ? '담당자가 남긴 연락처로 연락해요' : (a.docs.includes('사업자등록증') ? 'QR카드를 만들어 보내 드려요' : '사장님사이트에서 사업자등록증을 올리면<br>QR카드를 만들어 보내 드려요') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <p class="move"><b id="left">${left}</b>초 뒤 ${toOwner ? '사장님사이트' : '관리자사이트'}로 이동해요</p>
       <div class="move-bar"><i></i></div></div>
