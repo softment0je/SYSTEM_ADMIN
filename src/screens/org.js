@@ -489,14 +489,14 @@
       tip: ['바꿀 PG사 키가 있는 매장만 바꿔요', '이미 결제한 주문의 취소 및 정산은 원래 PG사로 처리해요'],
       actions: html`${ui.button({ label: '취소', action: 'bpgCancel' })}${ui.button({ label: `${plan.move.length}곳 바꾸기`, variant: 'primary', action: 'bpgSave', disabled: !plan.move.length })}`,
       body: html`<div class="inline-fields">
-        ${ui.field({ label: '지금 결제 PG사', control: html`<span class="tnum">NICE ${by('NICE')}곳, KICC ${by('KICC')}곳${mixed ? `, 결제수단마다 다르게 ${mixed}곳` : ''}</span>` })}
+        ${ui.field({ label: '지금 결제 PG사', control: html`<span class="tnum">NICE ${by('NICE')}곳, KICC ${by('KICC')}곳${mixed ? `, 결제수단별 지정 ${mixed}곳` : ''}</span>` })}
         ${ui.field({ label: '바꿀 PG사', control: ui.segmented({ items: [{ value: 'NICE', label: 'NICE' }, { value: 'KICC', label: 'KICC' }], value: BPG.to, action: 'bpgTo', label: '바꿀 PG사' }) })}
         ${ui.field({ label: '사유', forId: 'bp-reason', control: ui.input({ id: 'bp-reason', value: BPG.reason, w: 'l', max: 100, on: 'bpgF', bad: !!e.reason }), error: e.reason })}
       </div>
       ${ui.kv([
         { label: '바뀌는 매장', value: plan.move.length ? `${plan.move.length}곳` : '없음', num: true },
         { label: '이미 이 PG사', value: `${plan.same.length}곳`, num: true },
-        plan.split.length ? { label: '결제수단마다 다르게 받던 매장', value: html`${plan.split.length}곳 <span class="muted">모든 결제수단을 ${BPG.to}로 맞춰요</span>`, span: 3 } : null,
+        plan.split.length ? { label: '결제수단별로 PG사를 지정한 매장', value: html`${plan.split.length}곳 <span class="muted">${BPG.to} 하나로 받게 바꿔요</span>`, span: 3 } : null,
         { label: `${BPG.to} 키가 없어 남는 매장`, value: plan.left.length ? html`${plan.left.length}곳 <span class="muted">${names(plan.left)}</span>` : '없음', span: 3 },
       ], 3)}`,
     });

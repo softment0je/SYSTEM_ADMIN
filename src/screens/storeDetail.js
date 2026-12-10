@@ -244,7 +244,7 @@
     const actions = d ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '연결', variant: 'primary', action: 'pgSave' })}`
       : fd ? editButtons('fee')
       : html`${f.applies && s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${f.applies ? ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: k ? '결제 연동 수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: busy || !canPg, title: canPg ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' })}`;
-    const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: '모든 결제수단 같은 PG사' }, { value: 'split', label: '결제수단마다 다르게' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '결제수단에 PG사 붙이는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((x) => ({ value: x.pg, label: x.pg })), value: d.use, action: 'pgUse', label: '모든 결제수단에 쓸 PG사' })}</div>` : '';
+    const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: 'PG사 하나로 받기' }, { value: 'split', label: '결제수단별로 PG사 지정' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '받는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((x) => ({ value: x.pg, label: x.pg })), value: d.use, action: 'pgUse', label: '받는 PG사' })}</div>` : '';
     const pgOfRow = (m) => (ug ? (App.keyPgMethods(ug.up.pg).includes(m) ? ug.up.pg : null) : cur ? methodPg(cur, m) : null);
     const status = (m) => {
       const pg = pgOfRow(m);
@@ -304,7 +304,7 @@
       body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
         ${ui.kv([
           { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
-          { label: '받는 방식', value: ug ? `그룹관 통합결제 ${ug.up.pg}` : cur ? (cur.methods || (d && d.split) ? '결제수단마다 다르게' : `모든 결제수단 ${cur.use}`) : '-' },
+          { label: '받는 방식', value: ug ? `그룹관 통합결제 ${ug.up.pg}` : cur ? (cur.methods || (d && d.split) ? '결제수단별로 PG사 지정' : `${cur.use} 하나로 받기`) : '-' },
           { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
           ...(f.applies ? [
             { label: '수수료 정책', value: policyVal },
@@ -316,7 +316,7 @@
         <h3 class="pg-sec">결제수단별 PG사${f.applies ? ' 및 수수료' : ''}</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}${!d && !fd && off > 0 && cur ? html`<p class="sub" style="margin-top:var(--sp-8)">받지 않는 결제수단 ${off}개</p>` : ''}
         <h3 class="pg-sec">PG사별 키</h3>${PG_USE.map((x) => block(x.pg))}
         ${upBlock(s, d, e)}
-        ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단마다 다르게 받는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
+        ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단별로 PG사를 지정하는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
   }
 
