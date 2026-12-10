@@ -244,10 +244,21 @@
   /* ---------- 매장 설정: 레거시 매장 설정 항목을 사장님사이트 한 곳에 모은다.
      운영팀은 관리자사이트 '사장님사이트 보기'로 같은 화면을 열어 대신 고친다. 값은 하나라 양쪽이 같은 값을 본다 ---------- */
   const SET_DEF = { autoAccept: false, autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, callNo: '주문번호', distance: '제한 없음', locCheck: false, guest: false, enSms: false, talkType: '일반', fReq: true, fCoupon: true, fVisit: false, fPhone: false };
+  const SET_LABEL = { autoAccept: '자동 수락', autoDone: '자동 조리 완료', autoDoneMin: '조리 완료까지 걸리는 시간', sound: '주문 알림음', soundRepeat: '알림음 반복', autoPrint: '주문서 출력', receipt: '영수증 출력', copies: '주문서 출력 매수', multiLang: '외국어 메뉴판', review: '리뷰 받기', webPush: '웹 알림', callNo: '손님을 부를 때 쓰는 번호', distance: '주문 받는 거리', locCheck: '손님 위치 확인', guest: '회원 가입 없이 주문하기', enSms: '영문 문자', talkType: '알림톡 유형', fReq: '요청사항 칸', fCoupon: '쿠폰 쓰기', fVisit: '방문 인원 칸', fPhone: '휴대폰 번호 칸' };
+  App.SET_DEF = SET_DEF; App.SET_LABEL = SET_LABEL;
+  const setOf = () => { const b = App.brand(O.store().brandId); return { ...SET_DEF, ...((b && b.settings) || {}), ...(O.st.settings || {}) }; };
+  const show = (v) => (v === true ? '켬' : v === false ? '끔' : v);
+  const setSave = (k, v) => {
+    const before = setOf()[k];
+    O.st.settings = { ...(O.st.settings || {}), [k]: v };
+    O.save();
+    App.syncPatch(O.code, (p) => { p.logs.push({ id: `SL-${O.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `매장 설정 ${App.josa(SET_LABEL[k], "을", "를")} ${show(before)}에서 ${App.ro(String(show(v)))} 바꿨어요`, by: O.via === 'admin' ? '운영팀' : '사장님' }); });
+    App.render();
+  };
   App.screens.storeSettings = {
     title: '매장 설정',
     render() {
-      const c = (O.st.settings = { ...SET_DEF, ...(O.st.settings || {}) });
+      const c = setOf();
       const ops = O.via === 'admin';
       const s = O.store();
       const tg = (k, label, opt = {}) => html`<div class="o-toggle-row"><span>${label}</span>${ui.toggle({ checked: c[k], action: 'ss.t', value: k, label, disabled: opt.dis })}</div>`;
@@ -267,8 +278,8 @@
       });
     },
     actions: {
-      'ss.t': (el, k) => { O.st.settings[k] = !O.st.settings[k]; O.save(); App.render(); },
-      'ss.v': (el, v) => { O.st.settings[el.id.slice(3)] = v; O.save(); App.render(); },
+      'ss.t': (el, k) => setSave(k, !setOf()[k]),
+      'ss.v': (el, v) => setSave(el.id.slice(3), v),
     },
   };
 

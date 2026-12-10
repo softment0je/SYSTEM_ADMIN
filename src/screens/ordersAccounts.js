@@ -74,9 +74,9 @@
         const content = ui.field({ label: '취소 사유', forId: 'od-reason', control: ui.input({ id: 'od-reason', w: 'xl', max: 60 }) });
         const reason = await App.modal({ title: `${fmt.won(o.amount)} 결제를 취소할까요?`, body: '손님 결제수단으로 전액 돌려줘요. 취소하면 되돌릴 수 없어요', content: content.s || content, ok: '결제 취소', cancel: '닫기', danger: true, onOk: (root) => root.querySelector('#od-reason').value.trim() || '운영팀 취소' });
         if (!reason) return;
-        o.status = '취소'; o.canceledAt = App.nowStamp(); o.cancelReason = reason;
-        const s = App.storeBy(o.store);
-        if (s) App.addLog(s, '상태 변경', `주문 ${o.no} 결제 ${fmt.won(o.amount)}를 취소했어요. 사유: ${reason}`);
+        const at = App.nowStamp();
+        App.adminPatch((a) => { a.orders[o.no] = { status: '취소', canceledAt: at, cancelReason: reason }; });
+        App.syncPatch(o.store, (p) => { p.logs.push({ id: `AL-${o.no}`, kind: '상태 변경', at, text: `주문 ${o.no} 결제 ${fmt.won(o.amount)}를 취소했어요. 사유: ${reason}`, by: App.me().name }); });
         App.toast('결제를 취소했어요');
         App.render();
       },

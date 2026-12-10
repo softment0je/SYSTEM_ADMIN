@@ -36,6 +36,18 @@
   }
   App.syncApplyAll = () => Object.entries(read()).forEach(([code, p]) => apply(code, p));
   App.syncApplyAll();
+  /* 관리자사이트에서 바꾼 매장 밖 값: 대리점 추가 및 수정, 주문 결제 취소, 브랜드 기본 설정 */
+  const AKEY = 'qro.adminSync';
+  const aread = () => { try { return JSON.parse(localStorage.getItem(AKEY) || '{}'); } catch (e) { return {}; } };
+  const aapply = () => {
+    const a = aread();
+    Object.entries(a.agencies || {}).forEach(([id, v]) => { const x = D.agencies.find((g) => g.id === id); if (x) Object.assign(x, v); else D.agencies.push({ id, ...v }); });
+    Object.entries(a.orders || {}).forEach(([no, v]) => { const o = (D.orders || []).find((x) => x.no === no); if (o) Object.assign(o, v); });
+    Object.entries(a.brands || {}).forEach(([id, v]) => { const b = D.brands.find((x) => x.id === id); if (b) Object.assign(b, v); });
+  };
+  App.adminPatch = (fn) => { const a = aread(); a.agencies = a.agencies || {}; a.orders = a.orders || {}; a.brands = a.brands || {}; fn(a); localStorage.setItem(AKEY, JSON.stringify(a)); aapply(); };
+  aapply();
+
   /* 다른 탭(사장님사이트)에서 바꾸면 이 탭에도 바로 반영한다 */
-  window.addEventListener('storage', (e) => { if (e.key === KEY) { App.syncApplyAll(); if (App.ctx) App.render(); } });
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === AKEY) { App.syncApplyAll(); aapply(); if (App.ctx) App.render(); } });
 })();

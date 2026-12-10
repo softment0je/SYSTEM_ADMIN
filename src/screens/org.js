@@ -219,6 +219,21 @@
   /* 브랜드 영업 지급 수수료율: 브랜드마다 따로 둔다. 관리자만, 적용 시작 결제일자 및 사유를 받는다 (2026-12-08 결정) */
   const BRT = { id: null, d: null, errors: {} };
   /* 브랜드 무료 기간 일수: 소속 매장의 기본값. 기본 30일, 사유 필수 (2026-12-08 결정) */
+  /* 브랜드 기본 설정: 레거시 브랜드 config. 소속 매장 매장 설정의 기본값이고, 매장에서 따로 바꾼 값이 있으면 매장 값을 따른다 */
+  const BCFG = [['guest', '회원 가입 없이 주문하기', false], ['enSms', '외국어 손님에게 영문 문자 보내기', false], ['fReq', '요청사항 칸 보여 주기', true], ['fCoupon', '쿠폰 쓰기 보여 주기', true], ['fVisit', '방문 인원 칸 보여 주기', false], ['fPhone', '휴대폰 번호 칸 보여 주기', false]];
+  const BS = { id: null, d: null };
+  function brandSetBox() {
+    const b = App.brand(BS.id);
+    const d = BS.d;
+    return ui.panel({
+      title: `${b.name} 기본 설정`, tip: ['소속 매장의 매장 설정 기본값이에요', '매장에서 따로 바꾼 값은 그대로 둬요'],
+      actions: html`${ui.button({ label: '취소', action: 'bsCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bsSave' })}`,
+      body: html`<div class="inline-fields">
+        ${BCFG.map(([k, l]) => ui.field({ label: l, control: ui.toggle({ checked: d[k], action: 'bsT', value: k, label: l }) }))}
+        ${ui.field({ label: '알림톡 유형', forId: 'bs-talkType', control: ui.select({ id: 'bs-talkType', value: d.talkType, w: 's', on: 'bsV', options: ['일반', '야외형', '체험형'] }) })}
+      </div>`,
+    });
+  }
   const BFD = { id: null, d: null, errors: {} };
   function brandFreeBox() {
     const b = App.brand(BFD.id);
@@ -254,7 +269,7 @@
     rows: () => D.brands,
     emptyText: '등록한 브랜드가 없어요',
     headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
-    above: () => (BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
+    above: () => (BS.id ? brandSetBox() : BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
       title: '브랜드 추가',
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
@@ -278,10 +293,21 @@
       { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays : App.FREE_DAYS}일${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
+      { key: 'bsEdit', label: '', width: 96, render: (b) => ui.button({ label: '기본 설정', size: 'sm', action: 'bsOpen', value: b.id, disabled: !!BS.id || !!BFD.id }) },
       { key: 'bfdEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
       { key: 'brtEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'brtOpen', value: b.id, disabled: !App.canFeeAdmin() || !!BRT.id || NB.on, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
     ],
     actions: {
+      bsOpen: (el, id) => { const s = App.brand(id).settings || {}; BS.id = id; BS.d = { talkType: s.talkType || '일반', ...Object.fromEntries(BCFG.map(([k, , v]) => [k, s[k] ?? v])) }; App.render(); },
+      bsCancel: () => { BS.id = null; App.dirty = false; App.render(); },
+      bsT: (el, k) => { BS.d[k] = !BS.d[k]; App.dirty = true; App.render(); },
+      bsV: (el, v) => { BS.d.talkType = v; App.dirty = true; App.render(); },
+      bsSave: () => {
+        const id = BS.id; const v = { ...BS.d };
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), settings: v }; });
+        App.toast('브랜드 기본 설정을 저장했어요');
+        BS.id = null; App.dirty = false; App.render();
+      },
       bfdOpen: (el, id) => { const b = App.brand(id); BFD.id = id; BFD.d = { days: b.freeDays != null ? String(b.freeDays) : '', reason: '' }; BFD.errors = {}; App.render(); },
       bfdCancel: () => { BFD.id = null; BFD.errors = {}; App.dirty = false; App.render(); },
       bfdF: (el, v) => { const k = el.id.slice(3); BFD.d[k] = v; delete BFD.errors[k]; App.dirty = true; App.render(); },
@@ -454,8 +480,8 @@
         AG.errors = e;
         if (Object.keys(e).length) return App.render();
         const v = { name: d.name.trim(), grade: d.grade, parent: d.grade === '총판' ? null : d.parent, bizNo: d.bizNo.trim(), manager: d.manager.trim(), phone: d.phone.trim(), status: d.status };
-        if (d.id) Object.assign(App.agency(d.id), v);
-        else D.agencies.push({ id: 'a' + (D.agencies.length + 1) + '_' + Date.now().toString(36).slice(-3), rate: null, subRate: null, link: null, policyId: null, ...v });
+        const id = d.id || 'a' + (D.agencies.length + 1) + '_' + Date.now().toString(36).slice(-3);
+        App.adminPatch((a) => { a.agencies[id] = d.id ? { ...(a.agencies[id] || {}), ...v } : { rate: null, subRate: null, link: null, policyId: null, ...v }; });
         App.toast(d.id ? '대리점 정보를 고쳤어요' : '대리점을 추가했어요');
         AG.d = null; App.dirty = false; App.render();
       },
