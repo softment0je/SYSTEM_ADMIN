@@ -252,10 +252,10 @@
     const status = (m) => {
       const pg = pgOfRow(m);
       if (!pg) return ui.badge('받지 않음', 'neutral');
-      if (ug) return ui.badge('그룹관에서 받는 중', 'ok');
+      if (ug) return ui.badge('그룹관 통합결제 연동 중', 'ok');
       if (!hasKey(pg)) return ui.badge('키 필요', 'warn');
       if (!App.pgContract(App.KEY_PG[pg], m)) return ui.badge('미계약', 'warn');
-      return html`${ui.badge('받는 중', 'ok')}${f.applies && (f.rows.find((x) => x.key === m) || {}).overridden ? ui.badge('수수료 직접 수정', 'brand') : ''}`;
+      return html`${ui.badge('연동 중', 'ok')}${f.applies && (f.rows.find((x) => x.key === m) || {}).overridden ? ui.badge('수수료 직접 수정', 'brand') : ''}`;
     };
     const pgCell = (m) => (d && d.split
       ? ui.select({ id: 'pgm-' + m, value: d.methods[m] || '', w: 's', on: 'pgMethod', label: `${mName(m)} 받는 PG사`, options: [{ value: '', label: '받지 않음' }, ...pgsFor(m).map((pg) => ({ value: pg, label: pg }))] })
