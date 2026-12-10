@@ -141,7 +141,7 @@
       ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.pendingChange.from)}부터 ${s.pendingChange.text} 바꾸도록 예약했어요 (사유: ${s.pendingChange.reason})`, 'warn')}${ui.button({ label: '예약 취소', size: 'sm', action: 'pendCancel' })}</div>` : '';
     return html`<div class="stack">
       ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
-      ${ui.panel({ title: '기본 정보', actions: html`${S.edit === 'basic' ? '' : ui.button({ label: '사장님사이트에서 수정', action: 'ownerStore', title: '간판명, 주소는 사장님사이트에서 고쳐요' })}${editButtons('basic')}`, body: basic })}
+      ${ui.panel({ title: '기본 정보', tip: ['간판명과 주소는 사장님사이트 보기에서 수정할 수 있어요'], actions: html`${editButtons('basic')}`, body: basic })}
     </div>`;
   }
 
@@ -836,7 +836,6 @@
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
       /* 사장님사이트(owner.html)를 새 탭으로 연다. 가입 화면에서 만든 매장은 그 가입으로, 나머지는 매장 정보를 넘겨 연다 */
       /* 간판명, 주소처럼 매장이 운영하는 정보는 사장님사이트 매장 정보에서 고친다 (기준서 0. 정보별 수정 위치) */
-      ownerStore: () => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#/store`, '_blank', 'noopener'); },
       ownerSite: () => {
         /* 사장님사이트도 같은 매장 데이터를 읽어 매장식별코드만 넘긴다 */
         window.open(`owner.html?code=${encodeURIComponent(store().code)}#/home`, '_blank', 'noopener');
