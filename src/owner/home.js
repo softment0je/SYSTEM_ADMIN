@@ -30,6 +30,17 @@
     return html`<span class="o-mark is-${r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
   };
 
+  /* 진행률 요약: 마친 단계 비율과 응원 문구로 다음 단계를 북돋운다. 해당 없는 단계는 세지 않는다 */
+  const cheer = (info) => {
+    const pct = Math.round((info.done / info.total) * 100);
+    const msg = pct >= 100 ? '모든 준비를 마쳤어요. 이제 주문을 받을 수 있어요'
+      : pct >= 75 ? '거의 다 왔어요. 조금만 더 하면 주문을 받을 수 있어요'
+        : pct >= 50 ? '절반을 넘었어요. 이대로 이어 가 보세요'
+          : pct >= 25 ? '잘 하고 있어요. 하나씩 채워 가 보세요'
+            : '좋은 출발이에요. 하나씩 함께 채워 가요';
+    return html`<div class="o-cheer"><b class="o-cheer-pct tnum">${pct}<span>%</span></b><div class="o-cheer-body"><p class="o-cheer-msg">${msg}</p><div class="progress"><i style="width:${pct}%"></i></div><p class="o-cheer-sub tnum">${info.total}단계 중 ${info.done}단계 완료</p></div></div>`;
+  };
+
   App.screens.home = {
     title: '홈',
     render() {
@@ -38,7 +49,7 @@
       const info = App.stageInfo(s.stages);
       const steps = ui.panel({
         title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
-        body: html`<div class="steps o-steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><div class="o-step-end">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</div></div>`)}</div>`,
+        body: html`${cheer(info)}<div class="steps o-steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><div class="o-step-end">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</div></div>`)}</div>`,
       });
 
       const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');
