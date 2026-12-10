@@ -71,6 +71,7 @@
     const rows = [
       ...App.MENU.flatMap((g) => g.items.map(([k, label], i) => ({ id: k, group: i === 0 ? g.group : '', label, get: (r) => permCell(r.menus[k]) }))),
       { id: 'fee', group: '그 밖의 권한', label: '수수료 정책 고치기', get: (r) => (r.feeAdmin ? '고치기' : html`<span class="muted">-</span>`) },
+      { id: 'pg', group: '그 밖의 권한', label: 'PG Key 넣고 고치기', get: (r) => (['admin', 'ops'].includes(r.id) ? '고치기' : html`<span class="muted">-</span>`) },
       { id: 'docs', group: '', label: '서류 열람', get: (r) => (r.docs ? '가능' : html`<span class="muted">-</span>`) },
     ];
     return ui.panel({

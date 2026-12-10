@@ -71,6 +71,7 @@
         { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).days}일 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약에 따라 청구해요' }], 1)}
+      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료를 결제해요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
       ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0))}이 있어요</span>${ui.button({ label: '지금 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</div>` : ''}${form}`,
     });
   }

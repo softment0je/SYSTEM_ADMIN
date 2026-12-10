@@ -53,6 +53,8 @@
     const s = O.store();
     if (!s) { O.st = null; return; }
     O.st = read(KEY(), null) || seed(s);
+    /* 관리자사이트는 카드가 없을 때 '결제수단 등록 전' 문구를 넣어 둔다. 사장님사이트에서는 등록 전으로 본다 */
+    if (s.payMethod === '결제수단 등록 전') s.payMethod = null;
     /* 관리자사이트에서 PG Key를 넣으면 전자결제 계약 완료로 따라온다 */
     if (s.pgKeys && O.st.prepay && O.st.prepay.status !== '계약 완료') { O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: s.pgKeys.at }; O.save(); }
     O.orders = makeOrders(s);

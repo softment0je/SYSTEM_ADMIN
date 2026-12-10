@@ -168,7 +168,7 @@
       actions: installed ? '' : ui.button({ label: '설치 완료 처리', variant: 'primary', action: 'install', disabled: !!installBlock, title: installBlock }),
       body: ui.kv([
         { label: '설치일', value: fmt.date(s.installDate), num: true },
-        { label: '무료 기간', value: freeText, num: true },
+        { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : freeText, num: true },
         { label: '사용 교육', value: s.training ? fmt.date(s.training) : installed ? ui.button({ label: '교육 완료로 기록', size: 'sm', action: 'training' }) : '-' },
         { label: 'QR카드 배송 상태', value: s.qrShip ? html`${ui.badge(s.qrShip)} <a href="#/deliveries?q=${encodeURIComponent(s.name)}">배송 관리에서 보기</a>` : '-' },
       ], 2),
@@ -344,7 +344,7 @@
     const rows = App.viewRows(ctx, s.bills);
     return html`<div class="table-card" style="flex:none">${html`<div class="table-scroll" data-keep-scroll="bills">${ui.table({
       rows, label: '청구 이력',
-      empty: ui.empty({ text: s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
+      empty: ui.empty({ text: s.conv ? `아직 청구한 내역이 없어요. ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
       columns: [
         { key: 'date', label: '결제일자', width: 112, tnum: true, render: (b) => fmt.date(b.date) },
         { key: 'service', label: '서비스', width: 96 },
