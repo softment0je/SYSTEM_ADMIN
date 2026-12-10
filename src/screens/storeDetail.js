@@ -153,7 +153,7 @@
     const steps = html`<ol class="steps">${s.stages.map((st, i) => html`<li class="step${i === info.now ? ' is-now' : ''}${st === 'na' ? ' is-na' : ''}"><span class="step-no">${i + 1}</span><span class="step-name">${App.STAGES[i]}</span>${ui.badge(label(st, i))}</li>`)}</ol>`;
     const progress = ui.panel({
       title: '운영 단계',
-      tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '해당 없는 단계는 진행률에서 빼요'],
+      tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '해당 없는 단계는 진행률에서 제외해요'],
       body: html`<div class="progress-head"><span><b>${pct}%</b> <span class="sub tnum">${info.done}/${info.total}단계</span></span>${info.nowName ? html`<span>지금 할 일 <b style="font-size:inherit">${info.nowName}</b></span>` : html`<span class="sub">완료</span>`}</div><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${steps}`,
     });
     const installed = !!s.installDate;

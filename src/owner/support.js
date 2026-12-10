@@ -68,7 +68,7 @@
           ${ui.field({ label: '분류', forId: 'iq-kind', control: ui.select({ id: 'iq-kind', value: f.kind, options: KINDS, placeholder: '분류 고르기', w: 'm', on: 'iq.f', bad: !!f.err.kind }), error: f.err.kind })}
           ${ui.field({ label: '제목', forId: 'iq-title', control: ui.input({ id: 'iq-title', value: f.title, w: 'xl', max: 50, on: 'iq.f', bad: !!f.err.title }), error: f.err.title })}
           ${ui.field({ label: '내용', forId: 'iq-body', control: ui.textarea({ id: 'iq-body', value: f.body, rows: 6, w: 'xl', max: 1000, on: 'iq.f', label: '내용' }), error: f.err.body })}
-          <p class="o-help">답변은 이 화면과 알림톡으로 알려 드려요</p>
+          <p class="o-help">답변은 이 화면과 카카오 알림톡으로 받을 수 있어요</p>
         </div>`,
       });
       const o = Q.open && list.find((x) => x.id === Q.open);
@@ -96,7 +96,7 @@
         O.st.inquiries.unshift({ id: 'IQ' + Date.now(), at: App.nowStamp(), kind: f.kind, title: f.title.trim(), body: f.body.trim(), status: '답변 대기', answer: null });
         O.save();
         O.log('상담', `사장님이 1:1 문의를 남겼어요 (${f.kind}: ${f.title.trim()})`);
-        Q.form = null; App.dirty = false; App.toast('문의를 남겼어요. 답변이 오면 알림톡으로 알려 드려요'); App.render();
+        Q.form = null; App.dirty = false; App.toast('문의를 남겼어요'); App.render();
       },
       'iq.open': (el, id) => { Q.open = id; Q.form = null; App.render(); },
       'iq.hide': () => { Q.open = null; App.render(); },

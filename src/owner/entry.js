@@ -40,7 +40,7 @@
         <div class="o-en-pv-btns">${list.map((p) => html`<span class="o-en-pv-btn"><i style="background:${p.color};color:${p.ink}">${p.mark || ui.icon('lock', 12)}</i>${App.ro(p.label)} 시작하기</span>`)}</div>
         ${d.guest ? html`<span class="o-en-pv-ghost">로그인 없이 주문하기</span>` : ''}`;
     } else {
-      body = html`<div class="o-en-pv-top"><span class="o-en-pv-store">${name}</span><b>휴대폰 번호를 알려 주세요</b><span>주문이 준비되면 이 번호로 알려 드려요</span></div>
+      body = html`<div class="o-en-pv-top"><span class="o-en-pv-store">${name}</span><b>휴대폰 번호를 알려 주세요</b><span>주문이 준비되면 이 번호로 카카오 알림톡을 보내요</span></div>
         <div class="o-en-pv-input">010-0000-0000</div><span class="o-en-pv-main">주문 시작하기</span>${d.phoneSkip ? html`<span class="o-en-pv-ghost">번호 없이 주문하기</span>` : ''}`;
     }
     return html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>손님이 처음 보는 화면</h2></div></header><div class="block-body"><div class="o-en-phone">${body}</div></div></section>`;
@@ -60,7 +60,7 @@
           <p class="o-help tnum">${d.providers.length ? `${d.providers.length}개 열었어요. ${MAX}개까지 열 수 있어요` : '하나 이상 골라 주세요'}</p></div>
           <div class="o-q"><h3>로그인하지 않은 손님도 주문할 수 있게 할까요?</h3>
             ${row('로그인 없이 주문하기 버튼 두기', d.guest ? '손님이 로그인을 건너뛰고 바로 주문할 수 있어요' : '로그인한 손님만 주문할 수 있어요', 'guest', d.guest)}
-            ${d.guest ? row('건너뛴 손님에게 휴대폰 번호 받기', '주문이 준비되면 이 번호로 알려 드릴 수 있어요', 'guestPhone', d.guestPhone) : ''}
+            ${d.guest ? row('건너뛴 손님에게 휴대폰 번호 받기', '주문이 준비되면 이 번호로 카카오 알림톡을 보낼 수 있어요', 'guestPhone', d.guestPhone) : ''}
           </div>`;
       } else if (d.mode === 'phone') {
         more = html`<div class="o-q"><h3>휴대폰 번호를 적지 않은 손님도 주문할 수 있게 할까요?</h3>${row('번호 없이 주문하기 버튼 두기', d.phoneSkip ? '번호를 적지 않아도 주문할 수 있어요' : '번호를 적어야 주문할 수 있어요', 'phoneSkip', d.phoneSkip)}</div>`;

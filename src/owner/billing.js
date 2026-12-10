@@ -100,7 +100,7 @@
     const f = B.pre;
     if (s.payTiming === '먼저 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '먼저 결제', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>전자결제 계약을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
     if (p) {
-      return ui.panel({ title: '먼저 결제 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">운영팀이 서류를 확인하고 전자계약서를 보내 드려요. 계약을 마치면 주문 받는 방식에서 주문할 때 결제를 고를 수 있어요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
+      return ui.panel({ title: '먼저 결제 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">운영팀이 서류를 확인한 뒤 전자계약서를 보내요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
     }
     return ui.panel({
       title: '먼저 결제 신청',

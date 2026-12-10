@@ -34,7 +34,7 @@
     const perks = [
       ['check', '주문한 손님만 남길 수 있어요', '영수증을 찍지 않아도 방문자 리뷰로 올라가요'],
       ['chat', '주문을 마치면 바로 리뷰 버튼이 떠요', '손님이 매장을 나서기 전에 남길 수 있어요'],
-      ['chart', '리뷰가 쌓이는 모습을 여기서 볼 수 있어요', '이번 달 몇 명이 남겼는지 바로 알려 드려요'],
+      ['chart', '리뷰가 쌓이는 모습을 여기서 볼 수 있어요', '이번 달 리뷰 수를 볼 수 있어요'],
     ];
     return html`<div class="o-nv-hero">
       <h2 class="o-nv-h">주문한 손님이<br>바로 네이버 리뷰를 남길 수 있어요</h2>
@@ -85,7 +85,7 @@
 
     const alert = again ? html`<div class="o-nv-again"><div><b>네이버 로그인이 만료됐어요</b><span>다시 연결하면 리뷰 버튼이 바로 다시 떠요</span></div>${ui.button({ label: '다시 연결하기', variant: 'primary', action: 'nv.start' })}</div>` : '';
 
-    const nums = !t.orders ? html`<div class="o-nv-empty"><b>첫 리뷰를 기다리고 있어요</b><span>주문이 들어오면 리뷰가 얼마나 쌓이는지 여기서 보여 드려요</span></div>` : html`<div class="o-nv-stats">
+    const nums = !t.orders ? html`<div class="o-nv-empty"><b>첫 리뷰를 기다리고 있어요</b><span>주문이 들어오면 리뷰 수를 여기서 볼 수 있어요</span></div>` : html`<div class="o-nv-stats">
       <div><span>이번 달 리뷰</span><b class="tnum">${t.reviews}<small>개</small></b></div>
       <div><span>리뷰를 남긴 손님</span><b class="tnum">${t.rate}<small>%</small></b></div>
       <div><span>이번 달 주문</span><b class="tnum">${fmt.num(t.orders)}<small>건</small></b></div>

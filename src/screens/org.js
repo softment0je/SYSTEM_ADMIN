@@ -146,7 +146,7 @@
       const candidates = pool.filter((s) => !App.unifiedGroupOf(s));
       const lockedN = pool.length - candidates.length;
       const lockedMsg = lockedN ? ui.msg(`통합결제 중인 그룹관에 들어간 매장 ${lockedN}곳은 넣을 수 없어요`, 'info') : '';
-      const addRow = G.adding ? html`<div class="inline-edit" style="margin-top:0;border-top:0;padding:0 0 var(--sp-16)"><div class="inline-edit-head"><h3>매장 넣기</h3><div class="btn-group">${ui.button({ label: '취소', action: 'addCancel' })}${ui.button({ label: '넣기', variant: 'primary', action: 'addSave', disabled: !G.pick })}</div></div>
+      const addRow = G.adding ? html`<div class="inline-edit" style="margin-top:0;border-top:0;padding:0 0 var(--sp-16)"><div class="inline-edit-head"><h3>매장 추가</h3><div class="btn-group">${ui.button({ label: '취소', action: 'addCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'addSave', disabled: !G.pick })}</div></div>
         ${candidates.length ? ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'pick', placeholder: '매장 고르기', options: candidates.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })), label: '넣을 매장' }) : lockedN ? '' : ui.msg(`${App.brand(g.brandId).name} 소속 매장을 모두 넣었어요`, 'ok')}${lockedMsg}</div>` : '';
       return html`<div class="page">
         ${ui.pageHead({ back, title: g.name })}
@@ -213,10 +213,10 @@
       addSave: () => { const s = App.storeBy(G.pick); if (App.unifiedGroupOf(s)) { App.toast('통합결제 중인 그룹관에 들어간 매장이라 넣을 수 없어요', 'info'); return; } s.groupIds.push(G.id); G.adding = false; App.toast(`${App.josa(s.name, '을', '를')} 그룹관에 넣었어요`); App.render(); },
       remove: async (el, code) => {
         const s = App.storeBy(code);
-        const ok = await App.modal({ title: '그룹관에서 뺄까요?', body: `${App.josa(s.name, '이', '가')} 이 그룹관 화면에서 빠져요. 매장 동작은 그대로예요`, ok: '그룹관에서 빼기', danger: true });
+        const ok = await App.modal({ title: '그룹관에서 제외할까요?', body: `${App.josa(s.name, '이', '가')} 이 그룹관 화면에 보이지 않아요`, ok: '그룹관에서 제외', danger: true });
         if (!ok) return;
         s.groupIds = s.groupIds.filter((x) => x !== G.id);
-        App.toast('그룹관에서 뺐어요');
+        App.toast('그룹관에서 제외했어요');
         App.render();
       },
     },

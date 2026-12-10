@@ -48,7 +48,7 @@
       const fixed = ui.kv([
         { label: '매장식별코드', value: s.code, num: true },
         { label: '등록한 매장명', value: s.name },
-        { label: '사업자등록번호', value: s.bizNo, num: true, tip: '사업자등록번호와 대표자는 고객센터로 바꿔 드려요' },
+        { label: '사업자등록번호', value: s.bizNo, num: true, tip: '사업자등록번호와 대표자는 고객센터에 요청해 바꿀 수 있어요' },
         { label: '대표자', value: s.owner },
         { label: '소속 브랜드', value: App.brand(s.brandId).name },
         { label: '가입일', value: fmt.date(s.createdAt), num: true },
@@ -61,12 +61,12 @@
             <label class="o-hlabel">열기</label>${ui.input({ id: `hr-open-${i}`, value: x.open, type: 'time', w: 's', on: 'hr.t' })}
             <label class="o-hlabel">닫기</label>${ui.input({ id: `hr-close-${i}`, value: x.close, type: 'time', w: 's', on: 'hr.t' })}
             <label class="o-hlabel">주문 마감</label>${ui.input({ id: `hr-last-${i}`, value: x.last, type: 'time', w: 's', on: 'hr.t' })}
-            ${ui.button({ label: '빼기', size: 'sm', variant: 'ghost', action: 'hr.del', value: i, disabled: h.length <= 1 })}
-          </div>`)}${S.err.hours ? ui.msg(S.err.hours) : ''}<div>${ui.button({ label: '영업시간 더하기', icon: 'plus', size: 'sm', action: 'hr.add' })}</div></div>`
+            ${ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'hr.del', value: i, disabled: h.length <= 1 })}
+          </div>`)}${S.err.hours ? ui.msg(S.err.hours) : ''}<div>${ui.button({ label: '영업시간 추가', icon: 'plus', size: 'sm', action: 'hr.add' })}</div></div>`
         : html`<div class="o-list">${p.hours.map((x) => html`<div class="o-list-row"><span class="o-list-title">${x.days.join(', ')}</span><span class="tnum">${x.open} ~ ${x.close}</span><span class="o-list-date tnum">주문 마감 ${x.last || '-'}</span></div>`)}</div>`;
 
-      const hol = html`<div class="o-list">${p.holidays.length ? p.holidays.map((d, i) => html`<div class="o-list-row"><span class="o-list-title tnum">${fmt.date(d)}</span>${ui.button({ label: '빼기', size: 'sm', variant: 'ghost', action: 'hol.del', value: i })}</div>`) : html`<p class="o-muted-row">휴무일을 더하면 손님 화면에 알려 드려요</p>`}</div>
-        <div class="o-inline">${ui.input({ id: 'hol-d', type: 'date', value: S.hol, w: 'm', on: 'hol.d', label: '휴무일' })}${ui.button({ label: '휴무일 더하기', size: 'sm', icon: 'plus', action: 'hol.add', disabled: !S.hol })}</div>`;
+      const hol = html`<div class="o-list">${p.holidays.length ? p.holidays.map((d, i) => html`<div class="o-list-row"><span class="o-list-title tnum">${fmt.date(d)}</span>${ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'hol.del', value: i })}</div>`) : html`<p class="o-muted-row">휴무일을 등록할 수 있어요</p>`}</div>
+        <div class="o-inline">${ui.input({ id: 'hol-d', type: 'date', value: S.hol, w: 'm', on: 'hol.d', label: '휴무일' })}${ui.button({ label: '휴무일 추가', size: 'sm', icon: 'plus', action: 'hol.add', disabled: !S.hol })}</div>`;
 
       const doc = st.bizDoc;
       const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${doc ? html`<b>${doc.name}</b><span>등록일 ${fmt.date(doc.at)}</span>` : html`<b>아직 올리지 않았어요</b><span>사업자등록증을 올리면 운영팀이 매장 정보와 함께 확인해요</span>`}</div>
@@ -136,7 +136,7 @@
         S.hours = null; App.dirty = false; App.toast('영업시간을 저장했어요. 손님 화면에 바로 보여요'); App.render();
       },
       'hol.d': (el, v) => { S.hol = v; App.render(); },
-      'hol.add': () => { const p = O.st.profile; if (!p.holidays.includes(S.hol)) p.holidays.push(S.hol); p.holidays.sort(); O.save(); S.hol = ''; App.toast('휴무일을 더했어요'); App.render(); },
+      'hol.add': () => { const p = O.st.profile; if (!p.holidays.includes(S.hol)) p.holidays.push(S.hol); p.holidays.sort(); O.save(); S.hol = ''; App.toast('휴무일을 추가했어요'); App.render(); },
       'hol.del': (el, i) => { O.st.profile.holidays.splice(Number(i), 1); O.save(); App.render(); },
       'doc.up': (el) => {
         const f = el.files && el.files[0];

@@ -193,7 +193,7 @@
       },
       ntDown: async () => {
         const n = D.notices.find((x) => x.id === S.id);
-        const ok = await App.modal({ title: '이 공지를 내릴까요?', body: '대리점 사이트 및 사장님사이트에서 빠져요', ok: '내리기', danger: true });
+        const ok = await App.modal({ title: '이 공지를 내릴까요?', body: '대리점 사이트 및 사장님사이트에 보이지 않아요', ok: '내리기', danger: true });
         if (!ok) return;
         n.status = '내림'; n.banner = false;
         App.dirty = false;

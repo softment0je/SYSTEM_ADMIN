@@ -19,7 +19,7 @@
     const d = M.edit;
     const st = O.st;
     return ui.panel({
-      title: d.id ? '메뉴 고치기' : '메뉴 더하기',
+      title: d.id ? '메뉴 수정' : '메뉴 추가',
       actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'mn.close' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'mn.save' })}`,
       body: html`<div class="o-form">
         ${ui.field({ label: '카테고리', forId: 'mn-cat', control: st.cats.length ? ui.select({ id: 'mn-cat', value: d.cat, options: st.cats.map((c) => ({ value: c.id, label: c.name })), w: 'l', on: 'mn.f' }) : html`<p class="o-help">카테고리 탭에서 먼저 카테고리를 만들어 주세요</p>`, error: M.err.cat })}
@@ -51,10 +51,10 @@
         { key: 'hidden', label: '숨기기', width: 80, align: 'center', render: (m) => ui.toggle({ checked: m.hidden, action: 'mn.hide', value: m.id, label: `${m.name} 숨기기` }) },
       ],
       rows: list,
-      empty: ui.empty({ text: st.menus.length ? '이 카테고리에 메뉴가 없어요' : '메뉴판 사진을 올리면 메뉴를 읽어 만들어 드려요. 하나씩 더할 수도 있어요', action: st.menus.length ? '' : html`<div class="btn-group">${ocrBtn('primary')}${ui.button({ label: '메뉴 더하기', icon: 'plus', action: 'mn.new' })}</div>` }),
+      empty: ui.empty({ text: st.menus.length ? '이 카테고리에 메뉴가 없어요' : '메뉴판 사진을 올리면 메뉴를 한 번에 등록할 수 있어요', action: st.menus.length ? '' : html`<div class="btn-group">${ocrBtn('primary')}${ui.button({ label: '메뉴 추가', icon: 'plus', action: 'mn.new' })}</div>` }),
     });
     const chips = html`<div class="chips" role="group" aria-label="카테고리로 거르기">${ui.chip({ label: '전체', count: counts['전체'], active: M.cat === '전체', action: 'mn.cat', value: '전체' })}${st.cats.map((c) => ui.chip({ label: c.name, count: counts[c.id], active: M.cat === c.id, action: 'mn.cat', value: c.id }))}</div>`;
-    const card = ui.tableCard({ toolbar: html`${chips}<div class="btn-group">${ocrBtn()}${ui.button({ label: '메뉴 더하기', icon: 'plus', variant: 'primary', size: 'sm', action: 'mn.new' })}</div>`, table, total: list.length, key: 'menu' });
+    const card = ui.tableCard({ toolbar: html`${chips}<div class="btn-group">${ocrBtn()}${ui.button({ label: '메뉴 추가', icon: 'plus', variant: 'primary', size: 'sm', action: 'mn.new' })}</div>`, table, total: list.length, key: 'menu' });
     return M.edit ? html`<div class="o-split">${card}${editor()}</div>` : card;
   }
   const ocrBtn = (variant = 'secondary') => html`<label class="btn btn-${variant}${variant === 'secondary' ? ' btn-sm' : ''} o-file">${ui.icon('upload', 14)}<span>메뉴판 사진으로 만들기</span><input type="file" accept="image/*" data-change="mn.ocr"></label>`;
@@ -63,8 +63,8 @@
     const rows = M.ocr;
     return ui.panel({
       title: `메뉴판 사진에서 메뉴 ${rows.length}개를 읽었어요`,
-      tip: '읽은 내용이 맞는지 보고 고쳐서 더해 주세요. 카테고리는 없으면 새로 만들어요',
-      actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'ocr.close' })}${ui.button({ label: `고른 ${rows.filter((r) => r.on).length}개 더하기`, size: 'sm', variant: 'primary', action: 'ocr.add', disabled: !rows.some((r) => r.on) })}`,
+      tip: ['읽은 내용을 확인하고 수정한 뒤 추가해 주세요', '없는 카테고리는 새로 만들어요'],
+      actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'ocr.close' })}${ui.button({ label: `고른 ${rows.filter((r) => r.on).length}개 추가`, size: 'sm', variant: 'primary', action: 'ocr.add', disabled: !rows.some((r) => r.on) })}`,
       flush: true,
       body: html`<div class="table-scroll">${ui.table({
         label: '읽은 메뉴',
@@ -83,10 +83,10 @@
     const st = O.st;
     return html`<div class="two-col o-even">${ui.panel({
       title: '카테고리', flush: true,
-      body: html`<div class="o-list">${st.cats.length ? st.cats.map((c, i) => html`<div class="o-list-row"><span class="o-list-title">${c.name}</span><span class="o-list-date tnum">메뉴 ${st.menus.filter((m) => m.cat === c.id).length}개</span><div class="btn-group">${ui.button({ title: '위로', icon: 'chevronUp', size: 'sm', variant: 'ghost', action: 'ct.up', value: c.id, disabled: i === 0 })}${ui.button({ label: '빼기', size: 'sm', variant: 'ghost', action: 'ct.del', value: c.id })}</div></div>`) : html`<div class="o-list-row"><span class="o-list-title muted">아직 카테고리가 없어요</span></div>`}</div>`,
+      body: html`<div class="o-list">${st.cats.length ? st.cats.map((c, i) => html`<div class="o-list-row"><span class="o-list-title">${c.name}</span><span class="o-list-date tnum">메뉴 ${st.menus.filter((m) => m.cat === c.id).length}개</span><div class="btn-group">${ui.button({ title: '위로', icon: 'chevronUp', size: 'sm', variant: 'ghost', action: 'ct.up', value: c.id, disabled: i === 0 })}${ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'ct.del', value: c.id })}</div></div>`) : html`<div class="o-list-row"><span class="o-list-title muted">아직 카테고리가 없어요</span></div>`}</div>`,
     })}${ui.panel({
-      title: '카테고리 더하기',
-      body: html`<div class="o-inline">${ui.input({ id: 'ct-name', value: M.catName, w: 'm', max: 12, on: 'ct.name', enter: 'ct.add', label: '카테고리 이름', bad: !!M.catErr })}${ui.button({ label: '더하기', icon: 'plus', action: 'ct.add', disabled: !M.catName.trim() })}</div>${M.catErr ? ui.msg(M.catErr) : html`<p class="o-help">손님 화면에 이 순서대로 보여요</p>`}`,
+      title: '카테고리 추가',
+      body: html`<div class="o-inline">${ui.input({ id: 'ct-name', value: M.catName, w: 'm', max: 12, on: 'ct.name', enter: 'ct.add', label: '카테고리 이름', bad: !!M.catErr })}${ui.button({ label: '추가', icon: 'plus', action: 'ct.add', disabled: !M.catName.trim() })}</div>${M.catErr ? ui.msg(M.catErr) : html`<p class="o-help">손님 화면에 이 순서대로 보여요</p>`}`,
     })}</div>`;
   }
 
@@ -94,17 +94,17 @@
     const st = O.st;
     const o = M.opt;
     const list = ui.panel({
-      title: '옵션', flush: true, actions: o ? '' : ui.button({ label: '옵션 더하기', icon: 'plus', size: 'sm', action: 'op.new' }),
-      body: html`<div class="o-list">${st.optGroups.length ? st.optGroups.map((g) => html`<div class="o-list-row"><span class="o-list-title"><b>${g.name}</b> ${g.required ? ui.badge('필수', 'brand') : ui.badge('선택', 'neutral')}<span class="o-step-sub">${g.items.map((it) => `${it.name}${it.price ? ` +${fmt.num(it.price)}` : ''}`).join(', ')}</span></span><span class="o-list-date tnum">메뉴 ${st.menus.filter((m) => m.opts.includes(g.id)).length}개</span><div class="btn-group">${ui.button({ label: '고치기', size: 'sm', action: 'op.edit', value: g.id })}${ui.button({ label: '빼기', size: 'sm', variant: 'ghost', action: 'op.del', value: g.id })}</div></div>`) : html`<div class="o-list-row"><span class="o-list-title muted">아직 옵션이 없어요</span></div>`}</div>`,
+      title: '옵션', flush: true, actions: o ? '' : ui.button({ label: '옵션 추가', icon: 'plus', size: 'sm', action: 'op.new' }),
+      body: html`<div class="o-list">${st.optGroups.length ? st.optGroups.map((g) => html`<div class="o-list-row"><span class="o-list-title"><b>${g.name}</b> ${g.required ? ui.badge('필수', 'brand') : ui.badge('선택', 'neutral')}<span class="o-step-sub">${g.items.map((it) => `${it.name}${it.price ? ` +${fmt.num(it.price)}` : ''}`).join(', ')}</span></span><span class="o-list-date tnum">메뉴 ${st.menus.filter((m) => m.opts.includes(g.id)).length}개</span><div class="btn-group">${ui.button({ label: '수정', size: 'sm', action: 'op.edit', value: g.id })}${ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'op.del', value: g.id })}</div></div>`) : html`<div class="o-list-row"><span class="o-list-title muted">아직 옵션이 없어요</span></div>`}</div>`,
     });
     const form = !o ? '' : ui.panel({
-      title: o.id ? '옵션 고치기' : '옵션 더하기',
+      title: o.id ? '옵션 수정' : '옵션 추가',
       actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'op.close' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'op.save' })}`,
       body: html`<div class="o-form">
         ${ui.field({ label: '옵션 이름', forId: 'op-name', control: ui.input({ id: 'op-name', value: o.name, w: 'm', max: 12, on: 'op.f', bad: !!o.err }) })}
         <div class="check-row">${ui.checkbox({ id: 'op-req', checked: o.required, label: '꼭 고르게 하기', on: 'op.chk' })}${ui.checkbox({ id: 'op-multi', checked: o.multi, label: '여러 개 고르게 하기', on: 'op.chk' })}</div>
-        <div class="o-opt-items">${o.items.map((it, i) => html`<div class="o-inline">${ui.input({ id: `op-it-${i}`, value: it.name, w: 'm', max: 15, on: 'op.it', label: '항목 이름' })}${ui.input({ id: `op-pr-${i}`, value: it.price === '' ? '' : fmt.num(it.price), w: 's', num: true, suffix: '원', on: 'op.it', label: '추가 금액' })}${ui.button({ title: '항목 빼기', icon: 'close', size: 'sm', variant: 'ghost', action: 'op.rm', value: i, disabled: o.items.length <= 1 })}</div>`)}</div>
-        ${ui.button({ label: '항목 더하기', icon: 'plus', size: 'sm', action: 'op.addIt' })}
+        <div class="o-opt-items">${o.items.map((it, i) => html`<div class="o-inline">${ui.input({ id: `op-it-${i}`, value: it.name, w: 'm', max: 15, on: 'op.it', label: '항목 이름' })}${ui.input({ id: `op-pr-${i}`, value: it.price === '' ? '' : fmt.num(it.price), w: 's', num: true, suffix: '원', on: 'op.it', label: '추가 금액' })}${ui.button({ title: '항목 삭제', icon: 'close', size: 'sm', variant: 'ghost', action: 'op.rm', value: i, disabled: o.items.length <= 1 })}</div>`)}</div>
+        ${ui.button({ label: '항목 추가', icon: 'plus', size: 'sm', action: 'op.addIt' })}
         ${o.err ? ui.msg(o.err) : ''}
       </div>`,
     });
@@ -117,7 +117,7 @@
     const sold = shown.filter((m) => m.sold).length;
     const hid = st.menus.length - shown.length;
     const parts = [sold ? `품절 ${sold}개` : '', hid ? `숨긴 메뉴 ${hid}개` : ''].filter(Boolean);
-    if (!st.menus.length) return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: '메뉴를 더해 주세요', sub: '메뉴판 사진을 올리면 한 번에 만들 수 있어요' });
+    if (!st.menus.length) return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: '메뉴를 등록해 주세요', sub: '메뉴판 사진을 올리면 한 번에 만들 수 있어요' });
     return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: `${shown.length - sold}개`, sub: parts.length ? `${parts.join(', ')}는 지금 손님이 주문할 수 없어요` : '모든 메뉴를 주문할 수 있어요' });
   }
 
@@ -130,7 +130,7 @@
       const sold = st.menus.filter((m) => m.sold).length;
       return O.page({
         title: '메뉴판 관리',
-        tip: ['고친 메뉴는 저장하면 바로 손님 화면에 보여요', '품절은 오늘만 쓰고, 숨기기는 다시 켤 때까지 손님 화면에서 빼요'],
+        tip: ['고친 메뉴는 저장하면 바로 손님 화면에 보여요', '품절은 오늘만 쓰고, 숨기기는 다시 켤 때까지 손님 화면에 보이지 않아요'],
         body: html`${M.ocr ? '' : menuHero(st)}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'mn.tab' })), M.tab)}${M.ocr ? ocrView() : { menu: menuTab, cat: catTab, opt: optTab }[M.tab]()}`,
       });
     },
@@ -184,7 +184,7 @@
         });
         O.save(); O.remakeOrders(); M.ocr = null; M.tab = 'menu';
         O.log('상태 변경', `사장님이 메뉴판 사진으로 메뉴 ${picked.length}개를 등록했어요`);
-        App.toast(`메뉴 ${picked.length}개를 더했어요. 조리시간과 옵션을 채워 주세요`); App.render();
+        App.toast(`메뉴 ${picked.length}개를 추가했어요`); App.render();
       },
       'ct.name': (el, v) => { M.catName = v; M.catErr = ''; App.render(); },
       'ct.add': () => {
@@ -196,8 +196,8 @@
       'ct.up': (el, id) => { const a = O.st.cats; const i = a.findIndex((c) => c.id === id); [a[i - 1], a[i]] = [a[i], a[i - 1]]; O.save(); App.render(); },
       'ct.del': async (el, id) => {
         const n = O.st.menus.filter((m) => m.cat === id).length;
-        if (n) { App.toast(`메뉴 ${n}개를 다른 카테고리로 옮기면 뺄 수 있어요`, 'info'); return; }
-        const ok = await App.modal({ title: `${catName(id)} 카테고리를 뺄까요?`, body: '손님 화면에서 이 카테고리가 사라져요', ok: '빼기', cancel: '닫기' });
+        if (n) { App.toast(`메뉴 ${n}개를 다른 카테고리로 옮기면 삭제할 수 있어요`, 'info'); return; }
+        const ok = await App.modal({ title: `${catName(id)} 카테고리를 삭제할까요?`, body: '손님 화면에서 이 카테고리가 사라져요', ok: '삭제', cancel: '닫기' });
         if (!ok) return;
         O.st.cats = O.st.cats.filter((c) => c.id !== id); O.save(); App.render();
       },
@@ -222,7 +222,7 @@
       'op.del': async (el, id) => {
         const g = O.st.optGroups.find((x) => x.id === id);
         const n = O.st.menus.filter((m) => m.opts.includes(id)).length;
-        const ok = await App.modal({ title: `${g.name} 옵션을 뺄까요?`, body: n ? `메뉴 ${n}개에서도 이 옵션이 빠져요` : '손님 화면에서 이 옵션이 사라져요', ok: '빼기', cancel: '닫기' });
+        const ok = await App.modal({ title: `${g.name} 옵션을 삭제할까요?`, body: n ? `메뉴 ${n}개에서도 이 옵션을 삭제해요` : '손님 화면에서 이 옵션이 사라져요', ok: '삭제', cancel: '닫기' });
         if (!ok) return;
         O.st.optGroups = O.st.optGroups.filter((x) => x.id !== id);
         O.st.menus.forEach((m) => { m.opts = m.opts.filter((x) => x !== id); });

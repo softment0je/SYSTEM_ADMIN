@@ -177,7 +177,7 @@
         App.render();
       },
       del: async (el, id) => {
-        const ok = await App.modal({ title: '이 배송을 삭제할까요?', body: '배송 목록에서 빠지고 되돌릴 수 없어요', ok: '삭제', danger: true });
+        const ok = await App.modal({ title: '이 배송을 삭제할까요?', body: '삭제한 배송은 되돌릴 수 없어요', ok: '삭제', danger: true });
         if (!ok) return;
         const i = D.deliveries.findIndex((x) => x.id === id);
         const gone = D.deliveries.splice(i, 1)[0];

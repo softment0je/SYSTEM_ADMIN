@@ -75,9 +75,9 @@
       const tables = O.st.tables.length;
       const callTxt = cn.type === 'phone4' ? '5678' : String(cn.start).padStart(cn.digits, '0');
       const pv = {
-        '테이블 QR': { head: '테이블 3', lines: [d.payEat === 'now' ? '주문할 때 결제해요' : '주문이 테이블에 쌓이고 나갈 때 카운터에서 계산해요', '주문은 테이블로 가져다 드려요'], where: '테이블 3' },
-        '포장 QR': { head: '포장', lines: [d.payTake === 'now' ? '주문할 때 결제해요' : '받아 갈 때 결제해요', '준비되면 호출번호로 알려 드려요'], where: `포장 ${callTxt}` },
-        '픽업 QR': { head: d.eat && d.take ? '먹고가기 / 포장 고르기' : d.take ? '포장' : '먹고가기', lines: ['주문할 때 결제해요', '준비되면 호출번호로 알려 드려요'], where: `${d.eat && d.take ? '먹고가기 또는 포장 ' : d.take ? '포장 ' : ''}${callTxt}` },
+        '테이블 QR': { head: '테이블 3', lines: [d.payEat === 'now' ? '주문할 때 결제해요' : '주문이 테이블에 쌓이고 나갈 때 카운터에서 계산해요', '주문한 음식은 직원이 테이블로 가져가요'], where: '테이블 3' },
+        '포장 QR': { head: '포장', lines: [d.payTake === 'now' ? '주문할 때 결제해요' : '받아 갈 때 결제해요', '준비되면 호출번호로 불러요'], where: `포장 ${callTxt}` },
+        '픽업 QR': { head: d.eat && d.take ? '먹고가기 / 포장 고르기' : d.take ? '포장' : '먹고가기', lines: ['주문할 때 결제해요', '준비되면 호출번호로 불러요'], where: `${d.eat && d.take ? '먹고가기 또는 포장 ' : d.take ? '포장 ' : ''}${callTxt}` },
         '비주문형 QR': { head: O.st.profile.displayName, lines: ['메뉴판만 보여 줘요'], where: '주문 없음' },
       }[tab];
       const cards = d.mode === 'table' ? (tables ? tables : 0) + (d.take ? 1 : 0) : 1;
@@ -229,8 +229,8 @@
         title: '직원 호출',
         tip: O.st.setup.mode === 'pickup' ? '주문하고 직접 받는 매장에서 직원 호출을 어떻게 쓸지는 정하는 중이에요' : '손님 주문 화면에 직원 호출 버튼이 보여요',
         body: html`<div class="two-col o-even">${ui.panel({ title: '호출 설정', body: html`${row('on', '직원 호출 쓰기')}${row('voice', '호출하면 소리로 알리기')}${row('print', '호출하면 주문서 출력하기')}` })}
-          ${ui.panel({ title: '호출 항목', body: html`<div class="o-tags">${c.items.map((x, i) => html`<span class="o-tag">${x}<button type="button" data-action="sc.del" data-value="${i}" aria-label="${x} 빼기">${ui.icon('close', 12)}</button></span>`)}</div>
-            <div class="o-inline">${ui.input({ id: 'sc-item', value: C.item, w: 'm', max: 10, on: 'sc.item', enter: 'sc.add', label: '호출 항목', disabled: !c.on || c.items.length >= 8 })}${ui.button({ label: '항목 더하기', icon: 'plus', size: 'sm', action: 'sc.add', disabled: !c.on || !C.item.trim() || c.items.length >= 8 })}</div>${c.items.length >= 8 ? html`<p class="o-help">호출 항목은 8개까지 둘 수 있어요</p>` : ''}` })}</div>`,
+          ${ui.panel({ title: '호출 항목', body: html`<div class="o-tags">${c.items.map((x, i) => html`<span class="o-tag">${x}<button type="button" data-action="sc.del" data-value="${i}" aria-label="${x} 삭제">${ui.icon('close', 12)}</button></span>`)}</div>
+            <div class="o-inline">${ui.input({ id: 'sc-item', value: C.item, w: 'm', max: 10, on: 'sc.item', enter: 'sc.add', label: '호출 항목', disabled: !c.on || c.items.length >= 8 })}${ui.button({ label: '항목 추가', icon: 'plus', size: 'sm', action: 'sc.add', disabled: !c.on || !C.item.trim() || c.items.length >= 8 })}</div>${c.items.length >= 8 ? html`<p class="o-help">호출 항목은 8개까지 둘 수 있어요</p>` : ''}` })}</div>`,
       });
     },
     actions: {

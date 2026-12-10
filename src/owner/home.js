@@ -11,12 +11,12 @@
     const first = O.orders.length ? O.orders[O.orders.length - 1] : null;
     const info = [
       { sub: `가입일 ${fmt.date(s.createdAt)}` },
-      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올려 주세요. 가입 때 건너뛰었어요', link: st.bizDoc ? null : { label: '올리기', href: '#/docs' } },
+      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올려 주세요', link: st.bizDoc ? null : { label: '올리기', href: '#/docs' } },
       { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
-      { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요. 운영팀이 주문 화면을 검수하면 다음 단계로 넘어가요` : '메뉴를 등록해 주세요. 메뉴판 사진을 올리면 메뉴를 읽어 만들어 드려요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
+      { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${s.payMethod}를 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
       { sub: s.stages[5] === 'na' ? '먼저 결제를 쓸 때만 해요' : st.prepay && st.prepay.status === '계약 완료' ? '전자결제 계약을 마쳤어요' : '운영팀과 전자결제 계약을 진행하고 있어요' },
-      { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}. 설치 날짜는 운영팀이 연락드려요` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
+      { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
     const now = s.stages.findIndex((x) => x === 'wait');

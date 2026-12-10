@@ -142,7 +142,7 @@
       const stats = [['주문', fmt.num(ok.length) + '건'], ['객단가', fmt.won(ok.length ? Math.round(total / ok.length) : 0)], ['취소 금액', fmt.won(sum(cancel))]];
       return O.page({
         title: '매출 한눈에 보기',
-        tip: '매출은 취소한 주문을 빼고 메뉴 금액으로 세요',
+        tip: '매출은 취소한 주문을 제외한 메뉴 금액 합계예요',
         actions: ui.button({ label: '매출 상세', href: '#/sales/detail' }),
         body: html`<div class="o-filter">${periodSeg(SS.period, 'sl.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>
           ${hero}<div class="o-stats">${stats.map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
@@ -314,7 +314,7 @@
         title: '지금 정산 계좌',
         actions: A.open ? '' : ui.button({ label: a ? '계좌 바꾸기' : '계좌 등록', size: 'sm', variant: a ? 'secondary' : 'primary', action: 'ac.open' }),
         body: a ? ui.kv([{ label: '은행', value: a.bank }, { label: '계좌번호', value: `****${a.last4}`, num: true }, { label: '예금주', value: a.holder }, { label: '등록일', value: fmt.date(a.at), num: true }, { label: '확인', value: ui.badge(a.verified ? '예금주 확인 완료' : '확인 중', a.verified ? 'ok' : 'warn') }], 1)
-          : ui.empty({ icon: 'card', text: s.payTiming === '먼저 결제' ? '정산 받을 계좌를 등록해 주세요. 등록해야 정산금을 보내 드려요' : '먼저 결제를 쓰면 정산 받을 계좌가 필요해요. 미리 등록해 둘 수 있어요' }),
+          : ui.empty({ icon: 'card', text: s.payTiming === '먼저 결제' ? '정산 받을 계좌를 등록해 주세요' : '먼저 결제를 쓰면 정산 받을 계좌가 필요해요. 미리 등록해 둘 수 있어요' }),
       });
       const form = !A.open ? '' : ui.panel({
         title: a ? '새 정산 계좌' : '정산 계좌 등록',

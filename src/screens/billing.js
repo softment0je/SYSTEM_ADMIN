@@ -145,7 +145,7 @@
   const failSum = (rows) => rows.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
   App.screens.billing = App.listScreen({
     id: 'bl', menu: 'billing', title: '청구 이력', rowKey: 'id', rowHref: (b) => `#/stores/${b.code}/billing`,
-    tip: ['합계는 결제 실패 건을 빼고 셈해요', '적용 기준은 정산일이 아니라 결제일자예요'],
+    tip: ['합계는 결제 실패 건을 제외한 금액이에요', '적용 기준은 정산일이 아니라 결제일자예요'],
     rows: allBills,
     emptyText: '청구한 내역이 없어요',
     filters: [
@@ -300,11 +300,11 @@
     if (!x) return '';
     const e = F.errors;
     const opts = x.kind === '대리점' ? D.agencies.filter((a) => a.status === '활성').map((a) => ({ value: a.id, label: `${a.name} (${a.grade})` })) : x.kind === '브랜드' ? D.brands.filter((b) => b.id !== 'b0').map((b) => ({ value: b.id, label: b.name })) : null;
-    return html`<div style="padding:var(--sp-16) var(--sp-24) 0"><div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0"><div class="inline-edit-head"><h3>정책 걸기</h3><div class="btn-group">${ui.button({ label: '취소', action: 'asCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'asSave' })}</div></div><div class="inline-fields">
+    return html`<div style="padding:var(--sp-16) var(--sp-24) 0"><div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0"><div class="inline-edit-head"><h3>정책 적용</h3><div class="btn-group">${ui.button({ label: '취소', action: 'asCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'asSave' })}</div></div><div class="inline-fields">
       ${ui.field({ label: '대상', control: ui.segmented({ items: ['대리점', '브랜드', '매장'].map((k) => ({ value: k, label: k })), value: x.kind, action: 'asKind', label: '대상 종류' }) })}
       ${opts ? ui.field({ label: x.kind, forId: 'as-id', control: ui.select({ id: 'as-id', value: x.id, w: 'm', placeholder: `${x.kind} 고르기`, on: 'asF', bad: !!e.asId, options: opts }), error: e.asId })
         : ui.field({ label: '매장식별코드', tip: ['대리점이나 브랜드에 정책이 없는 매장만 걸 수 있어요'], forId: 'as-id', control: ui.input({ id: 'as-id', value: x.id, w: 's', max: 7, on: 'asF', bad: !!e.asId }), error: e.asId })}
-      ${ui.field({ label: '정책', forId: 'as-policyId', control: ui.select({ id: 'as-policyId', value: x.policyId, w: 'm', on: 'asF', options: [{ value: 'none', label: '정책 빼기' }, ...D.feePolicies.filter((p) => p.id !== 'p0').map((p) => ({ value: p.id, label: p.name }))] }) })}
+      ${ui.field({ label: '정책', forId: 'as-policyId', control: ui.select({ id: 'as-policyId', value: x.policyId, w: 'm', on: 'asF', options: [{ value: 'none', label: '정책 해제' }, ...D.feePolicies.filter((p) => p.id !== 'p0').map((p) => ({ value: p.id, label: p.name }))] }) })}
       ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'as-from', control: ui.input({ id: 'as-from', type: 'date', value: x.from, w: 's', on: 'asF', bad: !!e.asFrom }), error: e.asFrom })}
       ${ui.field({ label: '사유', forId: 'as-reason', control: ui.input({ id: 'as-reason', value: x.reason, w: 'l', max: 100, on: 'asF', bad: !!e.asReason }), error: e.asReason })}
     </div></div></div>`;
@@ -336,7 +336,7 @@
           ${tab === 'assign' ? ui.panel({
             title: '정책 적용 대상',
             tip: ['기본 정책이 아닌 정책을 건 대상과, 행을 직접 수정한 매장이에요', '특정 매장만 다르게 받으려면 매장 상세에서 직접 수정해요'],
-            actions: ui.button({ label: '정책 걸기', icon: 'plus', action: 'asOpen', disabled: !can || !!F.assign || !!F.pEdit || !!F.cEdit, title: can ? null : ADMIN_TIP }),
+            actions: ui.button({ label: '정책 적용', icon: 'plus', action: 'asOpen', disabled: !can || !!F.assign || !!F.pEdit || !!F.cEdit, title: can ? null : ADMIN_TIP }),
             flush: true,
             body: html`${assignBox()}${ui.table({
               rows: assigned, rowKey: 'key', label: '정책 적용 대상',
@@ -346,7 +346,7 @@
                 { key: 'name', label: '대상', width: 184, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>` },
                 { key: 'policy', label: '적용한 정책', width: 168, render: (r) => r.policy || html`<span class="muted">${r.kind === '매장' ? App.policyOf(App.storeBy(r.id)).policy.name + ' 따름' : '-'}</span>` },
                 { key: 'reach', label: '따르는 매장', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : `${D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === r.name).length}곳`) },
-                { key: 'over', label: '직접 수정', width: 240, render: (r) => html`${r.over ? html`결제수단 ${r.over}개 <span class="sub">${r.overLog ? r.overLog.reason : ''}</span>` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 빼기'} 예약</div>` : ''}` },
+                { key: 'over', label: '직접 수정', width: 240, render: (r) => html`${r.over ? html`결제수단 ${r.over}개 <span class="sub">${r.overLog ? r.overLog.reason : ''}</span>` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
               ],
             })}`,
           }) : ''}
@@ -482,12 +482,12 @@
         const name = targetName(x.kind, id);
         const affected = x.kind === '매장' ? 1 : D.stores.filter((s) => s.serviceStatus !== '해지' && (x.kind === '브랜드' ? s.brandId === id : s.salesAttr.type === 'agency' && s.salesAttr.id === id)).length;
         if (!(await App.confirmOverwrite(t.policyPending))) return;
-        const ok = await App.modal({ title: pid ? '정책을 걸까요?' : '정책을 뺄까요?', body: `${fmt.date(x.from)} 결제분부터 ${name}${x.kind === '매장' ? '' : ` 소속 매장 ${affected}곳`}에 ${pid ? App.josa(App.policy(pid).name, '을', '를') + ' 적용해요' : '위 순서의 정책이나 기본 정책을 적용해요'}`, ok: pid ? '정책 걸기' : '정책 빼기', danger: !pid });
+        const ok = await App.modal({ title: pid ? '정책을 적용할까요?' : '정책을 해제할까요?', body: `${fmt.date(x.from)} 결제분부터 ${name}${x.kind === '매장' ? '' : ` 소속 매장 ${affected}곳`}에 ${pid ? App.josa(App.policy(pid).name, '을', '를') + ' 적용해요' : '위 순서의 정책이나 기본 정책을 적용해요'}`, ok: pid ? '정책 적용' : '정책 해제', danger: !pid });
         if (!ok) return;
         const now = x.from === App.TODAY;
         if (now) { t.policyId = pid; t.policyPending = null; } else t.policyPending = { policyId: pid, from: x.from, reason: x.reason.trim() };
         const when = now ? '' : `${fmt.date(x.from)} 결제분부터 `;
-        const what = pid ? `${when}${roOf(App.policy(pid).name)} ${now ? '바꿨어요' : '바꾸도록 예약했어요'}` : `${when}${now ? '뺐어요' : '빼도록 예약했어요'}`;
+        const what = pid ? `${when}${roOf(App.policy(pid).name)} ${now ? '바꿨어요' : '바꾸도록 예약했어요'}` : `${when}${now ? '해제했어요' : '해제하도록 예약했어요'}`;
         const line = `${x.kind === '매장' ? '' : `${name} ${x.kind} `}수수료 정책을 ${what}. 사유: ${x.reason.trim()}`;
         if (x.kind === '매장') App.addLog(t, '수정', line);
         else if (x.kind === '브랜드') D.stores.filter((s) => s.brandId === id).forEach((s) => App.addLog(s, '수정', line));

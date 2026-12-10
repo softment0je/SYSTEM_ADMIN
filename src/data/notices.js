@@ -32,7 +32,7 @@
     {
       id: 'N008', cat: '공지사항', to: '사장님', grades: [], banner: false, bannerText: '',
       title: '연말 정산 일정 안내', status: '게시', postedAt: '2026-11-20', author: '박준호',
-      body: p('12월 31일 결제분은 공휴일을 빼고 영업일 3일 뒤에 정산해요.'),
+      body: p('12월 31일 결제분은 공휴일을 제외하고 영업일 3일 뒤에 정산해요.'),
     },
     {
       id: 'N007', cat: '업데이트', to: '대리점', grades: [], banner: false, bannerText: '',

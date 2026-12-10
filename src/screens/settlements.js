@@ -42,7 +42,7 @@
     const list = D.holidayList.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
     return ui.panel({
       title: '공휴일 관리',
-      tip: ['공휴일은 정산일을 셀 때 영업일에서 빼요', '주말은 따로 넣지 않아도 빼요'],
+      tip: ['공휴일은 영업일에서 제외해요', '주말은 자동으로 영업일에서 제외해요'],
       actions: ui.button({ label: '닫기', action: 'holClose' }),
       flush: true,
       body: html`${can ? html`<div class="inline-edit" style="margin:var(--sp-16) var(--sp-24)"><div class="form-grid">
@@ -101,7 +101,7 @@
         if (Object.keys(e).length) return App.render();
         D.holidayList.push({ date: C.hd.date, name: C.hd.name.trim() });
         App.holidays = D.holidayList.map((h) => h.date);
-        App.toast(`${fmt.date(C.hd.date)}을 공휴일로 넣었어요. 이날은 정산일에서 빼요`);
+        App.toast(`${fmt.date(C.hd.date)}을 공휴일로 등록했어요`);
         C.hd = { date: '', name: '' }; App.dirty = false;
         App.render();
       },
