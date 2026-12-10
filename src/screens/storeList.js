@@ -9,7 +9,9 @@
     q: '', company: '', brand: '', cls: '', billing: '', biz: '', svc: '',
     stage: '', pay: '', installFrom: '', installTo: '', feeMin: '', feeMax: '',
   };
-  const S = { f: { ...EMPTY_F }, open: true, chip: '전체', page: 1, hidden: new Set(['fee']), colQ: '', qk: 'name' };
+  /* d, qkD 는 칸에 넣고 있는 조건, f, qk 는 '검색'을 눌러 적용한 조건. 칸을 바꿀 때마다 찾지 않는다 (2026-12-10) */
+  const S = { f: { ...EMPTY_F }, d: { ...EMPTY_F }, open: true, chip: '전체', page: 1, hidden: new Set(['fee']), colQ: '', qk: 'name', qkD: 'name' };
+  const isDirty = () => S.qkD !== S.qk || JSON.stringify(S.d) !== JSON.stringify(S.f);
   /* 검색어는 무엇으로 찾을지 먼저 고르고 한 칸에 넣는다 (2026-12-08) */
   const QKEYS = [['name', '매장명', (s) => s.name], ['code', '매장식별코드', (s) => s.code], ['bizNo', '사업자등록번호', (s) => s.bizNo], ['owner', '대표자명', (s) => s.owner], ['phone', '연락처', (s) => s.phone]];
 
@@ -46,8 +48,8 @@
   const activeCount = () => Object.keys(EMPTY_F).filter((k) => S.f[k] !== '').length;
   const num = (v) => (v === '' || isNaN(Number(v)) ? null : Number(v));
   const rangeBad = () => ({
-    install: S.f.installFrom && S.f.installTo && S.f.installFrom > S.f.installTo,
-    fee: num(S.f.feeMin) != null && num(S.f.feeMax) != null && num(S.f.feeMin) > num(S.f.feeMax),
+    install: S.d.installFrom && S.d.installTo && S.d.installFrom > S.d.installTo,
+    fee: num(S.d.feeMin) != null && num(S.d.feeMax) != null && num(S.d.feeMin) > num(S.d.feeMax),
   });
 
   function filtered() {
@@ -82,10 +84,11 @@
   }
 
   function searchPanel() {
-    const f = S.f;
+    const f = S.d;
     const n = activeCount();
     const toggle = ui.button({ label: S.open ? '상세 검색 접기' : '상세 검색 펼치기', variant: 'ghost', size: 'sm', icon: S.open ? 'chevronUp' : 'chevronDown', action: 'toggle' });
-    const reset = ui.button({ label: '조건 초기화', size: 'sm', icon: 'refresh', action: 'reset', disabled: n === 0 });
+    const reset = ui.button({ label: '조건 초기화', size: 'sm', icon: 'refresh', action: 'reset', disabled: n === 0 && !isDirty() });
+    const search = ui.button({ label: '검색', size: 'sm', variant: 'primary', icon: 'search', action: 'search' });
     if (!S.open) {
       return html`<section class="search-panel" aria-label="상세 검색"><div class="search-summary"><p class="search-summary-text">${n ? html`검색 조건 <b class="tnum">${n}</b>개 적용 중` : '전체 매장'}</p><div class="btn-group">${reset}${toggle}</div></div></section>`;
     }
@@ -97,7 +100,7 @@
 
     /* 5열에 세 줄로 모으고 칸은 칸 너비를 꽉 채운다 (2026-12-08) */
     return html`<section class="search-panel" aria-label="상세 검색"><div class="search-grid is-5">
-      <div class="span-2">${ui.field({ label: '검색어', forId: 'sl-q', control: html`<div class="search-key">${ui.select({ id: 'sl-qk', value: S.qk, w: 's', on: 'qk', label: '검색 기준', options: QKEYS.map(([k, l]) => ({ value: k, label: l })) })}${ui.input({ id: 'sl-q', value: f.q, w: 'full', max: 30, on: 'f' })}</div>` })}</div>
+      <div class="span-2">${ui.field({ label: '검색어', forId: 'sl-q', control: html`<div class="search-key">${ui.select({ id: 'sl-qk', value: S.qkD, w: 's', on: 'qk', label: '검색 기준', options: QKEYS.map(([k, l]) => ({ value: k, label: l })) })}${ui.input({ id: 'sl-q', value: f.q, w: 'full', max: 30, on: 'f' })}</div>` })}</div>
       ${sel('company', '기업', D.companies.map((c) => ({ value: c.id, label: c.name })))}
       ${sel('brand', '브랜드', brands.map((b) => ({ value: b.id, label: b.name })))}
       ${ui.field({ label: '수수료율', tip: ['결제 수수료를 받는 매장의 총 수수료율로 찾아요'], control: range('feeMin', 'feeMax', 'text', 'xs', '%', bad.fee ? '최솟값이 최댓값보다 커요' : null) })}
@@ -108,7 +111,7 @@
       ${ui.field({ label: '운영 단계', tip: ['지금 할 일 단계로 찾아요', '끝나지 않은 첫 단계가 지금 할 일이에요'], forId: 'sl-stage', control: ui.select({ id: 'sl-stage', value: f.stage, w: 'm', placeholder: '전체', on: 'f', options: [...App.STAGES.map((s, i) => ({ value: s, label: `${i + 1}. ${s}` })), { value: 'all-done', label: '모든 단계 완료' }] }) })}
       ${sel('pay', '이용료 상태', ['정상', '결제 실패', '무료 기간', '첫 결제 전', '해당 없음'], 's')}
       <div class="span-2">${ui.field({ label: '설치일', control: range('installFrom', 'installTo', 'date', 's', null, bad.install ? '시작일이 종료일보다 늦어요' : null) })}</div>
-      <div class="search-actions span-2">${reset}${toggle}</div>
+      <div class="search-actions span-2">${reset}${search}${toggle}</div>
     </div></section>`;
   }
 
@@ -138,6 +141,7 @@
       if (q.company || q.brand) {
         S.f = { ...EMPTY_F, company: q.company || '', brand: q.brand || '' };
         if (S.f.brand && !S.f.company) S.f.company = App.brand(S.f.brand).companyId;
+        S.d = { ...S.f };
         S.chip = '전체';
         S.open = true;
       }
@@ -168,17 +172,17 @@
       </div>`;
     },
     actions: {
-      qk: (el, v) => { S.qk = v; S.page = 1; App.render(); },
+      qk: (el, v) => { S.qkD = v; },
       f: (el, v) => {
         const key = el.id.slice(3);
-        S.f[key] = v;
+        S.d[key] = v;
         if (key === 'company') {
-          if (S.f.brand && v && App.brand(S.f.brand).companyId !== v) S.f.brand = '';
+          if (S.d.brand && v && App.brand(S.d.brand).companyId !== v) S.d.brand = '';
         }
-        if (key === 'brand' && v) S.f.company = App.brand(v).companyId;
-        S.page = 1;
-        App.render();
+        if (key === 'brand' && v) S.d.company = App.brand(v).companyId;
+        if (el.tagName === 'SELECT') App.render();
       },
+      search: () => { S.f = { ...S.d }; S.qk = S.qkD; S.page = 1; App.render(); },
       toggle: () => { S.open = !S.open; App.render(); },
       chip: (el, v) => { S.chip = v; S.page = 1; App.render(); },
       page: (el, v) => { S.page = Number(v); App.render(); const sc = document.querySelector('[data-keep-scroll="stores"]'); if (sc) sc.scrollTop = 0; },
@@ -186,6 +190,7 @@
       colQ: (el, v) => { S.colQ = v; App.render(); },
       reset: () => {
         S.f = { ...EMPTY_F };
+        S.d = { ...EMPTY_F };
         S.chip = '전체';
         S.page = 1;
         if (App.ctx.query.company || App.ctx.query.brand) location.hash = App.withQuery({ company: null, brand: null });

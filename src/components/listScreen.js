@@ -11,8 +11,10 @@
     const id = cfg.id;
     const keysOf = (f) => (f.type === 'date' || f.type === 'num' ? [f.key + 'From', f.key + 'To'] : [f.key]);
     const empty = () => Object.fromEntries(cfg.filters.flatMap(keysOf).map((k) => [k, '']));
-    const L = { f: empty(), open: cfg.open !== false, chip: cfg.chips ? cfg.chips.items[0] : null, page: 1 };
+    /* d 는 칸에 넣고 있는 조건, f 는 '검색'을 눌러 적용한 조건 */
+    const L = { f: empty(), d: empty(), open: cfg.open !== false, chip: cfg.chips ? cfg.chips.items[0] : null, page: 1 };
     const count = () => Object.values(L.f).filter((v) => v !== '').length;
+    const dirty = () => JSON.stringify(L.d) !== JSON.stringify(L.f);
     const numOr = (v) => (v === '' || isNaN(Number(v)) ? null : Number(v));
 
     function pass(row) {
@@ -39,15 +41,15 @@
     function field(f) {
       const fid = `${id}-${f.key}`;
       if (f.type === 'date' || f.type === 'num') {
-        const a = L.f[f.key + 'From'], b = L.f[f.key + 'To'];
+        const a = L.d[f.key + 'From'], b = L.d[f.key + 'To'];
         const bad = f.type === 'date' ? a && b && a > b : numOr(a) != null && numOr(b) != null && numOr(a) > numOr(b);
         return ui.field({ label: f.label, tip: f.tip, control: ui.range({ from: fid + 'From', to: fid + 'To', values: [a, b], type: f.type === 'date' ? 'date' : 'text', w: f.w || (f.type === 'date' ? 's' : 'xs'), suffix: f.suffix, on: 'list.f', max: f.type === 'num' ? 12 : null, error: bad ? (f.type === 'date' ? '시작일이 종료일보다 늦어요' : '최솟값이 최댓값보다 커요') : null }) });
       }
       if (f.type === 'select') {
-        const options = typeof f.options === 'function' ? f.options(L.f) : f.options;
-        return ui.field({ label: f.label, tip: f.tip, forId: fid, control: ui.select({ id: fid, value: L.f[f.key], w: f.w || 'm', placeholder: '전체', on: 'list.f', options }) });
+        const options = typeof f.options === 'function' ? f.options(L.d) : f.options;
+        return ui.field({ label: f.label, tip: f.tip, forId: fid, control: ui.select({ id: fid, value: L.d[f.key], w: f.w || 'm', placeholder: '전체', on: 'list.f', options }) });
       }
-      return ui.field({ label: f.label, tip: f.tip, forId: fid, control: ui.input({ id: fid, value: L.f[f.key], w: f.w || 'm', max: f.max || 30, placeholder: f.placeholder, on: 'list.f' }) });
+      return ui.field({ label: f.label, tip: f.tip, forId: fid, control: ui.input({ id: fid, value: L.d[f.key], w: f.w || 'm', max: f.max || 30, placeholder: f.placeholder, on: 'list.f' }) });
     }
 
     const screen = {
@@ -55,7 +57,7 @@
       title: cfg.title,
       state: L,
       filtered: () => cfg.rows().filter(pass),
-      onEnter(ctx) { L.page = 1; if (cfg.onEnter) cfg.onEnter(ctx, L); },
+      onEnter(ctx) { L.page = 1; if (cfg.onEnter) cfg.onEnter(ctx, L); L.d = { ...L.f }; },
       render(ctx) {
         const base = App.viewRows(ctx, cfg.rows().filter(pass));
         const counts = cfg.chips ? Object.fromEntries(cfg.chips.items.map((c) => [c, base.filter((r) => cfg.chips.test(r, c)).length])) : null;
@@ -69,7 +71,7 @@
         return html`<div class="page">
           ${ui.pageHead({ title: cfg.title, tip: cfg.tip, actions: cfg.headActions ? cfg.headActions(ctx) : null })}
           ${cfg.above ? cfg.above(ctx) : ''}
-          ${cfg.filters.length ? ui.searchPanel({ open: L.open, count: count(), toggle: 'list.toggle', reset: 'list.reset', items: cfg.filters.map((f) => ({ field: field(f), span: f.span || (f.type === 'date' ? 2 : null) })) }) : ''}
+          ${cfg.filters.length ? ui.searchPanel({ open: L.open, count: count(), dirty: dirty(), toggle: 'list.toggle', reset: 'list.reset', search: 'list.search', items: cfg.filters.map((f) => ({ field: field(f), span: f.span || (f.type === 'date' ? 2 : null) })) }) : ''}
           ${cfg.chips || cfg.listBarRight ? html`<div class="list-bar">${cfg.chips ? ui.chips({ items: cfg.chips.items, active: L.chip, action: 'list.chip', counts }) : html`<span></span>`}${cfg.listBarRight ? cfg.listBarRight(rows) : ''}</div>` : ''}
           ${ui.tableCard({
             key: id, viewport: cfg.viewport !== false,
@@ -80,9 +82,10 @@
         </div>`;
       },
       actions: {
-        'list.f': (el, v) => { L.f[el.id.slice(id.length + 1)] = v; L.page = 1; App.render(); },
+        'list.f': (el, v) => { L.d[el.id.slice(id.length + 1)] = v; if (el.tagName === 'SELECT') App.render(); },
+        'list.search': () => { L.f = { ...L.d }; L.page = 1; App.render(); },
         'list.toggle': () => { L.open = !L.open; App.render(); },
-        'list.reset': () => { L.f = empty(); if (cfg.chips) L.chip = cfg.chips.items[0]; L.page = 1; App.render(); },
+        'list.reset': () => { L.f = empty(); L.d = empty(); if (cfg.chips) L.chip = cfg.chips.items[0]; L.page = 1; App.render(); },
         'list.chip': (el, v) => { L.chip = v; L.page = 1; App.render(); },
         'list.page': (el, v) => { L.page = Number(v); App.render(); const sc = document.querySelector(`[data-keep-scroll="${id}"]`); if (sc) sc.scrollTop = 0; },
         ...(cfg.actions || {}),

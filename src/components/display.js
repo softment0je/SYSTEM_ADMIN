@@ -76,15 +76,17 @@
   ui.msg = (text, tone = 'bad') => html`<p class="inline-msg is-${tone}">${ui.icon(tone === 'ok' ? 'check' : 'alert', 16)}<span>${text}</span></p>`;
 
   /* 상세 검색 패널: items 는 [{ field, span }], 라벨이 위에 오는 4열 격자. 접으면 적용 중인 조건 수만 보여 준다 */
-  ui.searchPanel = ({ items, open = true, count = 0, toggle = 'toggle', reset = 'reset', collapsible = true }) => {
-    const resetBtn = ui.button({ label: '조건 초기화', size: 'sm', icon: 'refresh', action: reset, disabled: count === 0 });
+  /* 조건을 바꿔도 바로 찾지 않는다. '검색'을 누르거나 입력 칸에서 엔터를 쳐야 찾는다 (2026-12-10) */
+  ui.searchPanel = ({ items, open = true, count = 0, dirty = false, toggle = 'toggle', reset = 'reset', search = 'search', collapsible = true }) => {
+    const resetBtn = ui.button({ label: '조건 초기화', size: 'sm', icon: 'refresh', action: reset, disabled: count === 0 && !dirty });
+    const searchBtn = ui.button({ label: '검색', size: 'sm', variant: 'primary', icon: 'search', action: search });
     const toggleBtn = collapsible ? ui.button({ label: open ? '상세 검색 접기' : '상세 검색 펼치기', variant: 'ghost', size: 'sm', icon: open ? 'chevronUp' : 'chevronDown', action: toggle }) : '';
     if (!open) {
       return html`<section class="search-panel" aria-label="상세 검색"><div class="search-summary"><p class="search-summary-text">${count ? html`검색 조건 <b class="tnum">${count}</b>개 적용 중` : '전체'}</p><div class="btn-group">${resetBtn}${toggleBtn}</div></div></section>`;
     }
     const used = items.reduce((t, it) => t + (it.span || 1), 0);
     const rest = 4 - (used % 4);
-    return html`<section class="search-panel" aria-label="상세 검색"><div class="search-grid">${items.map((it) => html`<div class="${it.span ? 'span-' + it.span : ''}">${it.field}</div>`)}<div class="search-actions span-${rest === 4 ? 4 : rest}" style="${rest === 4 ? 'grid-column:1 / -1' : ''}">${resetBtn}${toggleBtn}</div></div></section>`;
+    return html`<section class="search-panel" aria-label="상세 검색"><div class="search-grid">${items.map((it) => html`<div class="${it.span ? 'span-' + it.span : ''}">${it.field}</div>`)}<div class="search-actions span-${rest === 4 ? 4 : rest}" style="${rest === 4 ? 'grid-column:1 / -1' : ''}">${resetBtn}${searchBtn}${toggleBtn}</div></div></section>`;
   };
   /* 범위 입력 (기간, 금액, 비율) */
   ui.range = ({ from, to, values, type = 'text', w = 's', suffix, on, error, max }) => html`<div class="range">${ui.input({ id: from, value: values[0], type, w, num: type !== 'date', suffix, on, label: '부터', max })}<span class="range-sep">~</span>${ui.input({ id: to, value: values[1], type, w, num: type !== 'date', suffix, on, label: '까지', max })}</div>${ui.fieldMsg(error)}`;

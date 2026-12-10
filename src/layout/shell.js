@@ -50,8 +50,9 @@
       : '';
     return html`<div class="gsearch">${ui.icon('search', 16)}<input ${attrs({ id: 'gsearch', class: 'input', type: 'search', value: q, placeholder: '매장명, 매장식별코드, 사업자등록번호로 찾기', 'aria-label': '통합 검색', 'data-input': 'app.gsearch', 'data-enter': 'app.genter', autocomplete: 'off' })}>${list}</div>`;
   }
-  App.actions['app.gsearch'] = (el, v) => { App.state.gq = v; App.state.gopen = true; App.render(); };
-  App.actions['app.genter'] = () => { const r = App.searchStores(App.state.gq, 1)[0]; if (r) { App.state.gq = ''; App.go('#/stores/' + r.code); } };
+  /* 글자를 칠 때마다 찾지 않는다. 엔터를 치면 그때 찾아 목록을 연다 (2026-12-10) */
+  App.actions['app.gsearch'] = (el, v) => { App.state.gq = v; if (App.state.gopen) { App.state.gopen = false; App.render(); } };
+  App.actions['app.genter'] = () => { if (!App.state.gq.trim()) return; App.state.gopen = true; App.render(); };
   App.actions['app.gpick'] = (el, code) => { App.state.gq = ''; App.go('#/stores/' + code); };
   App.actions['app.service'] = (el, v) => { if (v !== 'QR오더') App.toast(`${v} 관리자사이트는 이 프로토타입에 들어 있지 않아요`, 'info'); };
 

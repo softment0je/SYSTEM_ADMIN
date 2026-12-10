@@ -9,7 +9,7 @@
 
   /* ---------- 목록 ---------- */
   const EMPTY_F = { name: '', bizNo: '', route: '', brand: '', from: '', to: '', status: '' };
-  const L = { f: { ...EMPTY_F }, open: true, chip: '전체', page: 1, showHidden: false };
+  const L = { f: { ...EMPTY_F }, d: { ...EMPTY_F }, open: true, chip: '전체', page: 1, showHidden: false };
   const CHIPS = ['전체', '작성 중', '승인 대기', '서류 보완', '계약 대기', '상담 필요', '반려'];
   const remaining = (a) => App.stageInfo(a.stages).total - App.stageInfo(a.stages).done;
   const activeCount = () => Object.keys(EMPTY_F).filter((k) => L.f[k] !== '').length;
@@ -40,11 +40,11 @@
       const counts = Object.fromEntries(CHIPS.map((c) => [c, c === '전체' ? base.filter((a) => a.status !== '반려').length : base.filter((a) => a.status === c).length]));
       const rows = base.filter((a) => (L.chip === '전체' ? a.status !== '반려' : a.status === L.chip));
       const pg = App.paginate(rows, L.page, PAGE);
-      const f = L.f;
+      const f = L.d;
       const bad = f.from && f.to && f.from > f.to;
       const sel = (key, label, options, w = 'm') => ui.field({ label, forId: 'ap-' + key, control: ui.select({ id: 'ap-' + key, value: f[key], w, placeholder: '전체', on: 'f', options }) });
       const panel = ui.searchPanel({
-        open: L.open, count: activeCount(),
+        open: L.open, count: activeCount(), dirty: JSON.stringify(L.d) !== JSON.stringify(L.f),
         items: [
           { field: ui.field({ label: '매장명', forId: 'ap-name', control: ui.input({ id: 'ap-name', value: f.name, w: 'm', max: 30, on: 'f' }) }) },
           { field: ui.field({ label: '사업자등록번호', forId: 'ap-bizNo', control: ui.input({ id: 'ap-bizNo', value: f.bizNo, w: 'm', max: 12, on: 'f' }) }) },
@@ -80,9 +80,10 @@
       </div>`;
     },
     actions: {
-      f: (el, v) => { L.f[el.id.slice(3)] = v; L.page = 1; App.render(); },
+      f: (el, v) => { L.d[el.id.slice(3)] = v; if (el.tagName === 'SELECT') App.render(); },
+      search: () => { L.f = { ...L.d }; L.page = 1; App.render(); },
       toggle: () => { L.open = !L.open; App.render(); },
-      reset: () => { L.f = { ...EMPTY_F }; L.chip = '전체'; L.page = 1; App.render(); },
+      reset: () => { L.f = { ...EMPTY_F }; L.d = { ...EMPTY_F }; L.chip = '전체'; L.page = 1; App.render(); },
       chip: (el, v) => { L.chip = v; L.page = 1; App.render(); },
       showHidden: (el, on) => { L.showHidden = on; L.page = 1; App.render(); },
       page: (el, v) => { L.page = Number(v); App.render(); },

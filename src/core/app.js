@@ -217,7 +217,10 @@
     if (ev.key === 'Escape' && (App.state.popover || App.state.gopen)) { App.state.popover = null; App.state.gopen = false; App.render(); return; }
     if (ev.key !== 'Enter') return;
     const el = ev.target.closest('[data-enter]');
-    if (el) { const fn = handler(el.dataset.enter); if (fn) { ev.preventDefault(); fn(el, el.value, ev); } }
+    if (el) { const fn = handler(el.dataset.enter); if (fn) { ev.preventDefault(); fn(el, el.value, ev); } return; }
+    /* 상세 검색 칸에서 엔터를 치면 '검색'을 누른 것과 같다 */
+    const panel = ev.target.closest('.search-panel');
+    if (panel && ev.target.matches('input')) { const btn = panel.querySelector('[data-action="search"], [data-action="list.search"]'); if (btn) { ev.preventDefault(); ev.target.dispatchEvent(new Event('change', { bubbles: true })); btn.click(); } }
   });
 
   /* 권한: 로그인한 계정의 역할에 허용된 메뉴만 연다. 보기만 허용한 메뉴에서는 조회 말고는 막는다 (2026-12-08 결정) */
