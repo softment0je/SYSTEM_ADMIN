@@ -215,6 +215,17 @@
     const el = ev.target.closest('[data-change]');
     if (el && !blocked(el.dataset.change)) { const fn = handler(el.dataset.change); if (fn) fn(el, el.type === 'checkbox' ? el.checked : el.value, ev); }
   });
+  /* 툴팁은 화면 기준으로 띄운다. 아이콘 아래에 두고, 화면 밖으로 나가면 안쪽으로 당기고, 아래가 모자라면 위로 올린다 */
+  const placeTip = (ev) => {
+    const tip = ev.target.closest && ev.target.closest('.tip'); if (!tip) return;
+    const b = tip.querySelector('.tip-bubble'); if (!b) return;
+    const r = tip.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, m = 8;
+    const left = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), window.innerWidth - w - m);
+    const top = r.bottom + m + h > window.innerHeight - m ? r.top - m - h : r.bottom + m;
+    b.style.left = left + 'px'; b.style.top = top + 'px';
+  };
+  document.addEventListener('mouseover', placeTip);
+  document.addEventListener('focusin', placeTip);
   document.addEventListener('keydown', (ev) => {
     /* Esc 로 열린 팝오버와 통합 검색 목록을 닫는다 */
     if (ev.key === 'Escape' && (App.state.popover || App.state.gopen)) { App.state.popover = null; App.state.gopen = false; App.render(); return; }

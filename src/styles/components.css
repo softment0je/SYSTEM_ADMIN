@@ -103,15 +103,13 @@
 .tip:hover, .tip:focus-visible { color: var(--text-900); }
 .tip:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
 .tip-bubble {
-  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  position: fixed; top: 0; left: 0; /* 화면 기준으로 띄워 스크롤 영역이나 패널에 잘리지 않게 한다. 위치는 app.js 가 잡는다 */
   width: max-content; max-width: 480px; padding: var(--sp-8) var(--sp-12);
   background: var(--text-900); color: var(--surface); border-radius: var(--r-control);
   font-size: var(--fs-label); font-weight: 400; line-height: 1.6; white-space: nowrap; text-align: left;
   opacity: 0; visibility: hidden; transition: opacity .12s; z-index: 50; pointer-events: none;
 }
 .tip:hover .tip-bubble, .tip:focus .tip-bubble { opacity: 1; visibility: visible; }
-.tip-left .tip-bubble { left: 0; transform: none; }
-.tip-right .tip-bubble { left: auto; right: 0; transform: none; }
 
 /* 토글: 하위 항목의 활성과 비활성만 정한다 */
 .toggle { position: relative; width: 36px; height: 20px; padding: 0; border: 0; border-radius: var(--r-chip); background: var(--line-200); transition: background-color .15s; flex: none; }

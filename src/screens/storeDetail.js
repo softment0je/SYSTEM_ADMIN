@@ -505,7 +505,7 @@
         title: s.name,
         badges: html`${ui.badge(s.bizStatus)}${s.serviceStatus !== '이용 중' ? ui.badge(s.serviceStatus) : ''}${expired ? ui.badge('계약 만료', 'warn') : ''}`,
         actions: html`
-          ${ui.button({ label: '사장님사이트 보기', icon: 'external', action: 'ownerSite' })}
+          ${ui.button({ label: '사장님사이트 보기', icon: 'external', variant: 'primary', action: 'ownerSite' })}
           ${ui.button({ label: '비밀번호 초기화', action: 'resetPw' })}
           ${ui.button({ label: '해지 접수', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? '결제 실패 매장은 새 주문을 받지 않고 있어요. 재결제하면 다시 주문을 받아요' : s.serviceStatus === '해지 예약' ? '이미 해지를 접수했어요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지를 접수해요' : '계약 종료일이 지난 매장이에요' })}`,
       });
