@@ -142,3 +142,6 @@ tr.is-selected td { background: var(--brand-100); }
 .dash-todo-item b { font-size: var(--fs-title); color: var(--brand-600); }
 .dash-todo-item.is-zero b { color: var(--text-400); }
 .dash-todo-label { color: var(--text-600); }
+/* 패널 안에 든 요약 줄은 카드 모양을 빼고 칸 구분선만 둔다. 테두리 안에 테두리를 겹치지 않는다 */
+.block .summary { background: none; box-shadow: none; border-radius: 0; }
+.block .summary-item:first-child { padding-left: 0; }
