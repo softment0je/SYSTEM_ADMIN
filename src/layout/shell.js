@@ -6,7 +6,7 @@
   App.MENU = [
     { group: '', icon: 'chart', items: [['dashboard', '대시보드', '#/dashboard']] },
     /* 2026-12-10 매장 묶음은 소속 순서(기업, 브랜드, 그룹관, 매장)로 위에서 아래로. 메뉴 하나짜리 묶음은 두지 않음 */
-    { group: '매장', icon: 'store', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups'], ['stores', '매장 목록', '#/stores'], ['applications', '가입 신청', '#/applications'], ['agencies', '대리점 관리', '#/agencies']] },
+    { group: '매장', icon: 'store', items: [['stores', '매장 목록', '#/stores'], ['groups', '그룹관 관리', '#/groups'], ['brands', '브랜드 목록', '#/brands'], ['companies', '기업 목록', '#/companies'], ['applications', '가입 신청', '#/applications'], ['agencies', '대리점 관리', '#/agencies']] },
     { group: 'QR카드', icon: 'qr', items: [['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 관리', '#/sales'], ['orderErrors', '주문 에러 로그', '#/order-errors']] },
     { group: '정산 및 이용료', icon: 'card', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements'], ['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
