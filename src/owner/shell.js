@@ -10,7 +10,7 @@
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 한눈에 보기', '#/sales'], ['salesDetail', '매출 상세', '#/sales/detail']] },
     { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settle/calendar'], ['settleList', '정산 내역', '#/settle'], ['settleAcc', '정산 계좌', '#/settle/account']] },
     { group: '메뉴', icon: 'grid', items: [['menu', '메뉴판 관리', '#/menu'], ['prep', '오늘의 준비량', '#/menu/prep'], ['trans', '언어 번역', '#/menu/translate']] },
-    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['docs', '서류', '#/docs'], ['orderSetup', '주문 받는 방식', '#/store/order'], ['flow', '주문 처리 단계', '#/store/flow'], ['staffCall', '직원 호출', '#/store/call'], ['storeSettings', '매장 설정', '#/store/settings'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
+    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['docs', '서류', '#/docs'], ['orderSetup', '주문 받는 방식', '#/store/order'], ['flow', '주문 처리 단계', '#/store/flow'], ['staffCall', '직원 호출', '#/store/call'], ['storeSettings', '매장 설정', '#/store/settings'], ['naver', '네이버 플레이스', '#/store/naver'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
     { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '청구 이력', '#/billing/history']] },
     { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },
     { group: '고객 지원', icon: 'people', items: [['notices', '공지사항', '#/notices'], ['inquiry', '1:1 문의', '#/inquiry']] },
@@ -81,6 +81,7 @@
       ['o.rvContract', '전자결제 계약 완료', s.payTiming === '먼저 결제' || !O.st.prepay],
       ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패'],
       ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
+      ['o.rvNaver', '네이버 로그인 만료', !s.naver || s.naver.status !== '연결 완료'],
     ];
     if (localStorage.getItem('qro.reviewFold') === '1') return html`<div class="review is-folded">${ui.button({ title: '검토용 운영팀 처리 펼치기', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '0' })}</div>`;
     return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '운영팀 처리 흉내', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),

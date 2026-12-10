@@ -20,6 +20,7 @@
   R('/store/flow', 'flow');
   R('/store/call', 'staffCall');
   R('/store/settings', 'storeSettings');
+  R('/store/naver', 'naver');
   R('/store/qr', 'qr');
   R('/store/staff', 'staff');
   R('/billing', 'billing');
