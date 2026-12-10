@@ -70,7 +70,7 @@
     const stores = new Set(ok.map((o) => o.store)).size;
     const strip = html`<div class="summary" style="--cols:6">${[
       ['주문', fmt.num(ok.length) + '건'], ['매출', fmt.won(sum)], ['평균 주문 금액', ok.length ? fmt.won(Math.floor(sum / ok.length)) : '-'],
-      ['처리 중 주문', fmt.num(doing) + '건'], ['취소', `${fmt.num(cancel.length)}건 ${fmt.won(cancel.reduce((t, o) => t + o.amount, 0))}`], ['주문 받은 매장', fmt.num(stores) + '곳'],
+      ['처리 중 주문', fmt.num(doing) + '건'], ['취소 금액', fmt.won(cancel.reduce((t, o) => t + o.amount, 0))], ['주문 받은 매장', fmt.num(stores) + '곳'],
     ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value">${v}</span></div>`)}</div>`;
     const table = html`<div class="table-scroll">${ui.table({
       label: '오늘 주문',

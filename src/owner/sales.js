@@ -139,7 +139,7 @@
         : `하루 평균 ${fmt.won(Math.round(total / len))}씩 팔았어요`;
       const label = (PERIODS.find(([v]) => v === SS.period) || [, ''])[1];
       const hero = O.hero({ lead: `${label} 매출`, big: fmt.won(total), sub });
-      const stats = [['주문', fmt.num(ok.length) + '건'], ['객단가', fmt.won(ok.length ? Math.round(total / ok.length) : 0)], ['취소', `${fmt.num(cancel.length)}건 ${fmt.won(sum(cancel))}`]];
+      const stats = [['주문', fmt.num(ok.length) + '건'], ['객단가', fmt.won(ok.length ? Math.round(total / ok.length) : 0)], ['취소 금액', fmt.won(sum(cancel))]];
       return O.page({
         title: '매출 한눈에 보기',
         tip: '매출은 취소한 주문을 빼고 메뉴 금액으로 세요',
