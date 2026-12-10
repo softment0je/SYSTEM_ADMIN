@@ -299,7 +299,10 @@
         tip: ['가입할 때 매장 사장님이 아니거나, 행사장에서 쓰거나, 사업자등록 전이라고 답하면 상담 필요로 들어와요', '사업자등록 전인 사장님은 등록을 마치면 운영팀이 이어서 가입을 진행해요'],
         body: ui.kv([
           { label: '가입 질문 응답', value: a.answer, span: 2 }, { label: '담당자', value: a.owner }, { label: '연락처', value: c.contact, num: true },
-          { label: '행사명/브랜드명', value: c.org }, { label: '운영 기간', value: c.period, num: true }, { label: '예상 매장 수', value: `${c.count}곳`, num: true },
+          /* 옮겨 다니는 매장 사장님은 매장명과 주로 장사하는 지역만 받는다 */
+          ...(/옮겨/.test(a.answer || '') && !/브랜드|행사 주최/.test(a.answer || '')
+            ? [{ label: '매장명', value: c.org }, { label: '주로 장사하는 지역', value: c.period || '-' }]
+            : [{ label: '행사명/브랜드명', value: c.org }, { label: '운영 기간', value: c.period, num: true }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }]),
         ], 4),
       })}
       ${a.status === '반려' ? rejectedBody(a) : consultApprove(a)}

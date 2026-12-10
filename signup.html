@@ -27,6 +27,8 @@
     .lead { margin: 8px 0 0; font-size: 16px; color: var(--text-600); word-break: keep-all; }
     .content { margin-top: 36px; }
     .opts { display: grid; gap: 10px; }
+    .opt span { word-break: keep-all; padding: 12px 0; }
+    .pick-note { margin: 14px 2px 0; font-size: 16px; color: var(--text-700, #333); word-break: keep-all; }
     .opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--canvas); font: inherit; font-size: 17px; color: var(--text-900); text-align: left; cursor: pointer; transition: background .15s, transform .1s; }
     .opt:hover { background: var(--line-100); }
     .opt:active { transform: scale(.98); }
@@ -154,11 +156,14 @@
     return SELF();
   };
   const isConsult = () => flow().includes('consult');
+  /* 상담 신청을 보내는 쪽: 브랜드 본사, 행사 주최사, 옮겨 다니는 매장 사장님 */
+  const CK = (w = S.who) => (w === '브랜드 본사예요' ? 'brand' : w === '행사 주최사예요' ? 'event' : 'store');
+  const ORG = { brand: '브랜드명', event: '행사명', store: '매장명' };
 
   const field = (grp, key, label, opt = {}) => {
     const v = S[grp][key];
     const e = S.err[key];
-    return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" type="${opt.type || 'text'}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="${opt.ac || 'off'}">${e ? `<div class="err">${e}</div>` : opt.hint ? `<div class="hint">${INFO}<span>${opt.hint}</span></div>` : ''}</div>`;
+    return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" type="${opt.type || 'text'}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="${opt.ac || 'off'}"${opt.mode ? '' : ' lang="ko" autocapitalize="off"'}>${e ? `<div class="err">${e}</div>` : opt.hint ? `<div class="hint">${INFO}<span>${opt.hint}</span></div>` : ''}</div>`;
   };
   /* 여러 개 고르기: 다시 누르면 빠진다 */
   const multi = (key, list) => `<div class="opts">${list.map((o) => `<button type="button" class="opt${S[key].includes(o) ? ' on' : ''}" data-a="toggle" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key].includes(o)}"><span>${o}</span>${CHECK}</button>`).join('')}</div>`;
@@ -170,7 +175,9 @@
   const priceVat = () => { const p = (PLANS.find((x) => x.label === S.plan) || PLANS[0]).price; return (p + Math.floor(p / 10)).toLocaleString(); };
   const VIEWS = {
     who: () => ({ title: '어떤 분이신가요?', lead: '고른 답에 따라 가입 단계가 달라져요', body: opts('who', ['매장 사장님이에요', '브랜드 본사예요', '행사 주최사예요']), ok: !!S.who }),
-    where: () => ({ title: '매장을 어떻게 운영하세요?', lead: '옮겨 다니는 매장은 담당자가 가입을 진행해요', body: opts('where', ['한곳에 고정된 매장이에요', '푸드트럭이나 행사 부스처럼 옮겨 다녀요']), ok: !!S.where }),
+    where: () => ({ title: '매장을 어떻게 운영하세요?', lead: '운영 방식에 맞는 가입 방법으로 안내해요', body: opts('where', ['한곳에 고정된 매장이에요', '푸드트럭이나 행사 부스처럼 옮겨 다녀요'])
+      /* 옮겨 다니는 매장을 고르면 바로 아래에 다음 단계를 알려 준다 */
+      + (S.where === '푸드트럭이나 행사 부스처럼 옮겨 다녀요' ? '<p class="pick-note">옮겨 다니는 매장은 담당자와 상담한 뒤 가입해요. 연락처를 남기면 담당자가 연락드려요</p>' : ''), ok: !!S.where }),
     /* 여기서 정한 아이디와 비밀번호가 앞으로 사장님사이트 로그인 계정이 된다 (2026-12-08 결정 45) */
     account: () => ({
       title: '로그인할 아이디 및 비밀번호를 정해 주세요',
@@ -181,7 +188,7 @@
     store: () => ({
       title: '매장 정보를 알려 주세요',
       lead: '사업자등록증에 적힌 그대로 넣어 주세요',
-      body: field('store', 'storeName', '매장명') + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + field('store', 'owner', '대표자 이름', { max: 20 }) + field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13, hint: '설치 일정과 결제 안내를 카카오 알림톡으로 보내요' }),
+      body: field('store', 'storeName', '매장명') + field('store', 'owner', '대표자 이름', { max: 20, ac: 'name' }) + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13, hint: '설치 일정과 결제 안내를 카카오 알림톡으로 보내요' }),
       ok: true,
     }),
     op: () => ({ title: '손님은 매장을 어떻게 이용하나요?', lead: '해당하는 것을 모두 골라 주세요', body: multi('ways', ['매장에서 먹고 가요', '포장해 가요']), ok: S.ways.length > 0 }),
@@ -199,12 +206,18 @@
         secondary: f ? { label: '다시 올리기', forFile: 'file-0' } : { label: '나중에 올리기', action: 'next' },
       };
     },
-    consult: () => ({
-      title: S.who === '브랜드 본사예요' ? '브랜드 정보를 알려 주세요' : '행사 정보를 알려 주세요',
-      lead: '남긴 연락처로 담당자가 연락해요',
-      body: field('consult', 'name', '담당자 이름', { max: 20 }) + field('consult', 'phone', '연락처', { mode: 'numeric', max: 13 }) + field('consult', 'org', S.who === '브랜드 본사예요' ? '브랜드명' : '행사명') + field('consult', 'period', '운영 예정 기간') + field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 }),
-      ok: true,
-    }),
+    /* 상담 신청: 누가 신청하는지에 따라 묻는 것이 다르다. 옮겨 다니는 매장 사장님은 매장 한 곳의 정보만 묻는다 */
+    consult: () => {
+      const k = CK();
+      return {
+        title: k === 'brand' ? '브랜드 정보를 알려 주세요' : k === 'event' ? '행사 정보를 알려 주세요' : '매장 정보를 알려 주세요',
+        lead: '남긴 연락처로 담당자가 연락드려요',
+        body: field('consult', 'name', k === 'store' ? '사장님 이름' : '담당자 이름', { max: 20 }) + field('consult', 'phone', '연락처', { mode: 'numeric', max: 13 })
+          + field('consult', 'org', ORG[k])
+          + (k === 'store' ? field('consult', 'period', '주로 장사하는 지역') : field('consult', 'period', '운영 예정 기간') + field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 })),
+        ok: true,
+      };
+    },
     terms: () => {
       const list = isConsult() ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS;
       const all = list.every((t) => S.terms[t.name]);
@@ -217,7 +230,7 @@
     },
     plan: () => ({
       title: '요금제를 확인해 주세요',
-      lead: '설치한 날부터 30일은 무료로 써요',
+      lead: '설치한 날부터 한 달은 무료로 써요',
       body: `<div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 별도, VAT 포함 매달 ${priceVat()}원이에요</span></div>
         <div class="tipbox">${checks(['카드를 등록해도 무료 기간에는 결제하지 않아요', '첫 결제 3일 전에 카카오 알림톡을 보내요'])}</div>`,
       ok: !!S.plan,
@@ -227,7 +240,7 @@
       lead: '지금은 결제하지 않아요',
       /* 카드를 등록하면 QR카드를 만들어 보내 준다 (2026-12-09 결정 49). 받는 것을 먼저 보여 준다 */
       body: `<div class="gift">${GIFT}<div><b>카드를 등록하면<br>QR카드를 만들어 보내요</b><span>약 36,000원 상당이에요</span></div></div>` + field('card', 'no', '카드 번호', { mode: 'numeric', max: 19 }) + field('card', 'exp', '유효기간 (월/년)', { mode: 'numeric', max: 5 }) + field('card', 'birth', '생년월일 6자리', { mode: 'numeric', max: 6 })
-        + `<div class="tipbox">${checks(['설치한 날부터 30일은 무료예요', `무료 기간이 끝나면 매달 ${priceVat()}원(VAT 포함)을 결제해요`, '결제 3일 전에 카카오 알림톡을 보내요'])}</div>`,
+        + `<div class="tipbox">${checks(['설치한 날부터 한 달은 무료예요', `무료 기간이 끝나면 매달 ${priceVat()}원(VAT 포함)을 결제해요`, '결제 3일 전에 카카오 알림톡을 보내요'])}</div>`,
       ok: true,
     }),
   };
@@ -253,7 +266,7 @@
   function renderDone(card) {
     const a = S.sent;
     const rows = a.kind === 'consult'
-      ? [['신청 번호', a.id], ['담당자', a.consult.name], ['연락처', a.consult.phone], [a.who === '브랜드 본사예요' ? '브랜드명' : '행사명', a.consult.org]]
+      ? [['신청 번호', a.id], [CK(a.who) === 'store' ? '이름' : '담당자', a.consult.name], ['연락처', a.consult.phone], [ORG[CK(a.who)], a.consult.org]]
       : a.instant
         ? [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['요금제', `${a.plan.label} (VAT 별도)`], ['결제 카드', `****${a.card}`]]
         : [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo]];
@@ -306,9 +319,9 @@
     }
     if (S.step === 'consult') {
       const c = S.consult;
-      if (!c.name.trim()) e.name = '담당자 이름을 넣어 주세요';
+      if (!c.name.trim()) e.name = CK() === 'store' ? '이름을 넣어 주세요' : '담당자 이름을 넣어 주세요';
       if (c.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 다시 확인해 주세요';
-      if (!c.org.trim()) e.org = S.who === '브랜드 본사예요' ? '브랜드명을 넣어 주세요' : '행사명을 넣어 주세요';
+      if (!c.org.trim()) e.org = `${ORG[CK()]}을 넣어 주세요`;
     }
     S.err = e;
     return !Object.keys(e).length;
