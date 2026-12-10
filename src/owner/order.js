@@ -243,7 +243,7 @@
 
   /* ---------- 매장 설정: 레거시 매장 설정 항목을 사장님사이트 한 곳에 모은다.
      운영팀은 관리자사이트 '사장님사이트 보기'로 같은 화면을 열어 대신 고친다. 값은 하나라 양쪽이 같은 값을 본다 ---------- */
-  const SET_DEF = { autoAccept: false, autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, callNo: '주문번호', distance: '제한 없음', locCheck: false };
+  const SET_DEF = { autoAccept: false, autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, callNo: '주문번호', distance: '제한 없음', locCheck: false, guest: false, enSms: false, talkType: '일반', fReq: true, fCoupon: true, fVisit: false, fPhone: false };
   App.screens.storeSettings = {
     title: '매장 설정',
     render() {
@@ -261,7 +261,8 @@
           ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
         </div><div class="stack">
           ${ui.panel({ title: '손님 주문 화면', body: html`${tg('multiLang', '외국어 메뉴판 보여 주기')}${tg('review', '주문 후 리뷰 받기')}${tg('webPush', '주문 상태를 웹 알림으로 보내기')}${sl('callNo', '손님을 부를 때 쓰는 번호', ['주문번호', '진동벨 번호'])}` })}
-          ${ui.panel({ title: '운영팀이 정하는 값', tip: [ops ? '운영팀으로 열어서 바꿀 수 있어요' : '사장님은 볼 수 있어요'], body: html`<div class="o-toggle-row"><span>결제에 쓰는 PG사</span><span>${s.pgKeys ? s.pgKeys.use : '전자결제 계약 전'}</span></div>${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'], { dis: !ops })}${tg('locCheck', '주문할 때 손님 위치 확인하기', { dis: !ops })}${ops ? '' : html`<p class="o-help">${opsTip}</p>`}` })}
+          ${ui.panel({ title: '운영팀이 정하는 값', tip: [ops ? '운영팀으로 열어서 바꿀 수 있어요' : '사장님은 볼 수 있어요'], body: html`<div class="o-toggle-row"><span>결제에 쓰는 PG사</span><span>${s.pgKeys ? s.pgKeys.use : '전자결제 계약 전'}</span></div>${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'], { dis: !ops })}${tg('locCheck', '주문할 때 손님 위치 확인하기', { dis: !ops })}${tg('guest', '회원 가입 없이 주문하기', { dis: !ops })}${tg('enSms', '외국어 손님에게 영문 문자 보내기', { dis: !ops })}${sl('talkType', '알림톡 유형', ['일반', '야외형', '체험형'], { dis: !ops })}${ops ? '' : html`<p class="o-help">${opsTip}</p>`}` })}
+          ${ui.panel({ title: '손님 주문서 항목', tip: [ops ? '운영팀으로 열어서 바꿀 수 있어요' : '사장님은 볼 수 있어요'], body: html`${tg('fReq', '요청사항 칸 보여 주기', { dis: !ops })}${tg('fCoupon', '쿠폰 쓰기 보여 주기', { dis: !ops })}${tg('fVisit', '방문 인원 칸 보여 주기', { dis: !ops })}${tg('fPhone', '휴대폰 번호 칸 보여 주기', { dis: !ops })}` })}
         </div></div>`,
       });
     },
