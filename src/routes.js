@@ -18,6 +18,7 @@
   R('/billing', 'billing');
   R('/fees/:tab?', 'fees');
   R('/orders', 'orders');
+  R('/orders/:no', 'orderDetail');
   R('/sales', 'sales');
   R('/order-errors', 'orderErrors');
   R('/settlements/calendar', 'settleCal');

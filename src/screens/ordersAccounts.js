@@ -7,7 +7,7 @@
 
   /* ---------- 13. 주문 내역 ---------- */
   App.screens.orders = App.listScreen({
-    id: 'or', menu: 'orders', title: '주문 내역', rowKey: 'no',
+    id: 'or', menu: 'orders', title: '주문 내역', rowKey: 'no', rowHref: (o) => `#/orders/${o.no}`,
     tip: ['최근 14일 주문을 보여 줘요'],
     rows: () => D.orders,
     emptyText: '아직 들어온 주문이 없어요',
@@ -32,6 +32,56 @@
     ],
     footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건, 금액 <b class="tnum">${fmt.won(rows.filter((o) => o.status !== '취소').reduce((t, o) => t + o.amount, 0))}</b> <span class="sub">취소 제외</span>`,
   });
+
+  /* ---------- 12-1. 주문 상세 및 결제 취소: 승인번호로 정산 대사, 먼저 결제 주문은 여기서 취소한다 ---------- */
+  const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 1000000007, 7);
+  const payOf = (o) => {
+    if (o.timing !== '먼저 결제') return null;
+    const h = hash(o.no);
+    return { method: ['국내카드', '카카오페이(카드)', '네이버페이(카드)', '토스페이(카드)'][h % 4], approval: String(10000000 + (h % 89999999)), approvedAt: o.at, pg: 'KICC' };
+  };
+  const itemsOf = (o) => {
+    const names = ['대표 메뉴', '세트 메뉴', '사이드', '음료'];
+    const n = 1 + (hash(o.no) % 3);
+    const each = Math.floor(o.amount / n / 100) * 100;
+    return Array.from({ length: n }, (_, i) => ({ name: names[i], qty: 1, price: i === n - 1 ? o.amount - each * (n - 1) : each }));
+  };
+  App.screens.orderDetail = {
+    menu: 'orders',
+    title: '주문 상세',
+    render(ctx) {
+      const o = D.orders.find((x) => x.no === ctx.params.no);
+      if (!o) return html`<div class="page">${ui.pageHead({ title: '주문 상세', back: '#/orders' })}<div class="panel state-panel">${ui.empty({ icon: 'search', text: '주문을 찾을 수 없어요', action: ui.button({ label: '주문 내역으로', href: '#/orders' }) })}</div></div>`;
+      const pay = payOf(o);
+      const canCancel = pay && o.status !== '취소';
+      return html`<div class="page">${ui.pageHead({ title: `주문 ${o.no}`, back: '#/orders', badges: ui.badge(o.status),
+        actions: pay ? ui.button({ label: '결제 취소', variant: 'danger-line', action: 'odCancel', value: o.no, disabled: !canCancel, title: canCancel ? null : '이미 취소한 주문이에요' }) : null })}
+        ${ui.panel({ title: '주문', body: ui.kv([
+          { label: '매장', value: html`<a class="cell-link" href="#/stores/${o.store}">${nameOf(o.store)}</a> <span class="sub">${o.store}</span>` },
+          { label: '주문 방식', value: o.method }, { label: '결제 시점', value: o.timing || '-' }, { label: '주문일시', value: fmt.dt(o.at), num: true },
+          { label: '금액', value: fmt.won(o.amount), num: true }, { label: '상태', value: ui.badge(o.status) },
+        ], 3) })}
+        ${pay ? ui.panel({ title: '결제', body: ui.kv([
+          { label: '결제수단', value: pay.method }, { label: 'PG사', value: pay.pg }, { label: '승인번호', value: pay.approval, num: true },
+          { label: '승인일시', value: fmt.dt(pay.approvedAt), num: true }, { label: '취소일시', value: o.canceledAt ? fmt.dt(o.canceledAt) : '-', num: true }, { label: '취소 사유', value: o.cancelReason || '-' },
+        ], 3) }) : ui.panel({ title: '결제', body: ui.msg('나중에 결제 주문이라 매장에서 직접 결제를 받아요', 'ok') })}
+        ${ui.panel({ title: '주문 메뉴', body: ui.table({ rowKey: 'name', rows: itemsOf(o), columns: [{ key: 'name', label: '메뉴', width: 240 }, { key: 'qty', label: '수량', width: 80, num: true }, { key: 'price', label: '금액', width: 120, num: true, render: (x) => fmt.won(x.price) }] }) })}
+      </div>`;
+    },
+    actions: {
+      odCancel: async (el, no) => {
+        const o = D.orders.find((x) => x.no === no);
+        const content = ui.field({ label: '취소 사유', forId: 'od-reason', control: ui.input({ id: 'od-reason', w: 'xl', max: 60 }) });
+        const reason = await App.modal({ title: `${fmt.won(o.amount)} 결제를 취소할까요?`, body: '손님 결제수단으로 전액 돌려줘요. 취소하면 되돌릴 수 없어요', content: content.s || content, ok: '결제 취소', cancel: '닫기', danger: true, onOk: (root) => root.querySelector('#od-reason').value.trim() || '운영팀 취소' });
+        if (!reason) return;
+        o.status = '취소'; o.canceledAt = App.nowStamp(); o.cancelReason = reason;
+        const s = App.storeBy(o.store);
+        if (s) App.addLog(s, '상태 변경', `주문 ${o.no} 결제 ${fmt.won(o.amount)}를 취소했어요. 사유: ${reason}`);
+        App.toast('결제를 취소했어요');
+        App.render();
+      },
+    },
+  };
 
   /* ---------- 13. 매출 관리 ---------- */
   App.screens.sales = App.listScreen({

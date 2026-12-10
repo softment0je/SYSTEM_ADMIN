@@ -127,6 +127,7 @@
         ${d.bizNo !== s.bizNo ? ui.formRow({ label: '고치는 사유', forId: 'sd-bizReason', control: ui.input({ id: 'sd-bizReason', value: d.bizReason, w: 'xl', max: 100, on: 'draft', bad: !!e.bizReason }), error: e.bizReason }) : ''}
         ${ui.formRow({ label: '대표자', forId: 'sd-owner', control: ui.input({ id: 'sd-owner', value: d.owner, w: 's', max: 20, on: 'draft', bad: !!e.owner }), error: e.owner })}
         ${ui.formRow({ label: '연락처', forId: 'sd-phone', control: ui.input({ id: 'sd-phone', value: d.phone, w: 's', max: 13, on: 'draft', bad: !!e.phone }), error: e.phone })}
+        ${ui.formRow({ label: '세금계산서 이메일', forId: 'sd-taxEmail', control: ui.input({ id: 'sd-taxEmail', value: d.taxEmail || '', w: 'l', max: 60, on: 'draft' }) })}
         ${ui.formRow({ label: '연락 가능 시간', forId: 'sd-contactHours', control: ui.input({ id: 'sd-contactHours', value: d.contactHours, w: 's', max: 15, on: 'draft' }) })}
         ${ui.formRow({ label: '주소', forId: 'sd-address', control: ui.input({ id: 'sd-address', value: d.address, w: 'xl', max: 80, on: 'draft' }) })}
         ${ui.formRow({ label: 'POS 연동', control: ui.segmented({ items: [{ value: '사용', label: '사용' }, { value: '사용 안 함', label: '사용 안 함' }], value: d.pos, action: 'pos', label: 'POS 연동' }) })}
@@ -135,7 +136,7 @@
       basic = ui.kv([
         { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '대표자', value: s.owner },
         { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
-        { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입할 때 정한 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '주소', value: s.address, span: 2 },
+        { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입할 때 정한 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
       ], 4);
     }
     const pend = s.pendingChange && S.edit !== 'org'
@@ -442,7 +443,7 @@
           const orig = { brandId: s.brandId, billingType: s.billingType, cls: s.cls, payTiming: s.payTiming || '', attr: attrKey(s), manageOrg: s.manageOrg };
           startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
         }
-        if (key === 'basic') startEdit('basic', { bizNo: s.bizNo, bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos });
+        if (key === 'basic') startEdit('basic', { bizNo: s.bizNo, bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
@@ -559,8 +560,8 @@
           if (bizChanged && !/^\d{3}-\d{2}-\d{5}$/.test(d.bizNo)) S.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
           if (bizChanged && !d.bizReason.trim()) S.errors.bizReason = '고치는 사유를 넣어 주세요';
           if (Object.keys(S.errors).length) return App.render();
-          const LABEL = { name: '매장명', signName: '간판명', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', address: '주소', pos: 'POS 연동' };
-          const changed = Object.keys(LABEL).filter((k) => d[k] !== s[k]);
+          const LABEL = { name: '매장명', signName: '간판명', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', address: '주소', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
+          const changed = Object.keys(LABEL).filter((k) => d[k] !== (s[k] ?? ''));
           changed.forEach((k) => { s[k] = d[k]; });
           if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
           if (bizChanged) {

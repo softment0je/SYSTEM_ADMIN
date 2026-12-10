@@ -7,7 +7,7 @@
   const D = App.data;
   const S = { d: null, errors: {} };
   const blank = () => ({
-    name: '', bizNo: '', owner: '', phone: '',
+    name: '', bizNo: '', owner: '', phone: '', taxEmail: '',
     companyId: 'c0', brandId: 'b0', manageOrg: '서비스운영팀', salesAttr: 'direct',
     cls: '매장용', billingType: '구독형',
     start: App.TODAY, end: '', reason: '', prepaid: '',
@@ -31,6 +31,7 @@
         ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
         ${row('대표자', ui.input({ id: 'sn-owner', value: d.owner, w: 'm', max: 20, on: 'snF', bad: !!e.owner }), e.owner, null, 'sn-owner')}
         ${row('연락처', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
+        ${row('세금계산서 이메일', ui.input({ id: 'sn-taxEmail', value: d.taxEmail, w: 'l', max: 60, on: 'snF', bad: !!e.taxEmail }), e.taxEmail, null, 'sn-taxEmail')}
       </div>`,
     });
     const org = ui.panel({
@@ -91,6 +92,7 @@
         else if (D.stores.some((s) => s.bizNo.replace(/\D/g, '') === biz && s.name === d.name.trim())) e.bizNo = '같은 사업자등록번호 및 매장명으로 등록한 매장이 있어요';
         if (!d.owner.trim()) e.owner = '대표자 이름을 넣어 주세요';
         if (d.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 넣어 주세요';
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.taxEmail.trim())) e.taxEmail = '세금계산서를 받을 이메일을 넣어 주세요';
         if (!d.brandId) e.brandId = '소속 브랜드를 골라 주세요';
         if (d.billingType !== '구독형') {
           if (!d.start || !d.end) e.start = '시작일 및 종료일을 넣어 주세요';
@@ -114,7 +116,7 @@
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
           tier: '일반', policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
-          owner: d.owner.trim(), phone: d.phone.trim(), contactHours: '-', address: '-', pos: '사용 안 함',
+          owner: d.owner.trim(), phone: d.phone.trim(), taxEmail: d.taxEmail.trim(), contactHours: '-', address: '-', pos: '사용 안 함',
           createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
           contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
         };

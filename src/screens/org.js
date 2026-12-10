@@ -346,6 +346,7 @@
   const LINK = { open: null };
   /* 대리점 지급률 수정: 관리자만, 적용 시작 결제일자 및 사유를 받는다. 상한은 두지 않는다 (2026-12-08 결정) */
   const RT = { id: null, d: null, errors: {} };
+  const AG = { d: null, errors: {} };
   const GR = { d: null, errors: {} };
   /* 대리점 등급별 기본 지급률: 개별값이 없는 대리점이 따른다. 관리자만 고친다 (2026-12-08 결정) */
   const GRADES = ['총판', '대리점', '딜러'];
@@ -379,7 +380,25 @@
     tip: ['전용 가입 링크로 들어온 매장은 영업 귀속을 그 대리점으로 자동 지정해요'],
     rows: () => D.agencies,
     emptyText: '등록한 대리점이 없어요',
+    headActions: () => ui.button({ label: '대리점 추가', icon: 'plus', variant: 'primary', action: 'agNew', disabled: !!AG.d || !!RT.id || !!GR.d }),
     above: () => {
+      if (AG.d) {
+        const d = AG.d; const e = AG.errors;
+        const parents = D.agencies.filter((a) => a.grade !== '딜러' && a.id !== d.id && (d.grade === '총판' ? false : d.grade === '대리점' ? a.grade === '총판' : true));
+        return ui.panel({
+          title: d.id ? `${d.name0} 정보 수정` : '대리점 추가',
+          actions: html`${ui.button({ label: '취소', action: 'agCancel' })}${ui.button({ label: d.id ? '저장' : '추가', variant: 'primary', action: 'agSave' })}`,
+          body: html`<div class="inline-fields">
+            ${ui.field({ label: '대리점명', forId: 'ag-name', control: ui.input({ id: 'ag-name', value: d.name, w: 'm', max: 30, on: 'agF', bad: !!e.name }), error: e.name })}
+            ${ui.field({ label: '등급', forId: 'ag-grade', control: ui.select({ id: 'ag-grade', value: d.grade, w: 's', on: 'agF', options: GRADES }) })}
+            ${d.grade !== '총판' ? ui.field({ label: '상위 대리점', forId: 'ag-parent', control: ui.select({ id: 'ag-parent', value: d.parent, w: 'm', on: 'agF', placeholder: '골라 주세요', options: parents.map((a) => ({ value: a.id, label: a.name })), bad: !!e.parent }), error: e.parent }) : ''}
+            ${ui.field({ label: '사업자등록번호', forId: 'ag-bizNo', control: ui.input({ id: 'ag-bizNo', value: d.bizNo, w: 's', max: 12, on: 'agF', bad: !!e.bizNo }), error: e.bizNo })}
+            ${ui.field({ label: '담당자', forId: 'ag-manager', control: ui.input({ id: 'ag-manager', value: d.manager, w: 's', max: 20, on: 'agF' }) })}
+            ${ui.field({ label: '연락처', forId: 'ag-phone', control: ui.input({ id: 'ag-phone', value: d.phone, w: 's', max: 13, on: 'agF' }) })}
+            ${ui.field({ label: '상태', control: ui.segmented({ items: [{ value: '활성', label: '활성' }, { value: '중지', label: '중지' }], value: d.status, action: 'agSt', label: '상태' }) })}
+          </div>`,
+        });
+      }
       if (GR.d) return gradeBox();
       if (!RT.id) return gradeLine();
       const a = App.agency(RT.id);
@@ -412,6 +431,7 @@
       { key: 'count', label: '모집 매장 수', width: 112, num: true, render: (a) => html`<a class="cell-link" href="#/stores">${recruited(a)}곳</a>` },
       { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html` ${ui.badge('개별', 'brand')}` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
       { key: 'subRate', label: '하위 모집 지급률', width: 136, num: true, render: (a) => (a.grade === '딜러' ? html`<span class="muted">-</span>` : html`${fmt.pct(App.agSub(a))}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.subRate)}</div>` : ''}`) },
+      { key: 'agEdit', label: '', width: 96, render: (a) => ui.button({ label: '정보 수정', size: 'sm', action: 'agOpen', value: a.id, disabled: !!AG.d || !!RT.id }) },
       { key: 'rtEdit', label: '', width: 80, render: (a) => ui.button({ label: '수정', size: 'sm', action: 'rtOpen', value: a.id, disabled: !App.canFeeAdmin() || !!RT.id, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
       { key: 'policy', label: '수수료 정책', width: 160, render: (a) => (a.policyId ? App.policy(a.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'status', label: '상태', width: 80, render: (a) => ui.badge(a.status) },
@@ -420,6 +440,25 @@
         : ui.button({ label: '링크 만들기', size: 'sm', action: 'makeLink', value: a.id, disabled: a.status !== '활성', title: a.status !== '활성' ? '중지한 대리점은 링크를 만들 수 없어요' : null })) },
     ],
     actions: {
+      agNew: () => { AG.d = { id: null, name: '', grade: '대리점', parent: '', bizNo: '', manager: '', phone: '', status: '활성' }; AG.errors = {}; App.render(); },
+      agOpen: (el, id) => { const a = App.agency(id); AG.d = { id, name0: a.name, name: a.name, grade: a.grade, parent: a.parent || '', bizNo: a.bizNo || '', manager: a.manager || '', phone: a.phone || '', status: a.status }; AG.errors = {}; App.render(); },
+      agCancel: () => { AG.d = null; AG.errors = {}; App.dirty = false; App.render(); },
+      agF: (el, v) => { const k = el.id.slice(3); AG.d[k] = v; if (k === 'grade') AG.d.parent = ''; delete AG.errors[k]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
+      agSt: (el, v) => { AG.d.status = v; App.render(); },
+      agSave: () => {
+        const d = AG.d; const e = {};
+        if (!d.name.trim()) e.name = '대리점명을 넣어 주세요';
+        else if (D.agencies.some((a) => a.name === d.name.trim() && a.id !== d.id)) e.name = '같은 이름의 대리점이 있어요';
+        if (d.grade !== '총판' && !d.parent) e.parent = '상위 대리점을 골라 주세요';
+        if (d.bizNo && d.bizNo.replace(/\D/g, '').length !== 10) e.bizNo = '사업자등록번호 10자리를 넣어 주세요';
+        AG.errors = e;
+        if (Object.keys(e).length) return App.render();
+        const v = { name: d.name.trim(), grade: d.grade, parent: d.grade === '총판' ? null : d.parent, bizNo: d.bizNo.trim(), manager: d.manager.trim(), phone: d.phone.trim(), status: d.status };
+        if (d.id) Object.assign(App.agency(d.id), v);
+        else D.agencies.push({ id: 'a' + (D.agencies.length + 1) + '_' + Date.now().toString(36).slice(-3), rate: null, subRate: null, link: null, policyId: null, ...v });
+        App.toast(d.id ? '대리점 정보를 고쳤어요' : '대리점을 추가했어요');
+        AG.d = null; App.dirty = false; App.render();
+      },
       makeLink: async (el, id) => {
         const a = App.agency(id);
         const ok = await App.modal({ title: '전용 가입 링크를 만들까요?', body: `이 링크로 가입한 매장은 영업 귀속을 ${App.ro(a.name)} 자동 지정해요`, ok: '링크 만들기' });
