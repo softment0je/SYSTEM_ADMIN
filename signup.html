@@ -50,8 +50,8 @@
     .checks svg { flex: none; margin-top: 2px; color: var(--brand-600); }
     .tipbox { margin-top: 28px; }
     .gap { height: 24px; }
-    .pay-notes { margin: 20px 0 24px; }
-    .gift-photo { display: block; width: 100%; border-radius: 14px; margin: -20px 0 24px; }
+    .pay-notes { margin: 0 0 24px; }
+    .gift-photo { display: block; width: 100%; border-radius: 14px; margin: 0 0 24px; }
     .spin { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 3px solid var(--line-100, #e5e8eb); border-top-color: var(--brand-600); animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; }
@@ -71,11 +71,11 @@
     .agree.all { font-weight: 700; font-size: 17px; background: var(--canvas); border-radius: 14px; padding: 0 16px; margin-bottom: 8px; }
     .agree span em { font-style: normal; color: var(--text-400); font-size: 14px; margin-left: 6px; }
     .agree:not(.all) { padding: 0 16px; }
-    .plan { padding: 20px; border-radius: 14px; background: var(--brand-100); }
-    .plan b { display: block; font-size: 18px; color: var(--brand-900); }
+    .plan { padding: 20px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--line-200, #e5e8eb); margin-bottom: 24px; }
+    .plan b { display: block; font-size: 18px; }
     .plan .price { font-size: 26px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
     .plan .price small { font-size: 16px; font-weight: 500; color: var(--text-600); margin-left: 2px; }
-    .gift { display: flex; align-items: center; gap: 14px; word-break: keep-all; padding: 18px 20px; border-radius: 14px; background: var(--brand-100); color: var(--brand-900); margin-bottom: 32px; }
+    .gift { display: flex; align-items: flex-start; gap: 14px; word-break: keep-all; margin-bottom: 24px; }
     .gift svg { flex: none; color: var(--brand-600); }
     .gift b { display: block; font-size: 17px; }
     .gift span { display: block; font-size: 14px; color: var(--text-600); margin-top: 2px; }
@@ -250,11 +250,12 @@
         : c.wait ? `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b>결제사 인증창에서 카드를 확인하고 있어요</b><small>잠시만 기다려 주세요</small></div></div>` : '';
       return {
         title: '이용료를 낼 카드를 등록해 주세요',
-        lead: '지금은 결제하지 않아요',
-        body: `<div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
+        /* 받는 것(QR카드)을 먼저, 결제 시점을 다음, 요금제를 마지막에 보여 준다 (2026-12-10) */
+        body: `<div class="gift">${GIFT}<div><b>결제수단을 등록하면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
+          <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">
           <div class="pay-notes">${checks(['설치한 날부터 1개월은 무료예요', '무료 기간이 끝난 다음 날 첫 결제를 해요', '첫 결제 3일 전에 카카오 알림톡을 보내 드려요'])}</div>
-          <div class="gift">${GIFT}<div><b>카드를 등록하면<br>QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
-          <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">${cardRow}`,
+          <div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
+          ${cardRow}`,
         ok: !!c.last4,
         primary: c.last4 ? null : { label: c.wait ? '카드를 확인하고 있어요' : '결제사 인증창에서 카드 등록하기', action: 'card', disabled: c.wait },
         secondary: c.last4 ? { label: '다른 카드로 바꾸기', action: 'card' } : null,
