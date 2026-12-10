@@ -269,6 +269,15 @@
     });
   }
 
+  /* 전환 매장 (결정 51): 첫 결제 2027-01-01, 2027-01-31까지는 결제가 안 돼도 새 주문을 막지 않는다 */
+  function convMsg(s) {
+    if (!s.conv || s.payStatus === '결제 실패') return '';
+    const noCard = s.payMethod === '결제수단 등록 전';
+    if (App.TODAY > s.conv.graceEnd) return '';
+    if (App.TODAY < s.conv.firstPay) return ui.msg(noCard ? `이용료 카드를 등록하기 전이에요. ${fmt.date(s.conv.firstPay)}에 첫 결제하고, ${fmt.date(s.conv.graceEnd)}까지는 결제가 안 돼도 새 주문을 막지 않아요` : `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 결제해요`, noCard ? 'warn' : 'ok');
+    return ui.msg(`첫 결제를 하지 못했어요. ${fmt.date(s.conv.graceEnd)}까지 결제하면 주문을 막지 않아요`, 'warn');
+  }
+
   function feeTab(s) {
     const t = s.billingType;
     const parts = [];
@@ -290,13 +299,13 @@
       parts.push(ui.panel({
         title: '구독',
         actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay })}`,
-        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 결제를 하지 못해 새 주문을 막고 있어요. 재결제하면 바로 풀려요`, 'bad') : ''}${ui.kv([
+        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 결제를 하지 못해 새 주문을 막고 있어요. 재결제하면 바로 풀려요`, 'bad') : ''}${convMsg(s)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
-          { label: '결제일', value: s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
+          { label: '결제일', value: s.conv ? '매월 1일' : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
           { label: '다음 결제일', value: fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: ui.badge(s.payStatus) },
-          { label: '무료 기간', value: s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(s.freeEnd)}` : `${fd.days}일 (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 30일이고 브랜드 또는 매장 단위로 조정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
+          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(s.freeEnd)}` : `${fd.days}일 (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 30일이고 브랜드 또는 매장 단위로 조정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
         ], 3)}${freeEdit}`,
       }));
       parts.push(ui.panel({ title: '결제 수수료', tip: ['구독형은 먼저 결제일 때만 결제 수수료를 받아요', ...FEE_TIP], actions: feeActions(s), body: feeRows(s, S.edit === 'fee') }));

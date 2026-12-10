@@ -3,7 +3,7 @@
   const { html, ui, fmt } = App;
   const D = App.data;
   const feeText = (s) => { const f = App.feeOf(s); return f.applies ? fmt.pct(f.total) : '-'; };
-  const payDay = (s) => (s.billingType === '구독형' && s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-');
+  const payDay = (s) => (s.conv ? '매월 1일' : s.billingType === '구독형' && s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-');
 
   /* ---------- 10. 이용 현황 ---------- */
   /* 요금제: 관리자가 만들고 금액을 고친다 (2026-12-08 결정)
@@ -65,14 +65,14 @@
     emptyText: '이용 중인 매장이 없어요',
     above: () => usageTabs('stores'),
     chips: {
-      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패'],
-      test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : s.billingType === c),
+      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패', '1월 첫 결제'],
+      test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : c === '1월 첫 결제' ? !!s.conv : s.billingType === c),
     },
     filters: [
       { key: 'name', label: '매장명', type: 'text', get: (s) => s.name + s.code },
       { key: 'billing', label: '과금 유형', type: 'select', options: ['구독형', '단기 계약', '무상', '수수료형'], get: (s) => s.billingType, w: 's' },
       { key: 'plan', label: '요금제', type: 'select', options: () => D.plans.map((p) => p.name), get: (s) => (s.plan ? s.plan.name : ''), w: 's' },
-      { key: 'pay', label: '결제 상태', type: 'select', options: ['정상', '결제 실패', '무료 기간', '해당 없음'], test: (s, v) => (v === '해당 없음' ? s.payStatus === '-' : s.payStatus === v), w: 's' },
+      { key: 'pay', label: '결제 상태', type: 'select', options: ['정상', '결제 실패', '무료 기간', '첫 결제 전', '해당 없음'], test: (s, v) => (v === '해당 없음' ? s.payStatus === '-' : s.payStatus === v), w: 's' },
       { key: 'fee', label: '수수료율', type: 'num', suffix: '%', test: (s, [a, b]) => { const f = App.feeOf(s); return f.applies && (a === '' || f.total >= Number(a)) && (b === '' || f.total <= Number(b)); } },
       { key: 'install', label: '설치일', type: 'date', get: (s) => s.installDate },
     ],
@@ -82,7 +82,7 @@
       { key: 'billingType', label: '과금 유형', width: 104 },
       { key: 'plan', label: '요금제', width: 160, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
       { key: 'payDay', label: '결제일', width: 104, render: payDay },
-      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => ui.badge(s.payStatus) },
+      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.conv ? html`<div class="sub">${s.conv.label}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
       { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
       { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
     ],

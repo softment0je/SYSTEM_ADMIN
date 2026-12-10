@@ -101,6 +101,33 @@
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   list.forEach((s, i) => { s.code = 'QR' + (10001 + i); });
 
+  /* 전환 매장 (결정 51): 캐치/당근에서 옮겨 온 매장 및 남산203. 2027-01-01 첫 결제, 무료 기간 없음, 2027-01-31까지 결제 유예.
+     기존 목 데이터가 바뀌지 않게 난수를 쓰지 않고 따로 만든다 */
+  const CONV = [
+    ['캐치', '파스타공방 신사점', 2, '먹고가기', '나중에 결제', '법인카드 ****5102', '서울 강남구 도산대로 112 1층'],
+    ['캐치', '한우명가 청담점', 2, '먹고가기', '나중에 결제', null, '서울 강남구 선릉로 801 2층'],
+    ['캐치', '스시하루 서초점', 2, '먹고가기', '먼저 결제', '개인카드 ****6631', '서울 서초구 서초대로 54 1층'],
+    ['캐치', '모던브런치 한남점', 2, '먹고가기', '나중에 결제', null, '서울 용산구 한남대로 27 1층'],
+    ['당근', '동네국밥 마포점', 3, '먹고가기', '나중에 결제', '개인카드 ****2284', '서울 마포구 마포대로 33 1층'],
+    ['당근', '골목치킨 상수점', 3, '포장하기', '먼저 결제', null, '서울 마포구 독막로 71 1층'],
+    ['당근', '아침빵집 망원점', 0, '포장하기', '먼저 결제', '개인카드 ****9015', '서울 마포구 포은로 18 1층'],
+    ['당근', '소반식당 연희점', 0, '먹고가기', '나중에 결제', null, '서울 서대문구 연희로 90 1층'],
+    ['남산203', '남산203', 0, '포장하기', '먼저 결제', '법인카드 ****7740', '서울 중구 소파로 203 1층'],
+  ];
+  CONV.forEach(([from, name, planIx, opForm, payTiming, method, address], i) => {
+    list.push({
+      code: 'QR' + (10001 + list.length), name, signName: name, bizNo: `${214 + i * 3}-${81 + i}-${String(40213 + i * 1117).slice(0, 5)}`,
+      brandId: 'b0', groupIds: [], cls: '매장용', billingType: '구독형', opForm, payTiming,
+      stages: ['done', 'done', 'done', 'done', method ? 'done' : 'wait', 'done', 'done', 'done'],
+      installDate: '2026-12-0' + (1 + (i % 5)), bizStatus: '영업중', churned: false, payStatus: '첫 결제 전',
+      plan: { ...PLANS[planIx] }, payMethod: method || '결제수단 등록 전',
+      conv: { from, label: from === '남산203' ? '신규 계약' : `${from} 전환`, firstPay: '2027-01-01', graceEnd: '2027-01-31' },
+      tier: '영세', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
+      owner: ['김민준', '이서연', '박도윤', '최하은', '정지호', '강수빈', '조예준', '윤지우', '장현우'][i], phone: `010-${3100 + i * 211}-${5200 + i * 37}`,
+      contactHours: '10:00 ~ 21:00', address, pos: planIx === 2 || planIx === 3 ? '사용' : '사용 안 함',
+    });
+  });
+
   /* 그룹관 편입: 그룹관의 상위 브랜드 매장 일부 */
   D.groups.forEach((g) => {
     const mine = list.filter((s) => s.brandId === g.brandId);
