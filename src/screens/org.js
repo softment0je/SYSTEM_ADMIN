@@ -7,6 +7,10 @@
   const brandOpts = () => D.brands.map((b) => ({ value: b.id, label: b.name }));
   const companyOpts = () => D.companies.map((c) => ({ value: c.id, label: c.name }));
 
+  /* 그룹관 이름, 설명, 배너, 노출 순서, 그룹관 매장은 브랜드가 운영하는 정보라 비즈사이트에서 수정한다 (기준서 0. 정보별 수정 위치, 2026-12-10)
+     비즈사이트를 만들기 전까지 관리자사이트에서는 보기만 한다 */
+  const bizBtn = (label = '비즈사이트에서 수정') => ui.button({ label, disabled: true, title: '비즈사이트를 만들면 열려요' });
+
   /* ---------- 5. 그룹관 관리: 목록 ---------- */
   const NEW = { on: false, name: '', brandId: '', errors: {} };
   App.screens.groups = App.listScreen({
@@ -14,8 +18,8 @@
     tip: ['그룹관은 매장 동작을 바꾸지 않아요', '이름, 설명, 배너, 그룹관 매장 및 노출 순서, 그룹관 전용 표시 정보만 가져요'],
     rows: () => D.groups,
     emptyText: '아직 만든 그룹관이 없어요. 푸드코트나 행사처럼 여러 매장을 한 화면에 묶을 때 만들어 주세요',
-    emptyAction: ui.button({ label: '그룹관 만들기', variant: 'primary', icon: 'plus', action: 'newOpen' }),
-    headActions: () => ui.button({ label: '그룹관 만들기', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NEW.on }),
+    emptyAction: bizBtn('비즈사이트에서 만들기'),
+    headActions: () => bizBtn('비즈사이트에서 만들기'),
     above: () => (NEW.on ? ui.panel({
       title: '그룹관 만들기',
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '만들기', variant: 'primary', action: 'newSave' })}`,
@@ -141,24 +145,22 @@
       return html`<div class="page">
         ${ui.pageHead({ back, title: g.name })}
         <div class="stack">
-          ${ui.panel({ title: '기본 정보', actions: G.edit ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save' })}` : ui.button({ label: '수정', action: 'edit' }), body: info })}
+          ${ui.panel({ title: '기본 정보', actions: bizBtn(), body: info })}
           ${matchPanel(g, members)}
           ${upayPanel(g, members)}
-          ${ui.panel({ title: '배너', body: html`<div class="banner-box">${ui.icon('upload', 20)}<span>${g.banner || '배너 이미지가 없어요'}</span></div><div style="margin-top:var(--sp-12)">${ui.button({ label: '배너 올리기', icon: 'upload', action: 'banner' })}</div>` })}
+          ${ui.panel({ title: '배너', body: html`<div class="banner-box">${ui.icon('upload', 20)}<span>${g.banner || '배너 이미지가 없어요'}</span></div><div style="margin-top:var(--sp-12)">${bizBtn()}</div>` })}
           ${ui.panel({
             title: '그룹관 매장 및 노출 순서',
             tip: ['소속 브랜드의 매장만 넣을 수 있어요', '매장을 행사용으로 둔다고 따라오지 않아요'],
-            actions: ui.button({ label: '매장 넣기', icon: 'plus', action: 'addOpen', disabled: G.adding || g.unified, title: g.unified ? '통합결제가 켜진 동안은 그룹관 매장을 더하거나 뺄 수 없어요' : null }),
+            actions: bizBtn(),
             flush: true,
-            body: html`${g.unified ? html`<div style="padding:var(--sp-16) var(--sp-24) 0">${ui.msg('그룹관 매장은 통합결제를 끈 뒤 더하거나 뺄 수 있어요', 'info')}</div>` : ''}${G.adding ? html`<div style="padding:var(--sp-16) var(--sp-24) 0">${addRow}</div>` : ''}${ui.table({
+            body: html`${G.adding ? html`<div style="padding:var(--sp-16) var(--sp-24) 0">${addRow}</div>` : ''}${ui.table({
               rows: members, rowKey: 'code', label: '그룹관 매장',
-              empty: ui.empty({ text: '넣은 매장이 없어요. 매장 넣기로 소속 브랜드 매장을 넣을 수 있어요' }),
+              empty: ui.empty({ text: '넣은 매장이 없어요. 비즈사이트에서 소속 브랜드 매장을 넣을 수 있어요' }),
               columns: [
-                { key: 'drag', label: '', width: 64, render: (s) => html`<button type="button" class="drag-handle" data-drag="${s.code}" aria-label="${s.name} 순서 바꾸기, 끌거나 위아래 화살표 키로 옮겨요">${ui.icon('grip', 18)}</button>` },
                 { key: 'order', label: '순서', width: 64, num: true, render: (s) => members.indexOf(s) + 1 },
                 ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}`),
                 { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
-                { key: 'act', label: '', width: 112, render: (s) => ui.button({ label: '그룹관에서 빼기', size: 'sm', variant: 'ghost', action: 'remove', value: s.code, disabled: g.unified }) },
               ],
             })}`,
           })}
@@ -411,10 +413,11 @@
     const d = BS.d;
     return ui.panel({
       title: `${b.name} 기본 설정`, tip: ['소속 매장의 매장 설정 기본값이에요', '매장에서 따로 바꾼 값은 그대로 둬요'],
-      actions: html`${ui.button({ label: '취소', action: 'bsCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bsSave' })}`,
+      /* 브랜드가 운영하는 정보라 비즈사이트에서 수정한다. 관리자사이트에서는 보기만 한다 (기준서 0. 정보별 수정 위치) */
+      actions: html`${ui.button({ label: '닫기', action: 'bsCancel' })}${bizBtn()}`,
       body: html`<div class="inline-fields">
-        ${BCFG.map(([k, l]) => ui.field({ label: l, control: ui.toggle({ checked: d[k], action: 'bsT', value: k, label: l }) }))}
-        ${ui.field({ label: '알림톡 유형', forId: 'bs-talkType', control: ui.select({ id: 'bs-talkType', value: d.talkType, w: 's', on: 'bsV', options: ['일반', '야외형', '체험형'] }) })}
+        ${BCFG.map(([k, l]) => ui.field({ label: l, control: ui.toggle({ checked: d[k], action: 'bsT', value: k, label: l, disabled: true }) }))}
+        ${ui.field({ label: '알림톡 유형', forId: 'bs-talkType', control: ui.select({ id: 'bs-talkType', value: d.talkType, w: 's', on: 'bsV', options: ['일반', '야외형', '체험형'], disabled: true }) })}
       </div>`,
     });
   }

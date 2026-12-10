@@ -113,9 +113,10 @@
         if (!e.address.trim()) S.err.address = '주소를 넣어 주세요';
         if (e.link && !/^https?:\/\//.test(e.link)) S.err.link = 'http:// 또는 https:// 로 시작하는 주소를 넣어 주세요';
         if (Object.keys(S.err).length) return App.render();
-        const before = O.st.profile.address;
+        const before = { ...O.st.profile };
         Object.assign(O.st.profile, e); O.save();
-        if (before !== e.address) O.set({ address: e.address });
+        /* 손님이 보는 매장 이름과 주소는 관리자사이트 매장 상세의 간판명, 주소와 같은 값이다 */
+        if (before.address !== e.address || before.displayName !== e.displayName) O.set({ address: e.address, signName: e.displayName });
         O.log('수정', '사장님이 매장 기본 정보를 고쳤어요');
         S.edit = null; App.dirty = false; App.toast('매장 정보를 저장했어요'); App.render();
       },

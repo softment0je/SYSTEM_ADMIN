@@ -122,14 +122,12 @@
       const e = S.errors;
       basic = html`<div class="form-grid">
         ${ui.formRow({ label: '매장명', forId: 'sd-name', control: ui.input({ id: 'sd-name', value: d.name, w: 'l', max: 30, on: 'draft', bad: !!e.name }), error: e.name })}
-        ${ui.formRow({ label: '간판명', forId: 'sd-signName', control: ui.input({ id: 'sd-signName', value: d.signName, w: 'l', max: 30, on: 'draft' }) })}
         ${ui.formRow({ label: '사업자등록번호', tip: ['매출구간 파일을 대조하는 번호예요', '고치면 다음 대조부터 새 번호로 맞춰요. 지난 대조 및 수수료는 그대로예요'], forId: 'sd-bizNo', control: ui.input({ id: 'sd-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'draft', bad: !!e.bizNo }), error: e.bizNo })}
         ${d.bizNo !== s.bizNo ? ui.formRow({ label: '고치는 사유', forId: 'sd-bizReason', control: ui.input({ id: 'sd-bizReason', value: d.bizReason, w: 'xl', max: 100, on: 'draft', bad: !!e.bizReason }), error: e.bizReason }) : ''}
         ${ui.formRow({ label: '대표자', forId: 'sd-owner', control: ui.input({ id: 'sd-owner', value: d.owner, w: 's', max: 20, on: 'draft', bad: !!e.owner }), error: e.owner })}
         ${ui.formRow({ label: '연락처', forId: 'sd-phone', control: ui.input({ id: 'sd-phone', value: d.phone, w: 's', max: 13, on: 'draft', bad: !!e.phone }), error: e.phone })}
         ${ui.formRow({ label: '세금계산서 이메일', forId: 'sd-taxEmail', control: ui.input({ id: 'sd-taxEmail', value: d.taxEmail || '', w: 'l', max: 60, on: 'draft' }) })}
         ${ui.formRow({ label: '연락 가능 시간', forId: 'sd-contactHours', control: ui.input({ id: 'sd-contactHours', value: d.contactHours, w: 's', max: 15, on: 'draft' }) })}
-        ${ui.formRow({ label: '주소', forId: 'sd-address', control: ui.input({ id: 'sd-address', value: d.address, w: 'xl', max: 80, on: 'draft' }) })}
         ${ui.formRow({ label: 'POS 연동', control: ui.segmented({ items: [{ value: '사용', label: '사용' }, { value: '사용 안 함', label: '사용 안 함' }], value: d.pos, action: 'pos', label: 'POS 연동' }) })}
       </div>`;
     } else {
@@ -143,7 +141,7 @@
       ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.pendingChange.from)}부터 ${s.pendingChange.text} 바꾸도록 예약했어요 (사유: ${s.pendingChange.reason})`, 'warn')}${ui.button({ label: '예약 취소', size: 'sm', action: 'pendCancel' })}</div>` : '';
     return html`<div class="stack">
       ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
-      ${ui.panel({ title: '기본 정보', actions: editButtons('basic'), body: basic })}
+      ${ui.panel({ title: '기본 정보', actions: html`${S.edit === 'basic' ? '' : ui.button({ label: '사장님사이트에서 수정', action: 'ownerStore', title: '간판명, 주소는 사장님사이트에서 고쳐요' })}${editButtons('basic')}`, body: basic })}
     </div>`;
   }
 
@@ -645,7 +643,7 @@
           if (bizChanged && !/^\d{3}-\d{2}-\d{5}$/.test(d.bizNo)) S.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
           if (bizChanged && !d.bizReason.trim()) S.errors.bizReason = '고치는 사유를 넣어 주세요';
           if (Object.keys(S.errors).length) return App.render();
-          const LABEL = { name: '매장명', signName: '간판명', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', address: '주소', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
+          const LABEL = { name: '매장명', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
           const changed = Object.keys(LABEL).filter((k) => d[k] !== (s[k] ?? ''));
           changed.forEach((k) => { s[k] = d[k]; });
           if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
@@ -837,6 +835,8 @@
       },
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
       /* 사장님사이트(owner.html)를 새 탭으로 연다. 가입 화면에서 만든 매장은 그 가입으로, 나머지는 매장 정보를 넘겨 연다 */
+      /* 간판명, 주소처럼 매장이 운영하는 정보는 사장님사이트 매장 정보에서 고친다 (기준서 0. 정보별 수정 위치) */
+      ownerStore: () => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#/store`, '_blank', 'noopener'); },
       ownerSite: () => {
         /* 사장님사이트도 같은 매장 데이터를 읽어 매장식별코드만 넘긴다 */
         window.open(`owner.html?code=${encodeURIComponent(store().code)}#/home`, '_blank', 'noopener');

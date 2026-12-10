@@ -70,7 +70,7 @@
     const sample = !s.fromSignup;
     return {
       profile: {
-        displayName: s.name, storePhone: sample ? '02-336-' + s.code.slice(-4) : '', address: s.address === '-' ? '' : s.address, intro: '', link: '',
+        displayName: s.signName || s.name, storePhone: sample ? '02-336-' + s.code.slice(-4) : '', address: s.address === '-' ? '' : s.address, intro: '', link: '',
         hours: [{ id: 1, days: ['월', '화', '수', '목', '금'], open: '10:00', close: '21:00', last: '20:30' }, { id: 2, days: ['토', '일'], open: '11:00', close: '20:00', last: '19:30' }],
         holidays: [],
       },
