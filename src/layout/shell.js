@@ -4,17 +4,12 @@
   const D = App.data;
 
   App.MENU = [
-    /* 업무 순서: 매일 쓰는 매장 업무를 위에, 가끔 고치는 기준 정보(기업, 브랜드, 대리점)는 아래에 (2026-12-08) */
-    { group: '매장', icon: 'store', items: [['stores', '매장 목록', '#/stores'], ['applications', '가입 신청', '#/applications']] },
-    { group: 'QR카드', icon: 'qr', items: [['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
-    { group: '이용료 및 청구', icon: 'card', items: [['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
-    { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['orderErrors', '주문 에러 로그', '#/order-errors'], ['sales', '매출 관리', '#/sales']] },
-    { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements']] },
-    { group: '기업 및 브랜드', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands']] },
-    { group: '그룹관', icon: 'grid', items: [['groups', '그룹관 관리', '#/groups']] },
-    { group: '대리점', icon: 'people', items: [['agencies', '대리점 관리', '#/agencies']] },
-    { group: '공지 및 혜택', icon: 'megaphone', items: [['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
-    { group: '손님', icon: 'user', items: [['members', '회원 정보', '#/members']] },
+    /* 2026-12-10 11묶음을 6묶음으로: 메뉴 하나짜리 묶음을 없애고 운영팀 하루 흐름(매장 받기, 주문 보기, 돈 맞추기, 소속 정리) 순서로 */
+    { group: '매장', icon: 'store', items: [['applications', '가입 신청', '#/applications'], ['stores', '매장 목록', '#/stores'], ['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
+    { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 관리', '#/sales'], ['orderErrors', '주문 에러 로그', '#/order-errors']] },
+    { group: '정산 및 이용료', icon: 'card', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements'], ['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
+    { group: '소속', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups'], ['agencies', '대리점 관리', '#/agencies']] },
+    { group: '손님 및 공지', icon: 'megaphone', items: [['members', '회원 정보', '#/members'], ['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
     { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['dev', '개발 전용 메뉴', '#/dev']] },
   ];
   /* QR오더 로고: 받은 PNG(assets/qrorder_logo.png, 332x122)를 그대로 쓴다. 높이만 정하고 비율은 원본 그대로 둔다 */
