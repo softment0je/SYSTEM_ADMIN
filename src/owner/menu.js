@@ -111,6 +111,16 @@
     return html`<div class="two-col o-even">${list}${form}</div>`;
   }
 
+  /* 맨 위 한 문장: 손님이 지금 주문할 수 있는 메뉴가 몇 개인지 */
+  function menuHero(st) {
+    const shown = st.menus.filter((m) => !m.hidden);
+    const sold = shown.filter((m) => m.sold).length;
+    const hid = st.menus.length - shown.length;
+    const parts = [sold ? `품절 ${sold}개` : '', hid ? `숨긴 메뉴 ${hid}개` : ''].filter(Boolean);
+    if (!st.menus.length) return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: '메뉴를 더해 주세요', sub: '메뉴판 사진을 올리면 한 번에 만들 수 있어요' });
+    return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: `${shown.length - sold}개`, sub: parts.length ? `${parts.join(', ')}는 지금 손님이 주문할 수 없어요` : '모든 메뉴를 주문할 수 있어요' });
+  }
+
   App.screens.menu = {
     title: '메뉴판 관리',
     onEnter() { M.edit = null; M.err = {}; M.ocr = null; M.opt = null; },
@@ -121,8 +131,7 @@
       return O.page({
         title: '메뉴판 관리',
         tip: ['고친 메뉴는 저장하면 바로 손님 화면에 보여요', '품절은 오늘만 쓰고, 숨기기는 다시 켤 때까지 손님 화면에서 빼요'],
-        badges: sold ? ui.badge(`품절 ${sold}`, 'warn') : '',
-        body: html`${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'mn.tab' })), M.tab)}${M.ocr ? ocrView() : { menu: menuTab, cat: catTab, opt: optTab }[M.tab]()}`,
+        body: html`${M.ocr ? '' : menuHero(st)}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'mn.tab' })), M.tab)}${M.ocr ? ocrView() : { menu: menuTab, cat: catTab, opt: optTab }[M.tab]()}`,
       });
     },
     actions: {

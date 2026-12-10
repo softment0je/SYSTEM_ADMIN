@@ -33,6 +33,10 @@
       const list = base.filter((o) => OS.status === '전체' || st(o) === OS.status);
       const pg = App.paginate(list, OS.page, 50);
       const types = [...new Set(O.orders.map((o) => o.type))];
+      const doneN = base.filter((o) => o.status !== '취소').length;
+      const progN = counts['진행 중'] || 0;
+      const pLabel = (PERIODS.find(([v]) => v === OS.period) || [, ''])[1];
+      const hero = O.hero({ lead: `${pLabel} 받은 주문`, big: `${fmt.num(doneN)}건`, sub: !base.length ? '주문이 들어오면 여기에 바로 쌓여요' : progN ? `지금 ${fmt.num(progN)}건을 준비하고 있어요` : '들어온 주문을 모두 처리했어요' });
       const table = ui.table({
         label: '주문 내역', rowHref: (o) => '#/orders/' + o.id,
         columns: [
@@ -53,7 +57,7 @@
       return O.page({
         title: '주문 내역',
         tip: ['주문 취소와 처리는 주문접수앱에서 해요', '주문을 누르면 자세히 볼 수 있어요'],
-        body: html`<div class="o-filter">${periodSeg(OS.period, 'or.period')}${ui.select({ id: 'or-type', value: OS.type, options: ['전체'].concat(types).map((t) => ({ value: t, label: t === '전체' ? '유형 전체' : t })), w: 's', on: 'or.type', label: '유형' })}${ui.search({ id: 'or-q', value: OS.q, w: 'l', on: 'or.q', label: '주문번호 또는 메뉴 이름' })}</div>
+        body: html`${hero}<div class="o-filter">${periodSeg(OS.period, 'or.period')}${ui.select({ id: 'or-type', value: OS.type, options: ['전체'].concat(types).map((t) => ({ value: t, label: t === '전체' ? '유형 전체' : t })), w: 's', on: 'or.type', label: '유형' })}${ui.search({ id: 'or-q', value: OS.q, w: 'l', on: 'or.q', label: '주문번호 또는 메뉴 이름' })}</div>
           ${ui.tableCard({ toolbar: ui.chips({ items: STATUS, active: OS.status, action: 'or.st', counts }), table, total: list.length, page: pg.page, pages: pg.pages, pageAction: 'or.page', key: 'orders', footLeft: html`총 <b class="tnum">${fmt.num(list.length)}</b>건, 취소 빼고 <b class="tnum">${fmt.won(list.filter((o) => o.status !== '취소').reduce((t, o) => t + o.amount, 0))}</b>` })}`,
       });
     },

@@ -365,12 +365,19 @@
         rows: st.qrReq,
         empty: ui.empty({ text: '추가 제작을 신청하면 진행 상황이 여기에 보여요' }),
       });
+      const linkedN = rows.filter((r) => linked(r.target)).length;
+      const usedN = cards.filter((q) => q.status === '연결됨').length;
+      const hero = O.hero({
+        lead: 'QR 연결',
+        big: !rows.length ? '연결할 자리를 기다려요' : linkedN === rows.length ? (rows.length > 1 ? `${rows.length}곳 모두 연결했어요` : '연결을 마쳤어요') : `${rows.length - linkedN}곳이 연결을 기다려요`,
+        sub: cards.length ? `받은 QR카드 ${cards.length}장 중 ${usedN}장을 연결했어요` : '운영팀이 QR카드를 보내면 여기서 연결할 수 있어요',
+      });
       const TABS = [['link', '테이블 및 QR 연결'], ['cards', `받은 QR카드 ${cards.length}`], ['ship', '배송'], ['more', '추가 제작']];
       const body = { link: linkTable, cards: cardTable, ship: shipTable, more: html`${req}${reqTable}` }[Q.tab];
       return O.page({
         title: '테이블 및 QR',
         tip: ['테이블은 주문접수프로그램에서 만들고 배치해요', '여기서는 받은 QR카드를 테이블이나 매장에 연결해요', `지금 주문 방식에 맞는 QR만 보여요 (${kinds.join(', ')})`],
-        body: html`${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'qr.tab' })), Q.tab)}<div class="table-card"><div class="table-scroll">${body}</div></div>`,
+        body: html`${hero}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'qr.tab' })), Q.tab)}<div class="table-card"><div class="table-scroll">${body}</div></div>`,
       });
     },
     actions: {

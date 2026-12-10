@@ -118,6 +118,14 @@
 
   /* ---------- 직원 계정: 역할은 사장님, 매니저, 직원 셋. 매니저와 직원 계정은 사장님이 발급한다 (기준서 개발 전달 정리) ---------- */
   const T = { form: null, err: {} };
+  function staffHero(st) {
+    const others = st.staff.filter((r) => r.role !== '사장님');
+    const on = others.filter((r) => r.on);
+    const mgr = on.filter((r) => r.role === '매니저').length;
+    const off = others.length - on.length;
+    if (!others.length) return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: '사장님 혼자 쓰고 있어요', sub: '직원 계정을 만들면 직원도 주문을 받을 수 있어요' });
+    return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: `${on.length}명`, sub: `매니저 ${mgr}명, 직원 ${on.length - mgr}명이 쓰고 있어요${off ? `. 사용을 끈 계정이 ${off}개 있어요` : ''}` });
+  }
   App.screens.staff = {
     title: '직원 계정',
     onEnter() { T.form = null; T.err = {}; },
@@ -148,7 +156,7 @@
       return O.page({
         title: '직원 계정', tip: ['매니저와 직원 계정은 사장님이 만들어요', '사용을 끄면 그 계정으로 로그인할 수 없어요'],
         actions: ui.button({ label: '직원 계정 만들기', icon: 'plus', variant: 'primary', action: 'sf.open', disabled: !!f }),
-        body: html`<div class="table-card">${form}<div class="table-scroll">${table}</div><div class="table-foot"><div>총 <b class="tnum">${st.staff.length}</b>명</div></div></div>`,
+        body: html`${staffHero(st)}<div class="table-card">${form}<div class="table-scroll">${table}</div><div class="table-foot"><div>총 <b class="tnum">${st.staff.length}</b>명</div></div></div>`,
       });
     },
     actions: {
