@@ -18,6 +18,7 @@
     sliders: '<path d="M4.5 7h9M18 7h1.5M4.5 17h3M12 17h7.5"/><circle cx="15.8" cy="7" r="2"/><circle cx="9.8" cy="17" r="2"/>',
     external: '<path d="M13.5 5H19v5.5"/><path d="M19 5l-7.5 7.5"/><path d="M17 13.5v4A1.5 1.5 0 0 1 15.5 19h-9A1.5 1.5 0 0 1 5 17.5v-9A1.5 1.5 0 0 1 6.5 7h4"/>',
     check: '<path d="M5.5 12.5l4 4 9-9"/>',
+    grip: '<circle cx="9" cy="6" r=".8"/><circle cx="15" cy="6" r=".8"/><circle cx="9" cy="12" r=".8"/><circle cx="15" cy="12" r=".8"/><circle cx="9" cy="18" r=".8"/><circle cx="15" cy="18" r=".8"/>',
     alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v5M12 16.2v.1"/>',
     megaphone: '<path d="M4.5 10v4h3l6 4V6l-6 4z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/><path d="M8 14.5l1 4.5h2.5l-1-4"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',

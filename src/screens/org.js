@@ -109,10 +109,11 @@
               rows: members, rowKey: 'code', label: '편입 매장',
               empty: ui.empty({ text: '편입한 매장이 없어요. 매장 편입으로 소속 브랜드 매장을 넣어 주세요' }),
               columns: [
+                { key: 'drag', label: '', width: 64, render: (s) => html`<button type="button" class="drag-handle" data-drag="${s.code}" aria-label="${s.name} 순서 바꾸기, 끌거나 위아래 화살표 키로 옮겨요">${ui.icon('grip', 18)}</button>` },
                 { key: 'order', label: '순서', width: 64, num: true, render: (s) => members.indexOf(s) + 1 },
                 ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}`),
                 { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
-                { key: 'act', label: '', width: 232, render: (s) => html`<div class="btn-group">${ui.button({ label: '위로', size: 'sm', variant: 'ghost', action: 'up', value: s.code, disabled: members.indexOf(s) === 0 })}${ui.button({ label: '아래로', size: 'sm', variant: 'ghost', action: 'down', value: s.code, disabled: members.indexOf(s) === members.length - 1 })}${ui.button({ label: '편입 해제', size: 'sm', variant: 'ghost', action: 'remove', value: s.code })}</div>` },
+                { key: 'act', label: '', width: 112, render: (s) => ui.button({ label: '편입 해제', size: 'sm', variant: 'ghost', action: 'remove', value: s.code }) },
               ],
             })}`,
           })}
@@ -150,20 +151,62 @@
         App.toast('편입을 해제했어요');
         App.render();
       },
-      up: (el, code) => move(code, -1),
-      down: (el, code) => move(code, 1),
     },
   };
-  /* 노출 순서는 매장 배열 순서로 흉내 낸다 */
-  function move(code, dir) {
+  /* 노출 순서는 매장 배열 순서로 흉내 낸다. 편입 매장이 차지한 자리에 새 순서대로 다시 채운다 */
+  function applyOrder(codes) {
     const members = storesOfGroup(G.id);
-    const i = members.findIndex((s) => s.code === code);
-    const other = members[i + dir];
-    if (!other) return;
-    const a = D.stores.indexOf(members[i]), b = D.stores.indexOf(other);
-    [D.stores[a], D.stores[b]] = [D.stores[b], D.stores[a]];
-    App.render();
+    const slots = members.map((s) => D.stores.indexOf(s)).sort((a, b) => a - b);
+    const ordered = codes.map((c) => members.find((s) => s.code === c));
+    ordered.forEach((s, i) => { D.stores[slots[i]] = s; });
   }
+  const rowCodes = (tbody) => [...tbody.querySelectorAll('[data-drag]')].map((b) => b.dataset.drag);
+  function commit(tbody, before, focusCode) {
+    const after = rowCodes(tbody);
+    if (after.join() === before.join()) return;
+    applyOrder(after);
+    App.toast('노출 순서를 바꿨어요');
+    App.render();
+    if (focusCode) { const b = document.querySelector(`[data-drag="${focusCode}"]`); if (b) b.focus(); }
+  }
+  /* 손잡이를 끌어 위아래로 옮긴다. 놓는 순간 순서를 저장한다 */
+  let drag = null;
+  document.addEventListener('pointerdown', (ev) => {
+    const h = ev.target.closest('.drag-handle');
+    if (!h || ev.button !== 0) return;
+    const row = h.closest('tr');
+    ev.preventDefault();
+    drag = { row, tbody: row.parentElement, before: rowCodes(row.parentElement), id: ev.pointerId };
+    h.setPointerCapture(ev.pointerId);
+    row.classList.add('is-dragging');
+    document.body.classList.add('is-sorting');
+  });
+  document.addEventListener('pointermove', (ev) => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    const rows = [...drag.tbody.children].filter((r) => r !== drag.row && r.querySelector('[data-drag]'));
+    const next = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+    if (next) { if (drag.row.nextElementSibling !== next) drag.tbody.insertBefore(drag.row, next); }
+    else if (drag.tbody.lastElementChild !== drag.row) drag.tbody.appendChild(drag.row);
+  });
+  const end = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    d.row.classList.remove('is-dragging');
+    document.body.classList.remove('is-sorting');
+    commit(d.tbody, d.before);
+  };
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  /* 키보드로도 옮길 수 있게: 손잡이에서 위아래 화살표 */
+  document.addEventListener('keydown', (ev) => {
+    const h = ev.target.closest && ev.target.closest('.drag-handle');
+    if (!h || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+    ev.preventDefault();
+    const row = h.closest('tr'), tbody = row.parentElement, before = rowCodes(tbody);
+    if (ev.key === 'ArrowUp' && row.previousElementSibling) tbody.insertBefore(row, row.previousElementSibling);
+    if (ev.key === 'ArrowDown' && row.nextElementSibling) tbody.insertBefore(row.nextElementSibling, row);
+    commit(tbody, before, h.dataset.drag);
+  });
 
   /* ---------- 6. 기업 ---------- */
   const NC = { on: false, name: '', bizNo: '', billing: '매장별 청구', errors: {} };

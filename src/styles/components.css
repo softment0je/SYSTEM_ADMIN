@@ -332,3 +332,10 @@ button.col-item:hover { background: var(--canvas); }
 .search-key .input { flex: 1; min-width: 0; width: auto; }
 
 .pre-line { white-space: pre-wrap; line-height: 1.6; }
+
+/* 순서 바꾸기 손잡이: 6점 아이콘을 끌어 위아래로 옮긴다 */
+.drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; vertical-align: middle; border-radius: var(--r-6, 6px); background: transparent; color: var(--text-400); cursor: grab; touch-action: none; }
+.drag-handle:hover { color: var(--text-900); background: var(--canvas); }
+.drag-handle:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 1px; }
+body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: none; }
+.table tbody tr.is-dragging td { background: var(--brand-100); }
