@@ -78,3 +78,9 @@
 .gsearch { display: flex; gap: var(--sp-8); align-items: center; }
 .gsearch .input { flex: 1; }
 .gsearch .btn { flex: none; }
+
+/* 메뉴 묶음 접기: 제목 줄 전체가 버튼 */
+button.nav-group-title { width: 100%; border: 0; background: none; cursor: pointer; border-radius: var(--r-control); text-align: left; font-family: inherit; }
+button.nav-group-title:hover:not(:disabled) { background: var(--canvas); color: var(--text-900); }
+button.nav-group-title:disabled { cursor: default; opacity: 1; }
+.nav-fold { margin-left: auto; display: inline-flex; color: var(--text-400); }

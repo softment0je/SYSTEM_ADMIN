@@ -4,11 +4,11 @@
   const D = App.data;
 
   App.MENU = [
-    /* 2026-12-10 11묶음을 6묶음으로: 메뉴 하나짜리 묶음을 없애고 운영팀 하루 흐름(매장 받기, 주문 보기, 돈 맞추기, 소속 정리) 순서로 */
-    { group: '매장', icon: 'store', items: [['applications', '가입 신청', '#/applications'], ['stores', '매장 목록', '#/stores'], ['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
+    /* 2026-12-10 매장 묶음은 소속 순서(기업, 브랜드, 그룹관, 매장)로 위에서 아래로. 메뉴 하나짜리 묶음은 두지 않음 */
+    { group: '매장', icon: 'store', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups'], ['stores', '매장 목록', '#/stores'], ['applications', '가입 신청', '#/applications'], ['agencies', '대리점 관리', '#/agencies']] },
+    { group: 'QR카드', icon: 'qr', items: [['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 관리', '#/sales'], ['orderErrors', '주문 에러 로그', '#/order-errors']] },
     { group: '정산 및 이용료', icon: 'card', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements'], ['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
-    { group: '소속', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands'], ['groups', '그룹관 관리', '#/groups'], ['agencies', '대리점 관리', '#/agencies']] },
     { group: '손님 및 공지', icon: 'megaphone', items: [['members', '회원 정보', '#/members'], ['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
     { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['dev', '개발 전용 메뉴', '#/dev']] },
   ];
@@ -55,11 +55,21 @@
     return html`<nav class="sidebar" aria-label="메뉴">${App.MENU.map((g) => {
       const items = g.items.filter(([k]) => App.can(k));
       if (!items.length) return '';
-      return html`<div class="nav-group"><div class="nav-group-title">${ui.icon(g.icon, 16)}<span>${g.group}</span></div>${
-        items.map(([k, label, href, sub]) => html`<a ${attrs({ class: 'nav-item' + (sub ? ' is-sub' : '') + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}><span>${label}</span></a>`)
+      /* 묶음 제목을 누르면 접고 편다. 지금 보고 있는 화면이 든 묶음은 늘 펼쳐 두고, 접은 상태는 이 브라우저에 기억한다 */
+      const here = items.some(([k]) => k === active);
+      const open = here || !navFolded().includes(g.group);
+      return html`<div class="nav-group${open ? '' : ' is-folded'}"><button ${attrs({ type: 'button', class: 'nav-group-title', 'data-action': 'app.navFold', 'data-value': g.group, 'aria-expanded': String(open), disabled: here })}>${ui.icon(g.icon, 16)}<span>${g.group}</span>${here ? '' : html`<i class="nav-fold">${ui.icon(open ? 'chevronUp' : 'chevronDown', 14)}</i>`}</button>${
+        open ? items.map(([k, label, href, sub]) => html`<a ${attrs({ class: 'nav-item' + (sub ? ' is-sub' : '') + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}><span>${label}</span></a>`) : ''
       }</div>`;
     })}<div class="sidebar-foot"><a ${attrs({ class: 'nav-item' + (active === 'ui' ? ' is-active' : ''), href: '#/ui', style: 'padding-left:12px' })}><span>컴포넌트 모음</span></a></div></nav>`;
   }
+
+  const navFolded = () => { try { return JSON.parse(localStorage.getItem('qro.navFold') || '[]'); } catch (e) { return []; } };
+  App.actions['app.navFold'] = (el, g) => {
+    const f = navFolded();
+    localStorage.setItem('qro.navFold', JSON.stringify(f.includes(g) ? f.filter((x) => x !== g) : f.concat(g)));
+    App.render();
+  };
 
   function reviewBar(ctx) {
     return html`<div class="review"><span class="review-label">화면 상태</span>${ui.segmented({
