@@ -34,7 +34,8 @@
 
 /* 홈 */
 .o-now { color: var(--brand-600); margin-left: var(--sp-4); }
-.o-step { grid-template-columns: 32px minmax(0, 1fr) auto; padding-top: var(--sp-8); padding-bottom: var(--sp-8); }
+/* 상태 배지 열과 버튼 열을 나눠 둬서 버튼이 있든 없든 배지는 같은 자리에 온다 */
+.o-step { grid-template-columns: 32px minmax(0, 1fr) 80px 120px; padding-top: var(--sp-8); padding-bottom: var(--sp-8); }
 .o-steps { margin-top: var(--sp-16); }
 .o-cheer { display: flex; align-items: center; gap: var(--sp-24); padding-bottom: var(--sp-16); border-bottom: 1px solid var(--line-100); }
 .o-cheer-pct { flex: none; font-size: 40px; font-weight: 800; line-height: 1; color: var(--brand-600); }
@@ -50,6 +51,8 @@
 .o-mark-dash { display: block; width: 10px; height: 2px; border-radius: 1px; background: var(--text-400); }
 .o-step-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .o-step-sub { font-size: var(--fs-table); color: var(--text-600); word-break: keep-all; }
+.o-step-badge { display: flex; justify-content: flex-start; }
+.o-step-act { display: flex; justify-content: flex-end; }
 .o-step-end { display: flex; align-items: center; gap: var(--sp-8); flex: none; }
 .o-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-16); }
 .o-stats.is-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }

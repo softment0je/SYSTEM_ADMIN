@@ -49,7 +49,7 @@
       const info = App.stageInfo(s.stages);
       const steps = ui.panel({
         title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
-        body: html`${cheer(info)}<div class="steps o-steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><div class="o-step-end">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</div></div>`)}</div>`,
+        body: html`${cheer(info)}<div class="steps o-steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span></div>`)}</div>`,
       });
 
       const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');
