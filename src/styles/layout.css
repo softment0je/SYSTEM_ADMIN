@@ -73,3 +73,8 @@
 .nav-item.is-sub { position: relative; padding-left: calc(var(--sp-32) + var(--sp-24)); font-size: var(--fs-table); }
 /* 상위 메뉴에서 꺾여 내려오는 연결선으로 하위 메뉴임을 보인다 (컬러 레일 아님, 회색 가는 선) */
 .nav-item.is-sub::before { content: ''; position: absolute; left: calc(var(--sp-32) + 4px); top: -6px; width: 10px; height: 24px; border-left: 1px solid var(--line-300); border-bottom: 1px solid var(--line-300); border-bottom-left-radius: 4px; }
+
+/* 통합 검색 버튼: 입력 칸 오른쪽 */
+.gsearch { display: flex; gap: var(--sp-8); align-items: center; }
+.gsearch .input { flex: 1; }
+.gsearch .btn { flex: none; }

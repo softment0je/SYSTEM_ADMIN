@@ -48,7 +48,7 @@
         ? res.map((s, i) => html`<a class="gsearch-item${i === 0 ? ' is-first' : ''}" href="#/stores/${s.code}" data-action="app.gpick" data-value="${s.code}" role="option"><b>${s.name}</b><span>${s.code}</span><span>${App.brand(s.brandId).name}</span><span>${s.bizNo}</span></a>`)
         : html`<p class="gsearch-empty">찾는 매장이 없어요. 매장명 일부나 사업자등록번호 10자리로 찾아 주세요</p>`}</div>`
       : '';
-    return html`<div class="gsearch">${ui.icon('search', 16)}<input ${attrs({ id: 'gsearch', class: 'input', type: 'search', value: q, placeholder: '매장명, 매장식별코드, 사업자등록번호로 찾기', 'aria-label': '통합 검색', 'data-input': 'app.gsearch', 'data-enter': 'app.genter', autocomplete: 'off' })}>${list}</div>`;
+    return html`<div class="gsearch">${ui.icon('search', 16)}<input ${attrs({ id: 'gsearch', class: 'input', type: 'search', value: q, placeholder: '매장명, 매장식별코드, 사업자등록번호로 찾기', 'aria-label': '통합 검색', 'data-input': 'app.gsearch', 'data-enter': 'app.genter', autocomplete: 'off' })}>${ui.button({ label: '검색', size: 'sm', variant: 'primary', action: 'app.genter' })}${list}</div>`;
   }
   /* 글자를 칠 때마다 찾지 않는다. 엔터를 치면 그때 찾아 목록을 연다 (2026-12-10) */
   App.actions['app.gsearch'] = (el, v) => { App.state.gq = v; if (App.state.gopen) { App.state.gopen = false; App.render(); } };
