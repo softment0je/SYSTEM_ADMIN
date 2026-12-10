@@ -194,6 +194,36 @@
   const pgOf = App.pgOf;
   const needPg = App.needPg;
 
+  /* 결제 연동이 없는 매장(예: 수수료형 나중에 결제)은 PG 연결 없이 수수료만 본다 (2026-12-10 결정) */
+  function feeOnlyPanel(s) {
+    const f = App.feeOf(s);
+    const e = S.errors;
+    const canFee = App.canFeeAdmin();
+    const fd = S.edit === 'fee' ? S.feeDraft : null;
+    const busy = !!S.edit || !!S.pg;
+    const actions = fd ? editButtons('fee')
+      : html`${s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' })}`;
+    const rows = f.rows.filter((r) => r.soft != null);
+    const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/assign">${f.by} ${f.source}</a>`}</span>`;
+    const fdHead = fd ? html`<div class="inline-fields" style="margin-top:var(--sp-16)">
+      ${f.source === '매장' || f.source === '기본' ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 적용할 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: fd.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((x) => ({ value: x.id, label: x.name })) }) }) : ''}
+      ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'fd-from', control: ui.input({ id: 'fd-from', type: 'date', value: fd.from, w: 's', on: 'feeDraft', bad: !!e.fdFrom }), error: e.fdFrom })}
+      ${ui.field({ label: '사유', forId: 'fd-reason', control: ui.input({ id: 'fd-reason', value: fd.reason, w: 'l', max: 100, on: 'feeDraft', bad: !!e.fdReason }), error: e.fdReason })}
+    </div>` : '';
+    const pend = s.feePending && !fd ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.feePending.from)} 결제분부터 수수료를 바꾸도록 예약했어요 (사유: ${s.feePending.reason})`, 'warn')}${canFee ? ui.button({ label: '예약 취소', size: 'sm', action: 'feePendCancel' }) : ''}</div>` : '';
+    const table = ui.table({ rows, rowKey: 'key', label: '결제수단별 수수료', columns: [
+      { key: 'name', label: '결제수단', width: 168 },
+      { key: 'soft', label: '소프트페이 매출', width: 168, grow: true, num: !fd, render: (r) => (fd ? ui.input({ id: 'fs-' + r.key, value: fd.rows[r.key].soft, w: 'xs', max: 5, num: true, suffix: '%', on: 'feeRow', bad: !!e['fs-' + r.key], label: r.name + ' 소프트페이 매출' }) : html`${fmt.pct(r.soft)}${r.overridden ? html` ${ui.badge('직접 수정', 'brand')}` : ''}`) },
+    ] });
+    return ui.panel({
+      title: '수수료',
+      tip: ['수수료 정책의 결제수단별 소프트페이 매출이에요'],
+      actions,
+      body: html`${pend}${ui.kv([{ label: '수수료 정책', value: policyVal }, { label: '매출구간', value: s.tier }, { label: '영업 지급', value: App.salesText(s.salesAttr) }], 3)}${fdHead}
+        <h3 class="pg-sec">결제수단별 수수료</h3><div class="table-scroll" style="max-height:none">${table}</div>`,
+    });
+  }
+
   function pgPanel(s) {
     const k = pgOf(s);
     const e = S.errors;
@@ -333,7 +363,8 @@
   function feeTab(s) {
     const t = s.billingType;
     const parts = [];
-    if (needPg(s) || App.feeOf(s).applies) parts.push(pgPanel(s));
+    if (needPg(s)) parts.push(pgPanel(s));
+    else if (App.feeOf(s).applies) parts.push(feeOnlyPanel(s));
     if (t === '구독형') {
       const failed = s.payStatus === '결제 실패';
       const freeEdit = S.free

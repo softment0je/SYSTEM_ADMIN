@@ -49,6 +49,15 @@
     .checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; color: var(--text-900); word-break: keep-all; }
     .checks svg { flex: none; margin-top: 2px; color: var(--brand-600); }
     .tipbox { margin-top: 28px; }
+    .gap { height: 24px; }
+    .pay-notes { margin: 20px 0 24px; }
+    .gift-photo { display: block; width: 100%; border-radius: 14px; margin: -20px 0 24px; }
+    .spin { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 3px solid var(--line-100, #e5e8eb); border-top-color: var(--brand-600); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 20; }
+    .sheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-radius: 20px 20px 0 0; padding: 28px 20px 20px; z-index: 21; }
+    .sheet h2 { font-size: 20px; margin: 0 0 16px; }
+    .sheet .btn { width: 100%; margin-top: 16px; }
     .tipbox h2 { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
     .doc-state { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: var(--canvas); margin-top: 28px; }
     .doc-state .ic { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--text-400); flex: none; }
@@ -134,7 +143,7 @@
     step: 'who', who: '', where: '',
     store: { storeName: '', bizNo: '', owner: '', phone: '' },
     account: { loginId: '', pw: '', pw2: '' },
-    plan: '베이직 월 19,500원', card: { no: '', exp: '', birth: '' },
+    plan: '베이직 월 19,500원', card: { wait: false, last4: '' }, ocr: null, sheet: false,
     consult: { name: '', phone: '', org: '', period: '', count: '' },
     ways: [], docs: {}, terms: {}, err: {}, sent: null,
   });
@@ -145,14 +154,15 @@
      서류와 운영팀 승인 없이 요금제 및 카드 등록까지 마치면 바로 매장이 된다 (2026-12-08 결정 44) */
   /* 요금제는 지금 베이직만 판매한다(기준서 가입 흐름 5). 후불만 쓰면 서류는 사업자등록증만 받는다(기준서 가입 흐름 4) */
   const PLANS = [{ name: '베이직', price: 19500, label: '베이직 월 19,500원' }];
-  /* 순서: 가입 유형 → 약관 동의(개인정보를 받기 전에 먼저 동의) → 매장 정보 → 손님 이용 방식 → 서류 → 로그인 계정 → 요금제 → 카드 (2026-12-10 순서 정리) */
-  const SELF = () => ['who', 'where', 'terms', 'store', 'op', 'docs', 'account', 'plan', 'card'];
+  /* 순서: 가입 유형 → 매장 정보(사업자등록증으로 채움) → 손님 이용 방식 → 로그인 계정 → 요금제 및 카드 (2026-12-10 여섯 단계로 줄임)
+     약관은 따로 한 단계로 두지 않고, 개인정보를 받기 직전 '다음'을 누를 때 아래에서 올라오는 창으로 받는다 */
+  const SELF = () => ['who', 'where', 'store', 'op', 'account', 'pay'];
   const docList = () => (isConsult() ? DOCS : ['사업자등록증']);
   const instant = () => true;
   let timer = null;
   const flow = () => {
-    if (S.who && S.who !== '매장 사장님이에요') return ['who', 'terms', 'consult'];
-    if (S.where === '푸드트럭이나 행사 부스처럼 옮겨 다녀요') return ['who', 'where', 'terms', 'consult'];
+    if (S.who && S.who !== '매장 사장님이에요') return ['who', 'consult'];
+    if (S.where === '푸드트럭이나 행사 부스처럼 옮겨 다녀요') return ['who', 'where', 'consult'];
     return SELF();
   };
   const isConsult = () => flow().includes('consult');
@@ -185,27 +195,30 @@
       body: field('account', 'loginId', '아이디', { max: 20, ac: 'username', hint: '영문 소문자와 숫자로 4~20자' }) + field('account', 'pw', '비밀번호', { type: 'password', max: 20, ac: 'new-password', hint: '영문과 숫자를 섞어 8자 이상' }) + field('account', 'pw2', '비밀번호 확인', { type: 'password', max: 20, ac: 'new-password' }),
       ok: true,
     }),
-    store: () => ({
-      title: '매장 정보를 알려 주세요',
-      lead: '사업자등록증에 적힌 그대로 넣어 주세요',
-      body: field('store', 'storeName', '매장명') + field('store', 'owner', '대표자 이름', { max: 20, ac: 'name' }) + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13, hint: '설치 일정/결제 안내를 카카오 알림톡으로 보내요' }),
-      ok: true,
-    }),
-    op: () => ({ title: '손님은 매장을 어떻게 이용하나요?', lead: '해당하는 것을 모두 골라 주세요', body: multi('ways', ['매장에서 먹고 가요', '포장해 가요']), ok: S.ways.length > 0 }),
-    docs: () => {
-      const d = docList()[0];
-      const f = S.docs[d];
+    /* 매장 정보: 사업자등록증을 올리면 읽어서 매장명, 대표자 이름, 사업자등록번호를 채우고 사장님이 다른 곳만 고친다
+       올리지 않고 넘어가면 직접 넣는다. 프로토타입의 인식은 정해 둔 결과를 돌려준다 */
+    store: () => {
+      const f = S.docs['사업자등록증'];
+      const phone = field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13, hint: '설치 일정/결제 안내를 카카오 알림톡으로 보내 드려요' });
+      const fields = field('store', 'storeName', '매장명') + field('store', 'owner', '대표자 이름', { max: 20, ac: 'name' }) + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + phone;
+      const file = '<input class="file" type="file" id="file-0" data-doc="사업자등록증" accept="image/*,.pdf">';
+      if (S.ocr === 'reading') return { title: '사업자등록증을 읽고 있어요', lead: '매장 정보를 채우는 중이에요', body: `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b>${esc(f)}</b><small>잠시만 기다려 주세요</small></div></div>`, ok: false };
+      if (S.ocr === 'done') return {
+        title: '매장 정보를 확인해 주세요', lead: '사업자등록증에서 읽은 내용이에요. 다른 곳이 있으면 고쳐 주세요',
+        body: `<div class="doc-state ok"><span class="ic">${TICK}</span><div><b>사업자등록증을 올렸어요</b><small title="${esc(f)}">${esc(f)}</small></div></div><div class="gap"></div>${fields}${file}`,
+        ok: true, secondary: { label: '다른 파일 올리기', forFile: 'file-0' },
+      };
+      if (S.ocr === 'manual') return {
+        title: '매장 정보를 알려 주세요', lead: '사업자등록증에 적힌 그대로 넣어 주세요',
+        body: fields + file, ok: true, secondary: { label: '사업자등록증 올리고 자동으로 채우기', forFile: 'file-0' },
+      };
       return {
-        title: `${d}을 올려 주세요`,
-        lead: '모든 글자가 보이는 원본 사진이 좋아요',
-        body: `${checks(['사업자등록증 전체가 보이게 찍어 주세요', '빛 반사나 손 떨림이 없게 찍어 주세요', '사진이나 PDF 파일 모두 올릴 수 있어요'])}
-          <div class="doc-state${f ? ' ok' : ''}"><span class="ic">${f ? TICK : DOC}</span><div><b>${f ? '올렸어요' : '아직 올리지 않았어요'}</b><small title="${esc(f || '')}">${f ? esc(f) : '나중에 올려도 가입할 수 있어요'}</small></div></div>
-          <input class="file" type="file" id="file-0" data-doc="${d}" accept="image/*,.pdf">`,
-        ok: true,
-        primary: f ? null : { label: '사진 찍거나 파일 올리기', forFile: 'file-0' },
-        secondary: f ? { label: '다시 올리기', forFile: 'file-0' } : { label: '나중에 올리기', action: 'next' },
+        title: '사업자등록증을 올려 주세요', lead: '올리면 매장 정보를 자동으로 채워 드려요',
+        body: checks(['사업자등록증 전체가 보이게 찍어 주세요', '빛 반사나 손 떨림이 없게 찍어 주세요', '사진이나 PDF 파일 모두 올릴 수 있어요']) + file,
+        ok: false, primary: { label: '사진 찍거나 파일 올리기', forFile: 'file-0' }, secondary: { label: '직접 넣기', action: 'manual' },
       };
     },
+    op: () => ({ title: '손님은 매장을 어떻게 이용하나요?', lead: '해당하는 것을 모두 골라 주세요', body: multi('ways', ['매장에서 먹고 가요', '포장해 가요']), ok: S.ways.length > 0 }),
     /* 상담 신청: 누가 신청하는지에 따라 묻는 것이 다르다. 옮겨 다니는 매장 사장님은 매장 한 곳의 정보만 묻는다 */
     consult: () => {
       const k = CK();
@@ -228,21 +241,25 @@
         ok: list.filter((t) => t.need).every((t) => S.terms[t.name]),
       };
     },
-    plan: () => ({
-      title: '요금제를 확인해 주세요',
-      lead: '설치한 날부터 1개월은 무료로 써요',
-      body: `<div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 별도, VAT 포함 매달 ${priceVat()}원이에요</span></div>
-        <div class="tipbox">${checks(['카드를 등록해도 무료 기간에는 결제하지 않아요', '첫 결제 3일 전에 카카오 알림톡을 보내요'])}</div>`,
-      ok: !!S.plan,
-    }),
-    card: () => ({
-      title: '마지막으로 이용료를 낼 카드를 등록해 주세요',
-      lead: '지금은 결제하지 않아요',
-      /* 카드를 등록하면 QR카드를 만들어 보내 준다 (2026-12-09 결정 49). 받는 것을 먼저 보여 준다 */
-      body: `<div class="gift">${GIFT}<div><b>카드를 등록하면<br>QR카드를 만들어 보내요</b><span>약 36,000원 상당이에요</span></div></div>` + field('card', 'no', '카드 번호', { mode: 'numeric', max: 19 }) + field('card', 'exp', '유효기간 (월/년)', { mode: 'numeric', max: 5 }) + field('card', 'birth', '생년월일 6자리', { mode: 'numeric', max: 6 })
-        + `<div class="tipbox">${checks(['설치한 날부터 1개월은 무료예요', `무료 기간이 끝나면 매달 ${priceVat()}원(VAT 포함)을 결제해요`, '결제 3일 전에 카카오 알림톡을 보내요'])}</div>`,
-      ok: true,
-    }),
+    /* 요금제 및 카드: 요금제를 보여 주는 화면에서 바로 카드를 등록한다. 카드번호는 결제사 인증창에서만 넣고 우리는 뒤 4자리만 남긴다
+       카드를 등록하면 QR카드를 만들어 보내 준다 (2026-12-09 결정 49) */
+    pay: () => {
+      const c = S.card;
+      const cardRow = c.last4
+        ? `<div class="doc-state ok"><span class="ic">${TICK}</span><div><b>카드를 등록했어요</b><small>****${c.last4}</small></div></div>`
+        : c.wait ? `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b>결제사 인증창에서 카드를 확인하고 있어요</b><small>잠시만 기다려 주세요</small></div></div>` : '';
+      return {
+        title: '이용료를 낼 카드를 등록해 주세요',
+        lead: '지금은 결제하지 않아요',
+        body: `<div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
+          <div class="pay-notes">${checks(['설치한 날부터 1개월은 무료예요', '무료 기간이 끝난 다음 날 첫 결제를 해요', '첫 결제 3일 전에 카카오 알림톡을 보내 드려요'])}</div>
+          <div class="gift">${GIFT}<div><b>카드를 등록하면<br>QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
+          <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">${cardRow}`,
+        ok: !!c.last4,
+        primary: c.last4 ? null : { label: c.wait ? '카드를 확인하고 있어요' : '결제사 인증창에서 카드 등록하기', action: 'card', disabled: c.wait },
+        secondary: c.last4 ? { label: '다른 카드로 바꾸기', action: 'card' } : null,
+      };
+    },
   };
 
   function render() {
@@ -255,12 +272,24 @@
     const v = VIEWS[S.step]();
     const last = i === f.length - 1;
     const nextLabel = last ? (isConsult() ? '상담 신청하기' : '가입하기') : '다음';
-    const btn = (b, cls) => (b.forFile ? `<label class="btn ${cls}" for="${b.forFile}">${b.label}</label>` : `<button type="button" class="btn ${cls}" data-a="${b.action}">${b.label}</button>`);
+    const btn = (b, cls) => (b.forFile ? `<label class="btn ${cls}" for="${b.forFile}">${b.label}</label>` : `<button type="button" class="btn ${cls}" data-a="${b.action}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`);
     const primary = v.primary ? btn(v.primary, 'btn-p') : `<button type="button" class="btn btn-p" data-a="next" ${v.ok ? '' : 'disabled'}>${nextLabel}</button>`;
     card.innerHTML = `<div class="head">${i > 0 ? `<button type="button" class="back" data-a="prev" aria-label="이전 단계">${BACK}</button>` : '<img src="assets/qrorder_logo.png" alt="QR오더">'}<span class="count">${i + 1} / ${f.length}</span></div>
       <div class="bar"><i style="width:${((i + 1) / f.length) * 100}%"></i></div>
       <div class="body"><h1>${v.title}</h1>${v.lead ? `<p class="lead">${v.lead}</p>` : ''}<div class="content">${v.body}</div></div>
-      <div class="foot-btns">${primary}${v.secondary ? btn(v.secondary, 'btn-t') : ''}</div>`;
+      <div class="foot-btns">${primary}${v.secondary ? btn(v.secondary, 'btn-t') : ''}</div>${S.sheet ? sheet() : ''}`;
+  }
+
+  /* 약관 창: 개인정보를 받기 직전에 아래에서 올라온다. 필수 약관에 모두 동의하면 바로 다음 단계로 간다 */
+  const termList = () => (isConsult() ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS);
+  const termsOk = () => termList().filter((t) => t.need).every((t) => S.terms[t.name]);
+  function sheet() {
+    const list = termList();
+    const all = list.every((t) => S.terms[t.name]);
+    return `<div class="sheet-bg" data-a="sheet-close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+      <h2 id="sheet-t">${isConsult() ? '연락드리려면 동의가 필요해요' : '서비스 이용을 위해 동의해 주세요'}</h2>
+      <label class="agree all"><input type="checkbox" data-a="all" ${all ? 'checked' : ''}><span>모두 동의해요</span></label>${list.map((t) => `<label class="agree"><input type="checkbox" data-term="${t.name}" ${S.terms[t.name] ? 'checked' : ''}><span>${t.name}<em>${t.need ? '필수' : '선택'}</em></span></label>`).join('')}
+      <button type="button" class="btn btn-p" data-a="agree-next" ${termsOk() ? '' : 'disabled'}>동의하고 계속하기</button></div>`;
   }
 
   function renderDone(card) {
@@ -304,12 +333,6 @@
       if (!(c.pw.length >= 8 && /[A-Za-z]/.test(c.pw) && /\d/.test(c.pw))) e.pw = '영문과 숫자를 섞어 8자 이상 넣어 주세요';
       if (c.pw2 !== c.pw) e.pw2 = '위 비밀번호와 똑같이 넣어 주세요';
     }
-    if (S.step === 'card') {
-      const c = S.card;
-      if (c.no.replace(/\D/g, '').length < 15) e.no = '카드 번호를 다시 확인해 주세요';
-      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(c.exp)) e.exp = '유효기간을 월/년 4자리로 넣어 주세요';
-      if (!/^\d{6}$/.test(c.birth)) e.birth = '생년월일 6자리를 넣어 주세요';
-    }
     if (S.step === 'store') {
       const s = S.store;
       if (!s.storeName.trim()) e.storeName = '매장명을 넣어 주세요';
@@ -331,7 +354,7 @@
     const now = new Date();
     const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const consult = isConsult();
-    const list = consult ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS;
+    const list = termList();
     const rec = {
       id: 'AP' + String(Date.now()).slice(-7),
       kind: consult ? 'consult' : 'self',
@@ -343,7 +366,7 @@
       /* 카드는 끝 4자리만 남긴다 */
       instant: !consult && instant(),
       plan: !consult && instant() ? PLANS.find((p) => p.label === S.plan) : null,
-      card: !consult && instant() ? S.card.no.replace(/\D/g, '').slice(-4) : null,
+      card: !consult && instant() ? S.card.last4 : null,
       docs: docList().filter((d) => S.docs[d]),
       docFiles: Object.fromEntries(docList().filter((d) => S.docs[d]).map((d) => [d, S.docs[d]])),
       terms: list.filter((t) => S.terms[t.name]).map((t) => t.name),
@@ -364,10 +387,13 @@
     } else if (a === 'pick') {
       S[t.dataset.k] = t.dataset.v;
       if (t.dataset.k === 'who') S.where = '';
-    } else if (a === 'next') {
+    } else if (a === 'next' || a === 'agree-next') {
+      if (a === 'agree-next') { if (!termsOk()) return; S.sheet = false; }
       if (!validate()) return render();
       const f = flow();
       const i = f.indexOf(S.step);
+      /* 개인정보를 받는 단계로 넘어가기 전에 약관 창을 띄운다 */
+      if (i < f.length - 1 && ['store', 'consult'].includes(f[i + 1]) && !termsOk()) { S.sheet = true; return render(); }
       if (i === f.length - 1) submit(); else S.step = f[i + 1];
     } else if (a === 'prev') {
       const f = flow();
@@ -379,6 +405,14 @@
       localStorage.removeItem(KEY);
     } else if (a === 'all') {
       return;
+    } else if (a === 'sheet-close') {
+      S.sheet = false;
+    } else if (a === 'manual') {
+      S.ocr = 'manual';
+    } else if (a === 'card') {
+      /* 결제사 인증창 흉내: 잠시 뒤 카드 뒤 4자리를 받는다 */
+      S.card = { wait: true, last4: '' };
+      setTimeout(() => { S.card = { wait: false, last4: String(1000 + Math.floor(Math.random() * 9000)) }; render(); }, 1200);
     }
     render();
     window.scrollTo(0, 0);
@@ -406,10 +440,16 @@
 
   document.addEventListener('change', (ev) => {
     const el = ev.target;
-    if (el.dataset.doc) { if (el.files[0]) S.docs[el.dataset.doc] = el.files[0].name; return render(); }
+    if (el.dataset.doc) {
+      if (!el.files[0]) return;
+      S.docs[el.dataset.doc] = el.files[0].name;
+      /* 사업자등록증 인식 흉내: 잠시 뒤 정해 둔 값으로 채운다. 휴대폰 번호는 등록증에 없어 그대로 둔다 */
+      S.ocr = 'reading'; render();
+      setTimeout(() => { S.store = { ...S.store, storeName: '한결분식', owner: '김민준', bizNo: '123-45-67890' }; S.err = {}; S.ocr = 'done'; render(); }, 1200);
+      return;
+    }
     if (el.dataset.a === 'all') {
-      const list = isConsult() ? TERMS.filter((t) => t.name === '개인정보 수집/이용') : TERMS;
-      list.forEach((t) => { S.terms[t.name] = el.checked; });
+      termList().forEach((t) => { S.terms[t.name] = el.checked; });
       return render();
     }
     if (el.dataset.term) { S.terms[el.dataset.term] = el.checked; return render(); }
