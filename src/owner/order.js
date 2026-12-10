@@ -241,6 +241,36 @@
     },
   };
 
+  /* ---------- 매장 설정: 레거시 매장 설정 항목을 사장님사이트 한 곳에 모은다.
+     운영팀은 관리자사이트 '사장님사이트 보기'로 같은 화면을 열어 대신 고친다. 값은 하나라 양쪽이 같은 값을 본다 ---------- */
+  const SET_DEF = { autoAccept: false, autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, callNo: '주문번호', distance: '제한 없음', locCheck: false };
+  App.screens.storeSettings = {
+    title: '매장 설정',
+    render() {
+      const c = (O.st.settings = { ...SET_DEF, ...(O.st.settings || {}) });
+      const ops = O.via === 'admin';
+      const s = O.store();
+      const tg = (k, label, opt = {}) => html`<div class="o-toggle-row"><span>${label}</span>${ui.toggle({ checked: c[k], action: 'ss.t', value: k, label, disabled: opt.dis })}</div>`;
+      const sl = (k, label, options, opt = {}) => html`<div class="o-toggle-row"><span>${label}</span>${ui.select({ id: 'ss-' + k, value: c[k], w: 's', on: 'ss.v', options, label, disabled: opt.dis })}</div>`;
+      const opsTip = ops ? null : '운영팀이 정하는 값이에요. 바꾸려면 고객센터로 문의할 수 있어요';
+      return O.page({
+        title: '매장 설정',
+        tip: '바꾼 값은 바로 주문접수앱과 손님 주문 화면에 적용돼요',
+        body: html`<div class="two-col o-even"><div class="stack">
+          ${ui.panel({ title: '주문 접수', body: html`${tg('autoAccept', '들어온 주문 자동으로 수락하기')}${tg('autoDone', '수락 후 정한 시간이 지나면 조리 완료로 바꾸기')}${sl('autoDoneMin', '조리 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
+          ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
+        </div><div class="stack">
+          ${ui.panel({ title: '손님 주문 화면', body: html`${tg('multiLang', '외국어 메뉴판 보여 주기')}${tg('review', '주문 후 리뷰 받기')}${tg('webPush', '주문 상태를 웹 알림으로 보내기')}${sl('callNo', '손님을 부를 때 쓰는 번호', ['주문번호', '진동벨 번호'])}` })}
+          ${ui.panel({ title: '운영팀이 정하는 값', tip: [ops ? '운영팀으로 열어서 바꿀 수 있어요' : '사장님은 볼 수 있어요'], body: html`<div class="o-toggle-row"><span>결제에 쓰는 PG사</span><span>${s.pgKeys ? s.pgKeys.use : '전자결제 계약 전'}</span></div>${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'], { dis: !ops })}${tg('locCheck', '주문할 때 손님 위치 확인하기', { dis: !ops })}${ops ? '' : html`<p class="o-help">${opsTip}</p>`}` })}
+        </div></div>`,
+      });
+    },
+    actions: {
+      'ss.t': (el, k) => { O.st.settings[k] = !O.st.settings[k]; O.save(); App.render(); },
+      'ss.v': (el, v) => { O.st.settings[el.id.slice(3)] = v; O.save(); App.render(); },
+    },
+  };
+
   /* ---------- 테이블 및 QR: 테이블 생성과 배치는 주문접수프로그램에서만. 여기서는 조회와 QR카드 연결만 (기준서 매장 설정) ---------- */
   const Q = { tab: 'link', qty: 9 };
   const myQrs = () => D.qrs.filter((q) => q.store === O.code);

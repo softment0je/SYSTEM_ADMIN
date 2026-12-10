@@ -10,7 +10,7 @@
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 한눈에 보기', '#/sales'], ['salesDetail', '매출 상세', '#/sales/detail']] },
     { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settle/calendar'], ['settleList', '정산 내역', '#/settle'], ['settleAcc', '정산 계좌', '#/settle/account']] },
     { group: '메뉴', icon: 'grid', items: [['menu', '메뉴판 관리', '#/menu'], ['prep', '오늘의 준비량', '#/menu/prep'], ['trans', '언어 번역', '#/menu/translate']] },
-    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['docs', '서류', '#/docs'], ['orderSetup', '주문 받는 방식', '#/store/order'], ['flow', '주문 처리 단계', '#/store/flow'], ['staffCall', '직원 호출', '#/store/call'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
+    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['docs', '서류', '#/docs'], ['orderSetup', '주문 받는 방식', '#/store/order'], ['flow', '주문 처리 단계', '#/store/flow'], ['staffCall', '직원 호출', '#/store/call'], ['storeSettings', '매장 설정', '#/store/settings'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
     { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '청구 이력', '#/billing/history']] },
     { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },
     { group: '고객 지원', icon: 'people', items: [['notices', '공지사항', '#/notices'], ['inquiry', '1:1 문의', '#/inquiry']] },
@@ -130,6 +130,7 @@
   App.shell = () => {
     const ctx = App.ctx;
     if (ctx.screen === 'login' || !O.store()) return App.screens.login.render(ctx);
+    if (O.store().pwTemp && O.via === 'login') return App.screens.pwFirst.render();
     const scr = App.screens[ctx.screen] || App.screens.notFound;
     scr.titleText = titleOf(scr, ctx);
     document.title = `${scr.titleText} | QR오더 사장님사이트`;
@@ -163,8 +164,42 @@
   App.actions['lg.pw'] = (el, v) => { L.pw = v; };
   App.actions['lg.go'] = () => {
     if (!L.id.trim()) { L.err = '아이디를 넣어 주세요'; return App.render(); }
+    const hit = O.loginIds().find((x) => x.id === L.id.trim());
+    if (hit && App.storeBy(hit.code).pwTemp && L.pw !== L.id.trim()) { L.err = '비밀번호가 맞지 않아요. 처음 받은 계정은 비밀번호가 아이디와 같아요'; return App.render(); }
     if (!O.login(L.id)) { L.err = '가입한 아이디가 아니에요. 아이디를 다시 확인해 주세요'; return App.render(); }
     L.id = ''; L.pw = ''; L.err = '';
+    App.go('#/home');
+    App.render();
+  };
+
+  /* 운영팀이 만들어 준 계정: 처음 비밀번호는 아이디와 같고, 처음 로그인하면 비밀번호를 바꿔야 들어간다 */
+  const F = { a: '', b: '', err: {} };
+  App.screens.pwFirst = {
+    title: '비밀번호 바꾸기',
+    render() {
+      document.title = '비밀번호 바꾸기 | QR오더 사장님사이트';
+      return html`<div class="o-login"><div class="o-login-card">
+        <div class="o-login-brand">${App.logo(28)}<span>사장님사이트</span></div>
+        <h1>새 비밀번호를 정해 주세요</h1>
+        <p class="o-help">처음 받은 비밀번호는 아이디와 같아서, 바꾼 뒤에 쓸 수 있어요</p>
+        ${ui.field({ label: '새 비밀번호', forId: 'pf-a', control: ui.input({ id: 'pf-a', value: F.a, w: 'xl', type: 'password', max: 20, on: 'pf.a', bad: !!F.err.a }), error: F.err.a })}
+        ${ui.field({ label: '새 비밀번호 한 번 더', forId: 'pf-b', control: ui.input({ id: 'pf-b', value: F.b, w: 'xl', type: 'password', max: 20, on: 'pf.b', enter: 'pf.go', bad: !!F.err.b }), error: F.err.b })}
+        ${ui.button({ label: '바꾸고 들어가기', variant: 'primary', action: 'pf.go' })}
+      </div></div>`;
+    },
+  };
+  App.actions['pf.a'] = (el, v) => { F.a = v; F.err = {}; };
+  App.actions['pf.b'] = (el, v) => { F.b = v; F.err = {}; };
+  App.actions['pf.go'] = () => {
+    const s = O.store();
+    F.err = {};
+    if (F.a.length < 8) F.err.a = '8자 이상 넣어 주세요';
+    else if (F.a === s.loginId) F.err.a = '아이디와 다른 비밀번호를 넣어 주세요';
+    else if (F.a !== F.b) F.err.b = '위에 넣은 비밀번호와 같게 넣어 주세요';
+    if (Object.keys(F.err).length) return App.render();
+    O.set({ pwTemp: false });
+    F.a = ''; F.b = '';
+    App.toast('비밀번호를 바꿨어요');
     App.go('#/home');
     App.render();
   };

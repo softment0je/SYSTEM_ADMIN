@@ -19,6 +19,7 @@
   R('/store/order', 'orderSetup');
   R('/store/flow', 'flow');
   R('/store/call', 'staffCall');
+  R('/store/settings', 'storeSettings');
   R('/store/qr', 'qr');
   R('/store/staff', 'staff');
   R('/billing', 'billing');
