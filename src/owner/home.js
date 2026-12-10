@@ -12,11 +12,11 @@
     const info = [
       { sub: `${fmt.date(s.createdAt)} 가입했어요` },
       { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올려 주세요. 가입 때 건너뛰었어요', link: st.bizDoc ? null : { label: '올리기', href: '#/docs' } },
-      { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제', link: s.payTiming === '먼저 결제' ? null : { label: '먼저 결제 신청', href: '#/billing?tab=prepay', ghost: true } },
-      { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요. 운영팀이 주문 화면을 검수하면 다음 단계로 넘어가요` : '메뉴를 등록해 주세요. 메뉴판 사진을 올리면 메뉴를 읽어 만들어 드려요', link: { label: st.menus.length ? '메뉴판 보기' : '메뉴판 만들기', href: '#/menu' } },
+      { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
+      { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요. 운영팀이 주문 화면을 검수하면 다음 단계로 넘어가요` : '메뉴를 등록해 주세요. 메뉴판 사진을 올리면 메뉴를 읽어 만들어 드려요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       { sub: s.payMethod ? `${s.payMethod}를 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
       { sub: s.stages[5] === 'na' ? '먼저 결제를 쓸 때만 해요' : st.prepay && st.prepay.status === '계약 완료' ? '전자결제 계약을 마쳤어요' : '운영팀과 전자결제 계약을 진행하고 있어요' },
-      { sub: s.installDate ? `${fmt.date(s.installDate)} 설치를 마쳤어요` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}. 설치 날짜는 운영팀이 연락드려요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요', link: { label: 'QR카드 보기', href: '#/store/qr', ghost: true } },
+      { sub: s.installDate ? `${fmt.date(s.installDate)} 설치를 마쳤어요` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}. 설치 날짜는 운영팀이 연락드려요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `${fmt.date(first.date)} 첫 주문을 받았어요` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
     const now = s.stages.findIndex((x) => x === 'wait');
@@ -59,7 +59,7 @@
   }
 
   /* 단계를 누르면 그 단계를 처리하는 화면으로 간다. 줄 안의 버튼은 버튼 주소로 간다 */
-  const GO = ['#/me', '#/store', '#/billing', '#/menu', '#/billing', '#/billing', '#/store/qr', '#/orders'];
+  const GO = ['#/me', '#/store', '#/billing?tab=prepay', '#/menu', '#/billing', '#/billing', '#/store/qr', '#/orders'];
   App.actions['hm.go'] = (el, v, ev) => {
     const btn = ev && ev.target.closest && ev.target.closest('a[href]');
     App.go(btn && el.contains(btn) ? btn.getAttribute('href') : el.dataset.href);
