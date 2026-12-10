@@ -135,7 +135,7 @@
     } else {
       basic = ui.kv([
         { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '대표자', value: s.owner },
-        { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
+        { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
         { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입할 때 정한 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
       ], 4);
     }
