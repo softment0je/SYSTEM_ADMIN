@@ -79,7 +79,7 @@
     const msg = N.msg == null ? (nv.msg || DEFAULT_MSG) : N.msg;
     const changed = msg !== (nv.msg || DEFAULT_MSG);
 
-    const head = html`<div class="o-nv-head">${nLogo(40)}<div class="o-nv-head-body"><b>${nv.placeName}</b><span class="tnum">${nv.account}로 ${fmt.date(nv.at)}에 연결했어요</span></div>
+    const head = html`<div class="o-nv-head">${nLogo(40)}<div class="o-nv-head-body"><b>${nv.placeName}</b><span class="tnum">${nv.account}, 연결일 ${fmt.date(nv.at)}</span></div>
       ${ui.popover({ key: 'nv', align: 'right', trigger: ui.button({ title: '연결 관리', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'app.popover', value: 'nv' }),
         body: html`<button type="button" class="menu-item" data-action="nv.start">다른 매장으로 바꾸기</button><button type="button" class="menu-item" data-action="nv.unlink">연결 끊기</button>` })}</div>`;
 

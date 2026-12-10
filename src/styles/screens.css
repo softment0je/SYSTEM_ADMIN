@@ -49,7 +49,12 @@
 .order-list { display: flex; flex-direction: column; }
 .order-row { display: grid; grid-template-columns: 32px 1fr auto auto; align-items: center; gap: var(--sp-12); min-height: 48px; border-bottom: 1px solid var(--line-100); }
 .order-row:last-child { border-bottom: 0; }
-.banner-box { width: 320px; height: 96px; border-radius: var(--r-control); background: var(--canvas); display: flex; align-items: center; justify-content: center; color: var(--text-600); gap: var(--sp-8); }
+.img-slots { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-32); }
+.img-slot { display: flex; flex-direction: column; gap: var(--sp-4); }
+.img-box { margin-top: var(--sp-8); border-radius: var(--r-control); background: var(--canvas); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-8); color: var(--text-600); text-align: center; }
+.img-box.is-top { width: 240px; height: 180px; }
+.img-box.is-strip { width: 336px; height: 56px; flex-direction: row; }
+.img-box.is-popup { width: 180px; height: 240px; }
 .matrix th, .matrix td { text-align: center; }
 .matrix th:first-child, .matrix td:first-child { text-align: left; }
 

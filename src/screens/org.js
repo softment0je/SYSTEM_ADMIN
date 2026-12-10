@@ -9,6 +9,12 @@
 
   /* 그룹관 이름, 설명, 배너, 노출 순서, 그룹관 매장은 브랜드가 운영하는 정보라 비즈사이트에서 수정한다 (기준서 0. 정보별 수정 위치, 2026-12-10)
      비즈사이트를 만들기 전까지 관리자사이트에서는 보기만 한다 */
+  /* 그룹관 이미지 3종과 규격은 QR-56 이미지 관리 체계 정리 기준을 따른다. 권장 크기는 개발팀 검토 중인 예시이고, 접속 팝업 이미지 규격은 아직 정하지 않았다 (2026-12-10) */
+  const GROUP_IMGS = [
+    { key: 'top', name: '그룹관 상단 배너', spec: '가로 1080px 이상, 세로 길이는 자유', cls: 'is-top' },
+    { key: 'strip', name: '공통 띠배너', spec: '가로 6 : 세로 1 (1005 × 168px), 비율이 다르면 올릴 수 없어요', cls: 'is-strip' },
+    { key: 'popup', name: '접속 팝업 이미지', spec: '규격을 정하는 중이에요', cls: 'is-popup' },
+  ];
   const bizBtn = (label = '비즈사이트에서 수정') => ui.button({ label, disabled: true, title: '비즈사이트를 만들면 열려요' });
 
   /* ---------- 5. 그룹관 관리: 목록 ---------- */
@@ -148,7 +154,7 @@
           ${ui.panel({ title: '기본 정보', actions: bizBtn(), body: info })}
           ${matchPanel(g, members)}
           ${upayPanel(g, members)}
-          ${ui.panel({ title: '배너', body: html`<div class="banner-box">${ui.icon('upload', 20)}<span>${g.banner || '배너 이미지가 없어요'}</span></div><div style="margin-top:var(--sp-12)">${bizBtn()}</div>` })}
+          ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}
           ${ui.panel({
             title: '그룹관 매장 및 노출 순서',
             tip: ['소속 브랜드의 매장만 넣을 수 있어요', '매장을 행사용으로 둔다고 따라오지 않아요'],
@@ -215,7 +221,7 @@
       },
     },
   };
-  /* 매장 설정 일치 확인: 그룹관 매장은 결제 방식, 받을 주문, 로그인 방식이 모두 같아야 한다
+  /* 매장 설정 일치 확인: 그룹관 매장은 결제 방식, 받을 주문, 주문 전 손님 확인 방식이 모두 같아야 한다
      매장 설정은 매장 한 곳에서만 바꾸고, 그룹관은 모아 보여 주기만 한다. 가장 많은 매장이 쓰는 값과 다른 칸을 빨간 글씨로 보여 준다 */
   function setupOf(s) {
     let st = null;
@@ -228,13 +234,13 @@
       kinds: [su.eat && '먹고가기', su.take && '포장'].filter(Boolean).join(', ') || '받지 않음',
       payEat: su.eat ? (su.payEat === 'now' ? '주문할 때 결제' : '나갈 때 계산') : '-',
       payTake: su.take ? (su.payTake === 'now' ? '주문할 때 결제' : '받아 갈 때 결제') : '-',
-      entry: { none: '받지 않음', login: '로그인', phone: '휴대폰 번호만' }[en.mode] || '받지 않음',
+      entry: { none: '바로 주문', login: '간편 로그인', phone: '휴대폰 번호 입력' }[en.mode] || '바로 주문',
     };
   }
   function matchPanel(g, members) {
     if (!members.length) return '';
     const up = upayOf(g);
-    const cols = [['kinds', '받을 주문'], ['payEat', '먹고가기 결제'], ['payTake', '포장 결제'], ['entry', '로그인 방식']];
+    const cols = [['kinds', '받을 주문'], ['payEat', '먹고가기 결제'], ['payTake', '포장 결제'], ['entry', '주문 전 손님 확인']];
     const rows = members.map((s) => ({ s, code: s.code, ...setupOf(s), upay: up || g.unified ? (upOn(s, g.id) ? (App.upayDiff(s.upay, up).length ? '다름' : '같음') : '없음') : null }));
     const top = Object.fromEntries(cols.map(([k]) => { const c = {}; rows.forEach((r) => { c[r[k]] = (c[r[k]] || 0) + 1; }); return [k, Object.keys(c).sort((a, b) => c[b] - c[a])[0]]; }));
     const bad = (r, k) => (k === 'upay' ? r.upay && r.upay !== '같음' : r[k] !== top[k]);
@@ -244,7 +250,7 @@
       title: '매장 설정 일치 확인',
       tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다르면 빨간 글씨로 보여요'],
       flush: true,
-      body: html`<div style="padding:var(--sp-16) var(--sp-24) 0">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div>${ui.table({
+      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div>${ui.table({
         rows, rowKey: 'code', label: '매장 설정 일치 확인',
         columns: [
           ...ui.storeCols((r) => r.code, (r) => `#/stores/${r.code}`),

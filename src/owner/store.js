@@ -69,7 +69,7 @@
         <div class="o-inline">${ui.input({ id: 'hol-d', type: 'date', value: S.hol, w: 'm', on: 'hol.d', label: '휴무일' })}${ui.button({ label: '휴무일 더하기', size: 'sm', icon: 'plus', action: 'hol.add', disabled: !S.hol })}</div>`;
 
       const doc = st.bizDoc;
-      const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${doc ? html`<b>${doc.name}</b><span>${fmt.date(doc.at)} 올렸어요</span>` : html`<b>아직 올리지 않았어요</b><span>사업자등록증을 올리면 운영팀이 매장 정보와 함께 확인해요</span>`}</div>
+      const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${doc ? html`<b>${doc.name}</b><span>등록일 ${fmt.date(doc.at)}</span>` : html`<b>아직 올리지 않았어요</b><span>사업자등록증을 올리면 운영팀이 매장 정보와 함께 확인해요</span>`}</div>
         <label class="btn btn-${doc ? 'secondary' : 'primary'} o-file">${ui.icon('upload', 16)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="doc.up"></label></div>`;
 
       return O.page({

@@ -30,7 +30,7 @@
     const fix = !locked && needFix(name);
     return html`<div class="o-doc-row${doc && !fix ? ' is-done' : ''}${fix ? ' is-fix' : ''}">
       <span class="o-doc-mark">${doc && !fix ? ui.icon('check', 16) : fix ? ui.icon('alert', 16) : ui.icon('file', 16)}</span>
-      <div class="o-doc-body"><b>${name}</b><span>${fix ? `다시 올려 주세요${O.docFix().text ? `. ${O.docFix().text}` : ''}` : doc ? `${doc.name}, ${fmt.date(doc.at)} 올렸어요` : TIPS[name]}</span></div>
+      <div class="o-doc-body"><b>${name}</b><span>${fix ? `다시 올려 주세요${O.docFix().text ? `. ${O.docFix().text}` : ''}` : doc ? `${doc.name}, 등록일 ${fmt.date(doc.at)}` : TIPS[name]}</span></div>
       ${locked ? ui.badge('냈어요') : html`<label class="btn btn-${doc && !fix ? 'secondary' : 'primary'} btn-sm o-file">${ui.icon('upload', 14)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="${action}" data-value="${name}"></label>`}
     </div>`;
   }

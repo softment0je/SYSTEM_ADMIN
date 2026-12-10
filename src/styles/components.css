@@ -179,6 +179,9 @@
 .block-body.flush, .block-body:has(> .kv:only-child) { padding: 0; }
 .block-body.flush { overflow: hidden; }
 .block-body.flush .table tbody tr:last-child td { border-bottom: 0; }
+/* 여백 없는 패널에서 표 바로 위에 두는 안내 한 줄: 표 칸 글자와 왼쪽을 맞추고 줄 가운데에 둔다 */
+.flush-msg { display: flex; align-items: center; min-height: 48px; padding: var(--sp-8) var(--sp-12); }
+.flush-msg > .inline-msg { margin: 0; }
 .table th.filler, .table td.filler { padding: 0; }
 
 /* 항목과 값 */

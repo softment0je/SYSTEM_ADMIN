@@ -356,7 +356,7 @@
             tip: ['반기마다 들어오는 구간 파일을 올리면 사업자등록번호로 자동 대조해요', '구간을 찾지 못한 매장만 확인 목록으로 따로 보여요', '구간을 확인하지 못한 새 매장은 일반으로 두고, 나중에 우대 구간으로 확인되면 차액을 환급해요'],
             actions: ui.button({ label: '구간 파일 올리기', icon: 'upload', action: 'upload' }),
             flush: !!up,
-            body: up ? html`<div style="padding:var(--sp-16) var(--sp-24)">${ui.msg(`${up.file}에서 ${fmt.num(up.matched)}곳을 대조해 반영했어요. 구간을 찾지 못한 ${up.missing.length}곳을 확인해 주세요`, up.missing.length ? 'warn' : 'ok')}</div>${ui.table({
+            body: up ? html`<div class="flush-msg">${ui.msg(`${up.file}에서 ${fmt.num(up.matched)}곳을 대조해 반영했어요. 구간을 찾지 못한 ${up.missing.length}곳을 확인해 주세요`, up.missing.length ? 'warn' : 'ok')}</div>${ui.table({
               rows: up.missing, rowKey: 'code', label: '구간을 찾지 못한 매장',
               empty: ui.empty({ text: '구간을 모두 찾았어요' }),
               columns: [
