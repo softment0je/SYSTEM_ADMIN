@@ -13,7 +13,7 @@
     '이용 중': 'ok', '해지 예약': 'bad', 재제출: 'brand', 제출: 'ok', '보완 필요': 'warn', 미제출: 'neutral',
     '진행 중': 'warn', 미요청: 'neutral', 주문접수: 'brand', 취소: 'bad', 활성: 'ok', 중지: 'neutral',
     사용: 'ok', '사용 안 함': 'neutral', '재결제 완료': 'ok', 상담: 'brand', 특이사항: 'warn',
-    '연락 기록': 'neutral', '상태 변경': 'neutral', '대신 수정': 'neutral', '보낸 메시지': 'neutral',
+    '연락 기록': 'neutral', '상태 변경': 'neutral', '수정': 'neutral', '보낸 메시지': 'neutral',
   };
   ui.tone = (label) => TONE[label] || 'neutral';
   ui.badge = (label, tone) => (label && label !== '-'

@@ -262,9 +262,9 @@
         App.applyContract(s, dr);
         if (dr.opForm && dr.opForm !== s.opForm) s.opForm = dr.opForm;
         s.pendingChange = null;
-        App.addLog(s, '대신 수정', `예약한 대로 ${p.text} 바꿨어요`);
+        App.addLog(s, '수정', `예약한 대로 ${p.text} 바꿨어요`);
       }
-      if (due(s.feePending)) { const p = s.feePending; s.policyId = p.policyId; s.overrides = p.overrides; s.overrideLog = p.log; s.feePending = null; App.addLog(s, '대신 수정', '예약한 대로 수수료를 바꿨어요'); }
+      if (due(s.feePending)) { const p = s.feePending; s.policyId = p.policyId; s.overrides = p.overrides; s.overrideLog = p.log; s.feePending = null; App.addLog(s, '수정', '예약한 대로 수수료를 바꿨어요'); }
       if (due(s.planPending)) { s.plan = { ...s.plan, price: s.planPending.price }; s.planPending = null; }
     });
     D.plans.forEach((p) => { if (due(p.pending)) { p.price = p.pending.price; p.pending = null; } });

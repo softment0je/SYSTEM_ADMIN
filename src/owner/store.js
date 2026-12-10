@@ -84,7 +84,7 @@
         const before = O.st.profile.address;
         Object.assign(O.st.profile, e); O.save();
         if (before !== e.address) O.set({ address: e.address });
-        O.log('대신 수정', '사장님이 매장 기본 정보를 고쳤어요');
+        O.log('수정', '사장님이 매장 기본 정보를 고쳤어요');
         S.edit = null; App.dirty = false; App.toast('매장 정보를 저장했어요'); App.render();
       },
       'hr.edit': () => { S.hours = JSON.parse(JSON.stringify(O.st.profile.hours)); S.err = {}; App.render(); },

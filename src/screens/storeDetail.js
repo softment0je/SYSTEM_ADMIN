@@ -6,7 +6,7 @@
   const D = App.data;
   const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, feeDraft: null, pg: null };
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
-  const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '대신 수정', '무료 기간', '보낸 메시지'];
+  const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
   /* 수수료 표 아래 길게 쓰던 설명은 툴팁으로 옮겼다 */
   const FEE_TIP = ['1차 원가는 PG사 원가표에서 매출구간에 맞춰 따라와요', '영업 지급 수수료는 소프트먼트 몫이 아니라 내줘야 하는 비용이에요', '사장님사이트에는 결제수단별 총 수수료율만 보여요'];
@@ -468,7 +468,7 @@
         const st = store();
         const ok = await App.modal({ title: '예약한 변경을 취소할까요?', body: '지금 값을 그대로 둬요', ok: '예약 취소', danger: true });
         if (!ok) return;
-        App.addLog(st, '대신 수정', `${fmt.date(st.pendingChange.from)}에 예약한 변경(${st.pendingChange.text})을 취소했어요`);
+        App.addLog(st, '수정', `${fmt.date(st.pendingChange.from)}에 예약한 변경(${st.pendingChange.text})을 취소했어요`);
         st.pendingChange = null;
         App.toast('예약을 취소했어요');
         App.render();
@@ -494,7 +494,7 @@
         const ok = await App.modal({ title: '직접 수정을 되돌릴까요?', body: `오늘 결제분부터 ${App.feeOf({ ...s, overrides: {} }).policy.name} 값을 그대로 따라요`, ok: '되돌리기', danger: true });
         if (!ok) return;
         s.overrides = {}; s.overrideLog = null;
-        App.addLog(s, '대신 수정', '수수료 직접 수정을 되돌려 정책 값을 따르게 했어요');
+        App.addLog(s, '수정', '수수료 직접 수정을 되돌려 정책 값을 따르게 했어요');
         App.toast('정책 값으로 되돌렸어요');
         App.render();
       },
@@ -502,7 +502,7 @@
         const s = store();
         const ok = await App.modal({ title: '예약한 수수료 변경을 취소할까요?', body: '지금 수수료를 그대로 둬요', ok: '예약 취소', danger: true });
         if (!ok) return;
-        App.addLog(s, '대신 수정', `${fmt.date(s.feePending.from)}에 예약한 수수료 변경을 취소했어요`);
+        App.addLog(s, '수정', `${fmt.date(s.feePending.from)}에 예약한 수수료 변경을 취소했어요`);
         s.feePending = null;
         App.toast('예약을 취소했어요');
         App.render();
@@ -529,17 +529,17 @@
             if (d.from === App.TODAY) {
               s.pendingChange = null;
               applyContract(s, d);
-              App.addLog(s, '대신 수정', `${text} 바꿨어요. 사유: ${d.reason.trim()}`);
+              App.addLog(s, '수정', `${text} 바꿨어요. 사유: ${d.reason.trim()}`);
             } else {
               s.pendingChange = { from: d.from, text, reason: d.reason.trim(), draft: { ...d } };
-              App.addLog(s, '대신 수정', `${fmt.date(d.from)}부터 ${text} 바꾸도록 예약했어요. 사유: ${d.reason.trim()}`);
+              App.addLog(s, '수정', `${fmt.date(d.from)}부터 ${text} 바꾸도록 예약했어요. 사유: ${d.reason.trim()}`);
             }
           }
           const reserved = cKeys.length && d.from !== App.TODAY;
           if (reserved && d.opForm && d.opForm !== s.opForm) {
             const more = `운영 형태를 ${roOf(d.opForm)}`;
             s.pendingChange.text += `, ${more}`;
-            App.addLog(s, '대신 수정', `${fmt.date(d.from)}부터 ${more} 함께 바꾸도록 예약했어요`);
+            App.addLog(s, '수정', `${fmt.date(d.from)}부터 ${more} 함께 바꾸도록 예약했어요`);
           }
           const changed = [];
           if (!reserved && d.opForm && d.opForm !== s.opForm) {
@@ -549,7 +549,7 @@
           }
           if (s.billingType === '구독형' && !s.plan && d.plan) { const p = D.plans.find((x) => x.name === d.plan); s.plan = { ...p }; changed.push(`요금제를 ${p.name} 월 ${roOf(fmt.won(p.price))}`); }
           if (s.opForm && (s.billingType !== '구독형' || s.plan) && s.stages[2] !== 'done') s.stages[2] = 'done';
-          if (changed.length) App.addLog(s, '대신 수정', changed.join(', ') + (first ? ' 처음 정했어요' : ' 바꿨어요'));
+          if (changed.length) App.addLog(s, '수정', changed.join(', ') + (first ? ' 처음 정했어요' : ' 바꿨어요'));
         }
         if (key === 'basic') {
           if (!d.name.trim()) S.errors.name = '매장명을 넣어 주세요';
@@ -562,9 +562,9 @@
           const LABEL = { name: '매장명', signName: '간판명', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', address: '주소', pos: 'POS 연동' };
           const changed = Object.keys(LABEL).filter((k) => d[k] !== s[k]);
           changed.forEach((k) => { s[k] = d[k]; });
-          if (changed.length) App.addLog(s, '대신 수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
+          if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
           if (bizChanged) {
-            App.addLog(s, '대신 수정', `사업자등록번호를 ${s.bizNo}에서 ${roOf(d.bizNo)} 고쳤어요. 다음 매출구간 대조부터 새 번호로 맞춰요. 사유: ${d.bizReason.trim()}`);
+            App.addLog(s, '수정', `사업자등록번호를 ${s.bizNo}에서 ${roOf(d.bizNo)} 고쳤어요. 다음 매출구간 대조부터 새 번호로 맞춰요. 사유: ${d.bizReason.trim()}`);
             s.bizNo = d.bizNo;
           }
         }
@@ -595,10 +595,10 @@
           const change = { policyId: policyChanged ? (d.policyId === 'p0' ? null : d.policyId) : s.policyId, overrides, log: n ? { from: d.from, reason: d.reason.trim(), by: App.me().name } : null };
           if (d.from === App.TODAY) {
             s.policyId = change.policyId; s.overrides = overrides; s.overrideLog = change.log; s.feePending = null;
-            App.addLog(s, '대신 수정', `${now}. 사유: ${d.reason.trim()}`);
+            App.addLog(s, '수정', `${now}. 사유: ${d.reason.trim()}`);
           } else {
             s.feePending = { ...change, from: d.from, reason: d.reason.trim() };
-            App.addLog(s, '대신 수정', `${fmt.date(d.from)} 결제분부터 ${later}. 사유: ${d.reason.trim()}`);
+            App.addLog(s, '수정', `${fmt.date(d.from)} 결제분부터 ${later}. 사유: ${d.reason.trim()}`);
           }
         }
         resetEdit();
@@ -687,7 +687,7 @@
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '먼저 결제' }); });
         if (k) {
           const what = [...PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')).map((f) => f.label), ...(d.use !== k.use ? [`결제 PG사(${k.use}에서 ${d.use})`] : [])];
-          App.addLog(s, '대신 수정', `${josa(what.join(', '), '을', '를')} 고쳤어요. 사유: ${d.reason.trim()}`);
+          App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 고쳤어요. 사유: ${d.reason.trim()}`);
         } else App.addLog(s, '상태 변경', `PG Key를 넣어 전자결제 계약을 마쳤어요. ${d.use}로 주문할 때 결제를 받아요`);
         S.pg = null; App.dirty = false;
         App.toast(k ? 'PG Key를 고쳤어요' : '전자결제 계약을 완료했어요');

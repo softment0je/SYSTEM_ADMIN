@@ -123,7 +123,7 @@
         targets.forEach((s) => {
           const before = s.plan.price;
           if (d.from === App.TODAY) { s.plan = { ...s.plan, price }; s.planPending = null; } else s.planPending = { price, from: d.from, reason };
-          App.addLog(s, '대신 수정', `${p.name} 월 이용료를 ${fmt.won(before)}에서 ${fmt.won(price)}으로 ${d.from === App.TODAY ? '바꿨어요' : `${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요`}. 사유: ${reason}`);
+          App.addLog(s, '수정', `${p.name} 월 이용료를 ${fmt.won(before)}에서 ${fmt.won(price)}으로 ${d.from === App.TODAY ? '바꿨어요' : `${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요`}. 사유: ${reason}`);
         });
         PL.d = null; App.dirty = false;
         App.toast(d.from === App.TODAY ? '요금제 금액을 바꿨어요' : '요금제 금액 변경을 예약했어요');
@@ -489,8 +489,8 @@
         const when = now ? '' : `${fmt.date(x.from)} 결제분부터 `;
         const what = pid ? `${when}${roOf(App.policy(pid).name)} ${now ? '바꿨어요' : '바꾸도록 예약했어요'}` : `${when}${now ? '뺐어요' : '빼도록 예약했어요'}`;
         const line = `${x.kind === '매장' ? '' : `${name} ${x.kind} `}수수료 정책을 ${what}. 사유: ${x.reason.trim()}`;
-        if (x.kind === '매장') App.addLog(t, '대신 수정', line);
-        else if (x.kind === '브랜드') D.stores.filter((s) => s.brandId === id).forEach((s) => App.addLog(s, '대신 수정', line));
+        if (x.kind === '매장') App.addLog(t, '수정', line);
+        else if (x.kind === '브랜드') D.stores.filter((s) => s.brandId === id).forEach((s) => App.addLog(s, '수정', line));
         F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${name} ${line}`);
         F.assign = null; App.dirty = false;
         App.toast(x.from === App.TODAY ? '정책을 반영했어요' : '정책을 예약했어요');
@@ -503,7 +503,7 @@
         App.toast('구간 파일을 대조했어요');
         App.render();
       },
-      setTier: (el, v) => { const s = App.storeBy(el.id.slice(3)); if (s.tier !== v) { App.addLog(s, '대신 수정', `매출구간을 ${s.tier}에서 ${App.ro(v)} 바꿨어요`); s.tier = v; App.toast(`${s.name} 구간을 ${App.ro(v)} 지정했어요`); } App.render(); },
+      setTier: (el, v) => { const s = App.storeBy(el.id.slice(3)); if (s.tier !== v) { App.addLog(s, '수정', `매출구간을 ${s.tier}에서 ${App.ro(v)} 바꿨어요`); s.tier = v; App.toast(`${s.name} 구간을 ${App.ro(v)} 지정했어요`); } App.render(); },
     },
   };
 })();
