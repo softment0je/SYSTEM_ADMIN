@@ -27,29 +27,56 @@
   const mark = (r) => {
     const label = r.v === 'done' ? '마친 단계' : r.v === 'na' ? '해당 없는 단계' : r.now ? '지금 할 단계' : '남은 단계';
     const inner = r.v === 'done' ? ui.icon('check', 14) : r.v === 'na' ? App.raw('<i class="o-mark-dash"></i>') : r.i + 1;
-    return html`<span class="o-mark is-${r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
+    return html`<span class="o-mark is-${r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" style="--i:${r.i}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
   };
 
   /* 진행률 요약: 마친 단계 비율과 응원 문구로 다음 단계를 북돋운다. 해당 없는 단계는 세지 않는다 */
   const cheer = (info) => {
     const pct = Math.round((info.done / info.total) * 100);
-    const msg = pct >= 100 ? '모든 준비를 마쳤어요. 이제 주문을 받을 수 있어요'
-      : pct >= 75 ? '거의 다 왔어요. 조금만 더 하면 주문을 받을 수 있어요'
-        : pct >= 50 ? '절반을 넘었어요. 이대로 이어 가 보세요'
-          : pct >= 25 ? '잘 하고 있어요. 하나씩 채워 가 보세요'
-            : '좋은 출발이에요. 하나씩 함께 채워 가요';
-    return html`<div class="o-cheer"><b class="o-cheer-pct tnum">${pct}<span>%</span></b><div class="o-cheer-body"><p class="o-cheer-msg">${msg}</p><div class="progress"><i style="width:${pct}%"></i></div><p class="o-cheer-sub tnum">${info.total}단계 중 ${info.done}단계 완료</p></div></div>`;
+    const msg = pct >= 100 ? '모든 준비를 마쳤어요. 이제 주문을 받을 수 있어요!'
+      : pct >= 75 ? '거의 다 왔어요. 조금만 더 하면 주문을 받을 수 있어요!'
+        : pct >= 50 ? '절반을 넘었어요. 이대로 이어 가 보세요!'
+          : pct >= 25 ? '잘 하고 있어요. 하나씩 채워 가 보세요!'
+            : '좋은 출발이에요. 하나씩 함께 채워 가요!';
+    return html`<div class="o-cheer${H.anim ? ' is-anim' : ''}${pct >= 100 ? ' is-full' : ''}"><b class="o-cheer-pct tnum"><i class="o-num" data-to="${pct}">${H.anim ? 0 : pct}</i><span>%</span></b><div class="o-cheer-body"><p class="o-cheer-msg">${msg}</p><div class="progress"><i style="width:${pct}%"></i></div><p class="o-cheer-sub tnum">${info.total}단계 중 ${info.done}단계 완료</p></div></div>`;
+  };
+
+  /* 홈에 들어올 때 한 번만 움직인다. 다른 동작으로 화면을 다시 그릴 때는 움직이지 않는다 */
+  const H = { anim: false };
+  const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countUp() {
+    const el = document.querySelector('.o-cheer .o-num');
+    if (!el) return;
+    const to = Number(el.dataset.to);
+    const t0 = performance.now();
+    const dur = 1200;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /* 단계를 누르면 그 단계를 처리하는 화면으로 간다. 줄 안의 버튼은 버튼 주소로 간다 */
+  const GO = ['#/me', '#/store', '#/billing', '#/menu', '#/billing', '#/billing', '#/store/qr', '#/orders'];
+  App.actions['hm.go'] = (el, v, ev) => {
+    const btn = ev && ev.target.closest && ev.target.closest('a[href]');
+    App.go(btn && el.contains(btn) ? btn.getAttribute('href') : el.dataset.href);
   };
 
   App.screens.home = {
     title: '홈',
+    onEnter() { H.anim = !reduce(); H.played = false; },
     render() {
+      if (H.played) H.anim = false;
+      else if (H.anim) { H.played = true; setTimeout(countUp, 0); }
       const s = O.store();
       const st = O.st;
       const info = App.stageInfo(s.stages);
       const steps = ui.panel({
         title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
-        body: html`${cheer(info)}<div class="steps o-steps">${stepRows(s).map((r) => html`<div class="step o-step${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span><span class="o-step-sub">${r.sub}</span></div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span></div>`)}</div>`,
+        body: html`${cheer(info)}<div class="steps o-steps${H.anim ? ' is-anim' : ''}">${stepRows(s).map((r) => html`<div class="step o-step is-link${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}" role="link" tabindex="0" data-action="hm.go" data-enter="hm.go" data-href="${GO[r.i]}" aria-label="${r.name} 화면으로 가기">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span></div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span><span class="o-step-go">${ui.icon('chevronRight', 16)}</span></div>`)}</div>`,
       });
 
       const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');
