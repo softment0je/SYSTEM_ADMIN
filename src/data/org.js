@@ -27,7 +27,7 @@
     { id: 'b0', salesRate: 0, name: 'QR오더', companyId: 'c0', defaultClass: '매장용' },
   ];
 
-  /* 그룹관은 매장 동작을 바꾸지 않는다. 이름, 설명, 배너, 편입 매장과 노출 순서, 그룹관 전용 표시 정보만 갖는다 */
+  /* 그룹관은 매장 동작을 바꾸지 않는다. 이름, 설명, 배너, 그룹관 매장과 노출 순서, 그룹관 전용 표시 정보만 갖는다 */
   const G = (id, name, brandId, period, alimtalk, unified, desc, display) => ({ id, name, brandId, period, alimtalk, unified, desc, display, banner: null });
   D.groups = [
     G('g1', '성수 한결 푸드코트', 'b1', '상시', '기본 세트', false, '성수동 한결 매장을 한 화면에서 고를 수 있어요', '2층 푸드코트 안'),

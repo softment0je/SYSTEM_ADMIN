@@ -270,19 +270,22 @@
     const mainKey = (pg) => PG_USE.find((f) => f.pg === pg).key;
     const hasKey = (pg) => !!(cur && String(cur[mainKey(pg)] || '').trim());
     const usedBy = (pg) => (cur ? ALL_METHODS.filter((m) => methodPg(cur, m) === pg) : []);
+    /* 그룹관 통합결제 중이면 이 매장의 모든 주문을 통합결제 키로 결제하고, 매장 키는 쉬는 중이다 (2026-12-10 결정) */
+    const ug = !d && App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
     const actions = d
       ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '연결', variant: 'primary', action: 'pgSave' })}`
       : ui.button({ label: k ? '수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' });
     /* 결제수단별 PG사 */
     const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: '모든 결제수단 같은 PG사' }, { value: 'split', label: '결제수단마다 다르게' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '결제수단에 PG사 붙이는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), value: d.use, action: 'pgUse', label: '모든 결제수단에 쓸 PG사' })}</div>` : '';
     const status = (m) => {
+      if (ug) return ui.badge('그룹관에서 받는 중', 'ok');
       const pg = cur ? methodPg(cur, m) : null;
       if (!pg) return ui.badge(cur && !(d ? d.split : cur.methods) && !pgsFor(m).includes(cur.use) ? `${cur.use}는 이 결제수단을 받지 않아요` : '받지 않음', 'neutral');
       return hasKey(pg) ? ui.badge('받는 중', 'ok') : ui.badge('키 필요', 'warn');
     };
     const pgCell = (m) => (d && d.split
       ? ui.select({ id: 'pgm-' + m, value: d.methods[m] || '', w: 's', on: 'pgMethod', label: `${m} 받는 PG사`, options: [{ value: '', label: '받지 않음' }, ...pgsFor(m).map((pg) => ({ value: pg, label: pg }))] })
-      : (cur && methodPg(cur, m)) || html`<span class="muted">-</span>`);
+      : ug ? `통합결제 ${ug.up.pg}` : (cur && methodPg(cur, m)) || html`<span class="muted">-</span>`);
     const methodTable = ui.table({
       rows: ALL_METHODS.map((m) => ({ m })), rowKey: 'm', label: '결제수단별 PG사',
       columns: [
@@ -295,7 +298,7 @@
     const block = (pg) => {
       const used = usedBy(pg);
       const key = hasKey(pg);
-      const badge = used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
+      const badge = ug && key ? ui.badge('쉬는 중', 'neutral') : used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
       const fields = fieldsOf(pg);
       const showFields = d || key;
       return html`<div class="pg-block">
@@ -308,10 +311,10 @@
       title: '결제 연동',
       tip: ['결제수단마다 받는 PG사와 PG사 키를 한 곳에서 넣고 고쳐요', '보통은 모든 결제수단을 PG사 하나로 받아요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${k || d ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}
+      body: html`${ug ? ui.msg(html`그룹관 통합결제로 결제 중이에요 (<a href="#/groups/${ug.g.id}">${ug.g.name}</a>). 어느 QR로 들어왔든 이 매장의 모든 주문을 통합결제 ${ug.up.pg} 키로 결제하고, 정산은 ${ug.up.name} 한 곳이 받아요. 아래 매장 키는 쉬는 중이고, 고친 키는 통합결제를 끈 뒤부터 써요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}
         ${ui.kv([
           { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
-          { label: '받는 방식', value: cur ? (cur.methods || (d && d.split) ? '결제수단마다 다르게' : `모든 결제수단 ${cur.use}`) : '-' },
+          { label: '받는 방식', value: ug ? `그룹관 통합결제 ${ug.up.pg}` : cur ? (cur.methods || (d && d.split) ? '결제수단마다 다르게' : `모든 결제수단 ${cur.use}`) : '-' },
           { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
         ], 3)}
         <h3 class="pg-sec">결제수단별 PG사</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}

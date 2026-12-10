@@ -128,7 +128,7 @@
     });
   });
 
-  /* 그룹관 편입: 그룹관의 상위 브랜드 매장 일부 */
+  /* 그룹관 매장: 그룹관의 상위 브랜드 매장 일부 */
   D.groups.forEach((g) => {
     const mine = list.filter((s) => s.brandId === g.brandId);
     mine.slice(0, Math.max(2, Math.ceil(mine.length * 0.6))).forEach((s) => s.groupIds.push(g.id));
