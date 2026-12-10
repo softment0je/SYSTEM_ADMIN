@@ -73,6 +73,8 @@
       const back = { href: '#/groups', label: '그룹관 관리' };
       if (!g) return html`<div class="page">${ui.pageHead({ back, title: '그룹관 상세' })}<div class="panel state-panel">${ui.empty({ text: '이 주소의 그룹관은 그룹관 관리 목록에 없어요', action: ui.button({ label: '그룹관 관리 보기', href: '#/groups' }) })}</div></div>`;
       const members = storesOfGroup(g.id);
+      /* 통합결제는 편입 매장이 영업 중일 때 켜거나 끌 수 없다 (2026-12-10 결정) */
+      const openNow = members.filter((s) => s.bizStatus === '영업중');
       const d = G.d;
       const info = G.edit
         ? html`<div class="form-grid">
@@ -96,8 +98,8 @@
           ${ui.panel({
             title: '통합결제',
             tip: ['그룹관 설정이 아니라 관리자사이트에서만 여는 별도 계약이에요'],
-            actions: ui.toggle({ id: 'gd-unified', checked: g.unified, action: 'unified', value: g.unified ? 'off' : 'on', label: '통합결제 사용' }),
-            body: html`${ui.msg('지금은 내부관리자의 복합주문기능 플래그가 우선해서 여기서 켜도 실제로는 켜지지 않아요. 내부관리자를 닫을 때 그 플래그를 걷어내요', 'warn')}`,
+            actions: ui.toggle({ id: 'gd-unified', checked: g.unified, action: 'unified', value: g.unified ? 'off' : 'on', label: '통합결제 사용', disabled: !!openNow.length }),
+            body: html`${openNow.length ? ui.msg(`편입 매장 ${openNow.length}곳이 영업 중이라 통합결제를 바꿀 수 없어요. 편입 매장이 모두 영업중이 아닐 때 바꿔요`, 'warn') : ''}${ui.msg('지금은 내부관리자의 복합주문기능 플래그가 우선해서 여기서 켜도 실제로는 켜지지 않아요. 내부관리자를 닫을 때 그 플래그를 걷어내요', 'warn')}`,
           })}
           ${ui.panel({ title: '배너', body: html`<div class="banner-box">${ui.icon('upload', 20)}<span>${g.banner || '배너 이미지가 없어요'}</span></div><div style="margin-top:var(--sp-12)">${ui.button({ label: '배너 올리기', icon: 'upload', action: 'banner' })}</div>` })}
           ${ui.panel({
@@ -134,6 +136,7 @@
       unified: async (el, v) => {
         const on = v === 'on';
         const g = group();
+        if (storesOfGroup(g.id).some((s) => s.bizStatus === '영업중')) { App.toast('편입 매장이 영업 중이라 바꿀 수 없어요', 'info'); return App.render(); }
         const ok = await App.modal({ title: on ? '통합결제를 켤까요?' : '통합결제를 끌까요?', body: on ? '이 그룹관 매장을 한 번에 담아 결제할 수 있게 표시해요' : '손님이 매장마다 따로 결제해요', ok: on ? '켜기' : '끄기', danger: !on });
         if (ok) { g.unified = on; App.toast(on ? '통합결제를 켰어요' : '통합결제를 껐어요'); }
         App.render();
@@ -306,13 +309,56 @@
     });
   }
 
+  /* 브랜드 결제 PG사 일괄 변경 (2026-12-10 결정): 바꿀 PG사 키가 있는 매장만 바꾸고, 없는 매장은 남은 목록으로 보여 준다. 매장마다 매장 이력에 남긴다 */
+  const BPG = { id: null, to: 'KICC', reason: '', errors: {}, result: null };
+  function brandPgPlan(id, to) {
+    const keyOf = (to === 'NICE' ? 'nice' : 'kicc');
+    const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지' && App.needPg(s) && App.pgOf(s));
+    return {
+      all: list,
+      same: list.filter((s) => App.pgOf(s).use === to),
+      move: list.filter((s) => App.pgOf(s).use !== to && App.pgOf(s)[keyOf]),
+      left: list.filter((s) => App.pgOf(s).use !== to && !App.pgOf(s)[keyOf]),
+    };
+  }
+  function brandPgBox() {
+    const b = App.brand(BPG.id);
+    const e = BPG.errors;
+    const names = (arr) => arr.map((s) => `${s.name} (${s.code})`).join(', ');
+    if (BPG.result) {
+      const r = BPG.result;
+      return ui.panel({
+        title: `${b.name} 결제 PG사 바꾸기`,
+        actions: ui.button({ label: '닫기', action: 'bpgCancel' }),
+        body: html`${ui.msg(`${r.moved}곳을 ${r.to}로 바꿨어요. 새 주문부터 ${r.to}로 결제해요`, 'ok')}${r.left.length ? html`<div style="margin-top:var(--sp-12)">${ui.msg(`${r.to} 키가 없어 바꾸지 않은 매장 ${r.left.length}곳: ${names(r.left)}`, 'warn')}</div>` : ''}`,
+      });
+    }
+    const plan = brandPgPlan(BPG.id, BPG.to);
+    const by = (pg) => plan.all.filter((s) => App.pgOf(s).use === pg).length;
+    return ui.panel({
+      title: `${b.name} 결제 PG사 바꾸기`,
+      tip: ['바꿀 PG사 키가 있는 매장만 바꿔요', '이미 결제한 주문의 취소 및 정산은 원래 PG사로 처리해요'],
+      actions: html`${ui.button({ label: '취소', action: 'bpgCancel' })}${ui.button({ label: `${plan.move.length}곳 바꾸기`, variant: 'primary', action: 'bpgSave', disabled: !plan.move.length })}`,
+      body: html`<div class="inline-fields">
+        ${ui.field({ label: '지금 결제 PG사', control: html`<span class="tnum">NICE ${by('NICE')}곳, KICC ${by('KICC')}곳</span>` })}
+        ${ui.field({ label: '바꿀 PG사', control: ui.segmented({ items: [{ value: 'NICE', label: 'NICE' }, { value: 'KICC', label: 'KICC' }], value: BPG.to, action: 'bpgTo', label: '바꿀 PG사' }) })}
+        ${ui.field({ label: '사유', forId: 'bp-reason', control: ui.input({ id: 'bp-reason', value: BPG.reason, w: 'l', max: 100, on: 'bpgF', bad: !!e.reason }), error: e.reason })}
+      </div>
+      ${ui.kv([
+        { label: '바뀌는 매장', value: plan.move.length ? `${plan.move.length}곳` : '없음', num: true },
+        { label: '이미 이 PG사', value: `${plan.same.length}곳`, num: true },
+        { label: `${BPG.to} 키가 없어 남는 매장`, value: plan.left.length ? html`${plan.left.length}곳 <span class="muted">${names(plan.left)}</span>` : '없음', span: 3 },
+      ], 3)}`,
+    });
+  }
+
   App.screens.brands = App.listScreen({
     id: 'br', menu: 'brands', title: '브랜드 목록', rowKey: 'id', rowHref: (b) => `#/stores?brand=${b.id}`,
     tip: ['브랜드는 기업 없이 만들 수 없어요', '행을 누르면 이 브랜드 매장만 매장 목록에서 봐요'],
     rows: () => D.brands,
     emptyText: '등록한 브랜드가 없어요',
     headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
-    above: () => (BS.id ? brandSetBox() : BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
+    above: () => (BPG.id ? brandPgBox() : BS.id ? brandSetBox() : BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
       title: '브랜드 추가',
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
@@ -336,11 +382,33 @@
       { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays : App.FREE_DAYS}일${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
+      { key: 'bpg', label: '', width: 120, render: (b) => ui.button({ label: '결제 PG사 바꾸기', size: 'sm', action: 'bpgOpen', value: b.id, disabled: !App.canPgAdmin() || !!BPG.id, title: App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요' }) },
       { key: 'bsEdit', label: '', width: 96, render: (b) => ui.button({ label: '기본 설정', size: 'sm', action: 'bsOpen', value: b.id, disabled: !!BS.id || !!BFD.id }) },
       { key: 'bfdEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
       { key: 'brtEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'brtOpen', value: b.id, disabled: !App.canFeeAdmin() || !!BRT.id || NB.on, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
     ],
     actions: {
+      bpgOpen: (el, id) => { Object.assign(BPG, { id, to: 'KICC', reason: '', errors: {}, result: null }); App.render(); },
+      bpgCancel: () => { BPG.id = null; BPG.result = null; App.dirty = false; App.render(); },
+      bpgTo: (el, v) => { BPG.to = v; App.render(); },
+      bpgF: (el, v) => { BPG.reason = v; delete BPG.errors.reason; App.dirty = true; },
+      bpgSave: async () => {
+        if (!BPG.reason.trim()) { BPG.errors.reason = '바꾸는 사유를 넣어 주세요'; return App.render(); }
+        const plan = brandPgPlan(BPG.id, BPG.to);
+        const ok = await App.modal({ title: `${plan.move.length}곳의 결제 PG사를 ${BPG.to}로 바꿀까요?`, body: `새 주문부터 ${BPG.to}로 결제해요.${plan.left.length ? ` ${BPG.to} 키가 없는 ${plan.left.length}곳은 그대로 둬요` : ''}`, ok: '바꾸기' });
+        if (!ok) return;
+        const to = BPG.to, reason = BPG.reason.trim();
+        plan.move.forEach((s) => {
+          const from = App.pgOf(s).use;
+          const pgKeys = { ...App.pgOf(s), use: to, at: App.TODAY, by: App.me().name };
+          App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys }); });
+          App.addLog(s, '수정', `브랜드 일괄 변경으로 결제 PG사(${from}에서 ${to})를 바꿨어요. 사유: ${reason}`);
+        });
+        BPG.result = { to, moved: plan.move.length, left: plan.left };
+        App.dirty = false;
+        App.toast(`${plan.move.length}곳의 결제 PG사를 바꿨어요`);
+        App.render();
+      },
       bsOpen: (el, id) => { const s = App.brand(id).settings || {}; BS.id = id; BS.d = { talkType: s.talkType || '일반', ...Object.fromEntries(BCFG.map(([k, , v]) => [k, s[k] ?? v])) }; App.render(); },
       bsCancel: () => { BS.id = null; App.dirty = false; App.render(); },
       bsT: (el, k) => { BS.d[k] = !BS.d[k]; App.dirty = true; App.render(); },

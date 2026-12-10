@@ -231,40 +231,56 @@
   const PG_FIELDS = [
     { key: 'nice', label: 'NICE PG Key', pg: 'NICE' },
     { key: 'kicc', label: 'KICC PG Key', pg: 'KICC' },
-    { key: 'kiccTid', label: 'KICC OffPG TID' },
+    { key: 'kiccTid', label: 'KICC OffPG TID', of: 'KICC' },
   ];
   const PG_USE = PG_FIELDS.filter((f) => f.pg);
+  /* 결제수단은 고른 PG사가 주는 것으로 따라 바뀐다. 따로 체크하지 않는다 (2026-12-10 결정) */
+  const PG_METHODS = { NICE: ['카드', '네이버페이', '카카오페이', '토스페이'], KICC: ['카드', '해외카드', '네이버페이', '카카오페이', '토스페이'] };
+  const fieldsOf = (pg) => PG_FIELDS.filter((f) => (f.pg || f.of) === pg);
+  App.PG_FIELDS = PG_FIELDS;
   const needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '먼저 결제' || !!s.prepayAt);
   const fakeKey = (code, salt) => { let h = 7; for (const ch of String(code) + salt) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(16).toUpperCase().padStart(8, '0') + String(code).replace(/\D/g, '').slice(-4); };
   const pgOf = (s) => {
     if (s.pgKeys === undefined && s.payTiming === '먼저 결제' && s.stages[5] === 'done') {
-      const use = fakeKey(s.code, 'u').charCodeAt(0) % 2 ? 'NICE' : 'KICC';
-      s.pgKeys = { nice: use === 'NICE' ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, at: s.installDate || App.TODAY, by: '서비스운영팀' };
+      const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 3 ? 'NICE' : 'KICC';
+      /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
+      const both = parseInt(fakeKey(s.code, 'b').slice(5, 7), 16) % 3 === 0;
+      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, at: s.installDate || App.TODAY, by: '서비스운영팀' };
     }
     return s.pgKeys || null;
   };
-  /* 보던 칸이 그대로 입력 칸으로 바뀐다. 따로 고치기 영역을 열지 않는다 */
+  App.pgOf = pgOf;
+  App.needPg = needPg;
+  /* 결제 연동 한 영역 안에서 PG사를 고르고, 그 PG사의 결제수단과 키를 같이 본다. 쓰지 않는 PG사 키는 지우지 않고 아래에 보관한다 */
   function pgPanel(s) {
     const k = pgOf(s);
     const e = S.errors;
     const can = App.canPgAdmin();
     const d = S.pg;
+    const use = d ? d.use : k ? k.use : null;
     const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
     const cell = (id, control) => html`${control}${ui.fieldMsg(e[id])}`;
     const keyCell = (f) => (d ? cell('pg-' + f.key, ui.input({ id: 'pg-' + f.key, value: d[f.key], max: 100, on: 'pg', bad: !!e['pg-' + f.key], label: f.label })) : k ? val(k[f.key]) : '-');
-    const useCell = d ? cell('pg-use', ui.select({ id: 'pg-use', value: d.use, w: 's', on: 'pg', bad: !!e['pg-use'], options: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), label: '결제에 쓰는 PG사' })) : k ? k.use : '-';
+    const useCell = d
+      ? cell('pg-use', ui.segmented({ items: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), value: d.use, action: 'pgUse', label: '결제에 쓰는 PG사' }))
+      : use || '-';
+    const other = use ? PG_USE.map((f) => f.pg).filter((x) => x !== use) : [];
+    const kept = other.flatMap((pg) => fieldsOf(pg)).filter((f) => (d ? d[f.key] : k && k[f.key]));
     const actions = d
       ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '등록', variant: 'primary', action: 'pgSave' })}`
-      : ui.button({ label: k ? '수정' : 'PG Key 넣기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' });
+      : ui.button({ label: k ? '수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' });
+    const changing = d && k && d.use !== k.use;
     return ui.panel({
       title: '결제 연동',
-      tip: ['PG Key는 매장마다 따로 넣고 관리자사이트에서만 넣고 고쳐요', '전자결제 계약을 마치면 PG사에서 PG Key가 나와요', 'NICE, KICC 중 하나만 넣어도 돼요. 결제에 쓸 PG사를 고르면 그 키로 결제를 받아요'],
+      tip: ['결제에 쓸 PG사를 고르고 그 PG사 키를 같은 곳에서 넣어요', '결제수단은 고른 PG사가 주는 것으로 따라 바뀌어요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${k || d ? '' : ui.msg('결제에 쓸 PG사의 PG Key를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${ui.kv([
+      body: html`${k || d ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${changing ? ui.msg(`저장한 뒤 들어오는 새 주문부터 ${d.use}로 결제해요. 이미 결제한 주문의 취소 및 정산은 ${k.use}로 처리해요`, 'warn') : ''}${ui.kv([
         { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
-        { label: '결제에 쓰는 PG사', value: useCell, tip: ['손님 결제는 여기서 고른 PG사의 PG Key로 일어나요'] },
+        { label: '결제에 쓰는 PG사', value: useCell },
         { label: '마지막 수정', value: k ? `${fmt.date(k.at)} ${k.by}` : '-', num: true },
-        ...PG_FIELDS.map((f) => ({ label: f.label, value: keyCell(f) })),
+        { label: '결제수단', value: use ? PG_METHODS[use].join(', ') : '-', span: 3 },
+        ...(use ? fieldsOf(use) : PG_USE).map((f) => ({ label: f.label, value: keyCell(f) })),
+        kept.length ? { label: '보관 중인 키', value: html`<span class="muted">${kept.map((f) => f.label).join(', ')}</span>`, span: 3, tip: ['다시 이 PG사로 돌릴 때 그대로 써요'] } : null,
         d && k ? { label: '수정 사유', value: cell('pg-reason', ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'], label: '수정 사유' })), span: 3 } : null,
       ], 3)}`,
     });
@@ -666,7 +682,8 @@
       },
       pgOpen: () => { const k = pgOf(store()); S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: k ? k.use : 'NICE', reason: '' }; S.errors = {}; App.render(); },
       pgCancel: () => { S.pg = null; S.errors = {}; App.dirty = false; App.render(); },
-      pg: (el, v) => { S.pg[el.id.slice(3)] = v; delete S.errors[el.id]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
+      pg: (el, v) => { S.pg[el.id.slice(3)] = v; delete S.errors[el.id]; delete S.errors['pg-use']; App.dirty = true; },
+      pgUse: (el, v) => { S.pg.use = v; delete S.errors['pg-use']; App.dirty = true; App.render(); },
       pgSave: async () => {
         const s = store();
         const k = pgOf(s);
@@ -674,14 +691,16 @@
         /* 붙여 넣을 때 섞인 띄어쓰기 및 줄바꿈은 오류로 막지 않고 빼고 저장한다 */
         const next = Object.fromEntries(PG_FIELDS.map((f) => [f.key, String(d[f.key] || '').replace(/\s+/g, '')]));
         const useField = PG_USE.find((f) => f.pg === d.use);
-        if (!next[useField.key]) S.errors['pg-use'] = `${d.use} PG Key를 넣거나 다른 PG사를 골라 주세요`;
+        if (!next[useField.key]) S.errors['pg-' + useField.key] = `${d.use} PG Key를 넣어 주세요`;
         const changed = !k || d.use !== k.use || PG_FIELDS.some((f) => next[f.key] !== (k[f.key] || ''));
         if (k && !changed) { S.pg = null; S.errors = {}; App.dirty = false; return App.render(); }
         if (k && !d.reason.trim()) S.errors['pg-reason'] = '고치는 사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
-          ? { title: 'PG Key를 고칠까요?', body: `저장한 뒤 들어오는 결제부터 ${d.use} PG Key로 받아요`, ok: '저장' }
-          : { title: 'PG Key를 등록할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.use}로 결제를 받아요`, ok: '등록' });
+          ? (d.use !== k.use
+            ? { title: `결제 PG사를 ${d.use}로 바꿀까요?`, body: `새 주문부터 ${d.use}로 결제해요. 이미 결제한 주문의 취소 및 정산은 ${k.use}로 처리해요`, ok: '바꾸기' }
+            : { title: 'PG Key를 고칠까요?', body: `저장한 뒤 들어오는 결제부터 고친 ${d.use} PG Key로 받아요`, ok: '저장' })
+          : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.use}로 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const pgKeys = { ...next, use: d.use, at: App.TODAY, by: App.me().name };
         const stages = s.stages.slice(); stages[5] = 'done';
@@ -691,7 +710,7 @@
           App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 고쳤어요. 사유: ${d.reason.trim()}`);
         } else App.addLog(s, '상태 변경', `PG Key를 넣어 전자결제 계약을 마쳤어요. ${d.use}로 주문할 때 결제를 받아요`);
         S.pg = null; App.dirty = false;
-        App.toast(k ? 'PG Key를 고쳤어요' : '전자결제 계약을 완료했어요');
+        App.toast(k ? (d.use !== k.use ? `결제 PG사를 ${d.use}로 바꿨어요` : 'PG Key를 고쳤어요') : '전자결제 계약을 완료했어요');
         App.render();
       },
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
