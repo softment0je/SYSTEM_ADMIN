@@ -36,9 +36,8 @@
 
   /* 오늘 주문 및 매출: 내부관리자 대시보드처럼 30초마다 새로 고친다
      프로토타입은 서버가 없어 새로 고칠 때마다 영업 중인 매장에 지금 시각 주문을 0~2건 더해 흉내 낸다 */
-  const LIVE = { at: null, timer: null, n: 0 };
+  const LIVE = { timer: null, n: 0 };
   const pad = (n) => String(n).padStart(2, '0');
-  const clock = () => { const t = new Date(); return `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`; };
   function addMockOrders() {
     const pool = D.stores.filter((s) => s.stages[7] === 'done' && !s.churned && s.payTiming && s.payStatus !== '결제 실패');
     const k = Math.floor(Math.random() * 3);
@@ -56,12 +55,10 @@
       });
     }
   }
-  function refresh(manual) {
+  function refresh() {
     if (!(App.ctx && App.ctx.screen === 'dashboard')) { clearInterval(LIVE.timer); LIVE.timer = null; return; }
     addMockOrders();
-    LIVE.at = clock();
     App.render();
-    if (manual) App.toast('주문 및 매출을 새로 고쳤어요');
   }
   function todayPanel() {
     if (!App.can('orders')) return '';
@@ -90,7 +87,7 @@
     })}</div>`;
     return ui.panel({
       title: `오늘 주문 및 매출 (${fmt.date(App.TODAY)})`,
-      actions: html`<span class="dash-live tnum">${LIVE.at ? `${LIVE.at}에 새로 고쳤어요. 30초마다 바뀌어요` : '30초마다 바뀌어요'}</span>${ui.button({ label: '새로 고침', size: 'sm', action: 'dashRefresh' })}${ui.button({ label: '주문 내역 전체', size: 'sm', href: '#/orders' })}`,
+      actions: ui.button({ label: '주문 내역 전체', size: 'sm', href: '#/orders' }),
       flush: true,
       body: html`<div class="dash-today">${strip}</div>${table}`,
     });
@@ -100,11 +97,9 @@
     title: '대시보드',
     menu: 'dashboard',
     onEnter() {
-      LIVE.at = clock();
       clearInterval(LIVE.timer);
-      LIVE.timer = setInterval(() => refresh(false), 30000);
+      LIVE.timer = setInterval(refresh, 30000);
     },
-    actions: { dashRefresh: () => refresh(true) },
     render() {
       const t = todos();
       const n = numbers();
