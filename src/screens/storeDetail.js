@@ -140,7 +140,7 @@
       ], 4);
     }
     const pend = s.pendingChange && S.edit !== 'org'
-      ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.pendingChange.from)}부터 ${s.pendingChange.text} 바꾸도록 예약했어요. 사유: ${s.pendingChange.reason}`, 'warn')}${ui.button({ label: '예약 취소', size: 'sm', action: 'pendCancel' })}</div>` : '';
+      ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.pendingChange.from)}부터 ${s.pendingChange.text} 바꾸도록 예약했어요 (사유: ${s.pendingChange.reason})`, 'warn')}${ui.button({ label: '예약 취소', size: 'sm', action: 'pendCancel' })}</div>` : '';
     return html`<div class="stack">
       ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
       ${ui.panel({ title: '기본 정보', actions: editButtons('basic'), body: basic })}
@@ -187,7 +187,7 @@
     const e = S.errors;
     const canPick = f.source === '매장' || f.source === '기본';
     const policyLine = html`<div class="alert-line" style="margin-bottom:var(--sp-12)"><p>적용 정책 <b>${f.policy.name}</b> <span class="sub">${f.source === '기본' ? '건 정책 없음' : f.source === '매장' ? '매장에 직접 건 정책' : html`${f.by} ${f.source}에 건 정책. <a href="#/fees/assign">수수료 설정의 정책 적용 대상</a>에서 바꿀 수 있어요`}</span></p>${s.overrideLog && !editable ? html`<span class="sub">직접 수정 ${fmt.date(s.overrideLog.from)}부터, 사유: ${s.overrideLog.reason}</span>` : ''}</div>`;
-    const pend = s.feePending && !editable ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.feePending.from)} 결제분부터 수수료를 바꾸도록 예약했어요. 사유: ${s.feePending.reason}`, 'warn')}${App.canFeeAdmin() ? ui.button({ label: '예약 취소', size: 'sm', action: 'feePendCancel' }) : ''}</div>` : '';
+    const pend = s.feePending && !editable ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.feePending.from)} 결제분부터 수수료를 바꾸도록 예약했어요 (사유: ${s.feePending.reason})`, 'warn')}${App.canFeeAdmin() ? ui.button({ label: '예약 취소', size: 'sm', action: 'feePendCancel' }) : ''}</div>` : '';
     const editHead = d ? html`<div class="inline-fields" style="margin-bottom:var(--sp-12)">
       ${canPick ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 걸 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: d.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((p) => ({ value: p.id, label: p.name })) }) }) : ''}
       ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'fd-from', control: ui.input({ id: 'fd-from', type: 'date', value: d.from, w: 's', on: 'feeDraft', bad: !!e.fdFrom }), error: e.fdFrom })}
@@ -270,7 +270,7 @@
     const mainKey = (pg) => PG_USE.find((f) => f.pg === pg).key;
     const hasKey = (pg) => !!(cur && String(cur[mainKey(pg)] || '').trim());
     const usedBy = (pg) => (cur ? ALL_METHODS.filter((m) => methodPg(cur, m) === pg) : []);
-    /* 그룹관 통합결제 중이면 이 매장의 모든 주문을 통합결제 키로 결제하고, 매장 키는 쉬는 중이다 (2026-12-10 결정) */
+    /* 그룹관 통합결제 중이면 이 매장의 모든 주문을 통합결제 키로 결제하고, 매장 키는 쓰지 않고 보관한다 (2026-12-10 결정) */
     const ug = !d && App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
     const actions = d
       ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '연결', variant: 'primary', action: 'pgSave' })}`
@@ -298,7 +298,7 @@
     const block = (pg) => {
       const used = usedBy(pg);
       const key = hasKey(pg);
-      const badge = ug && key ? ui.badge('쉬는 중', 'neutral') : used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
+      const badge = ug && key ? ui.badge('보관 중', 'neutral') : used.length ? (key ? ui.badge('연결됨', 'ok') : ui.badge('키 필요', 'warn')) : key ? ui.badge('보관 중', 'neutral') : ui.badge('키 없음', 'neutral');
       const fields = fieldsOf(pg);
       const showFields = d || key;
       return html`<div class="pg-block">
@@ -311,7 +311,7 @@
       title: '결제 연동',
       tip: ['결제수단마다 받는 PG사와 PG사 키를 한 곳에서 넣고 고쳐요', '보통은 모든 결제수단을 PG사 하나로 받아요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`그룹관 통합결제로 결제 중이에요 (<a href="#/groups/${ug.g.id}">${ug.g.name}</a>). 어느 QR로 들어왔든 이 매장의 모든 주문을 통합결제 ${ug.up.pg} 키로 결제하고, 정산은 ${ug.up.name} 한 곳이 받아요. 아래 매장 키는 쉬는 중이고, 고친 키는 통합결제를 끈 뒤부터 써요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}
         ${ui.kv([
           { label: '전자결제 계약', value: ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn') },
           { label: '받는 방식', value: ug ? `그룹관 통합결제 ${ug.up.pg}` : cur ? (cur.methods || (d && d.split) ? '결제수단마다 다르게' : `모든 결제수단 ${cur.use}`) : '-' },
@@ -328,8 +328,8 @@
     if (!s.conv || s.payStatus === '결제 실패') return '';
     const noCard = s.payMethod === '결제수단 등록 전';
     if (App.TODAY > s.conv.graceEnd) return '';
-    if (App.TODAY < s.conv.firstPay) return ui.msg(noCard ? `이용료 카드를 등록하기 전이에요. ${fmt.date(s.conv.firstPay)}에 첫 결제하고, ${fmt.date(s.conv.graceEnd)}까지는 결제가 안 돼도 새 주문을 막지 않아요` : `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 결제해요`, noCard ? 'warn' : 'ok');
-    return ui.msg(`첫 결제를 하지 못했어요. ${fmt.date(s.conv.graceEnd)}까지 결제하면 주문을 막지 않아요`, 'warn');
+    if (App.TODAY < s.conv.firstPay) return ui.msg(noCard ? `카드를 등록하면 ${fmt.date(s.conv.firstPay)}에 첫 결제하고, ${fmt.date(s.conv.graceEnd)}까지는 결제가 안 돼도 새 주문을 받아요` : `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 결제해요`, noCard ? 'warn' : 'ok');
+    return ui.msg(`${fmt.date(s.conv.graceEnd)}까지 첫 결제를 하면 계속 주문을 받아요`, 'warn');
   }
 
   function feeTab(s) {
@@ -353,7 +353,7 @@
       parts.push(ui.panel({
         title: '구독',
         actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay })}`,
-        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 결제를 하지 못해 새 주문을 막고 있어요. 재결제하면 바로 풀려요`, 'bad') : ''}${convMsg(s)}${ui.kv([
+        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 결제를 하지 못해 새 주문을 막고 있어요`, 'bad') : ''}${convMsg(s)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           { label: '결제일', value: s.conv ? '매월 1일' : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
           { label: '다음 결제일', value: fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
@@ -485,7 +485,7 @@
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const alert = s.payStatus === '결제 실패' && tab !== 'fee'
         ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.failedOn)} 결제를 하지 못해 새 주문을 막고 있어요`, 'bad')}${ui.button({ label: '재결제', size: 'sm', variant: 'primary', action: 'repay' })}</div>`
-        : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 막고 있어요. 사장님은 로그인해 매출을 볼 수 있어요`, 'warn')}</div>` : '';
+        : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 막고 있어요`, 'warn')}</div>` : '';
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
       return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
@@ -682,7 +682,7 @@
         const v = { ...S.visit, by: App.me().name, at: App.TODAY };
         App.syncPatch(s.code, (p) => { p.fields.visit = v; });
         App.addLog(s, '연락 기록', `설치 및 사용 교육 일정을 ${fmt.date(v.date)} ${v.time}으로 잡았어요`);
-        S.visit = null; App.toast('일정을 잡았어요. 사장님사이트 홈에 바로 보여요'); App.render();
+        S.visit = null; App.toast('일정을 잡고 사장님사이트 홈에 보여 줬어요'); App.render();
       },
       training: () => { const s = store(); s.training = App.TODAY; App.addLog(s, '연락 기록', '사용 교육을 마쳤어요'); App.toast('사용 교육 완료로 기록했어요'); App.render(); },
       repay: () => {
@@ -692,7 +692,7 @@
         s.payStatus = '정상';
         s.nextPay = App.addMonths(s.failedOn, 1);
         App.addLog(s, '상태 변경', '재결제해서 새 주문 차단을 풀었어요');
-        App.toast('재결제했어요. 새 주문 차단을 풀었어요');
+        App.toast('재결제하고 새 주문 차단을 풀었어요');
         App.render();
       },
       fbOpen: () => { const s = store(); S.freeBase = { days: s.freeDaysOwn ? String(s.freeDaysOwn.days) : '', reason: '' }; S.errors = {}; App.render(); },
@@ -764,7 +764,7 @@
         if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
-          ? { title: '결제 연동을 고칠까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요. 이미 결제한 주문의 취소 및 정산은 결제했던 PG사로 처리해요` : '저장한 뒤 들어오는 결제부터 고친 키로 받아요', ok: '저장' }
+          ? { title: '결제 연동을 고칠까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요` : '저장한 뒤 들어오는 결제부터 고친 키로 받아요', ok: '저장' }
           : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.split ? '결제수단마다 고른 PG사' : d.use}로 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;

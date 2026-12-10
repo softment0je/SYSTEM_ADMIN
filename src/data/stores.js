@@ -128,10 +128,14 @@
     });
   });
 
-  /* 그룹관 매장: 그룹관의 상위 브랜드 매장 일부 */
+  /* 그룹관 매장: 그룹관의 상위 브랜드 매장 일부
+     매장은 통합결제 그룹관 한 곳에만 들어간다. 통합결제 그룹관은 다른 그룹관에 없는 매장만, 다른 그룹관은 통합결제 그룹관 매장을 빼고 고른다 (2026-12-10 결정) */
+  const inUnified = (s) => s.groupIds.some((id) => (D.groups.find((x) => x.id === id) || {}).unified);
   D.groups.forEach((g) => {
     const mine = list.filter((s) => s.brandId === g.brandId);
-    mine.slice(0, Math.max(2, Math.ceil(mine.length * 0.6))).forEach((s) => s.groupIds.push(g.id));
+    const pool = g.unified ? mine.filter((s) => !s.groupIds.length) : mine.filter((s) => !inUnified(s));
+    const n = g.unified ? Math.max(2, Math.ceil(mine.length * 0.4)) : Math.max(2, Math.ceil(mine.length * 0.6));
+    pool.slice(0, n).forEach((s) => s.groupIds.push(g.id));
   });
 
   D.stores = list.sort((a, b) => (a.code < b.code ? 1 : -1));
