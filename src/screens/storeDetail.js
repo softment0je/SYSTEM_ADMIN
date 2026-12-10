@@ -319,8 +319,40 @@
         ], 3)}
         <h3 class="pg-sec">결제수단별 PG사</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}
         <h3 class="pg-sec">PG사별 키</h3>${PG_USE.map((f) => block(f.pg))}
+        ${upBlock(s, d, e)}
         ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단마다 다르게 받는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
+  }
+
+  /* 통합결제 키: 그룹관 통합결제 키와 정산 대상 사업자도 이 입력창에서 넣는다. 같은 그룹관 매장이 이미 넣은 값이 있으면 그 값으로 채우고, 다르면 저장하지 않는다 (2026-12-10 결정)
+     그룹관에 들어간 매장에서만 입력 칸이 열리고, 값을 넣은 매장에서만 보기 화면에 보인다 */
+  function upBlock(s, d, e) {
+    const groups = (s.groupIds || []).map((id) => App.group(id)).filter(Boolean);
+    const cur = d ? d.up : s.upay;
+    if (!d && !cur) return '';
+    if (d && !groups.length) return '';
+    const g = cur && cur.groupId ? App.group(cur.groupId) : null;
+    const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
+    if (!d) {
+      return html`<h3 class="pg-sec">통합결제</h3><div class="pg-block">
+        <div class="pg-block-head"><strong>${g ? html`<a href="#/groups/${g.id}">${g.name}</a>` : '-'}</strong>${ui.badge(g && g.unified ? '사용 중' : '켜기 전', g && g.unified ? 'ok' : 'neutral')}<span class="muted">${cur.pg}</span></div>
+        <div class="pg-block-body">${ui.kv([{ label: `${cur.pg} 통합결제 PG Key`, value: val(cur.key) }, { label: '정산 대상 사업자', value: cur.name || '-' }, { label: '사업자등록번호', value: val(cur.no) }, { label: '정산 계좌', value: val(cur.account) }], 2)}</div></div>`;
+    }
+    const locked = !!(s.upay && g && g.unified);
+    const peers = g ? App.upayPeers(s, g.id) : [];
+    const inp = (k, label, w) => html`${ui.input({ id: 'pu-' + k, value: cur[k], w: w || 'l', max: 100, on: 'pgUp', bad: !!e['pu-' + k], label, disabled: locked })}${ui.fieldMsg(e['pu-' + k])}`;
+    return html`<h3 class="pg-sec">통합결제</h3>
+      ${locked ? ui.msg('그룹관 통합결제가 켜져 있어요. 그룹관에서 끈 뒤 고칠 수 있어요', 'info') : ''}
+      <div class="form-grid">
+        ${ui.formRow({ label: '통합결제 그룹관', forId: 'pu-group', control: ui.select({ id: 'pu-group', value: cur.groupId, w: 'l', on: 'pgUpGroup', disabled: locked, label: '통합결제 그룹관', options: [{ value: '', label: '쓰지 않음' }, ...groups.map((x) => ({ value: x.id, label: x.name }))] }) })}
+        ${cur.groupId ? html`
+          ${ui.formRow({ label: '통합결제 PG사', control: ui.segmented({ items: App.UPAY_PG.map((x) => ({ value: x, label: x })), value: cur.pg, action: 'pgUpPg', disabled: locked, label: '통합결제 PG사' }) })}
+          ${ui.formRow({ label: `${cur.pg} 통합결제 PG Key`, forId: 'pu-key', control: inp('key', `${cur.pg} 통합결제 PG Key`, 'xl') })}
+          ${ui.formRow({ label: '정산 대상 사업자명', forId: 'pu-name', control: inp('name', '정산 대상 사업자명') })}
+          ${ui.formRow({ label: '사업자등록번호', forId: 'pu-no', control: inp('no', '사업자등록번호', 'm') })}
+          ${ui.formRow({ label: '정산 계좌', forId: 'pu-account', control: inp('account', '정산 계좌') })}` : ''}
+      </div>
+      ${cur.groupId && peers.length && !locked ? ui.msg(`같은 그룹관 매장 ${peers.length}곳이 넣은 값으로 채웠어요. 모든 매장이 같은 값이어야 저장돼요`, 'info') : ''}${ui.fieldMsg(e['pu-diff'])}`;
   }
 
   /* 전환 매장 (결정 51): 첫 결제 2027-01-01, 2027-01-31까지는 결제가 안 돼도 새 주문을 막지 않는다 */
@@ -733,7 +765,8 @@
       pgOpen: () => {
         const k = pgOf(store());
         const base = k || { use: 'NICE', methods: null };
-        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(base, m) || ''])), reason: '' };
+        const su = store().upay;
+        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(base, m) || ''])), reason: '', up: su ? { ...su } : { groupId: '', pg: 'KICC', key: '', name: '', no: '', account: '' } };
         S.errors = {}; App.render();
       },
       pgCancel: () => { S.pg = null; S.errors = {}; App.dirty = false; App.render(); },
@@ -744,6 +777,15 @@
         if (!d.split) d.methods = Object.fromEntries(ALL_METHODS.map((m) => [m, PG_METHODS[d.use].includes(m) ? d.use : '']));
         S.errors = {}; App.dirty = true; App.render();
       },
+      pgUpGroup: (el, v) => {
+        const up = S.pg.up;
+        up.groupId = v;
+        const peers = v ? App.upayPeers(store(), v) : [];
+        if (peers.length) ['pg', 'key', 'name', 'no', 'account'].forEach((f) => { up[f] = peers[0].upay[f]; });
+        delete S.errors['pu-diff']; App.dirty = true; App.render();
+      },
+      pgUpPg: (el, v) => { S.pg.up.pg = v; delete S.errors['pu-diff']; App.dirty = true; App.render(); },
+      pgUp: (el, v) => { S.pg.up[el.id.slice(3)] = v; delete S.errors[el.id]; delete S.errors['pu-diff']; App.dirty = true; },
       pgMethod: (el, v) => { S.pg.methods[el.id.slice(4)] = v; S.errors = {}; App.dirty = true; App.render(); },
       pgSave: async () => {
         const s = store();
@@ -760,7 +802,20 @@
         const oldMap = k ? Object.fromEntries(ALL_METHODS.map((m) => [m, methodPg(k, m)])) : null;
         const moved = k ? ALL_METHODS.filter((m) => map[m] !== oldMap[m]) : [];
         const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
-        if (k && !moved.length && !keyChanged.length) { S.pg = null; App.dirty = false; return App.render(); }
+        /* 통합결제 키: 그룹관을 고르면 모든 칸을 채워야 하고, 같은 그룹관 매장과 값이 같아야 한다 */
+        const u = d.up;
+        const upNext = u.groupId ? { groupId: u.groupId, pg: u.pg, key: String(u.key || '').replace(/\s+/g, ''), name: String(u.name || '').trim(), no: String(u.no || '').trim(), account: String(u.account || '').trim() } : null;
+        if (upNext) {
+          if (!upNext.key) S.errors['pu-key'] = `${upNext.pg} 통합결제 PG Key를 넣어 주세요`;
+          if (!upNext.name) S.errors['pu-name'] = '정산 대상 사업자명을 넣어 주세요';
+          if (!/^\d{3}-\d{2}-\d{5}$/.test(upNext.no)) S.errors['pu-no'] = '사업자등록번호를 000-00-00000 모양으로 넣어 주세요';
+          if (!upNext.account) S.errors['pu-account'] = '정산 계좌를 넣어 주세요';
+          const peer = App.upayPeers(s, upNext.groupId)[0];
+          if (peer && App.upayDiff(upNext, peer.upay).length) S.errors['pu-diff'] = `이 그룹관의 다른 매장(${peer.name})과 값이 달라요. 같은 값으로 넣어 주세요`;
+        }
+        const oldUp = s.upay ? { groupId: s.upay.groupId, ...Object.fromEntries(['pg', 'key', 'name', 'no', 'account'].map((f) => [f, s.upay[f]])) } : null;
+        const upChanged = JSON.stringify(oldUp) !== JSON.stringify(upNext);
+        if (k && !moved.length && !keyChanged.length && !upChanged) { S.pg = null; App.dirty = false; return App.render(); }
         if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
@@ -768,11 +823,12 @@
           : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.split ? '결제수단마다 고른 PG사' : d.use}로 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
+        if (upChanged) s.upay = upNext ? { ...upNext, at: App.TODAY, by: App.me().name } : null;
         const pgKeys = { ...next, use, methods, at: App.TODAY, by: App.me().name };
         const stages = s.stages.slice(); stages[5] = 'done';
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '먼저 결제' }); });
         if (k) {
-          const what = [...keyChanged.map((f) => f.label), ...moved.map((m) => `${m} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
+          const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${m} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
           App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 고쳤어요. 사유: ${d.reason.trim()}`);
         } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.pgSummary(pgKeys)}로 결제를 받아요${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
         S.pg = null; App.dirty = false;

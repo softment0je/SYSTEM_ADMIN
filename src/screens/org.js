@@ -63,13 +63,25 @@
   const G = { id: null, edit: false, d: null, errors: {}, adding: false, pick: '', up: null, reason: '' };
   const group = () => App.group(G.id);
   /* 그룹관 통합결제 (2026-12-10 결정)
-     통합결제 PG Key와 정산 대상 사업자는 그룹관에 둔다. 켜면 그룹관 매장의 모든 주문을 이 키로 결제하고, 정산은 정산 대상 사업자 한 곳이 받는다 */
+     통합결제 PG Key와 정산 대상 사업자는 매장 상세 결제 연동의 PG Key 입력창에서 매장마다 넣는다. 통합결제만 세팅하는 화면을 따로 두지 않는다
+     같은 그룹관 매장은 모두 같은 값이어야 하고, 그룹관은 매장에 넣은 값을 모아 보여 주며 켜고 끄기만 한다
+     매장에 통합결제 키를 넣은 그룹관에서만 통합결제가 보인다 */
   const UPAY_PG = ['KICC', 'NICE'];
+  App.UPAY_PG = UPAY_PG;
+  const UP_FIELDS = ['pg', 'key', 'name', 'no', 'account'];
   const fakeVal = (seed, n) => { let h = 7; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0; return String(h).padEnd(n, '7').slice(0, n); };
-  function upayOf(g) {
-    if (g.unified && !g.upay) g.upay = { pg: 'KICC', key: 'KC' + fakeVal(g.id + 'k', 14), name: App.brand(g.brandId).name + ' 운영사', no: `${fakeVal(g.id + 'n', 3)}-${fakeVal(g.id + 'm', 2)}-${fakeVal(g.id + 'o', 5)}`, account: `국민 ${fakeVal(g.id + 'a', 6)}-${fakeVal(g.id + 'b', 2)}-${fakeVal(g.id + 'c', 6)}`, at: '2026-11-02', by: '운영팀' };
-    return g.upay || null;
+  const upOn = (s, gid) => !!(s.upay && s.upay.groupId === gid);
+  /* 목 데이터: 통합결제를 켠 그룹관은 매장마다 같은 값을 넣어 둔 것으로 시작한다 */
+  function seedUp(g) {
+    if (!g.unified || g.upSeeded) return;
+    g.upSeeded = true;
+    const v = { groupId: g.id, pg: 'KICC', key: 'KC' + fakeVal(g.id + 'k', 14), name: App.brand(g.brandId).name + ' 운영사', no: `${fakeVal(g.id + 'n', 3)}-${fakeVal(g.id + 'm', 2)}-${fakeVal(g.id + 'o', 5)}`, account: `국민 ${fakeVal(g.id + 'a', 6)}-${fakeVal(g.id + 'b', 2)}-${fakeVal(g.id + 'c', 6)}`, at: '2026-11-02', by: '운영팀' };
+    storesOfGroup(g.id).forEach((s) => { if (!s.upay) s.upay = { ...v }; });
   }
+  function upayOf(g) { seedUp(g); const m = storesOfGroup(g.id).find((s) => upOn(s, g.id)); return m ? m.upay : null; }
+  App.groupUpay = upayOf;
+  App.upayPeers = (s, gid) => { const g = App.group(gid); if (g) seedUp(g); return storesOfGroup(gid).filter((x) => x !== s && upOn(x, gid)); };
+  App.upayDiff = (a, b) => UP_FIELDS.filter((f) => String(a[f] || '').trim() !== String(b[f] || '').trim());
   /* 매장 결제 연동이 끝났는지: 결제에 쓰는 PG사 키가 있는지로 본다 */
   const storePgDone = (s) => { const k = App.pgOf(s); return !!(k && String(k[k.use === 'NICE' ? 'nice' : 'kicc'] || '').trim()); };
   function upayChecks(g) {
@@ -79,10 +91,12 @@
     const noPg = members.filter((s) => !storePgDone(s));
     /* 매장은 통합결제 그룹관 한 곳에만 들어간다 (2026-12-10 결정) */
     const multi = members.filter((s) => s.groupIds.length > 1);
+    const noUp = members.filter((s) => !upOn(s, g.id));
+    const diffUp = up ? members.filter((s) => upOn(s, g.id) && App.upayDiff(s.upay, up).length) : [];
     return [
       { label: '그룹관 매장이 모두 영업중이 아니에요', ok: !open.length, left: open.length ? `영업 중 ${open.length}곳: ${open.slice(0, 3).map((s) => s.name).join(', ')}${open.length > 3 ? ' 외' : ''}` : '' },
-      { label: '통합결제 PG Key를 등록했어요', ok: !!(up && up.key), left: '통합결제 PG Key를 넣어 주세요' },
-      { label: '정산 대상 사업자를 등록했어요', ok: !!(up && up.name && up.no && up.account), left: '사업자명, 사업자등록번호, 정산 계좌를 넣어 주세요' },
+      { label: '그룹관 매장 모두 통합결제 키를 넣었어요', ok: members.length > 0 && !noUp.length, left: `키를 넣지 않은 매장 ${noUp.length}곳: ${noUp.slice(0, 3).map((s) => s.name).join(', ')}${noUp.length > 3 ? ' 외' : ''}. 매장 상세 결제 연동에서 넣어 주세요` },
+      { label: '통합결제 키 및 정산 대상 사업자가 모든 매장에서 같아요', ok: !diffUp.length, left: `다른 값을 넣은 매장 ${diffUp.length}곳: ${diffUp.slice(0, 3).map((s) => s.name).join(', ')}${diffUp.length > 3 ? ' 외' : ''}` },
       { label: '그룹관 매장 모두 매장 결제 연동을 마쳤어요', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관 매장이 없어요' : `결제 연동 전 ${noPg.length}곳: ${noPg.slice(0, 3).map((s) => s.name).join(', ')}${noPg.length > 3 ? ' 외' : ''}` },
       { label: '그룹관 매장이 모두 이 그룹관에만 들어가 있어요', ok: !multi.length, left: `다른 그룹관에도 들어간 매장 ${multi.length}곳: ${multi.slice(0, 3).map((s) => s.name).join(', ')}${multi.length > 3 ? ' 외' : ''}` },
     ];
@@ -128,6 +142,7 @@
         ${ui.pageHead({ back, title: g.name })}
         <div class="stack">
           ${ui.panel({ title: '기본 정보', actions: G.edit ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save' })}` : ui.button({ label: '수정', action: 'edit' }), body: info })}
+          ${matchPanel(g, members)}
           ${upayPanel(g, members)}
           ${ui.panel({ title: '배너', body: html`<div class="banner-box">${ui.icon('upload', 20)}<span>${g.banner || '배너 이미지가 없어요'}</span></div><div style="margin-top:var(--sp-12)">${ui.button({ label: '배너 올리기', icon: 'upload', action: 'banner' })}</div>` })}
           ${ui.panel({
@@ -158,25 +173,6 @@
         if (!G.d.name.trim()) { G.errors.name = '그룹관명을 넣어 주세요'; return App.render(); }
         Object.assign(group(), { ...G.d, name: G.d.name.trim() });
         G.edit = false; App.dirty = false;
-        App.toast('저장했어요');
-        App.render();
-      },
-      upOpen: () => { const up = upayOf(group()) || {}; G.up = { pg: up.pg || 'KICC', key: up.key || '', name: up.name || '', no: up.no || '', account: up.account || '' }; G.errors = {}; App.render(); },
-      upCancel: () => { G.up = null; G.errors = {}; App.dirty = false; App.render(); },
-      upPg: (el, v) => { G.up.pg = v; App.dirty = true; App.render(); },
-      upF: (el, v) => { G.up[el.id.slice(3)] = v; delete G.errors[el.id]; App.dirty = true; },
-      upSave: () => {
-        const u = G.up;
-        const err = {};
-        if (!u.key.trim()) err['up-key'] = `${u.pg} 통합결제 PG Key를 넣어 주세요`;
-        if (!u.name.trim()) err['up-name'] = '사업자명을 넣어 주세요';
-        if (!/^\d{3}-\d{2}-\d{5}$/.test(u.no.trim())) err['up-no'] = '사업자등록번호를 000-00-00000 모양으로 넣어 주세요';
-        if (!u.account.trim()) err['up-account'] = '정산 계좌를 넣어 주세요';
-        G.errors = err;
-        if (Object.keys(err).length) return App.render();
-        const g = group();
-        g.upay = { pg: u.pg, key: u.key.trim(), name: u.name.trim(), no: u.no.trim(), account: u.account.trim(), at: App.TODAY, by: App.me().name };
-        G.up = null; App.dirty = false;
         App.toast('저장했어요');
         App.render();
       },
@@ -217,26 +213,57 @@
       },
     },
   };
+  /* 매장 설정 일치 확인: 그룹관 매장은 결제 방식, 받을 주문, 로그인 방식이 모두 같아야 한다
+     매장 설정은 매장 한 곳에서만 바꾸고, 그룹관은 모아 보여 주기만 한다. 가장 많은 매장이 쓰는 값과 다른 칸을 빨간 글씨로 보여 준다 */
+  function setupOf(s) {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem('qro.owner.' + s.code) || 'null'); } catch (e) { st = null; }
+    const w = s.ways || (s.opForm === '포장하기' ? ['포장해 가요'] : s.opForm === '먹고가기' ? ['매장에서 먹고 가요'] : ['매장에서 먹고 가요', '포장해 가요']);
+    const now = s.payTiming === '먼저 결제';
+    const su = (st && st.setup) || { eat: s.opForm !== '비주문형' && (w.includes('매장에서 먹고 가요') || !w.length), take: s.opForm !== '비주문형' && (w.includes('포장해 가요') || s.opForm === '픽업' || s.opForm === '포장하기'), payEat: now ? 'now' : 'later', payTake: now ? 'now' : 'later' };
+    const en = { mode: 'none', ...((st && st.settings && st.settings.entry) || {}) };
+    return {
+      kinds: [su.eat && '먹고가기', su.take && '포장'].filter(Boolean).join(', ') || '받지 않음',
+      payEat: su.eat ? (su.payEat === 'now' ? '주문할 때 결제' : '나갈 때 계산') : '-',
+      payTake: su.take ? (su.payTake === 'now' ? '주문할 때 결제' : '받아 갈 때 결제') : '-',
+      entry: { none: '받지 않음', login: '로그인', phone: '휴대폰 번호만' }[en.mode] || '받지 않음',
+    };
+  }
+  function matchPanel(g, members) {
+    if (!members.length) return '';
+    const up = upayOf(g);
+    const cols = [['kinds', '받을 주문'], ['payEat', '먹고가기 결제'], ['payTake', '포장 결제'], ['entry', '로그인 방식']];
+    const rows = members.map((s) => ({ s, code: s.code, ...setupOf(s), upay: up || g.unified ? (upOn(s, g.id) ? (App.upayDiff(s.upay, up).length ? '다름' : '같음') : '없음') : null }));
+    const top = Object.fromEntries(cols.map(([k]) => { const c = {}; rows.forEach((r) => { c[r[k]] = (c[r[k]] || 0) + 1; }); return [k, Object.keys(c).sort((a, b) => c[b] - c[a])[0]]; }));
+    const bad = (r, k) => (k === 'upay' ? r.upay && r.upay !== '같음' : r[k] !== top[k]);
+    const off = rows.filter((r) => cols.some(([k]) => bad(r, k)) || bad(r, 'upay')).length;
+    const cell = (k) => (r) => (bad(r, k) ? html`<span class="cell-diff">${r[k]}</span>` : r[k]);
+    return ui.panel({
+      title: '매장 설정 일치 확인',
+      tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다르면 빨간 글씨로 보여요'],
+      flush: true,
+      body: html`<div style="padding:var(--sp-16) var(--sp-24) 0">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div>${ui.table({
+        rows, rowKey: 'code', label: '매장 설정 일치 확인',
+        columns: [
+          ...ui.storeCols((r) => r.code, (r) => `#/stores/${r.code}`),
+          ...cols.map(([k, l]) => ({ key: k, label: l, width: 136, render: cell(k) })),
+          ...(up || g.unified ? [{ key: 'upay', label: '통합결제 키', width: 112, render: cell('upay') }] : []),
+        ],
+      })}`,
+    });
+  }
   function upayPanel(g, members) {
     const up = upayOf(g);
-    const u = G.up;
+    /* 매장에 통합결제 키를 넣은 그룹관에서만 보인다 */
+    if (!up && !g.unified) return '';
+    const u = null;
     const e = G.errors;
     const isAdmin = App.me().role === 'admin';
-    const canKey = App.canPgAdmin();
     const checks = upayChecks(g);
     const allOk = checks.every((c) => c.ok);
     const canSwitch = g.unified ? checks[0].ok : allOk;
     const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
-    const inp = (k, label, w) => html`${ui.input({ id: 'up-' + k, value: u[k], w: w || 'l', max: 100, on: 'upF', bad: !!e['up-' + k], label })}${ui.fieldMsg(e['up-' + k])}`;
-    const keyBox = u
-      ? html`<div class="form-grid">
-          ${ui.formRow({ label: '통합결제 PG사', control: ui.segmented({ items: UPAY_PG.map((p) => ({ value: p, label: p })), value: u.pg, action: 'upPg', label: '통합결제 PG사' }) })}
-          ${ui.formRow({ label: `${u.pg} 통합결제 PG Key`, forId: 'up-key', control: inp('key', `${u.pg} 통합결제 PG Key`, 'xl') })}
-          ${ui.formRow({ label: '정산 대상 사업자명', forId: 'up-name', control: inp('name', '정산 대상 사업자명') })}
-          ${ui.formRow({ label: '사업자등록번호', forId: 'up-no', control: inp('no', '사업자등록번호', 'm') })}
-          ${ui.formRow({ label: '정산 계좌', forId: 'up-account', control: inp('account', '정산 계좌') })}
-        </div>`
-      : ui.kv([
+    const keyBox = ui.kv([
         { label: '통합결제 PG사', value: up ? up.pg : '-' }, { label: '통합결제 PG Key', value: val(up && up.key) },
         { label: '정산 대상 사업자', value: up && up.name ? up.name : html`<span class="muted">없음</span>` }, { label: '사업자등록번호', value: val(up && up.no) },
         { label: '정산 계좌', value: val(up && up.account) }, { label: '마지막 수정', value: up && up.at ? `${fmt.date(up.at)} ${up.by}` : '-', num: true },
@@ -258,12 +285,10 @@
       : ui.msg('그룹관 매장마다 매장 PG Key로 결제하고 있어요', 'info');
     return ui.panel({
       title: '통합결제',
-      tip: ['그룹관 설정이 아니라 관리자사이트에서만 여는 별도 계약이에요', '켜면 어느 QR로 들어왔든 그룹관 매장의 모든 주문을 통합결제 키로 결제해요', '정산은 정산 대상 사업자 한 곳이 받고, 매장에 나눠 주는 일은 시스템 밖에서 해요'],
-      actions: u
-        ? html`${ui.button({ label: '취소', action: 'upCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'upSave' })}`
-        : html`${g.unified ? ui.button({ label: '매장별 매출 내려받기', icon: 'download', action: 'upExport' }) : ''}${ui.button({ label: up ? '키 및 사업자 수정' : '키 및 사업자 넣기', action: 'upOpen', disabled: !canKey || g.unified, title: g.unified ? '통합결제를 끈 뒤 고칠 수 있어요' : canKey ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' })}`,
+      tip: ['통합결제 키 및 정산 대상 사업자는 매장 상세 결제 연동에서 매장마다 넣어요', '켜면 어느 QR로 들어왔든 그룹관 매장의 모든 주문을 통합결제 키로 결제해요', '정산은 정산 대상 사업자 한 곳이 받고, 매장에 나눠 주는 일은 시스템 밖에서 해요'],
+      actions: g.unified ? ui.button({ label: '매장별 매출 내려받기', icon: 'download', action: 'upExport' }) : '',
       body: html`${stateMsg}
-        <h3 class="pg-sec">통합결제 PG Key 및 정산 대상 사업자</h3>${keyBox}
+        <h3 class="pg-sec">매장에 넣은 통합결제 키 및 정산 대상 사업자</h3>${keyBox}
         <h3 class="pg-sec">켜는 조건</h3>${g.unified ? ui.msg('그룹관 매장이 모두 영업중이 아닐 때 끌 수 있어요', 'info') : ''}${checkTable}
         ${switchRow}
         ${ui.msg('내부관리자를 닫기 전까지는 내부관리자의 복합주문기능 설정을 따라요', 'warn')}`,

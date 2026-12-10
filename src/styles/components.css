@@ -352,3 +352,5 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 
 /* 표 안 한 줄 입력: 날짜, 시각, 버튼을 한 줄에 */
 .inline-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* 표 안에서 다른 매장과 값이 다른 칸 */
+.cell-diff { color: var(--bad-600); font-weight: 600; }
