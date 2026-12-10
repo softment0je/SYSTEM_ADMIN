@@ -1,6 +1,5 @@
-/* 소통, 손님, 혜택, 개발 전용 (2026-12-10, 레거시 대조 막힘 항목)
+/* 손님, 혜택, 개발 전용 (2026-12-10, 레거시 대조 막힘 항목)
    기준서 이관 표 기준:
-   1:1 문의  사장님사이트와 비즈사이트 문의를 한 문의함에서 받고, 문의한 계정의 매장, 브랜드, 기업을 함께 표시
    회원 정보(손님)  개인정보가 담긴 목록의 엑셀 내려받기는 사유를 받고 기록
    쿠폰, 팝업, 배너, 리뷰, 푸시  내부관리자 혜택 관리, 콘텐츠 관리를 그대로 이관. 사장님사이트로 옮길 기능은 세부 기획에서 정함
    개발 전용(배치, 로그, 통화 환율, 전역설정, 알림문자)과 결정 전 메뉴(오프pg운영매장정보, 수집 매장, 카카오 파트너 정보, 룰렛, 매거진)는 그대로 이관
@@ -19,120 +18,6 @@
   const companyOf = (code) => { const b = brandOf(code); return b ? App.company(b.companyId) : null; };
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-
-  /* ================= 1:1 문의 ================= */
-  const KINDS = ['이용료 및 결제', '주문 및 매출', '정산', '메뉴 및 주문 화면', 'QR카드', '주문접수앱', '해지', '기타'];
-  const SAMPLE = [
-    ['이용료 및 결제', '카드를 바꿨는데 결제일이 그대로인가요', '법인카드로 바꿨어요. 다음 결제일이 바뀌는지 궁금해요'],
-    ['주문접수앱', '주문 알림 소리가 안 나요', '어제부터 주문이 들어와도 소리가 나지 않아요. 태블릿 소리는 켜져 있어요'],
-    ['정산', '정산 금액이 매출과 달라요', '12월 3일 정산 금액이 매출 관리 화면 금액보다 적어요. 이유를 알고 싶어요'],
-    ['QR카드', 'QR카드 추가로 받을 수 있나요', '테이블을 4개 늘려서 QR카드가 더 필요해요'],
-    ['메뉴 및 주문 화면', '품절 표시를 미리 걸 수 있나요', '내일 점심 메뉴를 오늘 밤에 미리 품절로 걸고 싶어요'],
-    ['해지', '다음 달에 해지하고 싶어요', '가게를 정리하게 됐어요. 남은 기간은 어떻게 되나요'],
-    ['주문 및 매출', '손님이 결제했는데 주문이 안 들어왔어요', '손님 휴대폰에는 결제 완료로 나오는데 주문접수앱에는 없어요'],
-    ['기타', '영수증 문구를 바꾸고 싶어요', '영수증 아래 문구를 가게 인사말로 바꿀 수 있을까요'],
-  ];
-  const ANSWERERS = ['김도윤', '이서영', '최유진'];
-  const seedInq = () => {
-    const list = [];
-    for (let i = 0; i < 18; i++) {
-      const s = live[(i * 13) % live.length];
-      const [kind, title, body] = SAMPLE[i % SAMPLE.length];
-      const biz = s.brandId !== 'b0' && i % 4 === 1;
-      const done = i > 5 && r() < 0.75;
-      const at = ago(int(0, 20), int(9, 20));
-      list.push({ id: 'IQA' + String(1001 + i), src: biz ? '비즈사이트' : '사장님사이트', code: s.code, writer: biz ? `${App.brand(s.brandId).name} 담당자` : s.owner, kind, title, body, at, status: done ? '답변 완료' : '답변 대기', answer: done ? '확인해 보니 설정이 바뀌어 있었어요. 다시 맞춰 두었으니 한 번 더 확인해 주세요' : null, answeredBy: done ? pick(ANSWERERS) : null, answeredAt: done ? at : null });
-    }
-    return list;
-  };
-  D.inquiries = seedInq();
-  const IQKEY = 'qro.adminInquiry';
-  /* 사장님사이트에서 남긴 문의는 그 매장의 사장님사이트 저장값(qro.owner.매장식별코드)에서 읽고, 답변도 그곳에 써서 돌려준다 */
-  const ownerInq = () => {
-    const out = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith('qro.owner.')) continue;
-      const code = k.slice('qro.owner.'.length);
-      const st = store(k, null);
-      (st && st.inquiries || []).forEach((q) => out.push({ ...q, src: '사장님사이트', code, writer: (App.storeBy(code) || {}).owner || '사장님', ownerKey: k }));
-    }
-    return out;
-  };
-  const allInq = () => {
-    const ans = store(IQKEY, {});
-    return [...ownerInq(), ...D.inquiries].map((q) => ({ ...q, ...(ans[q.id] || {}) })).sort((a, b) => (a.at < b.at ? 1 : -1));
-  };
-  const inqBy = (id) => allInq().find((q) => q.id === id);
-
-  App.screens.inquiries = App.listScreen({
-    id: 'iq', menu: 'inquiries', title: '1:1 문의', rowKey: 'id',
-    tip: ['사장님사이트와 비즈사이트에서 남긴 문의를 한 곳에서 받아요', '답변은 문의한 사이트에 바로 보이고 알림톡으로 알려요'],
-    rows: allInq,
-    rowHref: (q) => `#/inquiries/${q.id}`,
-    emptyText: '들어온 문의가 없어요',
-    chips: { items: ['전체', '답변 대기', '답변 완료'], test: (q, c) => c === '전체' || q.status === c },
-    filters: [
-      { key: 'title', label: '제목', type: 'text', get: (q) => q.title + q.body },
-      { key: 'store', label: '매장명', type: 'text', get: (q) => ((App.storeBy(q.code) || {}).name || '') + q.code },
-      { key: 'brand', label: '브랜드', type: 'select', options: () => D.brands.map((b) => ({ value: b.id, label: b.name })), get: (q) => (brandOf(q.code) || {}).id, w: 's' },
-      { key: 'src', label: '출처', type: 'select', options: ['사장님사이트', '비즈사이트'], get: (q) => q.src, w: 's' },
-      { key: 'kind', label: '분류', type: 'select', options: KINDS, get: (q) => q.kind, w: 's' },
-      { key: 'at', label: '문의일', type: 'date', get: (q) => q.at },
-    ],
-    columns: () => [
-      { key: 'at', label: '문의일시', width: 144, tnum: true, render: (q) => fmt.dt(q.at) },
-      { key: 'src', label: '출처', width: 112 },
-      { key: 'company', label: '기업', width: 120, render: (q) => (companyOf(q.code) || {}).name || '-' },
-      { key: 'brand', label: '브랜드', width: 120, render: (q) => (brandOf(q.code) || {}).name || '-' },
-      { key: 'store', label: '매장', width: 168, render: (q) => storeCell(q.code) },
-      { key: 'kind', label: '분류', width: 128 },
-      { key: 'title', label: '제목', width: 280, render: (q) => html`<a class="cell-link" href="#/inquiries/${q.id}">${q.title}</a>` },
-      { key: 'status', label: '상태', width: 104, render: (q) => ui.badge(q.status, q.status === '답변 완료' ? 'ok' : 'warn') },
-      { key: 'answeredBy', label: '답변자', width: 96, render: (q) => q.answeredBy || '-' },
-    ],
-  });
-
-  const IQ = { id: null, text: '', err: null };
-  App.screens.inquiryDetail = {
-    menu: 'inquiries',
-    title: '1:1 문의',
-    onEnter(ctx) { IQ.id = ctx.params.id; IQ.text = ''; IQ.err = null; },
-    render(ctx) {
-      const q = inqBy(ctx.params.id);
-      if (!q) return html`<div class="page">${ui.pageHead({ title: '1:1 문의', back: '#/inquiries' })}<div class="panel state-panel">${ui.empty({ icon: 'search', text: '문의를 찾을 수 없어요', action: ui.button({ label: '문의 목록으로', href: '#/inquiries' }) })}</div></div>`;
-      const s = App.storeBy(q.code);
-      const can = App.canEdit('inquiries');
-      return html`<div class="page">${ui.pageHead({ title: q.title, back: '#/inquiries', badges: ui.badge(q.status, q.status === '답변 완료' ? 'ok' : 'warn') })}
-        ${ui.panel({ title: '문의', body: html`${ui.kv([
-          { label: '출처', value: q.src }, { label: '문의한 사람', value: q.writer }, { label: '문의일시', value: fmt.dt(q.at), num: true },
-          { label: '기업', value: (companyOf(q.code) || {}).name || '-' }, { label: '브랜드', value: (brandOf(q.code) || {}).name || '-' },
-          { label: '매장', value: s ? html`<a class="cell-link" href="#/stores/${s.code}">${s.name}</a> <span class="sub">${s.code}</span>` : '-' },
-          { label: '분류', value: q.kind },
-        ], 3)}<p class="pre-line" style="margin-top:var(--sp-16)">${q.body}</p>` })}
-        ${q.answer ? ui.panel({ title: '답변', body: html`${ui.kv([{ label: '답변자', value: q.answeredBy }, { label: '답변일시', value: fmt.dt(q.answeredAt), num: true }], 3)}<p class="pre-line" style="margin-top:var(--sp-16)">${q.answer}</p>` })
-          : ui.panel({ title: '답변', actions: ui.button({ label: '답변 보내기', variant: 'primary', action: 'iqSend', disabled: !can }), body: ui.field({ label: '답변', forId: 'iq-text', error: IQ.err, control: ui.textarea({ id: 'iq-text', value: IQ.text, rows: 6, w: 'xl', max: 1000, on: 'iqText' }) }) })}
-      </div>`;
-    },
-    actions: {
-      iqText: (el, v) => { IQ.text = v; IQ.err = null; App.dirty = true; },
-      iqSend: async () => {
-        const q = inqBy(IQ.id);
-        if (!IQ.text.trim()) { IQ.err = '답변을 넣어 주세요'; App.render(); return; }
-        const ok = await App.modal({ title: '답변을 보낼까요?', body: `${q.src}에 답변이 보이고 알림톡으로 알려요`, ok: '보내기' });
-        if (!ok) return;
-        const v = { status: '답변 완료', answer: IQ.text.trim(), answeredBy: App.me().name, answeredAt: App.nowStamp() };
-        if (q.ownerKey) {
-          const st = store(q.ownerKey, null);
-          const x = st && st.inquiries.find((y) => y.id === q.id);
-          if (x) { Object.assign(x, { status: v.status, answer: v.answer }); save(q.ownerKey, st); }
-        }
-        const ans = store(IQKEY, {}); ans[q.id] = v; save(IQKEY, ans);
-        App.syncPatch(q.code, (p) => { p.logs.push({ id: 'IQL-' + q.id, kind: '연락 기록', at: v.answeredAt, text: `1:1 문의 '${q.title}'에 답변했어요`, by: v.answeredBy }); });
-        IQ.text = ''; App.dirty = false; App.toast('답변을 보냈어요'); App.render();
-      },
-    },
-  };
 
   /* ================= 회원 정보(손님) ================= */
   const SUR = '김이박최정강조윤장임한오서신권'.split('');

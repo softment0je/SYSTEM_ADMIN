@@ -23,8 +23,6 @@
   R('/order-errors', 'orderErrors');
   R('/settlements/calendar', 'settleCal');
   R('/settlements', 'settlements');
-  R('/inquiries', 'inquiries');
-  R('/inquiries/:id', 'inquiryDetail');
   R('/members', 'members');
   R('/members/:id', 'memberDetail');
   R('/benefits/:tab?', 'benefits');

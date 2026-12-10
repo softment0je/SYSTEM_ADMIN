@@ -13,7 +13,7 @@
     { group: '기업 및 브랜드', icon: 'building', items: [['companies', '기업 목록', '#/companies'], ['brands', '브랜드 목록', '#/brands']] },
     { group: '그룹관', icon: 'grid', items: [['groups', '그룹관 관리', '#/groups']] },
     { group: '대리점', icon: 'people', items: [['agencies', '대리점 관리', '#/agencies']] },
-    { group: '소통 및 혜택', icon: 'chat', items: [['inquiries', '1:1 문의', '#/inquiries'], ['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
+    { group: '공지 및 혜택', icon: 'megaphone', items: [['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
     { group: '손님', icon: 'user', items: [['members', '회원 정보', '#/members']] },
     { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['dev', '개발 전용 메뉴', '#/dev']] },
   ];
