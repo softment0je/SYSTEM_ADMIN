@@ -76,7 +76,7 @@
       title: '결제', actions: subs(s) && !c ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
       body: html`${subs(s) ? ui.kv([
         { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
-        { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).days}일 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
+        { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).label} 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약에 따라 청구해요' }], 1)}
       ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료를 결제해요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
@@ -143,7 +143,7 @@
     const price = (s.plan && s.plan.price) || 0;
     const vat = Math.floor(price * 0.1);
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });
-    if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.freeDaysOf(s).days}일은 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
+    if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.freeDaysOf(s).label}은 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     return O.hero({ lead: `다음 결제는 ${dayName(s.nextPay)}이에요`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제해요` : ''}` });

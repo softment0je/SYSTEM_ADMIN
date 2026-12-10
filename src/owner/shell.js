@@ -109,12 +109,12 @@
   App.actions['o.rvInstall'] = () => {
     const s = O.store();
     const stages = s.stages.slice(); stages[6] = 'done';
-    const free = App.freeDaysOf(s).days;
-    O.set({ installDate: App.TODAY, stages, payStatus: s.billingType === '구독형' ? '무료 기간' : s.payStatus, freeEnd: App.addDays(App.TODAY, free), nextPay: s.billingType === '구독형' ? App.addDays(App.TODAY, free) : s.nextPay, bizStatus: '영업종료', training: App.TODAY });
+    const free = App.freeDaysOf(s).label; const end = App.freeEndOf(s, App.TODAY);
+    O.set({ installDate: App.TODAY, stages, payStatus: s.billingType === '구독형' ? '무료 기간' : s.payStatus, freeEnd: end, nextPay: s.billingType === '구독형' ? end : s.nextPay, bizStatus: '영업종료', training: App.TODAY });
     if (O.st.setup.mode === 'table' && !O.st.tables.length) O.st.tables = Array.from({ length: 6 }, (_, i) => ({ id: 'T' + (i + 1), name: `테이블 ${i + 1}`, area: i < 4 ? '1층' : '2층', seats: 4 }));
     O.save(); O.remakeOrders();
     O.log('상태 변경', '설치 완료로 처리했어요');
-    App.state.popover = null; App.toast(`설치 완료로 바꿨어요. 오늘부터 ${free}일 무료 기간이 시작돼요`); App.render();
+    App.state.popover = null; App.toast(`설치 완료로 바꿨어요. 오늘부터 ${free} 무료 기간이 시작돼요`); App.render();
   };
   App.actions['o.rvContract'] = () => {
     const s = O.store();

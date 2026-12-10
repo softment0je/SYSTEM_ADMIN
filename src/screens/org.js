@@ -402,7 +402,7 @@
   const NB = { on: false, name: '', companyId: '', cls: '매장용', errors: {} };
   /* 브랜드 영업 지급 수수료율: 브랜드마다 따로 둔다. 관리자만, 적용 시작 결제일자 및 사유를 받는다 (2026-12-08 결정) */
   const BRT = { id: null, d: null, errors: {} };
-  /* 브랜드 무료 기간 일수: 소속 매장의 기본값. 기본 30일, 사유 필수 (2026-12-08 결정) */
+  /* 브랜드 무료 기간 일수: 소속 매장의 기본값. 비우면 기본 1개월, 사유 필수 (2026-12-08 결정) */
   /* 브랜드 기본 설정: 레거시 브랜드 config. 소속 매장 매장 설정의 기본값이고, 매장에서 따로 바꾼 값이 있으면 매장 값을 따른다 */
   const BCFG = [['guest', '회원 가입 없이 주문하기', false], ['enSms', '외국어 손님에게 영문 문자 보내기', false], ['fReq', '요청사항 칸 보여 주기', true], ['fCoupon', '쿠폰 쓰기 보여 주기', true], ['fVisit', '방문 인원 칸 보여 주기', false], ['fPhone', '휴대폰 번호 칸 보여 주기', false]];
   const BS = { id: null, d: null };
@@ -427,7 +427,7 @@
       title: `${b.name} 무료 기간 일수`,
       actions: html`${ui.button({ label: '취소', action: 'bfdCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bfdSave' })}`,
       body: html`<div class="inline-fields">
-        ${ui.field({ label: '일수', tip: ['이 브랜드 소속 매장의 기본 무료 기간이에요', '비우면 기본값 30일을 따라요', '이미 설치한 매장의 무료 기간은 바뀌지 않아요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
+        ${ui.field({ label: '일수', tip: ['이 브랜드 소속 매장의 기본 무료 기간이에요', '비우면 기본값 1개월을 따라요', '이미 설치한 매장의 무료 기간은 바뀌지 않아요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
         ${ui.field({ label: '사유', forId: 'bf-reason', control: ui.input({ id: 'bf-reason', value: d.reason, w: 'l', max: 100, on: 'bfdF', bad: !!e.reason }), error: e.reason })}
       </div>`,
     });
@@ -522,7 +522,7 @@
       { key: 'cls', label: '기본 매장 분류', width: 128, render: (b) => b.defaultClass },
       { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
-      { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays : App.FREE_DAYS}일${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
+      { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
       { key: 'bpg', label: '', width: 120, render: (b) => ui.button({ label: '결제 PG사 바꾸기', size: 'sm', action: 'bpgOpen', value: b.id, disabled: !App.canPgAdmin() || !!BPG.id, title: App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요' }) },
       { key: 'bsEdit', label: '', width: 96, render: (b) => ui.button({ label: '기본 설정', size: 'sm', action: 'bsOpen', value: b.id, disabled: !!BS.id || !!BFD.id }) },
       { key: 'bfdEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
@@ -572,9 +572,9 @@
         if (!BFD.d.reason.trim()) e.reason = '사유를 넣어 주세요';
         BFD.errors = e;
         if (Object.keys(e).length) return App.render();
-        const before = b.freeDays != null ? b.freeDays : App.FREE_DAYS;
+        const before = b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL;
         b.freeDays = raw === '' ? null : n;
-        (b.freeLog = b.freeLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text: `무료 기간 ${before}일에서 ${b.freeDays != null ? b.freeDays : App.FREE_DAYS}일`, reason: BFD.d.reason.trim() });
+        (b.freeLog = b.freeLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text: `무료 기간 ${before}에서 ${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}`, reason: BFD.d.reason.trim() });
         BFD.id = null; App.dirty = false;
         App.toast('무료 기간 일수를 바꿨어요');
         App.render();

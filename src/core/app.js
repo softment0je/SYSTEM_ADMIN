@@ -32,14 +32,17 @@
   App.jong = (w) => { w = String(w); const last = w[w.length - 1]; if (/\d/.test(last)) return [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][last]; const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 ? c % 28 : 0; };
   App.josa = (w, a, b) => w + (App.jong(w) ? a : b);
   App.ro = (w) => w + (App.jong(w) && App.jong(w) !== 8 ? '으로' : '로');
-  /* 무료 기간 일수: 기본 30일. 브랜드 값이 소속 매장의 기본값이고, 매장에 따로 정한 값이 있으면 매장 값을 따른다. 조정은 사유 필수 (2026-12-08 결정) */
-  App.FREE_DAYS = 30;
+  /* 무료 기간: 기본 1개월(설치일의 다음 달 같은 날 전날까지. 30일이 아니라 달력 기준). 브랜드나 매장에 일수를 따로 정하면 그 일수를 따른다. 조정은 사유 필수
+     days 가 null 이면 기본값 1개월이다 (2026-12-10 사용자 결정) */
+  App.FREE_LABEL = '1개월';
   App.freeDaysOf = (s) => {
-    if (s.freeDaysOwn) return { days: s.freeDaysOwn.days, src: '매장 직접' };
+    if (s.freeDaysOwn) return { days: s.freeDaysOwn.days, label: s.freeDaysOwn.days + '일', src: '매장 직접' };
     const b = App.data.brands.find((x) => x.id === s.brandId);
-    if (b && b.freeDays != null) return { days: b.freeDays, src: '브랜드 값' };
-    return { days: App.FREE_DAYS, src: '기본값' };
+    if (b && b.freeDays != null) return { days: b.freeDays, label: b.freeDays + '일', src: '브랜드 값' };
+    return { days: null, label: App.FREE_LABEL, src: '기본값' };
   };
+  /* 무료 기간이 끝나고 첫 결제하는 날 */
+  App.freeEndOf = (s, start) => { const f = App.freeDaysOf(s); return f.days == null ? App.addMonths(start, 1) : App.addDays(start, f.days); };
   App.addDays = (d, n) => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return App.iso(t); };
   /* 정산 예정일: 실제 결제일에서 영업일 3일 뒤(D+3). 주말 및 공휴일은 세지 않는다 (2026-12-08 사용자 확인)
      공휴일은 개발팀이 시스템에서 처리한다. 관리자사이트에 공휴일 화면은 두지 않는다 (2026-12-08 결정). 아래 목록은 화면 확인용 목 데이터다 */

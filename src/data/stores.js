@@ -63,7 +63,7 @@
     let payStatus = '-';
     if (billingType === '구독형' && installed) {
       if (churned) payStatus = '-';
-      else if (App.diffDays(installDate, App.TODAY) < 31) payStatus = '무료 기간';
+      else if (App.TODAY < App.addMonths(installDate, 1)) payStatus = '무료 기간';
       else payStatus = r() < 0.09 ? '결제 실패' : '정상';
     }
 

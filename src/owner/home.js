@@ -102,7 +102,7 @@
         title: '이용료', actions: ui.button({ label: '이용료 및 결제', size: 'sm', href: '#/billing' }),
         body: ui.kv([
           { label: '요금제', value: s.plan ? `${s.plan.name} 월 ${fmt.won(s.plan.price)}` : s.billingType },
-          { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : html`<span>설치일부터 ${App.freeDaysOf(s).days}일 무료</span>` },
+          { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : html`<span>설치일부터 ${App.freeDaysOf(s).label} 무료</span>` },
           { label: free ? '무료 기간 끝' : '다음 결제일', value: s.installDate ? fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay) : '설치 후 정해져요', num: true },
         ], 1),
       });

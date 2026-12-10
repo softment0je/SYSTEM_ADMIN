@@ -162,7 +162,7 @@
     /* 설치 완료는 운영 형태 및 요금제(구독형)를 정한 이용 중 매장만 한다 (2026-12-08 결정) */
     const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
     const fd = App.freeDaysOf(s);
-    const freeText = installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(s.freeEnd)}` : `${fd.days}일 (${fd.src})`;
+    const freeText = installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(s.freeEnd)}` : `${fd.label} (${fd.src})`;
     const install = ui.panel({
       title: '설치',
       tip: ['설치일은 운영팀이 설치 완료로 처리한 날이에요', '배송 완료만으로는 설치 완료가 되지 않아요', '설치일이 무료 기간 시작일이자 사용 정착 관리 기준일이에요'],
@@ -377,7 +377,7 @@
           </div></div>`
         : S.freeBase
         ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>무료 기간 일수</h3><div class="btn-group">${ui.button({ label: '취소', action: 'fbCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'fbSave' })}</div></div><div class="inline-fields">
-            ${ui.field({ label: '일수', tip: ['비우면 브랜드 값 또는 기본값 30일을 따라요'], forId: 'fb-days', control: ui.input({ id: 'fb-days', value: S.freeBase.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'fb', bad: !!S.errors.fbDays }), error: S.errors.fbDays })}
+            ${ui.field({ label: '일수', tip: ['비우면 브랜드 값 또는 기본값 1개월을 따라요'], forId: 'fb-days', control: ui.input({ id: 'fb-days', value: S.freeBase.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'fb', bad: !!S.errors.fbDays }), error: S.errors.fbDays })}
             ${ui.field({ label: '사유', forId: 'fb-reason', control: ui.input({ id: 'fb-reason', value: S.freeBase.reason, w: 'l', max: 40, on: 'fb', bad: !!S.errors.fbReason }), error: S.errors.fbReason })}
           </div></div>`
         : '';
@@ -391,7 +391,7 @@
           { label: '다음 결제일', value: fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: ui.badge(s.payStatus) },
-          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(s.freeEnd)}` : `${fd.days}일 (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 30일이고 브랜드 또는 매장 단위로 조정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
+          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(s.freeEnd)}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
         ], 3)}${freeEdit}`,
       }));
       parts.push(ui.panel({ title: '결제 수수료', tip: ['구독형은 먼저 결제일 때만 결제 수수료를 받아요', ...FEE_TIP], actions: feeActions(s), body: feeRows(s, S.edit === 'fee') }));
@@ -693,11 +693,11 @@
       },
       install: async () => {
         const s = store();
-        const ok = await App.modal({ title: '설치 완료로 처리할까요?', body: `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 ${App.freeDaysOf(store()).days}일 무료 기간을 시작해요`, ok: '설치 완료 처리', irreversible: true });
+        const ok = await App.modal({ title: '설치 완료로 처리할까요?', body: `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 ${App.freeDaysOf(store()).label} 무료 기간을 시작해요`, ok: '설치 완료 처리', irreversible: true });
         if (!ok) return;
         s.installDate = App.TODAY;
         s.stages[6] = 'done';
-        if (s.billingType === '구독형') { s.payStatus = '무료 기간'; s.freeEnd = App.addDays(App.TODAY, App.freeDaysOf(s).days); s.nextPay = s.freeEnd; }
+        if (s.billingType === '구독형') { s.payStatus = '무료 기간'; s.freeEnd = App.freeEndOf(s, App.TODAY); s.nextPay = s.freeEnd; }
         s.qrShip = s.qrShip || null;
         App.addLog(s, '상태 변경', '설치 완료로 처리했어요');
         App.toast('설치 완료로 처리했어요');
@@ -740,9 +740,9 @@
         const before = App.freeDaysOf(s);
         s.freeDaysOwn = raw === '' ? null : { days: n, reason: S.freeBase.reason.trim() };
         const after = App.freeDaysOf(s);
-        App.addLog(s, '무료 기간', `무료 기간 일수를 ${before.days}일에서 ${after.days}일(${after.src})로 바꿨어요. 사유: ${S.freeBase.reason.trim()}`);
+        App.addLog(s, '무료 기간', `무료 기간을 ${before.label}에서 ${after.label}(${after.src})${App.jong(after.src) ? '으로' : '로'} 바꿨어요. 사유: ${S.freeBase.reason.trim()}`);
         S.freeBase = null; App.dirty = false;
-        App.toast(`무료 기간을 ${after.days}일로 바꿨어요`);
+        App.toast(`무료 기간을 ${App.ro(after.label)} 바꿨어요`);
         App.render();
       },
       freeOpen: () => { S.free = { days: '', reason: '' }; S.errors = {}; App.render(); },

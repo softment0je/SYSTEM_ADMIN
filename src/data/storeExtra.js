@@ -46,7 +46,7 @@
       const closedAt = s.churned ? App.addDays(s.installDate, Math.max(40, int(40, App.diffDays(s.installDate, App.TODAY)))) : null;
       let k = 1;
       let d = App.addMonths(s.installDate, k);
-      s.freeEnd = App.addDays(s.installDate, App.FREE_DAYS);
+      s.freeEnd = App.freeEndOf(s, s.installDate);
       while (d <= App.TODAY && (!closedAt || d <= closedAt)) {
         bills.push({ date: d, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제완료' });
         k += 1;
