@@ -254,7 +254,7 @@
     const useCell = d ? cell('pg-use', ui.select({ id: 'pg-use', value: d.use, w: 's', on: 'pg', bad: !!e['pg-use'], options: PG_USE.map((f) => ({ value: f.pg, label: f.pg })), label: '결제에 쓰는 PG사' })) : k ? k.use : '-';
     const actions = d
       ? html`${ui.button({ label: '취소', action: 'pgCancel' })}${ui.button({ label: k ? '저장' : '등록', variant: 'primary', action: 'pgSave' })}`
-      : ui.button({ label: k ? '수정' : 'PG Key 넣기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 역할만 넣고 고칠 수 있어요' });
+      : ui.button({ label: k ? '수정' : 'PG Key 넣기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: !!S.edit || !can, title: can ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' });
     return ui.panel({
       title: '결제 연동',
       tip: ['PG Key는 매장마다 따로 넣고 관리자사이트에서만 넣고 고쳐요', '전자결제 계약을 마치면 PG사에서 PG Key가 나와요', 'NICE, KICC 중 하나만 넣어도 돼요. 결제에 쓸 PG사를 고르면 그 키로 결제를 받아요'],

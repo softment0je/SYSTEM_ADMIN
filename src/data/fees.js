@@ -118,7 +118,7 @@
   /* 관리자 역할만 정책을 걸고, 정책 행과 매장 행을 고친다 (2026-12-08 결정) */
   App.canFeeAdmin = () => !!App.roleOf(App.me()).feeAdmin;
   /* PG Key는 관리자사이트 관리자 역할만 넣고 고친다 (2026-12-09 결정) */
-  App.canPgAdmin = () => App.canFeeAdmin();
+  App.canPgAdmin = () => ['admin', 'ops'].includes(App.me().role);
 
   /* 영업 지급 수수료: 소프트먼트 몫이 아니라 내줘야 하는 비용이다. 상한은 두지 않는다 (2026-12-08 결정)
      대리점이 모집한 매장은 모집한 대리점에 rate를, 그 위 상위 대리점마다 subRate(하위 모집 지급률)를 따로 지급한다
