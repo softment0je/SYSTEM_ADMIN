@@ -294,3 +294,34 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-nv-empty { display: flex; flex-direction: column; gap: var(--sp-4); margin-top: var(--sp-24); padding: 20px; border-radius: var(--r-card); background: var(--canvas); }
 .o-nv-empty b { font-size: 15px; color: var(--text-900); }
 .o-nv-empty span { font-size: 13px; color: var(--text-500); }
+
+/* 주문 시작 화면 */
+.o-en-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-12) 0; }
+.o-en-row + .o-en-row { border-top: 1px solid var(--line-100); }
+.o-en-row > div { display: flex; flex-direction: column; gap: 2px; }
+.o-en-row b { font-size: 15px; }
+.o-en-row span { font-size: 13px; color: var(--text-500); }
+.o-en-chips { display: flex; flex-wrap: wrap; gap: var(--sp-8); margin-bottom: var(--sp-8); }
+.o-en-chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 var(--sp-16); border-radius: 20px; border: 0; background: var(--canvas); color: var(--text-700, var(--text-900)); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.o-en-chip:hover { background: var(--line-100); }
+.o-en-chip:active { box-shadow: var(--shadow-press); transform: scale(.98); }
+.o-en-chip.is-on { background: var(--brand-100); color: var(--brand-600); box-shadow: inset 0 0 0 2px var(--brand-600); }
+.o-en-chip:disabled { opacity: .4; cursor: default; }
+.o-en-phone { margin: var(--sp-8) auto; width: 280px; min-height: 460px; padding: 40px 20px 20px; border-radius: 36px; background: #fff; box-shadow: 0 0 0 8px var(--text-900), 0 16px 40px rgba(22, 24, 26, .14); display: flex; flex-direction: column; gap: var(--sp-8); }
+.o-en-pv-top { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-16); }
+.o-en-pv-store { font-size: 13px; color: var(--text-500); }
+.o-en-pv-top b { font-size: 20px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+.o-en-pv-top > span:last-child { font-size: 13px; color: var(--text-500); }
+.o-en-pv-btns { display: flex; flex-direction: column; gap: var(--sp-8); margin-top: auto; }
+.o-en-pv-btn { position: relative; display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 12px; background: var(--canvas); font-size: 14px; font-weight: 700; }
+.o-en-pv-btn i { position: absolute; left: 12px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; box-shadow: 0 0 0 1px var(--line-200); }
+.o-en-pv-ghost { align-self: center; padding: var(--sp-8); font-size: 14px; color: var(--text-500); text-decoration: underline; text-underline-offset: 3px; }
+.o-en-pv-input { height: 48px; border-bottom: 2px solid var(--brand-600); display: flex; align-items: center; font-size: 18px; color: var(--text-400); }
+.o-en-pv-main { margin-top: auto; display: grid; place-items: center; height: 48px; border-radius: 12px; background: var(--brand-600); color: #fff; font-weight: 700; }
+.o-en-pv-menu { display: flex; flex-direction: column; gap: var(--sp-8); }
+.o-en-pv-menu > b { font-size: 20px; font-weight: 800; }
+.o-en-pv-menu > span { font-size: 13px; color: var(--text-500); margin-bottom: var(--sp-8); }
+.o-en-pv-item { display: flex; align-items: center; gap: var(--sp-12); padding: var(--sp-8) 0; border-bottom: 1px solid var(--line-100); font-size: 14px; }
+.o-en-pv-item i { width: 44px; height: 44px; border-radius: 10px; background: var(--canvas); }
+.o-en-pv-item span { flex: 1; font-weight: 600; }
+.o-en-pv-item em { font-style: normal; color: var(--text-600); }

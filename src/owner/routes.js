@@ -17,6 +17,7 @@
   R('/store', 'storeInfo');
   R('/docs', 'docs');
   R('/store/order', 'orderSetup');
+  R('/store/entry', 'entry');
   R('/store/flow', 'flow');
   R('/store/call', 'staffCall');
   R('/store/settings', 'storeSettings');
