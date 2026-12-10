@@ -2,7 +2,7 @@
    기준서 이관 표 기준:
    회원 정보(손님)  개인정보가 담긴 목록의 엑셀 내려받기는 사유를 받고 기록
    쿠폰, 팝업, 배너, 리뷰, 푸시  내부관리자 혜택 관리, 콘텐츠 관리를 그대로 이관. 사장님사이트로 옮길 기능은 세부 기획에서 정함
-   개발 전용(배치, 로그, 통화 환율, 전역설정, 알림문자)과 결정 전 메뉴(오프pg운영매장정보, 수집 매장, 카카오 파트너 정보, 룰렛, 매거진)는 그대로 이관
+   개발 전용(내부관리자 서버 관리: 전체 배치, 실행중 배치, 로그 파일. 통화 관리: 통화 환율)과 결정 전 메뉴(오프pg운영매장정보, 수집 매장, 카카오 파트너 정보, 룰렛, 매거진)는 그대로 이관
    세부 권한과 예외는 기본값으로 두고 개발하면서 맞춘다 */
 (function () {
   const { html, ui, fmt } = App;
@@ -205,11 +205,10 @@
 
   /* ================= 개발 전용 및 결정 전 메뉴 ================= */
   const DEV = {
-    batch: { label: '배치', cols: [['name', '작업', 240], ['cycle', '주기', 120], ['last', '최근 실행', 144], ['result', '결과', 96]], rows: [['정산 데이터 받기', '매일 06:00', '성공'], ['매출구간 대조', '반기', '성공'], ['이용료 정기 결제', '매일 09:00', '성공'], ['알림톡 발송 결과 받기', '10분마다', '실패'], ['주문 데이터 백업', '매일 03:00', '성공']].map(([name, cycle, result], i) => ({ id: 'BT' + i, name, cycle, result, last: ago(0, 3 + i) })), run: true },
-    log: { label: '로그', cols: [['at', '일시', 144], ['level', '구분', 88], ['text', '내용', 420]], rows: Array.from({ length: 12 }, (_, i) => ({ id: 'LG' + i, at: ago(0, 23 - i), level: i % 5 === 3 ? '오류' : '정보', text: i % 5 === 3 ? '알림톡 발송 응답 시간 초과 (재시도 1회)' : ['관리자 로그인', '매장 설정 저장', '주문 결제 승인', '정산 파일 생성'][i % 4] })) },
+    batch: { label: '전체 배치', cols: [['name', '작업', 240], ['cycle', '주기', 120], ['last', '최근 실행', 144], ['result', '결과', 96]], rows: [['정산 데이터 받기', '매일 06:00', '성공'], ['매출구간 대조', '반기', '성공'], ['이용료 정기 결제', '매일 09:00', '성공'], ['알림톡 발송 결과 받기', '10분마다', '실패'], ['주문 데이터 백업', '매일 03:00', '성공']].map(([name, cycle, result], i) => ({ id: 'BT' + i, name, cycle, result, last: ago(0, 3 + i) })), run: true },
+    running: { label: '실행중 배치', cols: [['name', '작업', 240], ['last', '시작', 144], ['result', '결과', 96]], rows: [{ id: 'RB0', name: '알림톡 발송 결과 받기', last: ago(0, 9), result: '실행 중' }] },
+    files: { label: '로그 파일', cols: [['name', '파일', 320], ['date', '날짜', 112]], rows: Array.from({ length: 5 }, (_, i) => ({ id: 'LF' + i, name: `brand_store_${App.addDays(App.TODAY, -i).replace(/-/g, '')}.log`, date: App.addDays(App.TODAY, -i) })) },
     rate: { label: '통화 환율', cols: [['cur', '통화', 96], ['rate', '1단위 원화', 128], ['date', '기준일', 112]], rows: [['USD', '1,392.40'], ['JPY', '9.18'], ['CNY', '191.55'], ['EUR', '1,448.10']].map(([cur, rate], i) => ({ id: 'RT' + i, cur, rate, date: App.TODAY })) },
-    config: { label: '전역설정', cols: [['key', '설정 이름', 240], ['value', '값', 160], ['desc', '설명', 320]], rows: [['ORDER_TIMEOUT_MIN', '30', '주문 수락 대기 시간(분)'], ['ALIMTALK_ENABLED', 'true', '알림톡 발송 사용'], ['MAX_QR_PER_STORE', '200', '매장당 QR 최대 수'], ['SETTLE_DELAY_DAYS', '3', '정산 영업일(D+N)']].map(([key, value, desc], i) => ({ id: 'CF' + i, key, value, desc })) },
-    sms: { label: '알림문자', cols: [['code', '템플릿 코드', 160], ['name', '이름', 240], ['channel', '채널', 96], ['use', '사용', 72]], rows: [['ORD_ACCEPT', '주문 접수 안내', '알림톡'], ['ORD_READY', '준비 완료 안내', '알림톡'], ['BILL_NOTICE', '이용료 결제 예정 안내', '알림톡'], ['CARD_REG', '이용료 카드 등록 안내', '알림톡'], ['PW_RESET', '비밀번호 초기화', '문자']].map(([code, name, channel], i) => ({ id: 'SM' + i, code, name, channel, use: '사용' })) },
     offpg: { label: '오프pg운영매장', pending: true, cols: [['store', '매장', 180], ['tid', 'OffPG TID', 160], ['since', '등록일', 112]], rows: live.slice(0, 4).map((s, i) => ({ id: 'OP' + i, store: s.name, tid: 'KICCOFF' + (40210 + i), since: s.installDate })) },
     collect: { label: '수집 매장', pending: true, cols: [['store', '매장명', 180], ['region', '지역', 160], ['source', '수집 경로', 120]], rows: [['을지로 노포식당', '서울 중구', '지도 검색'], ['연남 브런치', '서울 마포구', '영업 리스트'], ['해운대 횟집', '부산 해운대구', '지도 검색']].map(([store, region, source], i) => ({ id: 'CL' + i, store, region, source })) },
     kakao: { label: '카카오 파트너 정보', pending: true, cols: [['store', '매장', 180], ['channel', '카카오톡 채널', 200], ['linked', '연결일', 112]], rows: live.slice(5, 8).map((s, i) => ({ id: 'KK' + i, store: s.name, channel: '@' + s.code.toLowerCase(), linked: s.installDate })) },
@@ -222,7 +221,7 @@
     render(ctx) {
       const tab = DEV[ctx.params.tab] ? ctx.params.tab : 'batch';
       const c = DEV[tab];
-      const cols = [...c.cols.map(([key, label, width]) => ({ key, label, width, render: ['since', 'linked', 'date'].includes(key) ? (x) => fmt.date(x[key]) : key === 'at' || key === 'last' ? (x) => (String(x[key]).includes(':') ? fmt.dt(x[key]) : x[key]) : key === 'result' || key === 'level' ? (x) => ui.badge(x[key], x[key] === '실패' || x[key] === '오류' ? 'bad' : 'ok') : undefined })),
+      const cols = [...c.cols.map(([key, label, width]) => ({ key, label, width, render: ['since', 'linked', 'date'].includes(key) ? (x) => fmt.date(x[key]) : key === 'at' || key === 'last' ? (x) => (String(x[key]).includes(':') ? fmt.dt(x[key]) : x[key]) : key === 'result' || key === 'level' ? (x) => ui.badge(x[key], x[key] === '실패' || x[key] === '오류' ? 'bad' : x[key] === '실행 중' ? 'warn' : 'ok') : undefined })),
         ...(c.run ? [{ key: 'run', label: '', width: 104, render: (x) => ui.button({ label: '다시 실행', size: 'sm', action: 'devRun', value: x.name }) }] : [])];
       return html`<div class="page">${ui.pageHead({ title: '개발 전용 메뉴', tip: ['내부관리자 서버 관리 메뉴를 옮긴 화면이에요', '관리자 역할만 들어와요'] })}
         ${ui.tabs(Object.entries(DEV).map(([k, x]) => ({ key: k, label: x.pending ? `${x.label}(결정 전)` : x.label, href: `#/dev/${k}` })), tab)}
