@@ -228,7 +228,7 @@
   App.roleOf = (acc) => App.data.roles.find((r) => r.id === acc.role);
   /* 대시보드는 모든 역할이 본다. 안의 숫자는 역할에 있는 메뉴만 보인다 */
   App.can = (menu) => !menu || menu === 'dashboard' || !!App.roleOf(App.me()).menus[menu];
-  App.canEdit = (menu) => !menu || App.roleOf(App.me()).menus[menu] === 'edit';
+  App.canEdit = (menu) => !menu || menu === 'dashboard' || App.roleOf(App.me()).menus[menu] === 'edit';
   App.canDocs = () => !!App.roleOf(App.me()).docs;
   /* 보기만인 화면에서도 쓰는 조회용 동작: 검색, 칩, 쪽 넘김, 탭, 정렬, 서류 열람(사유 입력) */
   const READ_ACTIONS = /^(app\.|list\.)|^(f|chip|page|toggle|reset|tab|polPick|cePg|logKind|showHidden|docOpen|docClose|docDown|docView|docEtc|ntMode|colEye|colQ|qk|calMove|calToday|calShow|holOpen|holClose|oeView|stExcel|stSel|stSelAll|reason|contract|copy|ownerSite|leave|stay)$/;

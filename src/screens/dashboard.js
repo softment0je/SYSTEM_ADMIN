@@ -24,22 +24,87 @@
   /* 오늘 및 이번 달 숫자 */
   function numbers() {
     const st = D.stores;
-    const today = (D.orders || []).filter((o) => o.at.slice(0, 10) === App.TODAY && o.status !== '취소');
     const bills = st.flatMap((s) => s.bills.filter((b) => (b.date || '').slice(0, 7) === month()));
     const paid = bills.filter((b) => b.status !== '결제 실패').reduce((t, b) => t + b.amount, 0);
     const failed = bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
     return [
       ['stores', '이용 중 매장', fmt.num(st.filter((s) => s.serviceStatus === '이용 중' || s.serviceStatus === '해지 예약').length) + '곳'],
-      ['orders', '오늘 주문', fmt.num(today.length) + '건'],
-      ['orders', '오늘 주문 금액', fmt.won(today.reduce((t, o) => t + (o.amount || 0), 0))],
       ['billing', '이번 달 청구', fmt.won(paid)],
       ['billing', '이번 달 결제 실패', fmt.won(failed)],
     ].filter(([k]) => App.can(k));
   }
 
+  /* 오늘 주문 및 매출: 내부관리자 대시보드처럼 30초마다 새로 고친다
+     프로토타입은 서버가 없어 새로 고칠 때마다 영업 중인 매장에 지금 시각 주문을 0~2건 더해 흉내 낸다 */
+  const LIVE = { at: null, timer: null, n: 0 };
+  const pad = (n) => String(n).padStart(2, '0');
+  const clock = () => { const t = new Date(); return `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}`; };
+  function addMockOrders() {
+    const pool = D.stores.filter((s) => s.stages[7] === 'done' && !s.churned && s.payTiming && s.payStatus !== '결제 실패');
+    const k = Math.floor(Math.random() * 3);
+    /* 목 데이터의 오늘은 정해 둔 날짜라 실제 시계 대신 오늘 마지막 주문 바로 뒤 시각을 쓴다 */
+    const last = D.orders.find((o) => o.at.slice(0, 10) === App.TODAY);
+    let m = last ? Number(last.at.slice(11, 13)) * 60 + Number(last.at.slice(14, 16)) : 600;
+    for (let i = 0; i < k && pool.length; i++) {
+      const s = pool[Math.floor(Math.random() * pool.length)];
+      m = Math.min(m + 1, 23 * 60 + 59);
+      LIVE.n += 1;
+      D.orders.unshift({
+        no: `${App.TODAY.slice(2).replace(/-/g, '')}-L${String(LIVE.n).padStart(4, '0')}`,
+        store: s.code, method: s.opForm === '먹고가기' ? '먹고가기' : s.opForm, timing: s.payTiming,
+        amount: (8 + Math.floor(Math.random() * 50)) * 1000, status: '주문접수', at: `${App.TODAY} ${pad(Math.floor(m / 60))}:${pad(m % 60)}`,
+      });
+    }
+  }
+  function refresh(manual) {
+    if (!(App.ctx && App.ctx.screen === 'dashboard')) { clearInterval(LIVE.timer); LIVE.timer = null; return; }
+    addMockOrders();
+    LIVE.at = clock();
+    App.render();
+    if (manual) App.toast('주문 및 매출을 새로 고쳤어요');
+  }
+  function todayPanel() {
+    if (!App.can('orders')) return '';
+    const all = D.orders.filter((o) => o.at.slice(0, 10) === App.TODAY);
+    const ok = all.filter((o) => o.status !== '취소');
+    const cancel = all.filter((o) => o.status === '취소');
+    const sum = ok.reduce((t, o) => t + o.amount, 0);
+    const doing = all.filter((o) => o.status === '주문접수' || o.status === '준비완료').length;
+    const stores = new Set(ok.map((o) => o.store)).size;
+    const strip = html`<div class="summary" style="--cols:6">${[
+      ['주문', fmt.num(ok.length) + '건'], ['매출', fmt.won(sum)], ['평균 주문 금액', ok.length ? fmt.won(Math.floor(sum / ok.length)) : '-'],
+      ['처리 중 주문', fmt.num(doing) + '건'], ['취소', `${fmt.num(cancel.length)}건 ${fmt.won(cancel.reduce((t, o) => t + o.amount, 0))}`], ['주문 받은 매장', fmt.num(stores) + '곳'],
+    ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value">${v}</span></div>`)}</div>`;
+    const table = html`<div class="table-scroll">${ui.table({
+      label: '오늘 주문',
+      columns: [
+        ui.seqCol(), ...ui.storeCols((o) => o.store, (o) => `#/stores/${o.store}`),
+        { key: 'no', label: '주문번호', width: 136, tnum: true, render: (o) => html`<a href="#/orders/${o.no}">${o.no}</a>` },
+        { key: 'method', label: '주문 방식', width: 104 },
+        { key: 'amount', label: '금액', width: 112, num: true, render: (o) => fmt.won(o.amount) },
+        { key: 'status', label: '상태', width: 104, render: (o) => ui.badge(o.status) },
+        { key: 'at', label: '주문 시각', width: 96, tnum: true, render: (o) => o.at.slice(11) },
+      ],
+      rows: all.slice(0, 10),
+      empty: ui.empty({ text: '오늘 주문이 들어오면 여기에 보여요' }),
+    })}</div>`;
+    return ui.panel({
+      title: `오늘 주문 및 매출 (${fmt.date(App.TODAY)})`,
+      actions: html`<span class="dash-live tnum">${LIVE.at ? `${LIVE.at}에 새로 고쳤어요. 30초마다 바뀌어요` : '30초마다 바뀌어요'}</span>${ui.button({ label: '새로 고침', size: 'sm', action: 'dashRefresh' })}${ui.button({ label: '주문 내역 전체', size: 'sm', href: '#/orders' })}`,
+      flush: true,
+      body: html`<div class="dash-today">${strip}</div>${table}`,
+    });
+  }
+
   App.screens.dashboard = {
     title: '대시보드',
     menu: 'dashboard',
+    onEnter() {
+      LIVE.at = clock();
+      clearInterval(LIVE.timer);
+      LIVE.timer = setInterval(() => refresh(false), 30000);
+    },
+    actions: { dashRefresh: () => refresh(true) },
     render() {
       const t = todos();
       const n = numbers();
@@ -48,7 +113,7 @@
         body: html`<div class="dash-todo">${t.map(([, label, count, href]) => html`<a class="dash-todo-item${count ? '' : ' is-zero'}" href="${href}"><span class="dash-todo-label">${label}</span><b class="tnum">${fmt.num(count)}</b></a>`)}</div>`,
       }) : '';
       const nums = n.length ? ui.panel({
-        title: '오늘 및 이번 달',
+        title: '매장 및 이용료',
         body: html`<div class="summary" style="--cols:${n.length}">${n.map(([, k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value">${v}</span></div>`)}</div>`,
       }) : '';
       const recent = App.can('applications') ? ui.panel({
@@ -65,7 +130,7 @@
           empty: ui.empty({ text: '새 가입 신청이 들어오면 여기에 보여요' }),
         })}</div>`,
       }) : '';
-      return html`<div class="page">${ui.pageHead({ title: '대시보드' })}<div class="stack">${todo}${nums}${recent}</div></div>`;
+      return html`<div class="page">${ui.pageHead({ title: '대시보드' })}<div class="stack">${todo}${todayPanel()}${nums}${recent}</div></div>`;
     },
   };
 })();

@@ -145,3 +145,5 @@ tr.is-selected td { background: var(--brand-100); }
 /* 패널 안에 든 요약 줄은 카드 모양을 빼고 칸 구분선만 둔다. 테두리 안에 테두리를 겹치지 않는다 */
 .block .summary { background: none; box-shadow: none; border-radius: 0; }
 .block .summary-item:first-child { padding-left: 0; }
+.dash-today { padding: var(--sp-8) var(--sp-24); border-bottom: 1px solid var(--line-100); }
+.dash-live { align-self: center; font-size: var(--fs-label); color: var(--text-600); }
