@@ -38,7 +38,10 @@
   const payOf = (o) => {
     if (o.timing !== '먼저 결제') return null;
     const h = hash(o.no);
-    return { method: ['국내카드', '카카오페이(카드)', '네이버페이(카드)', '토스페이(카드)'][h % 4], approval: String(10000000 + (h % 89999999)), approvedAt: o.at, pg: 'KICC' };
+    const method = ['국내카드', '카카오페이(카드)', '네이버페이(카드)', '토스페이(카드)'][h % 4];
+    const key = (D.payMethods.find((m) => m.name === method) || {}).key;
+    const s = D.stores.find((x) => x.code === o.store);
+    return { method, approval: String(10000000 + (h % 89999999)), approvedAt: o.at, pg: (s && App.storePg(s, key)) || '-' };
   };
   const itemsOf = (o) => {
     const names = ['대표 메뉴', '세트 메뉴', '사이드', '음료'];

@@ -115,7 +115,7 @@
     App.state.popover = null;
     App.state.gopen = false;
     const scr = App.screens[ctx.screen];
-    if (changed && scr && scr.onEnter) scr.onEnter(ctx);
+    if (changed && scr && scr.onEnter && (!App.canEnter || App.canEnter(ctx))) scr.onEnter(ctx);
     App.render({ resetScroll: changed });
     if (changed && ctx.view !== 'loading') {
       clearTimeout(loadTimer);

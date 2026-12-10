@@ -38,7 +38,7 @@
     { key: 'cls', label: '매장 분류', width: 88 },
     { key: 'billingType', label: '과금 유형', width: 96 },
     { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
-    { key: 'stages', label: '운영 단계', width: 168, render: (s) => ui.stageText(s.stages, `#/stores/${s.code}/stages`) },
+    { key: 'stages', label: '운영 단계', width: 232, render: (s) => ui.stageText(s.stages, `#/stores/${s.code}/stages`) },
     { key: 'installDate', label: '설치일', width: 104, tnum: true, render: (s) => fmt.date(s.installDate) },
     { key: 'payStatus', label: '이용료 상태', width: 104, render: (s) => ui.badge(s.payStatus) },
     { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },

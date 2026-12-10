@@ -250,14 +250,14 @@
       title: '매장 설정 일치 확인',
       tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다르면 빨간 글씨로 보여요'],
       flush: true,
-      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div>${ui.table({
+      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
         rows, rowKey: 'code', label: '매장 설정 일치 확인',
         columns: [
           ...ui.storeCols((r) => r.code, (r) => `#/stores/${r.code}`),
           ...cols.map(([k, l]) => ({ key: k, label: l, width: 136, render: cell(k) })),
           ...(up || g.unified ? [{ key: 'upay', label: '통합결제 키', width: 112, render: cell('upay') }] : []),
         ],
-      })}`,
+      })}</div>`,
     });
   }
   function upayPanel(g, members) {
@@ -533,9 +533,9 @@
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
       { key: 'bpg', label: '', width: 120, render: (b) => ui.button({ label: '결제 PG사 바꾸기', size: 'sm', action: 'bpgOpen', value: b.id, disabled: !App.canPgAdmin() || !!BPG.id, title: App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요' }) },
-      { key: 'bsEdit', label: '', width: 96, render: (b) => ui.button({ label: '기본 설정', size: 'sm', action: 'bsOpen', value: b.id, disabled: !!BS.id || !!BFD.id }) },
-      { key: 'bfdEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
-      { key: 'brtEdit', label: '', width: 80, render: (b) => ui.button({ label: '수정', size: 'sm', action: 'brtOpen', value: b.id, disabled: !App.canFeeAdmin() || !!BRT.id || NB.on, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
+      { key: 'bsEdit', label: '', width: 128, render: (b) => ui.button({ label: '기본 설정 보기', size: 'sm', action: 'bsOpen', value: b.id, disabled: !!BS.id || !!BFD.id }) },
+      { key: 'bfdEdit', label: '', width: 128, render: (b) => ui.button({ label: '무료 기간 수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
+      { key: 'brtEdit', label: '', width: 112, render: (b) => ui.button({ label: '지급률 수정', size: 'sm', action: 'brtOpen', value: b.id, disabled: !App.canFeeAdmin() || !!BRT.id || NB.on, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
     ],
     actions: {
       bpgOpen: (el, id) => { Object.assign(BPG, { id, to: 'KICC', reason: '', errors: {}, result: null }); App.render(); },
@@ -719,7 +719,7 @@
       { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html` ${ui.badge('개별', 'brand')}` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
       { key: 'subRate', label: '하위 모집 지급률', width: 136, num: true, render: (a) => (a.grade === '딜러' ? html`<span class="muted">-</span>` : html`${fmt.pct(App.agSub(a))}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.subRate)}</div>` : ''}`) },
       { key: 'agEdit', label: '', width: 96, render: (a) => ui.button({ label: '정보 수정', size: 'sm', action: 'agOpen', value: a.id, disabled: !!AG.d || !!RT.id }) },
-      { key: 'rtEdit', label: '', width: 80, render: (a) => ui.button({ label: '수정', size: 'sm', action: 'rtOpen', value: a.id, disabled: !App.canFeeAdmin() || !!RT.id, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
+      { key: 'rtEdit', label: '', width: 112, render: (a) => ui.button({ label: '지급률 수정', size: 'sm', action: 'rtOpen', value: a.id, disabled: !App.canFeeAdmin() || !!RT.id, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
       { key: 'policy', label: '수수료 정책', width: 160, render: (a) => (a.policyId ? App.policy(a.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'status', label: '상태', width: 80, render: (a) => ui.badge(a.status) },
       { key: 'link', label: '전용 가입 링크', width: 304, render: (a) => (a.link

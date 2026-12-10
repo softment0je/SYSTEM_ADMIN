@@ -166,6 +166,8 @@
     if (ok) O.reset();
   };
 
+  /* 로그인 전에는 화면 진입 준비를 하지 않는다: 매장 데이터가 없어서 */
+  App.canEnter = (ctx) => ctx.screen === 'login' || !!O.store();
   const titleOf = (scr, ctx) => (typeof scr.title === 'function' ? scr.title(ctx) : scr.title);
   App.shell = () => {
     const ctx = App.ctx;

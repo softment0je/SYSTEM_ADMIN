@@ -80,7 +80,7 @@
     columns: () => [
       ui.seqCol(), ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}/fee`),
       { key: 'billingType', label: '과금 유형', width: 104 },
-      { key: 'plan', label: '요금제', width: 160, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
+      { key: 'plan', label: '요금제', width: 208, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
       { key: 'payDay', label: '결제일', width: 104, render: payDay },
       { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.conv ? html`<div class="sub">${s.conv.label}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
       { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
@@ -344,7 +344,7 @@
                 { key: 'name', label: '대상', width: 184, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>` },
                 { key: 'policy', label: '적용한 정책', width: 168, render: (r) => r.policy || html`<span class="muted">${r.kind === '매장' ? App.policyOf(App.storeBy(r.id)).policy.name + ' 따름' : '-'}</span>` },
                 { key: 'reach', label: '따르는 매장', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : `${D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === r.name).length}곳`) },
-                { key: 'over', label: '직접 수정', width: 240, render: (r) => html`${r.over ? html`결제수단 ${r.over}개 <span class="sub">${r.overLog ? r.overLog.reason : ''}</span>` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
+                { key: 'over', label: '직접 수정', width: 240, render: (r) => html`${r.over ? html`결제수단 ${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
               ],
             })}`,
           }) : ''}
