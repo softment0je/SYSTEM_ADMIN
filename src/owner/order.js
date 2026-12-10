@@ -263,12 +263,12 @@
       const s = O.store();
       /* 기업과 브랜드가 막아 둔 항목: 회색으로 보이고 막은 곳을 알린다. 운영팀 대신 수정도 같은 제한을 따른다 (기준서 설정 변경 제한) */
       const locks = s.locks || {};
-      const lockTxt = (k) => (locks[k] ? html`<small class="o-lock">${ui.icon('lock', 12)}${locks[k].by}에서 막아 둔 설정이에요</small>` : '');
+      const lockTxt = (k) => (locks[k] ? html`<small class="o-lock">${ui.icon('lock', 12)}${locks[k].by}에서 정한 값이라 바꿀 수 없어요</small>` : '');
       const name = (k, label) => html`<span class="o-toggle-name${locks[k] ? ' is-locked' : ''}">${label}${lockTxt(k)}</span>`;
       const tg = (k, label, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.toggle({ checked: c[k], action: 'ss.t', value: k, label, disabled: opt.dis || !!locks[k] })}</div>`;
       const sl = (k, label, options, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.select({ id: 'ss-' + k, value: c[k], w: 's', on: 'ss.v', options, label, disabled: opt.dis || !!locks[k] })}</div>`;
       const lockBy = [...new Set(Object.values(locks).map((l) => l.by))];
-      const lockLine = lockBy.length ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${lockBy.join(', ')}에서 막아 둔 설정 ${Object.keys(locks).length}개는 회색으로 보여요. 바꾸려면 ${lockBy.join(', ')}에 문의해 주세요</span></div>` : '';
+      const lockLine = lockBy.length ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${lockBy.join(', ')}에서 정한 설정 ${Object.keys(locks).length}개는 바꿀 수 없어요. 바꾸려면 ${lockBy.join(', ')}에 문의해 주세요</span></div>` : '';
       const opsTip = ops ? null : '운영팀이 정하는 값이에요. 바꾸려면 고객센터로 문의할 수 있어요';
       return O.page({
         title: '매장 설정',

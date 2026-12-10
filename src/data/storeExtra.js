@@ -72,7 +72,7 @@
     if (r() < 0.3) logs.push({ kind: '특이사항', at: at(App.addDays(created, int(5, 30))), text: pick(['주말 저녁에만 통화할 수 있어요', '2층 테이블은 QR카드를 벽에 붙여요', '대표자와 실제 운영자가 달라요']), by: pick(STAFF) });
     if (r() < 0.35) logs.push({ kind: '보낸 메시지', at: at(App.addDays(created, int(1, 10))), text: pick(['설치 일정 안내 알림톡을 보냈어요', '결제수단 등록 안내 알림톡을 보냈어요']), by: '자동 발송' });
     if (r() < 0.12) logs.push({ kind: '수정', at: at(App.addDays(created, int(5, 30))), text: '연락 가능 시간을 고쳤어요', by: pick(STAFF) });
-    if (s.payStatus === '결제 실패') logs.push({ kind: '상태 변경', at: at(s.failedOn), text: '결제 실패로 새 주문을 막았어요', by: '자동 처리' });
+    if (s.payStatus === '결제 실패') logs.push({ kind: '상태 변경', at: at(s.failedOn), text: '이용료가 결제되지 않아 새 주문 받기를 멈췄어요', by: '자동 처리' });
     s.logs = logs.map((l) => ({ id: 'L' + logSeq++, ...l })).sort((a, b) => (a.at < b.at ? 1 : -1));
   });
 

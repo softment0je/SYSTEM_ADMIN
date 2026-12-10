@@ -129,7 +129,7 @@
     const id = 'OB-' + s.code + '-' + Date.now();
     O.bill({ id, code: s.code, service: 'QR오더', date: App.TODAY, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제 실패' });
     O.set({ payStatus: '결제 실패', failedOn: App.TODAY, nextPay: App.TODAY });
-    O.log('상태 변경', '결제 실패로 새 주문을 막았어요');
+    O.log('상태 변경', '이용료가 결제되지 않아 새 주문 받기를 멈췄어요');
     App.state.popover = null; App.toast('이용료 결제 실패로 바꿨어요'); App.render();
   };
   App.actions['o.rvDocFix'] = () => {
@@ -157,7 +157,7 @@
     const by = (App.brand(s.brandId) || {}).name || '브랜드';
     const l = { by, at: App.TODAY };
     O.set({ locks: { autoAccept: l, receipt: l, multiLang: l } });
-    O.log('상태 변경', `${by}에서 매장 설정 3개를 바꾸지 못하게 막았어요`);
+    O.log('상태 변경', `${by}에서 매장 설정 3개를 바꿀 수 없게 정했어요`);
     App.state.popover = null; App.toast('브랜드 설정 제한을 걸었어요'); App.render();
   };
   App.actions['o.rvDone'] = () => { O.inProgress().forEach((o) => { o.status = '전달 완료'; }); App.state.popover = null; App.toast('진행 중 주문을 모두 마쳤어요'); App.render(); };
