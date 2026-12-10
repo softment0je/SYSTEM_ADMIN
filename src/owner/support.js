@@ -14,7 +14,7 @@
       if (ctx.params.id) {
         const n = mine().find((x) => x.id === ctx.params.id);
         const back = { href: '#/notices', label: '공지사항' };
-        if (!n) return O.page({ title: '공지사항', back, lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '내려간 공지이거나 없는 공지예요' })}</div>` });
+        if (!n) return O.page({ title: '공지사항', back, lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '이 공지는 지금 볼 수 없어요. 목록에서 다른 공지를 골라 주세요' })}</div>` });
         return O.page({
           title: n.title, back, lines: false, badges: ui.badge(n.cat, n.cat === '서비스 장애' ? 'bad' : 'neutral'),
           body: html`<p class="o-meta tnum">${fmt.date(n.postedAt)} 게시</p><article class="o-article">${raw(n.body)}</article>`,
@@ -34,7 +34,7 @@
           { key: 'postedAt', label: '게시일', width: 112, tnum: true, render: (n) => fmt.date(n.postedAt) },
         ],
         rows: pg.rows, seqStart: (pg.page - 1) * 20,
-        empty: ui.empty({ text: '이 분류의 공지가 없어요' }),
+        empty: ui.empty({ text: '이 분류에 공지가 올라오면 여기에 보여요' }),
       });
       return O.page({ title: '공지사항', lines: false, body: ui.tableCard({ toolbar: ui.chips({ items: cats, active: N.cat, action: 'nt.cat', counts }), table, total: list.length, page: pg.page, pages: pg.pages, pageAction: 'nt.page', key: 'notices' }) });
     },
@@ -58,7 +58,7 @@
           { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, x.status === '답변 완료' ? 'ok' : 'warn') },
         ],
         rows: list,
-        empty: ui.empty({ text: '남긴 문의가 없어요. 급한 일은 고객센터 카카오톡으로 바로 물어볼 수 있어요' }),
+        empty: ui.empty({ text: '궁금한 점을 남기면 답변을 여기서 볼 수 있어요. 급한 일은 고객센터 카카오톡으로 바로 물어볼 수 있어요' }),
       });
       const f = Q.form;
       const form = !f ? '' : ui.panel({

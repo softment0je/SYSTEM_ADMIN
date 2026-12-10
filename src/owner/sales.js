@@ -48,7 +48,7 @@
           { key: 'status', label: '상태', width: 96, render: (o) => ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달 완료' ? 'ok' : 'warn') },
         ],
         rows: pg.rows, seqStart: (pg.page - 1) * 50,
-        empty: ui.empty({ text: '조건에 맞는 주문이 없어요. 기간이나 상태를 바꿔 보세요' }),
+        empty: ui.empty({ text: '기간이나 상태를 바꾸면 다른 주문을 볼 수 있어요' }),
       });
       return O.page({
         title: '주문 내역',
@@ -143,8 +143,8 @@
         body: html`<div class="o-filter">${periodSeg(SS.period, 'sl.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>
           ${hero}<div class="o-stats">${stats.map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
           ${days.length > 1 ? ui.panel({ title: '날짜별 매출', body: bars(byDay, (v) => (v >= 10000 ? Math.round(v / 10000) + '만' : fmt.num(v))) }) : ''}
-          <div class="two-col o-even">${ui.panel({ title: '시간대별 주문', body: bars(byHour, (v) => v + '건') })}${ui.panel({ title: '많이 팔린 메뉴', body: top.length ? hbars(top, fmt.won) : ui.empty({ text: '이 기간에 판 메뉴가 없어요' }) })}</div>
-          <div class="two-col o-even">${ui.panel({ title: '유형별 매출', body: byType.length ? hbars(byType, fmt.won) : ui.empty({ text: '이 기간에 주문이 없어요' }) })}${ui.panel({ title: '결제수단별 매출', body: byPay.length ? hbars(byPay, fmt.won) : ui.empty({ text: '이 기간에 주문이 없어요' }) })}</div>`,
+          <div class="two-col o-even">${ui.panel({ title: '시간대별 주문', body: bars(byHour, (v) => v + '건') })}${ui.panel({ title: '많이 팔린 메뉴', body: top.length ? hbars(top, fmt.won) : ui.empty({ text: '이 기간에 메뉴가 팔리면 여기에 보여요' }) })}</div>
+          <div class="two-col o-even">${ui.panel({ title: '유형별 매출', body: byType.length ? hbars(byType, fmt.won) : ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }) })}${ui.panel({ title: '결제수단별 매출', body: byPay.length ? hbars(byPay, fmt.won) : ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }) })}</div>`,
       });
     },
     actions: { 'sl.period': (el, v) => { SS.period = v; App.render(); } },
@@ -180,7 +180,7 @@
         ],
         rows,
         foot: html`<tr><td>합계</td><td class="num tnum">${fmt.num(tot('n'))}</td><td class="num tnum"><b>${fmt.won(tot('total'))}</b></td><td class="num tnum">${fmt.won(tot('eat'))}</td><td class="num tnum">${fmt.won(tot('take'))}</td><td class="num tnum">${fmt.won(tot('now'))}</td><td class="num tnum">${fmt.won(tot('later'))}</td><td class="num tnum">${fmt.num(tot('cancel'))}</td><td class="filler"></td></tr>`,
-        empty: ui.empty({ text: '이 기간에 주문이 없어요' }),
+        empty: ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }),
       });
       return O.page({
         title: '매출 상세',
@@ -215,7 +215,7 @@
   }
   const accLine = () => {
     const a = O.st.settleAcc;
-    return a ? html`<span class="o-acc">${a.bank} ****${a.last4} ${a.holder}</span>` : html`<span class="o-acc">정산 계좌가 없어요</span>`;
+    return a ? html`<span class="o-acc">${a.bank} ****${a.last4} ${a.holder}</span>` : html`<span class="o-acc">정산 계좌를 등록해 주세요</span>`;
   };
 
   /* 정산 화면 맨 위: 다음에 들어올 돈을 먼저 알려 준다 */

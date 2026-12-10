@@ -50,7 +50,7 @@
           </div>`)}${S.err.hours ? ui.msg(S.err.hours) : ''}<div>${ui.button({ label: '영업시간 더하기', icon: 'plus', size: 'sm', action: 'hr.add' })}</div></div>`
         : html`<div class="o-list">${p.hours.map((x) => html`<div class="o-list-row"><span class="o-list-title">${x.days.join(', ')}</span><span class="tnum">${x.open} ~ ${x.close}</span><span class="o-list-date tnum">주문 마감 ${x.last || '-'}</span></div>`)}</div>`;
 
-      const hol = html`<div class="o-list">${p.holidays.length ? p.holidays.map((d, i) => html`<div class="o-list-row"><span class="o-list-title tnum">${fmt.date(d)}</span>${ui.button({ label: '빼기', size: 'sm', variant: 'ghost', action: 'hol.del', value: i })}</div>`) : html`<p class="o-muted-row">정한 휴무일이 없어요</p>`}</div>
+      const hol = html`<div class="o-list">${p.holidays.length ? p.holidays.map((d, i) => html`<div class="o-list-row"><span class="o-list-title tnum">${fmt.date(d)}</span>${ui.button({ label: '빼기', size: 'sm', variant: 'ghost', action: 'hol.del', value: i })}</div>`) : html`<p class="o-muted-row">휴무일을 더하면 손님 화면에 알려 드려요</p>`}</div>
         <div class="o-inline">${ui.input({ id: 'hol-d', type: 'date', value: S.hol, w: 'm', on: 'hol.d', label: '휴무일' })}${ui.button({ label: '휴무일 더하기', size: 'sm', icon: 'plus', action: 'hol.add', disabled: !S.hol })}</div>`;
 
       const doc = st.bizDoc;

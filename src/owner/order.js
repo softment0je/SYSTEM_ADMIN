@@ -289,7 +289,7 @@
   const unpaid = (target) => O.orders.some((o) => o.where === target && o.status === '계산 전');
   async function connect(target, kind, replace) {
     const free = myQrs().filter((q) => q.status === '배정만 됨');
-    if (!free.length) { App.toast('연결할 수 있는 QR카드가 없어요. 추가 제작을 신청해 주세요', 'info'); return; }
+    if (!free.length) { App.toast('연결할 QR카드가 더 필요해요. 추가 제작을 신청할 수 있어요', 'info'); return; }
     let pickVal = free[0].code;
     const content = html`<div class="field"><div class="field-label"><label for="qc-pick">연결할 QR카드</label></div>${ui.select({ id: 'qc-pick', value: pickVal, options: free.map((q) => q.code), w: 'l' })}</div><p class="o-help">휴대폰으로 사장님사이트에 들어오면 카드를 카메라로 찍어 바로 연결할 수 있어요</p>`;
     const code = await App.modal({ title: replace ? `${target} QR카드를 바꿀까요?` : `${target}에 QR카드를 연결할까요?`, body: replace ? '지금 카드는 연결이 풀리고 새 카드를 찍으면 이 자리 주문 화면이 열려요' : null, content: content.s, ok: replace ? '바꾸기' : '연결하기', cancel: '닫기', onOk: (root) => root.querySelector('#qc-pick').value });
@@ -363,7 +363,7 @@
           { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, 'warn') },
         ],
         rows: st.qrReq,
-        empty: ui.empty({ text: '신청한 추가 제작이 없어요' }),
+        empty: ui.empty({ text: '추가 제작을 신청하면 진행 상황이 여기에 보여요' }),
       });
       const TABS = [['link', '테이블 및 QR 연결'], ['cards', `받은 QR카드 ${cards.length}`], ['ship', '배송'], ['more', '추가 제작']];
       const body = { link: linkTable, cards: cardTable, ship: shipTable, more: html`${req}${reqTable}` }[Q.tab];
