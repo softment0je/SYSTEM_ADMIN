@@ -123,11 +123,11 @@
         const d = S.d;
         S.err = {};
         if (O.flowLock()) return App.render();
-        if (d.mode === 'pickup' && !d.eat && !d.take) S.err.kind = '먹고가기와 포장 중 하나는 켜 주세요';
+        if (d.mode === 'pickup' && !d.eat && !d.take) S.err.kind = '먹고가기/포장 중 하나 이상 골라 주세요';
         const cn = d.callNo;
         if (cn.type === 'own' && (d.mode === 'pickup' || d.take)) {
-          if (cn.start === '' || cn.end === '') S.err.cn = '시작 번호와 마지막 번호를 넣어 주세요';
-          else if (cn.end < cn.start) S.err.cn = '마지막 번호가 시작 번호보다 작아요';
+          if (cn.start === '' || cn.end === '') S.err.cn = '시작/마지막 번호를 넣어 주세요';
+          else if (cn.end < cn.start) S.err.cn = '마지막 번호를 시작 번호보다 크게 넣어 주세요';
           else if (String(cn.end).length > cn.digits) S.err.cn = `마지막 번호가 ${cn.digits}자리를 넘어요`;
         }
         if (Object.keys(S.err).length) return App.render();
@@ -184,7 +184,7 @@
       const types = setup.mode === 'menu' ? [] : [setup.eat ? '먹고가기' : null, setup.take ? '포장' : null].filter(Boolean);
       const tab = types.includes(F.tab) ? F.tab : types[0];
       const left = ui.panel({
-        title: '설정', tip: ['주문과 수락은 늘 들어가요', '호출 방식 기본값은 먹고가기 부르지 않음, 포장 준비완료 시 자동으로 두었어요'],
+        title: '설정', tip: ['주문/수락 단계는 항상 들어가요', '호출 방식 기본값은 먹고가기 부르지 않음, 포장 준비완료 시 자동으로 두었어요'],
         body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 받는 방식 보기', href: '#/store/order' }) }) : html`
           <div class="o-q"><h3>처리 단계</h3><div class="o-radios">${STEPS.map((x) => radioCard({ name: 'steps', value: x.value, checked: d.steps === x.value, label: x.label, sub: x.flow.join(' > '), action: 'fl.steps', disabled: off }))}</div></div>
           <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept', disabled: off })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept', disabled: off })}</div></div>
@@ -263,23 +263,23 @@
       const s = O.store();
       /* 기업과 브랜드가 막아 둔 항목: 회색으로 보이고 막은 곳을 알린다. 운영팀 대신 수정도 같은 제한을 따른다 (기준서 설정 변경 제한) */
       const locks = s.locks || {};
-      const lockTxt = (k) => (locks[k] ? html`<small class="o-lock">${ui.icon('lock', 12)}${locks[k].by}에서 정한 값이라 바꿀 수 없어요</small>` : '');
+      const lockTxt = (k) => (locks[k] ? html`<small class="o-lock">${ui.icon('lock', 12)}${locks[k].by}에서 정한 값이에요</small>` : '');
       const name = (k, label) => html`<span class="o-toggle-name${locks[k] ? ' is-locked' : ''}">${label}${lockTxt(k)}</span>`;
       const tg = (k, label, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.toggle({ checked: c[k], action: 'ss.t', value: k, label, disabled: opt.dis || !!locks[k] })}</div>`;
       const sl = (k, label, options, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.select({ id: 'ss-' + k, value: c[k], w: 's', on: 'ss.v', options, label, disabled: opt.dis || !!locks[k] })}</div>`;
       const lockBy = [...new Set(Object.values(locks).map((l) => l.by))];
       const lockLine = lockBy.length ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${lockBy.join(', ')}에서 정한 설정 ${Object.keys(locks).length}개는 바꿀 수 없어요. 바꾸려면 ${lockBy.join(', ')}에 문의해 주세요</span></div>` : '';
-      const opsTip = ops ? null : '운영팀이 정하는 값이에요. 바꾸려면 고객센터로 문의할 수 있어요';
+      const opsTip = ops ? null : '바꾸려면 고객센터로 문의할 수 있어요';
       return O.page({
         title: '매장 설정',
-        tip: '바꾼 값은 바로 주문접수앱과 손님 주문 화면에 적용돼요',
+        tip: '바꾼 값은 바로 주문접수앱/손님 주문 화면에 적용해요',
         body: html`${lockLine}<div class="two-col o-even"><div class="stack">
           ${ui.panel({ title: '주문 접수', body: html`${tg('autoAccept', '들어온 주문 자동으로 수락하기')}${tg('autoDone', '수락 후 정한 시간이 지나면 조리 완료로 바꾸기')}${sl('autoDoneMin', '조리 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
           ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
         </div><div class="stack">
           ${ui.panel({ title: '손님 주문 화면', body: html`${tg('multiLang', '외국어 메뉴판 보여 주기')}${tg('review', '주문 후 리뷰 받기')}${tg('webPush', '주문 상태를 웹 알림으로 보내기')}${sl('callNo', '손님을 부를 때 쓰는 번호', ['주문번호', '진동벨 번호'])}` })}
-          ${ui.panel({ title: '운영팀이 정하는 값', tip: [ops ? '운영팀으로 열어서 바꿀 수 있어요' : '사장님은 볼 수 있어요'], body: html`<div class="o-toggle-row"><span>결제에 쓰는 PG사</span><span>${s.pgKeys ? App.pgSummary(s.pgKeys) : '전자결제 계약 전'}</span></div>${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'], { dis: !ops })}${tg('locCheck', '주문할 때 손님 위치 확인하기', { dis: !ops })}<div class="o-toggle-row"><span>손님 로그인 및 번호 받기</span>${ui.button({ label: '주문 시작 화면에서 정하기', size: 'sm', href: '#/store/entry' })}</div>${tg('enSms', '외국어 손님에게 영문 문자 보내기', { dis: !ops })}${sl('talkType', '알림톡 유형', ['일반', '야외형', '체험형'], { dis: !ops })}${ops ? '' : html`<p class="o-help">${opsTip}</p>`}` })}
-          ${ui.panel({ title: '손님 주문서 항목', tip: [ops ? '운영팀으로 열어서 바꿀 수 있어요' : '사장님은 볼 수 있어요'], body: html`${tg('fReq', '요청사항 칸 보여 주기', { dis: !ops })}${tg('fCoupon', '쿠폰 쓰기 보여 주기', { dis: !ops })}${tg('fVisit', '방문 인원 칸 보여 주기', { dis: !ops })}${tg('fPhone', '휴대폰 번호 칸 보여 주기', { dis: !ops })}` })}
+          ${ui.panel({ title: '운영팀이 정하는 값', tip: ops ? ['운영팀으로 열어서 바꿀 수 있어요'] : ['바꾸려면 고객센터로 문의할 수 있어요'], body: html`<div class="o-toggle-row"><span>결제에 쓰는 PG사</span><span>${s.pgKeys ? App.pgSummary(s.pgKeys) : '전자결제 계약 전'}</span></div>${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'], { dis: !ops })}${tg('locCheck', '주문할 때 손님 위치 확인하기', { dis: !ops })}<div class="o-toggle-row"><span>손님 로그인 및 번호 받기</span>${ui.button({ label: '주문 시작 화면에서 정하기', size: 'sm', href: '#/store/entry' })}</div>${tg('enSms', '외국어 손님에게 영문 문자 보내기', { dis: !ops })}${sl('talkType', '알림톡 유형', ['일반', '야외형', '체험형'], { dis: !ops })}${ops ? '' : html`<p class="o-help">${opsTip}</p>`}` })}
+          ${ui.panel({ title: '손님 주문서 항목', tip: ops ? ['운영팀으로 열어서 바꿀 수 있어요'] : ['바꾸려면 고객센터로 문의할 수 있어요'], body: html`${tg('fReq', '요청사항 칸 보여 주기', { dis: !ops })}${tg('fCoupon', '쿠폰 쓰기 보여 주기', { dis: !ops })}${tg('fVisit', '방문 인원 칸 보여 주기', { dis: !ops })}${tg('fPhone', '휴대폰 번호 칸 보여 주기', { dis: !ops })}` })}
         </div></div>`,
       });
     },
@@ -340,7 +340,7 @@
           { key: 'assignedAt', label: '받은 날', width: 112, tnum: true, render: (q) => fmt.date(q.assignedAt) },
         ],
         rows: cards,
-        empty: ui.empty({ text: '운영팀이 QR카드를 배정하면 여기에 보여요' }),
+        empty: ui.empty({ text: 'QR카드를 받으면 여기에 보여요' }),
       });
       const dls = D.deliveries.filter((d) => d.store === s.code);
       const shipTable = ui.table({
@@ -359,7 +359,7 @@
       const amount = Q.qty * 2000;
       const req = html`<div class="plan-form"><div class="plan-form-head"><h3>QR카드 추가 제작 신청</h3>${ui.button({ label: '신청하기', variant: 'primary', action: 'qr.req', disabled: !s.installDate || !s.payMethod })}</div>
         <div class="inline-fields">${ui.field({ label: '장수', forId: 'qr-qty', control: ui.select({ id: 'qr-qty', value: Q.qty, options: [9, 18, 27, 36].map((n) => ({ value: n, label: n + '장' })), w: 's', on: 'qr.qty' }) })}${ui.field({ label: '금액', control: html`<b class="o-amount tnum">${fmt.won(amount)}</b>` })}</div>
-        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 운영팀이 승인하면 등록한 카드로 한 번 결제해요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
+        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제해요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
       const reqTable = ui.table({
         label: '추가 제작 신청',
         columns: [
@@ -376,7 +376,7 @@
       const hero = O.hero({
         lead: 'QR 연결',
         big: !rows.length ? '연결할 자리를 기다려요' : linkedN === rows.length ? (rows.length > 1 ? `${rows.length}곳 모두 연결했어요` : '연결을 마쳤어요') : `${rows.length - linkedN}곳이 연결을 기다려요`,
-        sub: cards.length ? `받은 QR카드 ${cards.length}장 중 ${usedN}장을 연결했어요` : '운영팀이 QR카드를 보내면 여기서 연결할 수 있어요',
+        sub: cards.length ? `받은 QR카드 ${cards.length}장 중 ${usedN}장을 연결했어요` : 'QR카드를 받으면 여기서 연결할 수 있어요',
       });
       const TABS = [['link', '테이블 및 QR 연결'], ['cards', `받은 QR카드 ${cards.length}`], ['ship', '배송'], ['more', '추가 제작']];
       const body = { link: linkTable, cards: cardTable, ship: shipTable, more: html`${req}${reqTable}` }[Q.tab];
@@ -400,7 +400,7 @@
       },
       'qr.qty': (el, v) => { Q.qty = Number(v); App.render(); },
       'qr.req': async () => {
-        const ok = await App.modal({ title: `QR카드 ${Q.qty}장을 신청할까요?`, body: `운영팀이 승인하면 ${App.ro(O.store().payMethod)} ${fmt.won(Q.qty * 2000)}을 결제하고 만들어 보내요`, ok: '신청하기', cancel: '닫기' });
+        const ok = await App.modal({ title: `QR카드 ${Q.qty}장을 신청할까요?`, body: `신청을 확인하면 ${App.ro(O.store().payMethod)} ${fmt.won(Q.qty * 2000)}을 결제하고 만들어 보내 드려요`, ok: '신청하기', cancel: '닫기' });
         if (!ok) return;
         O.st.qrReq.unshift({ at: App.TODAY, qty: Q.qty, amount: Q.qty * 2000, status: '승인 대기' }); O.save();
         O.log('상태 변경', `사장님이 QR카드 ${Q.qty}장 추가 제작을 신청했어요`);

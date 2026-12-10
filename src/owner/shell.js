@@ -25,7 +25,7 @@
   /* 영업 상태: 영업중(개점), 일시중지(영업 시간 중 잠시 주문을 받지 않음), 영업종료(그날 마감). 사장님이 바꾼다 (결정 35) */
   function bizSwitch(s) {
     const off = !s.installDate || s.serviceStatus === '해지';
-    return html`<div class="biz">${ui.segmented({ label: '영업 상태', value: s.bizStatus, action: 'o.biz', disabled: off, items: ['영업중', '일시중지', '영업종료'].map((v) => ({ value: v, label: v })) })}${off ? ui.tip(s.serviceStatus === '해지' ? '해지한 매장은 영업 상태를 바꾸지 않아요' : '설치를 마치면 영업을 시작할 수 있어요', 'right') : ''}</div>`;
+    return html`<div class="biz">${ui.segmented({ label: '영업 상태', value: s.bizStatus, action: 'o.biz', disabled: off, items: ['영업중', '일시중지', '영업종료'].map((v) => ({ value: v, label: v })) })}${off ? ui.tip(s.serviceStatus === '해지' ? '다시 이용하려면 고객센터로 문의해 주세요' : '설치를 마치면 영업을 시작할 수 있어요', 'right') : ''}</div>`;
   }
   App.actions['o.biz'] = async (el, v) => {
     const s = O.store();
@@ -61,7 +61,7 @@
   }
   App.adminHref = () => { const s = O.store(); const app = (JSON.parse(localStorage.getItem('qro.signupStores') || '[]').find((x) => x.store.code === s.code) || {}).appId; return app ? `index.html#/applications/${app}` : `index.html#/stores/${s.code}`; };
   App.actions['o.logout'] = async () => {
-    const ok = await App.modal({ title: '로그아웃할까요?', body: '다시 들어오려면 아이디로 로그인해야 해요', ok: '로그아웃', cancel: '닫기' });
+    const ok = await App.modal({ title: '로그아웃할까요?', body: '로그인 화면으로 돌아가요', ok: '로그아웃', cancel: '닫기' });
     if (!ok) return;
     O.logout();
     App.go('#/login');
@@ -207,8 +207,8 @@
   App.actions['lg.go'] = () => {
     if (!L.id.trim()) { L.err = '아이디를 넣어 주세요'; return App.render(); }
     const hit = O.loginIds().find((x) => x.id === L.id.trim());
-    if (hit && App.storeBy(hit.code).pwTemp && L.pw !== L.id.trim()) { L.err = '비밀번호가 맞지 않아요. 처음 받은 계정은 비밀번호가 아이디와 같아요'; return App.render(); }
-    if (!O.login(L.id)) { L.err = '가입한 아이디가 아니에요. 아이디를 다시 확인해 주세요'; return App.render(); }
+    if (hit && App.storeBy(hit.code).pwTemp && L.pw !== L.id.trim()) { L.err = '비밀번호를 다시 확인해 주세요'; return App.render(); }
+    if (!O.login(L.id)) { L.err = '아이디를 다시 확인해 주세요'; return App.render(); }
     L.id = ''; L.pw = ''; L.err = '';
     App.go('#/home');
     App.render();
@@ -223,7 +223,7 @@
       return html`<div class="o-login"><div class="o-login-card">
         <div class="o-login-brand">${App.logo(28)}<span>사장님사이트</span></div>
         <h1>새 비밀번호를 정해 주세요</h1>
-        <p class="o-help">처음 받은 비밀번호는 아이디와 같아서, 바꾼 뒤에 쓸 수 있어요</p>
+        <p class="o-help">앞으로 로그인할 때 쓸 비밀번호예요</p>
         ${ui.field({ label: '새 비밀번호', forId: 'pf-a', control: ui.input({ id: 'pf-a', value: F.a, w: 'xl', type: 'password', max: 20, on: 'pf.a', bad: !!F.err.a }), error: F.err.a })}
         ${ui.field({ label: '새 비밀번호 한 번 더', forId: 'pf-b', control: ui.input({ id: 'pf-b', value: F.b, w: 'xl', type: 'password', max: 20, on: 'pf.b', enter: 'pf.go', bad: !!F.err.b }), error: F.err.b })}
         ${ui.button({ label: '바꾸고 들어가기', variant: 'primary', action: 'pf.go' })}
@@ -237,7 +237,7 @@
     F.err = {};
     if (F.a.length < 8) F.err.a = '8자 이상 넣어 주세요';
     else if (F.a === s.loginId) F.err.a = '아이디와 다른 비밀번호를 넣어 주세요';
-    else if (F.a !== F.b) F.err.b = '위에 넣은 비밀번호와 같게 넣어 주세요';
+    else if (F.a !== F.b) F.err.b = '새 비밀번호를 똑같이 한 번 더 넣어 주세요';
     if (Object.keys(F.err).length) return App.render();
     O.set({ pwTemp: false });
     F.a = ''; F.b = '';
@@ -248,6 +248,6 @@
 
   App.screens.notFound = {
     title: '없는 주소',
-    render() { return O.page({ title: '없는 주소', lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '주소에 맞는 화면이 없어요. 왼쪽 메뉴에서 다시 골라 주세요', action: ui.button({ label: '홈으로', href: '#/home' }) })}</div>` }); },
+    render() { return O.page({ title: '없는 주소', lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '왼쪽 메뉴에서 보려는 화면을 골라 주세요', action: ui.button({ label: '홈으로', href: '#/home' }) })}</div>` }); },
   };
 })();

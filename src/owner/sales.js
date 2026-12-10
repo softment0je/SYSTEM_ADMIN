@@ -56,7 +56,7 @@
       });
       return O.page({
         title: '주문 내역',
-        tip: ['주문 취소와 처리는 주문접수앱에서 해요', '주문을 누르면 자세히 볼 수 있어요'],
+        tip: ['주문 취소/처리는 주문접수앱에서 해요', '주문을 누르면 자세히 볼 수 있어요'],
         body: html`${hero}<div class="o-filter">${periodSeg(OS.period, 'or.period')}${ui.select({ id: 'or-type', value: OS.type, options: ['전체'].concat(types).map((t) => ({ value: t, label: t === '전체' ? '유형 전체' : t })), w: 's', on: 'or.type', label: '유형' })}${ui.search({ id: 'or-q', value: OS.q, w: 'l', on: 'or.q', label: '주문번호 또는 메뉴 이름' })}</div>
           ${ui.tableCard({ toolbar: ui.chips({ items: STATUS, active: OS.status, action: 'or.st', counts }), table, total: list.length, page: pg.page, pages: pg.pages, pageAction: 'or.page', key: 'orders', footLeft: html`총 <b class="tnum">${fmt.num(list.length)}</b>건, 취소 빼고 <b class="tnum">${fmt.won(list.filter((o) => o.status !== '취소').reduce((t, o) => t + o.amount, 0))}</b>` })}`,
       });
@@ -90,7 +90,7 @@
           rows: o.items,
           foot: html`<tr><td>합계</td><td class="num tnum">${o.items.reduce((t, x) => t + x.qty, 0)}</td><td class="num tnum">${fmt.won(o.amount)}</td></tr>`,
         })}</div>` })}</div>
-        ${o.method ? ui.panel({ title: '정산', tip: '결제 수수료와 VAT를 빼고 결제일에서 영업일 3일 뒤 입금해요', body: ui.kv([
+        ${o.method ? ui.panel({ title: '정산', tip: '결제 수수료/VAT를 빼고 결제일에서 영업일 3일 뒤 입금해요', body: ui.kv([
           { label: '결제 금액', value: fmt.won(o.status === '취소' ? 0 : o.amount), num: true }, { label: `결제 수수료 (${fmt.pct(rate)})`, value: fee != null ? fmt.won(fee) : '-', num: true }, { label: 'VAT', value: vat != null ? fmt.won(vat) : '-', num: true },
           { label: '정산 금액', value: o.status === '취소' ? fmt.won(0) : html`<b>${fmt.won(o.amount - fee - vat)}</b>`, num: true }, { label: '입금 예정일', value: fmt.date(App.settleDate(o.date)), num: true },
         ]) }) : ''}`,
@@ -193,7 +193,7 @@
         body: html`<div class="o-filter">${periodSeg(SD.period, 'sd.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>${ui.tableCard({ table, total: rows.length, key: 'sd', footLeft: html`<b class="tnum">${rows.length}</b>일` })}`,
       });
     },
-    actions: { 'sd.period': (el, v) => { SD.period = v; App.render(); }, 'sd.xls': () => App.toast('엑셀 파일을 받았어요') },
+    actions: { 'sd.period': (el, v) => { SD.period = v; App.render(); }, 'sd.xls': () => App.toast('엑셀 파일을 내려받았어요') },
   };
 
   /* ---------- 정산 ---------- */
@@ -231,7 +231,7 @@
     const d = due[0].pay;
     const amt = due.filter((x) => x.pay === d).reduce((t, x) => t + x.net, 0);
     const rest = due.filter((x) => x.pay !== d).reduce((t, x) => t + x.net, 0);
-    return O.hero({ lead: `${dayName(d)}에 들어와요`, big: fmt.won(amt), sub: rest ? `그 뒤로 ${fmt.won(rest)}이 더 들어올 예정이에요` : '지금 정해진 입금은 이게 전부예요' });
+    return O.hero({ lead: `${dayName(d)}에 들어와요`, big: fmt.won(amt), sub: rest ? `그 뒤로 ${fmt.won(rest)}이 더 들어올 예정이에요` : '' });
   }
 
   const SL = { page: 1 };
@@ -266,7 +266,7 @@
           ${ui.tableCard({ table, total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'st.page', key: 'settle' })}`,
       });
     },
-    actions: { 'st.page': (el, v) => { SL.page = Number(v); App.render(); }, 'st.xls': () => App.toast('엑셀 파일을 받았어요') },
+    actions: { 'st.page': (el, v) => { SL.page = Number(v); App.render(); }, 'st.xls': () => App.toast('엑셀 파일을 내려받았어요') },
   };
 
   const SC = { ym: App.TODAY.slice(0, 7) };
@@ -286,7 +286,7 @@
       const [y, m] = SC.ym.split('-');
       return O.page({
         title: '정산 달력',
-        tip: '입금일에 들어오는 정산 금액이에요. 주말 및 공휴일에는 입금하지 않아요',
+        tip: '입금일에 들어오는 정산 금액이에요. 주말/공휴일은 다음 영업일에 입금해요',
         body: html`${nextHero(rows)}<div class="cal-bar"><div class="cal-month">${ui.button({ title: '이전 달', icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'sc.move', value: -1 })}<b class="tnum">${y}년 ${Number(m)}월</b>${ui.button({ title: '다음 달', icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'sc.move', value: 1 })}${ui.button({ label: '이번 달', size: 'sm', action: 'sc.today' })}</div><div class="cal-sum"><span>이 달 입금 <b class="tnum is-out">${fmt.won(monthSum)}</b></span></div></div>
           <div class="table-card cal-card"><div class="cal">${['일', '월', '화', '수', '목', '금', '토'].map((d, i) => html`<div class="cal-head${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}">${d}</div>`)}${weeks.map((d) => {
             const w = new Date(d + 'T00:00:00').getDay();

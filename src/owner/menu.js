@@ -152,10 +152,10 @@
         M.err = {};
         if (!d.cat) M.err.cat = '카테고리를 골라 주세요';
         if (!d.name.trim()) M.err.name = '메뉴 이름을 넣어 주세요';
-        else if (O.st.menus.some((m) => m.id !== d.id && m.name === d.name.trim())) M.err.name = '같은 이름의 메뉴가 있어요';
+        else if (O.st.menus.some((m) => m.id !== d.id && m.name === d.name.trim())) M.err.name = '이미 있는 메뉴 이름이에요';
         if (d.price === '') M.err.price = '가격을 넣어 주세요';
-        if ((d.cook === '') !== (d.ten === '')) M.err.cook = '조리시간은 1개와 10개를 함께 넣어 주세요';
-        else if (d.cook !== '' && d.ten < d.cook) M.err.cook = '10개 조리시간이 1개 조리시간보다 짧아요';
+        if ((d.cook === '') !== (d.ten === '')) M.err.cook = '1개/10개 조리시간을 함께 넣어 주세요';
+        else if (d.cook !== '' && d.ten < d.cook) M.err.cook = '10개 조리시간을 1개 조리시간보다 길게 넣어 주세요';
         if (Object.keys(M.err).length) return App.render();
         d.name = d.name.trim();
         d.at = App.nowStamp();
@@ -190,7 +190,7 @@
       'ct.add': () => {
         const n = M.catName.trim();
         if (!n) return;
-        if (O.st.cats.some((c) => c.name === n)) { M.catErr = '같은 이름의 카테고리가 있어요'; return App.render(); }
+        if (O.st.cats.some((c) => c.name === n)) { M.catErr = '이미 있는 카테고리 이름이에요'; return App.render(); }
         O.st.cats.push({ id: nextId('C', O.st.cats), name: n }); O.save(); M.catName = ''; App.render();
       },
       'ct.up': (el, id) => { const a = O.st.cats; const i = a.findIndex((c) => c.id === id); [a[i - 1], a[i]] = [a[i], a[i - 1]]; O.save(); App.render(); },
@@ -254,7 +254,7 @@
       });
       return O.page({
         title: '오늘의 준비량',
-        tip: ['정한 수량이 다 팔리면 저절로 품절로 바뀌어요', '준비량은 매일 영업을 시작할 때 다시 채워요'],
+        tip: ['정한 수량이 다 팔리면 자동으로 품절이 돼요', '준비량은 매일 영업을 시작할 때 다시 채워요'],
         body: ui.tableCard({ table, total: rows.length, key: 'prep' }),
       });
     },

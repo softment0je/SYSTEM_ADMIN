@@ -15,7 +15,7 @@
       { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${s.payMethod}를 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
-      { sub: s.stages[5] === 'na' ? '먼저 결제를 쓸 때만 해요' : st.prepay && st.prepay.status === '계약 완료' ? '전자결제 계약을 마쳤어요' : '운영팀과 전자결제 계약을 진행하고 있어요' },
+      { sub: s.stages[5] === 'na' ? '먼저 결제를 쓸 때만 해요' : st.prepay && st.prepay.status === '계약 완료' ? '전자결제 계약을 마쳤어요' : '전자결제 계약을 진행하고 있어요' },
       { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
@@ -36,7 +36,7 @@
     const msg = pct >= 100 ? '모든 준비를 마쳤어요. 이제 주문을 받을 수 있어요!'
       : pct >= 75 ? '거의 다 왔어요. 조금만 더 하면 주문을 받을 수 있어요!'
         : pct >= 50 ? '절반을 넘었어요. 이대로 이어 가 보세요!'
-          : pct >= 25 ? '잘 하고 있어요. 하나씩 채워 가 보세요!'
+          : pct >= 25 ? '잘하고 있어요. 하나씩 채워 가 보세요!'
             : '좋은 출발이에요. 하나씩 함께 채워 가요!';
     return html`<div class="o-cheer${H.anim ? ' is-anim' : ''}${pct >= 100 ? ' is-full' : ''}"><b class="o-cheer-pct tnum"><i class="o-num" data-to="${pct}">${H.anim ? 0 : pct}</i><span>%</span></b><div class="o-cheer-body"><p class="o-cheer-msg">${msg}</p><div class="progress"><i style="width:${pct}%"></i></div><p class="o-cheer-sub tnum">${info.total}단계 중 ${info.done}단계 완료</p></div></div>`;
   };
@@ -92,7 +92,7 @@
           const wd = (d) => `${fmt.date(d)} (${'일월화수목금토'[new Date(d).getDay()]})`;
           return ui.kv([
             { label: 'QR카드 배송', value: dl ? `${dl.status}${dl.invoice ? `, ${dl.courier} ${dl.invoice}` : ''}` : '준비하고 있어요' },
-            { label: '설치 및 사용 교육', value: v ? html`<b class="tnum">${wd(v.date)} ${v.time}</b>` : '운영팀이 날짜를 정하면 여기에 보여요' },
+            { label: '설치 및 사용 교육', value: v ? html`<b class="tnum">${wd(v.date)} ${v.time}</b>` : '날짜가 정해지면 여기에 보여요' },
             { label: '방문 장소', value: v ? (O.st.profile && O.st.profile.address) || s.address || '매장' : '-' },
           ], 1);
         })();
@@ -116,7 +116,7 @@
       const todos = [];
       if (s.brandInvite) todos.push([`${s.brandInvite.brandName} 브랜드에서 소속 동의를 요청했어요`, '#/store', '확인하기']);
       const fx = O.docFix();
-      if (fx) todos.push([`${fx.docs.join(', ')} 보완을 요청받았어요. 다시 올려 주세요`, '#/docs', '다시 올리기']);
+      if (fx) todos.push([`${fx.docs.join(', ')} 다시 올려 주세요`, '#/docs', '다시 올리기']);
       if (!st.bizDoc) todos.push(['사업자등록증을 올려 주세요', '#/docs', '올리기']);
       if (!st.settleAcc && s.payTiming === '먼저 결제') todos.push(['정산 받을 계좌를 등록해 주세요', '#/settle/account', '계좌 등록']);
       if (!s.naver) todos.push(['네이버 플레이스를 연결하면 손님이 영수증 없이 리뷰를 쓸 수 있어요', '#/store/naver', '연결하기']);

@@ -7,7 +7,7 @@
   const TIPS = {
     사업자등록증: '모든 글자가 보이게 찍은 사진이나 PDF를 올려 주세요',
     '통장 사본': '예금주와 계좌번호가 보이게 올려 주세요',
-    '대표자 신분증': '주민등록번호 뒷자리는 저장할 때 저절로 가려요',
+    '대표자 신분증': '주민등록번호 뒷자리는 자동으로 가려서 저장해요',
   };
   const PRE = ['통장 사본', '대표자 신분증'];
 
@@ -57,7 +57,7 @@
         : ui.button({ label: '먼저 결제 신청', size: 'sm', variant: preReady ? 'primary' : 'secondary', action: 'dc.apply', disabled: !preReady });
       const pre = ui.panel({
         title: '먼저 결제 서류',
-        tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '두 서류를 올리고 신청하면 운영팀이 확인하고 전자결제 계약을 안내해요'],
+        tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '신청하면 카카오톡으로 전자결제 계약을 안내해 드려요'],
         actions: preActions,
         flush: true,
         body: html`<div class="o-doc-list">${PRE.map((k) => row(k, p && p.docs ? { name: p.docs[k], at: p.at } : pd[k], 'dc.pre', !!p))}</div>
@@ -65,7 +65,7 @@
       });
 
       const fx = O.docFix();
-      const fixLine = fx ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>운영팀이 ${fx.docs.join(', ')} 보완을 요청했어요. 다시 올리면 바로 확인해요</span></div>` : '';
+      const fixLine = fx ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fx.docs.join(', ')}${App.jong(fx.docs[fx.docs.length - 1]) ? '을' : '를'} 다시 올려 주세요</span></div>` : '';
       return O.page({ title: '서류', body: html`${fixLine}<div class="o-docs stack">${ui.panel({ title: '올린 서류', body: head })}${join}${pre}</div>` });
     },
     actions: {
@@ -76,7 +76,7 @@
         App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; });
         O.log('상태 변경', '사장님이 사업자등록증을 올렸어요');
         O.fixDone('사업자등록증');
-        App.toast('사업자등록증을 올리고 저장했어요'); App.render();
+        App.toast('사업자등록증을 올렸어요'); App.render();
       },
       'dc.pre': (el) => {
         const f = el.files && el.files[0];
@@ -99,7 +99,7 @@
     O.set({ stages, prepayAt: App.TODAY });
     O.log('상태 변경', '사장님이 먼저 결제를 신청하고 통장 사본 및 대표자 신분증을 냈어요');
     App.render();
-    const ok = await App.modal({ title: '전자결제 계약 안내를 카카오톡으로 받을까요?', body: '서류를 냈어요. 운영팀이 확인하고 카카오톡 채널로 계약을 안내해요', ok: '카카오톡 채팅 열기', cancel: '닫기' });
+    const ok = await App.modal({ title: '고객센터 카카오톡 채팅을 열까요?', body: '먼저 결제를 신청했어요. 계약 안내는 카카오톡으로 보내 드려요', ok: '카카오톡 채팅 열기', cancel: '닫기' });
     if (ok) window.open(App.CS.kakao, '_blank', 'noopener');
   };
 })();

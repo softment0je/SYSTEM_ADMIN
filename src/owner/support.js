@@ -14,7 +14,7 @@
       if (ctx.params.id) {
         const n = mine().find((x) => x.id === ctx.params.id);
         const back = { href: '#/notices', label: '공지사항' };
-        if (!n) return O.page({ title: '공지사항', back, lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '이 공지는 지금 볼 수 없어요. 목록에서 다른 공지를 골라 주세요' })}</div>` });
+        if (!n) return O.page({ title: '공지사항', back, lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '목록에서 공지를 골라 주세요' })}</div>` });
         return O.page({
           title: n.title, back, lines: false, badges: ui.badge(n.cat, n.cat === '서비스 장애' ? 'bad' : 'neutral'),
           body: html`<p class="o-meta tnum">${fmt.date(n.postedAt)} 게시</p><article class="o-article">${raw(n.body)}</article>`,
@@ -68,13 +68,13 @@
           ${ui.field({ label: '분류', forId: 'iq-kind', control: ui.select({ id: 'iq-kind', value: f.kind, options: KINDS, placeholder: '분류 고르기', w: 'm', on: 'iq.f', bad: !!f.err.kind }), error: f.err.kind })}
           ${ui.field({ label: '제목', forId: 'iq-title', control: ui.input({ id: 'iq-title', value: f.title, w: 'xl', max: 50, on: 'iq.f', bad: !!f.err.title }), error: f.err.title })}
           ${ui.field({ label: '내용', forId: 'iq-body', control: ui.textarea({ id: 'iq-body', value: f.body, rows: 6, w: 'xl', max: 1000, on: 'iq.f', label: '내용' }), error: f.err.body })}
-          <p class="o-help">답변은 이 화면과 카카오 알림톡으로 받을 수 있어요</p>
+          <p class="o-help">답변은 이 화면/카카오 알림톡으로 받을 수 있어요</p>
         </div>`,
       });
       const o = Q.open && list.find((x) => x.id === Q.open);
       const view = !o ? '' : ui.panel({
         title: o.title, actions: ui.button({ label: '닫기', size: 'sm', action: 'iq.hide' }),
-        body: html`${ui.kv([{ label: '분류', value: o.kind }, { label: '문의일', value: fmt.dt(o.at), num: true }, { label: '상태', value: ui.badge(o.status, o.status === '답변 완료' ? 'ok' : 'warn') }], 3)}<p class="o-pre">${o.body}</p>${o.answer ? html`<h3 class="sub-title">답변</h3><p class="o-pre">${o.answer}</p>` : html`<p class="o-help">운영팀이 확인하고 답변을 남겨요</p>`}`,
+        body: html`${ui.kv([{ label: '분류', value: o.kind }, { label: '문의일', value: fmt.dt(o.at), num: true }, { label: '상태', value: ui.badge(o.status, o.status === '답변 완료' ? 'ok' : 'warn') }], 3)}<p class="o-pre">${o.body}</p>${o.answer ? html`<h3 class="sub-title">답변</h3><p class="o-pre">${o.answer}</p>` : html`<p class="o-help">답변을 준비하고 있어요</p>`}`,
       });
       return O.page({
         title: '1:1 문의',

@@ -173,7 +173,7 @@
       'nv.unlink': async () => {
         App.state.popover = null;
         const nv = O.naver();
-        const ok = await App.modal({ title: '연결을 끊을까요?', body: '손님 화면에서 리뷰 버튼이 사라져요. 언제든 다시 연결할 수 있어요', ok: '연결 끊기', cancel: '그대로 둘게요', danger: true });
+        const ok = await App.modal({ title: '연결을 끊을까요?', body: '손님 화면에서 리뷰 버튼이 사라져요. 언제든 다시 연결할 수 있어요', ok: '연결 끊기', cancel: '닫기', danger: true });
         if (!ok) { App.render(); return; }
         O.set({ naver: null });
         O.log('설정 변경', `사장님이 네이버 플레이스 ${nv.placeName} 연결을 끊었어요`);

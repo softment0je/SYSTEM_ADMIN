@@ -48,7 +48,7 @@
       const fixed = ui.kv([
         { label: '매장식별코드', value: s.code, num: true },
         { label: '등록한 매장명', value: s.name },
-        { label: '사업자등록번호', value: s.bizNo, num: true, tip: '사업자등록번호와 대표자는 고객센터에 요청해 바꿀 수 있어요' },
+        { label: '사업자등록번호', value: s.bizNo, num: true, tip: '사업자등록번호/대표자는 고객센터에 요청해 바꿀 수 있어요' },
         { label: '대표자', value: s.owner },
         { label: '소속 브랜드', value: App.brand(s.brandId).name },
         { label: '가입일', value: fmt.date(s.createdAt), num: true },
@@ -69,7 +69,7 @@
         <div class="o-inline">${ui.input({ id: 'hol-d', type: 'date', value: S.hol, w: 'm', on: 'hol.d', label: '휴무일' })}${ui.button({ label: '휴무일 추가', size: 'sm', icon: 'plus', action: 'hol.add', disabled: !S.hol })}</div>`;
 
       const doc = st.bizDoc;
-      const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${doc ? html`<b>${doc.name}</b><span>등록일 ${fmt.date(doc.at)}</span>` : html`<b>아직 올리지 않았어요</b><span>사업자등록증을 올리면 운영팀이 매장 정보와 함께 확인해요</span>`}</div>
+      const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${doc ? html`<b>${doc.name}</b><span>등록일 ${fmt.date(doc.at)}</span>` : html`<b>아직 올리지 않았어요</b><span>사업자등록증을 올려 주세요</span>`}</div>
         <label class="btn btn-${doc ? 'secondary' : 'primary'} o-file">${ui.icon('upload', 16)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="doc.up"></label></div>`;
 
       return O.page({
@@ -89,7 +89,7 @@
     actions: {
       'bi.ok': async () => {
         const v = O.store().brandInvite;
-        const ok = await App.modal({ title: `${v.brandName} 브랜드 소속이 될까요?`, body: `동의하면 ${v.brandName}에서 정한 기본 설정과 설정 제한을 따라요. 매장식별코드와 주문, 정산 이력은 그대로예요`, ok: '동의하기', cancel: '닫기' });
+        const ok = await App.modal({ title: `${v.brandName} 브랜드 소속이 될까요?`, body: `동의하면 ${v.brandName}에서 정한 기본 설정과 설정 제한을 따라요. 매장식별코드/주문/정산 이력은 그대로예요`, ok: '동의하기', cancel: '닫기' });
         if (!ok) return;
         O.set({ brandId: v.brandId, brandInvite: null });
         O.log('상태 변경', `사장님이 ${v.brandName} 브랜드 소속에 동의했어요`);
@@ -129,8 +129,8 @@
       'hr.save': () => {
         const used = S.hours.flatMap((x) => x.days);
         if (S.hours.some((x) => !x.days.length)) S.err.hours = '요일을 하나 이상 골라 주세요';
-        else if (new Set(used).size !== used.length) S.err.hours = '같은 요일이 두 번 들어 있어요';
-        else if (S.hours.some((x) => !x.open || !x.close)) S.err.hours = '여는 시간과 닫는 시간을 넣어 주세요';
+        else if (new Set(used).size !== used.length) S.err.hours = '요일은 한 번씩만 골라 주세요';
+        else if (S.hours.some((x) => !x.open || !x.close)) S.err.hours = '여는/닫는 시간을 넣어 주세요';
         if (S.err.hours) return App.render();
         O.st.profile.hours = S.hours; O.save();
         S.hours = null; App.dirty = false; App.toast('영업시간을 저장했어요. 손님 화면에 바로 보여요'); App.render();
@@ -157,7 +157,7 @@
     const on = others.filter((r) => r.on);
     const mgr = on.filter((r) => r.role === '매니저').length;
     const off = others.length - on.length;
-    if (!others.length) return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: '사장님 혼자 쓰고 있어요', sub: '직원 계정을 만들면 직원도 주문을 받을 수 있어요' });
+    if (!others.length) return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: '혼자 쓰고 있어요', sub: '직원 계정을 만들면 직원도 주문을 받을 수 있어요' });
     return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: `${on.length}명`, sub: `매니저 ${mgr}명, 직원 ${on.length - mgr}명이 쓰고 있어요${off ? `. 사용을 끈 계정이 ${off}개 있어요` : ''}` });
   }
   App.screens.staff = {
@@ -188,7 +188,7 @@
         rows: st.staff,
       });
       return O.page({
-        title: '직원 계정', tip: ['매니저와 직원 계정은 사장님이 만들어요', '사용을 끄면 그 계정으로 로그인할 수 없어요'],
+        title: '직원 계정', tip: ['사용을 끄면 그 계정으로 로그인할 수 없어요'],
         actions: ui.button({ label: '직원 계정 만들기', icon: 'plus', variant: 'primary', action: 'sf.open', disabled: !!f }),
         body: html`${staffHero(st)}<div class="table-card">${form}<div class="table-scroll">${table}</div><div class="table-foot"><div>총 <b class="tnum">${st.staff.length}</b>명</div></div></div>`,
       });
@@ -201,7 +201,7 @@
         const f = T.form;
         T.err = {};
         if (!f.name.trim()) T.err.name = '이름을 넣어 주세요';
-        if (!/^[a-z0-9_]{5,20}$/.test(f.loginId)) T.err.loginId = '영문 소문자, 숫자, 밑줄로 5~20자';
+        if (!/^[a-z0-9_]{5,20}$/.test(f.loginId)) T.err.loginId = '영문 소문자, 숫자, 밑줄로 5~20자를 넣어 주세요';
         else if (O.st.staff.some((x) => x.loginId === f.loginId) || O.loginIds().some((x) => x.id === f.loginId)) T.err.loginId = '이미 쓰고 있는 아이디예요';
         if (!/^01\d-?\d{3,4}-?\d{4}$/.test(f.phone)) T.err.phone = '휴대폰 번호를 확인해 주세요';
         if (f.pw.length < 8) T.err.pw = '8자 이상 넣어 주세요';
@@ -236,7 +236,7 @@
               ${ui.field({ label: '지금 비밀번호', forId: 'pw-now', control: ui.input({ id: 'pw-now', type: 'password', value: pw.now, w: 'm', on: 'pw.f', bad: !!M.err.now }), error: M.err.now })}
               ${ui.field({ label: '새 비밀번호', forId: 'pw-new', control: ui.input({ id: 'pw-new', type: 'password', value: pw.next, w: 'm', on: 'pw.f', bad: !!M.err.next }), error: M.err.next })}
               ${ui.field({ label: '새 비밀번호 한 번 더', forId: 'pw-again', control: ui.input({ id: 'pw-again', type: 'password', value: pw.again, w: 'm', on: 'pw.f', bad: !!M.err.again }), error: M.err.again })}
-            </div>` : html`<p class="o-muted-row">비밀번호는 운영팀도 볼 수 없어요. 잊으면 고객센터에서 초기화한 뒤 새로 정해요</p>` })}
+            </div>` : ui.kv([{ label: '비밀번호', value: '********' }], 1) })}
         </div>`,
       });
     },
@@ -248,7 +248,7 @@
         const p = M.pw;
         M.err = {};
         if (!p.now) M.err.now = '지금 비밀번호를 넣어 주세요';
-        if (!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(p.next)) M.err.next = '영문, 숫자, 특수문자를 섞어 8~20자';
+        if (!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,20}$/.test(p.next)) M.err.next = '영문, 숫자, 특수문자를 섞어 8~20자로 넣어 주세요';
         if (p.next !== p.again) M.err.again = '새 비밀번호와 같게 넣어 주세요';
         if (Object.keys(M.err).length) return App.render();
         M.pw = null; App.dirty = false; App.toast('비밀번호를 바꿨어요'); App.render();

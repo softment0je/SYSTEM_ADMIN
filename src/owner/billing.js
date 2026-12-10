@@ -100,7 +100,7 @@
     const f = B.pre;
     if (s.payTiming === '먼저 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '먼저 결제', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>전자결제 계약을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
     if (p) {
-      return ui.panel({ title: '먼저 결제 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">운영팀이 서류를 확인한 뒤 전자계약서를 보내요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
+      return ui.panel({ title: '먼저 결제 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">서류를 확인한 뒤 전자계약서를 보내 드려요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
     }
     return ui.panel({
       title: '먼저 결제 신청',
@@ -122,10 +122,10 @@
     }
     return ui.panel({
       title: '해지',
-      tip: ['위약금은 없어요', '이미 결제한 기간 끝까지 쓰고 끝나요. 매장 기록과 지난 매출은 남아요'],
+      tip: ['위약금 없이 해지할 수 있어요', '이미 결제한 기간 끝까지 쓰고 끝나요. 매장 기록/지난 매출은 남아요'],
       actions: c ? '' : ui.button({ label: '해지 신청', size: 'sm', variant: 'danger-line', action: 'cn.open', disabled: !!why }),
       body: c ? html`<div class="o-form">
-        <div class="o-q"><h3>그만두는 이유를 골라 주세요</h3><div class="o-radios">${REASONS.map((r) => html`<label class="o-radio${c.reason === r ? ' is-on' : ''}"><input type="radio" name="cnReason" value="${r}" ${c.reason === r ? 'checked' : ''} data-change="cn.reason"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${r}</b></span></label>`)}</div></div>
+        <div class="o-q"><h3>해지 이유를 골라 주세요</h3><div class="o-radios">${REASONS.map((r) => html`<label class="o-radio${c.reason === r ? ' is-on' : ''}"><input type="radio" name="cnReason" value="${r}" ${c.reason === r ? 'checked' : ''} data-change="cn.reason"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${r}</b></span></label>`)}</div></div>
         ${c.reason === '기타(직접 입력)' ? ui.field({ label: '이유', forId: 'cn-etc', control: ui.textarea({ id: 'cn-etc', value: c.etc, rows: 3, max: 200, on: 'cn.etc', label: '해지 이유' }) }) : ''}
         ${c.err ? ui.msg(c.err) : html`<p class="o-help">${fmt.date(periodEnd(s))}까지 쓰고 끝나요</p>`}
         <div class="btn-group">${ui.button({ label: '해지 신청', variant: 'danger-line', action: 'cn.save' })}${ui.button({ label: '닫기', action: 'cn.close' })}</div>
@@ -173,7 +173,7 @@
         else { O.st.planChange = { id: p.id, name: p.name, price: p.price, from: s.nextPay }; O.save(); O.log('상태 변경', `사장님이 ${fmt.date(s.nextPay)}부터 ${p.name} 요금제로 바꾸도록 예약했어요`); App.toast('요금제 변경을 예약했어요'); }
         App.render();
       },
-      'bl.planCancel': () => { O.st.planChange = null; O.save(); O.log('상태 변경', '사장님이 요금제 변경 예약을 취소했어요'); App.toast('예약을 취소했어요'); App.render(); },
+      'bl.planCancel': () => { O.st.planChange = null; O.save(); O.log('상태 변경', '사장님이 요금제 변경 예약을 취소했어요'); App.toast('요금제 변경 예약을 취소했어요'); App.render(); },
       'bl.repay': async () => {
         const s = O.store();
         const amt = s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
@@ -214,7 +214,7 @@
       'cn.etc': (el, v) => { B.cancel.etc = v; B.cancel.err = ''; },
       'cn.save': async () => {
         const c = B.cancel;
-        if (!c.reason) c.err = '그만두는 이유를 골라 주세요';
+        if (!c.reason) c.err = '해지 이유를 골라 주세요';
         else if (c.reason === '기타(직접 입력)' && !c.etc.trim()) c.err = '이유를 적어 주세요';
         if (c.err) return App.render();
         const s = O.store();
@@ -259,7 +259,7 @@
       });
       return O.page({
         title: '청구 이력', back: { href: '#/billing', label: '이용료 및 결제' },
-        tip: '이용료는 VAT 별도 금액으로 보여요',
+        tip: '금액은 VAT 별도예요',
         body: ui.tableCard({ table, total: rows.length, key: 'bills' }),
       });
     },
@@ -273,7 +273,7 @@
         const vat = Math.floor(b.amount * 0.1);
         const body = html`<div class="o-slip">${ui.kv([
           { label: '판매자', value: '(주)소프트먼트' },
-          { label: '판매자 사업자번호', value: '220-88-12345', num: true },
+          { label: '판매자 사업자등록번호', value: '220-88-12345', num: true },
           { label: '구매자', value: `${s.name}, ${s.bizNo}` },
           { label: '항목', value: b.item },
           { label: '결제일', value: fmt.date(b.date), num: true },
