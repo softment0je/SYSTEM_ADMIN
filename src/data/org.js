@@ -54,4 +54,16 @@
   App.company = (id) => D.companies.find((c) => c.id === id);
   App.agency = (id) => D.agencies.find((a) => a.id === id);
   App.group = (id) => D.groups.find((g) => g.id === id);
+  /* 기준서 '식별/소속': 매장, 브랜드, 그룹관, 대리점(및 기업)마다 고유 식별코드. 형식은 기준서에 없어 매장식별코드 모양을 빌린 임시값 (2026-12-11) */
+  const PFX = { group: 'GR', brand: 'BR', company: 'CO', agency: 'AG' };
+  const LIST = { group: () => D.groups, brand: () => D.brands, company: () => D.companies, agency: () => D.agencies };
+  const seq = {};
+  App.orgCode = (kind, x) => {
+    if (!x.code) {
+      if (!seq[kind]) seq[kind] = 10000;
+      x.code = PFX[kind] + String(++seq[kind]);
+    }
+    return x.code;
+  };
+  Object.keys(LIST).forEach((k) => LIST[k]().forEach((x) => App.orgCode(k, x)));
 })();

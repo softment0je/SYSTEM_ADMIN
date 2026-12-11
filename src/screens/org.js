@@ -35,6 +35,7 @@
       </div>`,
     }) : ''),
     filters: [
+      { key: 'code', label: '그룹관번호', type: 'text', get: (g) => App.orgCode('group', g) },
       { key: 'name', label: '그룹관명', type: 'text', get: (g) => g.name },
       { key: 'brand', label: '소속 브랜드', type: 'select', options: brandOpts, get: (g) => g.brandId },
       { key: 'unified', label: '통합결제', type: 'select', options: ['사용', '사용 안 함'], get: (g) => (g.unified ? '사용' : '사용 안 함'), w: 's' },
@@ -42,6 +43,7 @@
       { key: 'period', label: '운영 기간', type: 'text', get: (g) => g.period },
     ],
     columns: () => [
+      { key: 'code', label: '그룹관번호', width: 128, tnum: true, render: (g) => App.orgCode('group', g) },
       { key: 'name', label: '그룹관명', width: 208, render: (g) => html`<a class="cell-link" href="#/groups/${g.id}">${g.name}</a>` },
       { key: 'brand', label: '소속 브랜드', width: 128, render: (g) => App.brand(g.brandId).name },
       { key: 'count', label: '그룹관 매장 수', width: 112, num: true, render: (g) => `${storesOfGroup(g.id).length}곳` },
@@ -160,7 +162,7 @@
             ${ui.formRow({ label: '그룹관 전용 표시 정보', tip: ['손님 화면의 그룹관 안에서만 보여요'], forId: 'gd-display', control: ui.input({ id: 'gd-display', value: d.display, w: 'xl', max: 40, on: 'd' }) })}
           </div>`
         : ui.kv([
-          { label: '그룹관명', value: g.name }, { label: '소속 브랜드', value: App.brand(g.brandId).name }, { label: '운영 기간', value: g.period, num: true, span: 2 },
+          { label: '그룹관번호', value: App.orgCode('group', g), num: true }, { label: '그룹관명', value: g.name }, { label: '소속 브랜드', value: App.brand(g.brandId).name }, { label: '운영 기간', value: g.period, num: true },
           { label: '설명', value: g.desc, span: 2 }, { label: '그룹관 전용 표시 정보', value: g.display, span: 2 },
         ], 4);
       const pool = storesOfBrand(g.brandId).filter((s) => !s.groupIds.includes(g.id) && s.serviceStatus !== '해지');
@@ -396,12 +398,14 @@
       </div>`,
     }) : ''),
     filters: [
+      { key: 'code', label: '기업식별코드', type: 'text', get: (c) => App.orgCode('company', c) },
       { key: 'name', label: '기업명', type: 'text', get: (c) => c.name },
       { key: 'bizNo', label: '사업자등록번호', type: 'text', get: (c) => c.bizNo },
       { key: 'billing', label: '청구 방식', type: 'select', options: ['매장별 청구', '기업 일괄 청구'], get: (c) => c.billing },
       { key: 'stores', label: '소속 매장 수', type: 'num', suffix: '곳', get: (c) => D.stores.filter((s) => App.brand(s.brandId).companyId === c.id).length },
     ],
     columns: () => [
+      { key: 'code', label: '기업식별코드', width: 128, tnum: true, render: (c) => App.orgCode('company', c) },
       { key: 'name', label: '기업명', width: 200, render: (c) => html`<a class="cell-link" href="#/stores?company=${c.id}">${c.name}</a>` },
       { key: 'bizNo', label: '사업자등록번호', width: 144, tnum: true },
       { key: 'brands', label: '소속 브랜드 수', width: 128, num: true, render: (c) => `${D.brands.filter((b) => b.companyId === c.id).length}개` },
@@ -539,12 +543,14 @@
       </div>`,
     }) : ''),
     filters: [
+      { key: 'code', label: '브랜드식별코드', type: 'text', get: (b) => App.orgCode('brand', b) },
       { key: 'name', label: '브랜드명', type: 'text', get: (b) => b.name },
       { key: 'company', label: '소속 기업', type: 'select', options: companyOpts, get: (b) => b.companyId },
       { key: 'cls', label: '기본 매장 분류', type: 'select', options: ['매장용', '행사용'], get: (b) => b.defaultClass, w: 's' },
       { key: 'stores', label: '소속 매장 수', type: 'num', suffix: '곳', get: (b) => storesOfBrand(b.id).length },
     ],
     columns: () => [
+      { key: 'code', label: '브랜드식별코드', width: 128, tnum: true, render: (b) => App.orgCode('brand', b) },
       { key: 'name', label: '브랜드명', width: 176, render: (b) => html`<a class="cell-link" href="#/stores?brand=${b.id}">${b.name}</a>` },
       { key: 'company', label: '소속 기업', width: 176, render: (b) => App.company(b.companyId).name },
       { key: 'stores', label: '소속 매장 수', width: 120, num: true, render: (b) => `${storesOfBrand(b.id).length}곳` },
@@ -725,6 +731,7 @@
       });
     },
     filters: [
+      { key: 'code', label: '대리점식별코드', type: 'text', get: (a) => App.orgCode('agency', a) },
       { key: 'name', label: '대리점명', type: 'text', get: (a) => a.name },
       { key: 'grade', label: '등급', type: 'select', options: ['총판', '대리점', '딜러'], get: (a) => a.grade, w: 's' },
       { key: 'parent', label: '상위 대리점', type: 'select', options: () => D.agencies.filter((a) => a.grade !== '딜러').map((a) => ({ value: a.id, label: a.name })), get: (a) => a.parent },
@@ -733,6 +740,7 @@
       { key: 'rate', label: '직접 모집 지급률', type: 'num', suffix: '%', get: (a) => App.agRate(a) },
     ],
     columns: () => [
+      { key: 'code', label: '대리점식별코드', width: 128, tnum: true, render: (a) => App.orgCode('agency', a) },
       { key: 'name', label: '대리점명', width: 176 },
       { key: 'grade', label: '등급', width: 80 },
       { key: 'parent', label: '상위 대리점', width: 152, render: (a) => (a.parent ? App.agency(a.parent).name : '-') },
