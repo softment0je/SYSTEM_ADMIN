@@ -253,7 +253,7 @@
         /* 받는 것(QR카드)을 먼저, 결제 시점을 다음, 요금제를 마지막에 보여 준다 (2026-12-10) */
         body: `<div class="gift">${GIFT}<div><b>결제수단을 등록하면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
           <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">
-          <div class="pay-notes">${checks(['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡을 보내 드려요'])}</div>
+          <div class="pay-notes">${checks(['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
           <div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
           ${cardRow}`,
         ok: !!c.last4,
