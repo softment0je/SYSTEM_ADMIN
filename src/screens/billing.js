@@ -200,7 +200,7 @@
     const p = App.policy(F.pol);
     const d = F.pEdit;
     const e = F.errors;
-    const head = d ? html`<div class="inline-fields" style="padding:var(--sp-16) var(--sp-24) 0">
+    const head = d ? html`<div class="inline-fields" style="padding:var(--sp-16) var(--sp-24)">
       ${ui.field({ label: '정책명', forId: 'pe-name', control: ui.input({ id: 'pe-name', value: d.name, w: 'm', max: 30, on: 'pe', bad: !!e.peName }), error: e.peName })}
       ${ui.field({ label: '설명', forId: 'pe-note', control: ui.input({ id: 'pe-note', value: d.note, w: 'l', max: 60, on: 'pe' }) })}
       ${d.isNew ? '' : ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 이 정책을 따르는 매장 모두에 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'pe-from', control: ui.input({ id: 'pe-from', type: 'date', value: d.from, w: 's', on: 'pe', bad: !!e.peFrom }), error: e.peFrom })}
@@ -219,7 +219,7 @@
         { key: 'soft', label: '소프트페이 매출', width: 144, grow: true, num: true, render: (m) => (d ? ui.input({ id: 'ps-' + m.key, value: d.rows[m.key].soft, w: 'xs', max: 5, num: true, suffix: '%', on: 'peRow', bad: !!e['ps-' + m.key], label: m.name + ' 소프트페이 매출' }) : p.rows[m.key] ? fmt.pct(p.rows[m.key].soft) : html`<span class="muted">-</span>`) },
       ],
     });
-    const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24) 0">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
+    const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24)">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
     return ui.panel({
       title: d && d.isNew ? '새 정책 소프트페이 매출' : `${p.name} 소프트페이 매출`,
       tip: ['정책에는 결제수단별 소프트페이 매출만 정해요', '받는 PG사는 매장 결제 연동에서 정하고, 1차 원가는 그 PG사 원가표에서 따라와요'],
@@ -241,7 +241,7 @@
     const rateFields = d.kind === '정률'
       ? ui.field({ label: '원가', forId: 'ce-flat', control: ui.input({ id: 'ce-flat', value: d.flat, w: 'xs', max: 5, num: true, suffix: '%', on: 'ceF', bad: !!er['ce-flat'] }) })
       : D.tiers.map((t, i) => ui.field({ label: t, forId: `ce-t${i}`, control: ui.input({ id: `ce-t${i}`, value: d.tiers[t], w: 'xs', max: 5, num: true, suffix: '%', on: 'ceF', bad: !!er[`ce-t${i}`] }) }));
-    return html`<div style="padding:var(--sp-16) var(--sp-24) 0">
+    return html`<div style="padding:var(--sp-16) var(--sp-24)">
       <div class="inline-fields">
         ${d.isNew ? html`${ui.field({ label: 'PG사', forId: 'ce-pg', control: ui.select({ id: 'ce-pg', value: d.pg, w: 's', on: 'ceF', placeholder: '고르기', options: D.pgs, bad: !!er.cePg }), error: er.cePg })}
           ${ui.field({ label: '결제수단', forId: 'ce-m', control: ui.select({ id: 'ce-m', value: d.m, w: 'm', on: 'ceF', placeholder: d.pg ? '고르기' : 'PG사를 먼저 골라 주세요', disabled: !d.pg, options: freeMethods.map((m) => ({ value: m.key, label: m.name })), bad: !!er.ceM }), error: er.ceM })}
@@ -299,7 +299,7 @@
     if (!x) return '';
     const e = F.errors;
     const opts = x.kind === '대리점' ? D.agencies.filter((a) => a.status === '활성').map((a) => ({ value: a.id, label: `${a.name} (${a.grade})` })) : x.kind === '브랜드' ? D.brands.filter((b) => b.id !== 'b0').map((b) => ({ value: b.id, label: b.name })) : null;
-    return html`<div style="padding:var(--sp-16) var(--sp-24) 0"><div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0"><div class="inline-edit-head"><h3>정책 적용</h3><div class="btn-group">${ui.button({ label: '취소', action: 'asCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'asSave' })}</div></div><div class="inline-fields">
+    return html`<div style="padding:var(--sp-16) var(--sp-24)"><div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0"><div class="inline-edit-head"><h3>정책 적용</h3><div class="btn-group">${ui.button({ label: '취소', action: 'asCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'asSave' })}</div></div><div class="inline-fields">
       ${ui.field({ label: '대상', control: ui.segmented({ items: ['대리점', '브랜드', '매장'].map((k) => ({ value: k, label: k })), value: x.kind, action: 'asKind', label: '대상 종류' }) })}
       ${opts ? ui.field({ label: x.kind, forId: 'as-id', control: ui.select({ id: 'as-id', value: x.id, w: 'm', placeholder: `${x.kind} 고르기`, on: 'asF', bad: !!e.asId, options: opts }), error: e.asId })
         : ui.field({ label: '매장식별코드', tip: ['대리점이나 브랜드에 정책이 없는 매장만 걸 수 있어요'], forId: 'as-id', control: ui.input({ id: 'as-id', value: x.id, w: 's', max: 7, on: 'asF', bad: !!e.asId }), error: e.asId })}

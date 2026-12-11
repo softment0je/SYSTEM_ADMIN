@@ -183,7 +183,7 @@
             tip: ['소속 브랜드의 매장만 넣을 수 있어요', '매장을 행사용으로 둔다고 따라오지 않아요'],
             actions: bizBtn(),
             flush: true,
-            body: html`${G.adding ? html`<div style="padding:var(--sp-16) var(--sp-24) 0">${addRow}</div>` : ''}${ui.table({
+            body: html`${G.adding ? html`<div style="padding:var(--sp-16) var(--sp-24)">${addRow}</div>` : ''}${ui.table({
               rows: members, rowKey: 'code', label: '그룹관 매장',
               empty: ui.empty({ text: '넣은 매장이 없어요. 비즈사이트에서 소속 브랜드 매장을 넣을 수 있어요' }),
               columns: [
