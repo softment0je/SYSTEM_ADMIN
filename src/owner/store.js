@@ -179,7 +179,7 @@
         columns: [
           { key: 'role', label: '역할', width: 96, render: (r) => ui.badge(r.role, r.role === '사장님' ? 'brand' : 'neutral') },
           { key: 'name', label: '이름', width: 120 },
-          { key: 'loginId', label: '아이디', width: 200, tnum: true },
+          { key: 'loginId', label: '아이디', width: 144, tnum: true },
           { key: 'phone', label: '휴대폰', width: 140, tnum: true },
           { key: 'at', label: '만든 날', width: 112, tnum: true, render: (r) => fmt.date(r.at) },
           { key: 'on', label: '사용', width: 80, render: (r) => (r.role === '사장님' ? '-' : ui.toggle({ checked: r.on, action: 'sf.on', value: r.id, label: `${r.name} 계정 사용` })) },

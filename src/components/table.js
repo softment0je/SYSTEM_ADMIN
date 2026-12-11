@@ -23,9 +23,12 @@
     const hasSel = !!select;
     const minWidth = cols.reduce((s, c) => s + (c.width || 120), 0) + (hasSel ? 44 : 0);
     const stickyN = sticky + (hasSel ? 1 : 0);
-    /* 남는 너비는 grow 열이 받는다. grow 열이 없으면 모든 열이 정한 너비 비율대로 나눠 받아 오른쪽에 빈 칸을 남기지 않는다 (2026-12-10) */
-    const filler = false;
-    const colW = (c) => (c.grow ? null : `width:${c.width || 120}px`);
+    /* 열은 정한 너비를 지켜 항목과 값이 멀어지지 않게 한다 (2026-12-11). 남는 너비는 맨 끝 글자 열(grow)이 받고,
+       맨 끝이 grow 글자 열이 아니면 맨 끝 빈 열이 받는다. 숫자가 화면 오른쪽 끝으로 밀려나지 않는다 */
+    const last = cols[cols.length - 1];
+    const growCol = last && last.grow && !last.num ? last : null;
+    const filler = !growCol;
+    const colW = (c) => (c === growCol ? null : `width:${c.width || 120}px`);
     const cls = (c, idx) => [
       c.num ? 'num' : '', c.align === 'center' ? 'center' : '', c.tnum ? 'tnum' : '',
       idx < stickyN ? 'sticky' : '', idx === stickyN - 1 ? 'sticky-last' : '',
