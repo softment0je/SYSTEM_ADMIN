@@ -392,10 +392,16 @@
     const off = s.methodOff || {};
     const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
     const hasPg = (k) => (ug && ug.up ? !!App.methodPg(App.pgOf(ug.up.store), k) : !!App.methodPg(App.pgOf(s), k));
+    /* 카드번호 입력은 카드를 받는 PG사의 수기결제 Key가 있어야 켤 수 있다 (2026-12-11) */
+    const keys = (ug && ug.up ? App.pgOf(ug.up.store) : App.pgOf(s)) || {};
+    const cardPg = hasPg('card') ? App.methodPg(ug && ug.up ? App.pgOf(ug.up.store) : App.pgOf(s), 'card') : null;
+    const keyinOk = cardPg === 'KICC' ? !!keys.kiccKeyin : cardPg === 'NICE' ? !!keys.niceKeyin : false;
+    /* 타일마다 따로 켜고 끈다. 같은 수수료 키를 쓰는 타일(신용/체크카드, 카드번호 입력)이 서로 꺼지지 않게 한다 (2026-12-11) */
+    const tOff = s.checkoutOff || {};
     const state = (m) => {
       const pgOk = m.fee.some(hasPg);
-      const why = m.soon ? '준비 중' : !pgOk ? '받는 PG사 없음' : '';
-      return { why, on: !why && m.fee.some((k) => hasPg(k) && !off[k]) };
+      const why = m.soon ? '준비 중' : !pgOk ? '받는 PG사 없음' : m.key === 'cardnum' && !keyinOk ? '수기결제 Key 없음' : '';
+      return { why, on: !why && !tOff[m.key] && m.fee.some((k) => hasPg(k) && !off[k]) };
     };
     const tile = (m) => {
       const { why, on } = state(m);
@@ -647,11 +653,14 @@
       cmToggle: (el, key) => {
         const s = App.storeBy(S.code);
         const m = App.checkout(key);
+        const tOff = { ...(s.checkoutOff || {}) };
         const off = { ...(s.methodOff || {}) };
-        const turnOn = m.fee.every((k) => off[k] || !App.storePg({ ...s, methodOff: {} }, k));
-        m.fee.forEach((k) => { if (turnOn) delete off[k]; else off[k] = true; });
-        s.methodOff = off;
-        App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...off }; });
+        const turnOn = !!tOff[key] || m.fee.every((k) => off[k]);
+        if (turnOn) { delete tOff[key]; m.fee.forEach((k) => { delete off[k]; }); } else tOff[key] = true;
+        /* 수수료 키는 그 키를 쓰는 타일이 모두 꺼졌을 때만 미사용으로 둔다 */
+        m.fee.forEach((k) => { if (App.data.checkoutMethods.filter((x) => x.fee.includes(k)).every((x) => tOff[x.key])) off[k] = true; });
+        s.checkoutOff = tOff; s.methodOff = off;
+        App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...off }; p.fields.checkoutOff = { ...tOff }; });
         App.addLog(s, '결제 설정', `손님 결제수단 ${App.josa(m.name, '을', '를')} ${turnOn ? '켰어요' : '껐어요'}`);
         App.toast(`${App.josa(m.name, '을', '를')} ${turnOn ? '켰어요' : '껐어요'}`); App.render();
       },
