@@ -282,7 +282,7 @@
       });
       return O.page({
         title: '언어 번역',
-        tip: ['손님 휴대폰 언어에 맞춰 메뉴 이름과 설명을 보여 줘요', '메뉴를 고치면 그 메뉴는 다시 번역해야 해요'],
+        tip: ['손님 휴대폰 언어에 맞춰 메뉴 이름과 설명을 보여 줘요', '번역한 뒤 메뉴판 관리에서 메뉴 이름이나 설명을 바꾸면 그 메뉴는 재번역 필요로 바뀌어요. 번역하기를 다시 눌러 주세요'],
         actions: ui.button({ label: need ? `메뉴 ${need}개 번역하기` : '모두 번역했어요', variant: 'primary', action: 'tr.run', disabled: !need }),
         body: html`${ui.panel({ title: '보여 줄 언어', body: html`<div class="check-row">${LANGS.map((l) => ui.checkbox({ id: 'tr-' + l, checked: langs.includes(l), label: l, on: 'tr.lang', value: l }))}</div>` })}${ui.tableCard({ table, total: st.menus.length, key: 'trans' })}`,
       });
