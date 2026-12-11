@@ -275,18 +275,26 @@
     const b = S.cb;
     const e = S.errors;
     const isNew = b.companyId === 'new';
+    const coName = isNew ? (b.companyName.trim() || '새 기업') : b.companyId ? App.company(b.companyId).name : '';
+    const siblings = !isNew && b.companyId ? D.brands.filter((x) => x.companyId === b.companyId).map((x) => x.name) : [];
+    /* 기업을 고르면 그 아래에 브랜드를 넣는다. 브랜드 칸 위에 소속 기업을 보여 둘을 이어 읽게 한다 (2026-12-11) */
     return ui.panel({
-      title: '브랜드 만들고 승인',
-      tip: ['브랜드는 기업 없이 만들 수 없어요', '행사에 나가는 매장은 이 브랜드 아래에 새로 만들어요. 평일에 쓰던 매장은 그대로 남아요'],
-      actions: html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject })}${ui.button({ label: '브랜드 만들고 승인', variant: 'primary', action: 'consultApprove' })}`,
-      body: html`<div class="form-grid">
-        ${ui.formRow({ label: '기업', forId: 'cb-companyId', control: ui.select({ id: 'cb-companyId', value: b.companyId, on: 'cb', placeholder: '기업 선택', bad: !!e.companyId, options: [{ value: 'new', label: '새 기업 만들기' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }), error: e.companyId })}
-        ${isNew ? ui.formRow({ label: '새 기업명', forId: 'cb-companyName', control: ui.input({ id: 'cb-companyName', value: b.companyName, w: 'm', max: 30, on: 'cb', bad: !!e.companyName }), error: e.companyName }) : ''}
+      title: '소속 정하기',
+      actions: html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject })}${ui.button({ label: b.mode === 'qr' ? '승인' : '등록 후 승인', variant: 'primary', action: 'consultApprove' })}`,
+      body: html`<div class="form-grid">${ui.formRow({ label: '소속', control: ui.segmented({ items: [{ value: 'qr', label: 'QR오더 (기본)' }, { value: 'link', label: '기업 및 브랜드에 넣기' }], value: b.mode, action: 'cbMode', label: '소속' }) })}</div>
+      ${b.mode === 'qr' ? html`<p class="up-what" style="margin-top:var(--sp-16)">따로 묶을 기업이나 브랜드가 없으면 QR오더 소속으로 승인해요</p>${rejectBox()}` : html`<h3 class="pg-sec">기업</h3><div class="form-grid">
+        ${ui.formRow({ label: '기업', forId: 'cb-companyId', control: ui.select({ id: 'cb-companyId', value: b.companyId, on: 'cb', placeholder: '기업 선택', bad: !!e.companyId, options: [{ value: 'new', label: '새 기업 등록' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }), error: e.companyId })}
+        ${isNew ? ui.formRow({ label: '기업명', forId: 'cb-companyName', control: ui.input({ id: 'cb-companyName', value: b.companyName, w: 'm', max: 30, on: 'cb', bad: !!e.companyName }), error: e.companyName }) : ''}
         ${isNew ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
         ${isNew ? ui.formRow({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: b.billing, action: 'cbBilling', label: '청구 방식' }) }) : ''}
-        ${ui.formRow({ label: '브랜드명', forId: 'cb-brandName', control: ui.input({ id: 'cb-brandName', value: b.brandName, w: 'm', max: 30, on: 'cb', bad: !!e.brandName }), error: e.brandName })}
-        ${ui.formRow({ label: '기본 매장 분류', tip: ['이 브랜드로 들어오는 매장의 매장 분류 초깃값이에요'], control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: b.cls, action: 'cbCls', label: '기본 매장 분류' }) })}
-      </div>${rejectBox()}`,
+        ${siblings.length ? ui.formRow({ label: '등록된 브랜드', control: html`<span class="muted">${siblings.join(', ')}</span>` }) : ''}
+      </div>
+      <h3 class="pg-sec">브랜드</h3><div class="form-grid">
+        ${ui.formRow({ label: '소속 기업', control: coName ? html`<b>${coName}</b>` : html`<span class="muted">위에서 기업을 먼저 골라 주세요</span>` })}
+        ${ui.formRow({ label: '브랜드명', forId: 'cb-brandName', control: ui.input({ id: 'cb-brandName', value: b.brandName, w: 'm', max: 30, on: 'cb', bad: !!e.brandName, disabled: !b.companyId }), error: e.brandName })}
+        ${ui.formRow({ label: '기본 매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: b.cls, action: 'cbCls', label: '기본 매장 분류' }) })}
+      </div>
+      ${coName && b.brandName.trim() ? html`<p class="up-what" style="margin-top:var(--sp-16)">승인하면 ${coName} 기업 아래에 ${b.brandName.trim()} 브랜드를 등록해요. 매장은 이 브랜드 아래로 따로 가입해요</p>` : ''}${rejectBox()}`}`,
     });
   }
 
@@ -316,7 +324,7 @@
       S.id = ctx.params.id; S.errors = {}; S.viewer = null; S.reason = ''; S.etc = ''; S.opened = false; S.fix = null; S.reject = null; S.hide = null; S.note = null;
       const a = app();
       S.d = a && a.assign ? { ...a.assign } : null;
-      S.cb = a && a.consult ? { companyId: 'new', companyName: a.consult.org, bizNo: '', billing: '기업 일괄 청구', brandName: a.consult.org, cls: /행사/.test(a.answer) ? '행사용' : '매장용' } : null;
+      S.cb = a && a.consult ? { mode: 'qr', companyId: 'new', companyName: a.consult.org, bizNo: '', billing: '기업 일괄 청구', brandName: a.consult.org, cls: /행사/.test(a.answer) ? '행사용' : '매장용' } : null;
       if (S.d && !S.d.plan) S.d.plan = '베이직';
     },
     loading(ctx) {
@@ -378,9 +386,20 @@
       cb: (el, v) => { const k = el.id.slice(3); S.cb[k] = v; delete S.errors[k]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
       cbBilling: (el, v) => { S.cb.billing = v; App.render(); },
       cbCls: (el, v) => { S.cb.cls = v; App.render(); },
+      cbMode: (el, v) => { S.cb.mode = v; S.errors = {}; App.render(); },
       consultApprove: async () => {
         const a = app();
         const b = S.cb;
+        /* 기본은 QR오더 소속. 기업이나 브랜드 아래로 묶어야 할 때만 새로 등록한다 (2026-12-11) */
+        if (b.mode === 'qr') {
+          const okQr = await App.modal({ title: '상담 신청을 승인할까요?', body: 'QR오더 소속으로 승인해요. 매장은 사장님이 가입하면 QR오더 아래로 들어와요', ok: '승인' });
+          if (!okQr) return;
+          D.applications.splice(D.applications.indexOf(a), 1);
+          App.dirty = false;
+          App.toast('QR오더 소속으로 승인했어요');
+          location.hash = '#/applications';
+          return;
+        }
         const e = {};
         if (!b.companyId) e.companyId = '기업을 골라 주세요';
         if (b.companyId === 'new') {
@@ -389,10 +408,11 @@
           else if (D.companies.some((c) => c.bizNo === b.bizNo)) e.bizNo = '이미 등록한 기업이에요. 목록에서 골라 주세요';
         }
         if (!b.brandName.trim()) e.brandName = '브랜드명을 넣어 주세요';
+        else if (b.companyId !== 'new' && D.brands.some((x) => x.companyId === b.companyId && x.name === b.brandName.trim())) e.brandName = '이 기업에 같은 이름의 브랜드가 있어요';
         S.errors = e;
         if (Object.keys(e).length) return App.render();
         const companyLabel = b.companyId === 'new' ? b.companyName.trim() : App.company(b.companyId).name;
-        const ok = await App.modal({ title: '브랜드를 만들고 승인할까요?', body: `${companyLabel} 아래에 ${b.brandName.trim()} 브랜드를 만들어요. 매장은 이 브랜드 아래로 따로 들어와요`, ok: '브랜드 만들고 승인', irreversible: true });
+        const ok = await App.modal({ title: '상담 신청을 승인할까요?', body: `${companyLabel} 기업 아래에 ${b.brandName.trim()} 브랜드를 등록해요`, ok: '등록 후 승인', irreversible: true });
         if (!ok) return;
         let companyId = b.companyId;
         if (companyId === 'new') {
@@ -403,7 +423,7 @@
         D.brands.unshift({ id: brandId, name: b.brandName.trim(), companyId, defaultClass: b.cls });
         D.applications.splice(D.applications.indexOf(a), 1);
         App.dirty = false;
-        App.toast(`${b.brandName.trim()} 브랜드를 만들고 승인했어요`);
+        App.toast(`${b.brandName.trim()} 브랜드를 등록하고 승인했어요`);
         location.hash = '#/brands';
       },
       hideOpen: () => { S.hide = { text: '' }; App.render(); },

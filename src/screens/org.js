@@ -124,11 +124,11 @@
     const multi = members.filter((s) => s.groupIds.length > 1);
     const few = (arr) => `${arr.slice(0, 3).map((s) => s.name).join(', ')}${arr.length > 3 ? ' 외' : ''}`;
     return [
-      { label: '그룹관 매장이 모두 영업을 멈췄어요', ok: !open.length, left: open.length ? `영업 중에는 켜고 끌 수 없어요. 영업 중 ${open.length}곳: ${few(open)}` : '' },
-      { label: '대신 결제받을 매장을 골랐어요', ok: !!up, left: '1단계에서 매장을 골라 주세요' },
-      { label: '대신 결제받을 매장에 PG Key가 있어요', ok: !!up && storePgDone(up.store), left: up ? `${up.store.name} 매장 상세 결제 연동에서 PG Key를 넣어 주세요` : '1단계에서 매장을 먼저 골라 주세요' },
-      { label: '그룹관 매장 모두 PG Key가 있어요', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관 매장이 없어요' : `통합결제를 끄면 매장마다 자기 PG Key로 결제받아요. PG Key가 없는 매장 ${noPg.length}곳: ${few(noPg)}` },
-      { label: '그룹관 매장이 다른 그룹관에 들어가 있지 않아요', ok: !multi.length, left: `다른 그룹관에도 들어간 매장 ${multi.length}곳: ${few(multi)}` },
+      { label: '돈을 받을 매장 고르기', ok: !!up, left: '' },
+      { label: '돈을 받을 매장의 결제 연동 마치기', ok: !!up && storePgDone(up.store), left: up ? html`<a href="#/stores/${up.store.code}/fee">${up.store.name} 결제 연동으로 가기</a>` : '' },
+      { label: '그룹관 매장 모두 결제 연동 마치기', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관에 매장이 없어요' : `통합결제를 끄면 매장마다 다시 직접 받아요. 남은 매장 ${noPg.length}곳: ${few(noPg)}` },
+      { label: '다른 그룹관에 함께 들어간 매장 빼기', ok: !multi.length, left: `남은 매장 ${multi.length}곳: ${few(multi)}` },
+      { label: '그룹관 매장 모두 영업 끝내기', ok: !open.length, left: `영업 중에는 켜고 끌 수 없어요. 영업 중 ${open.length}곳: ${few(open)}` },
     ];
   }
   /* 매장 상세 결제 연동에서 쓴다: 이 매장이 통합결제 중인 그룹관 */
@@ -211,12 +211,12 @@
         const members = storesOfGroup(g.id);
         if (App.me().role !== 'admin') { App.toast('관리자 역할만 통합결제를 켜고 끌 수 있어요', 'info'); return; }
         const checks = upayChecks(g);
-        if (on ? checks.some((c) => !c.ok) : !checks[0].ok) { App.toast(on ? '아래 확인 항목을 모두 마쳐야 통합결제를 켤 수 있어요' : '그룹관 매장이 영업 중이라 끌 수 없어요', 'info'); return App.render(); }
-        if (!G.reason.trim()) { G.errors.reason = on ? '켜는 사유를 넣어 주세요' : '끄는 사유를 넣어 주세요'; return App.render(); }
+        if (on ? checks.some((c) => !c.ok) : !checks[checks.length - 1].ok) { App.toast(on ? '켜려면 위 항목을 모두 마쳐 주세요' : '그룹관 매장이 영업 중이라 끌 수 없어요', 'info'); return App.render(); }
+        if (!G.reason.trim()) { G.errors.reason = '바꾸는 이유를 넣어 주세요'; return App.render(); }
         const up = upayOf(g);
         const ok = await App.modal(on
-          ? { title: '통합결제를 켤까요?', body: `그룹관 매장 ${members.length}곳의 주문을 모두 ${App.josa(up.name, '이', '가')} 한꺼번에 결제받고 정산받아요`, ok: '통합결제 켜기' }
-          : { title: '통합결제를 끌까요?', body: `그룹관 매장 ${members.length}곳이 다시 매장마다 따로 결제받고 정산받아요`, ok: '통합결제 끄기', danger: true });
+          ? { title: '통합결제를 켤까요?', body: `그룹관 매장 ${members.length}곳의 주문 돈을 모두 ${up.name}에서 받아요`, ok: '통합결제 켜기' }
+          : { title: '통합결제를 끌까요?', body: `그룹관 매장 ${members.length}곳이 다시 각자 돈을 받아요`, ok: '통합결제 끄기', danger: true });
         if (!ok) return;
         g.unified = on;
         const reason = G.reason.trim();
@@ -226,7 +226,7 @@
         App.render();
       },
       upExport: () => App.toast('매장별 매출 집계를 엑셀로 내려받았어요'),
-      upStore: (el, v) => { const g = group(); const before = g.payStore; g.payStore = v || null; if (v && v !== before) { const st = App.storeBy(v); storesOfGroup(g.id).forEach((x) => App.addLog(x, '설정 변경', `그룹관 ${g.name} 결제 받는 매장을 ${App.ro(st.name)} 정했어요`)); App.toast('결제 받는 매장을 정했어요'); } App.render(); },
+      upStore: (el, v) => { const g = group(); const before = g.payStore; g.payStore = v || null; if (v && v !== before) { const st = App.storeBy(v); storesOfGroup(g.id).forEach((x) => App.addLog(x, '설정 변경', `그룹관 ${g.name} 결제 받는 매장을 ${App.ro(st.name)} 정했어요`)); App.toast('돈을 받을 매장을 정했어요'); } App.render(); },
       banner: () => App.toast('프로토타입에서는 파일을 올리지 않아요', 'info'),
       addOpen: () => { G.adding = true; G.pick = ''; App.render(); },
       addCancel: () => { G.adding = false; App.render(); },
@@ -286,42 +286,27 @@
     const isAdmin = App.me().role === 'admin';
     const checks = upayChecks(g);
     const allOk = checks.every((c) => c.ok);
-    const canSwitch = g.unified ? checks[0].ok : allOk;
-    const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
-    const pick = g.unified
+    const open = checks.find((c) => c.label === '그룹관 매장 모두 영업 끝내기');
+    const canSwitch = g.unified ? open.ok : allOk;
+    /* 통합결제: 그룹관 매장의 주문 돈을 한 매장이 모두 받는 기능. 툴팁 없이 화면 글자만 읽고 알 수 있게 둔다 (2026-12-11) */
+    const now = g.unified && up
+      ? html`<p class="up-now is-on">지금은 그룹관 매장 ${members.length}곳의 주문 돈을 모두 <b>${up.name}</b>에서 받아요</p>`
+      : html`<p class="up-now">지금은 손님이 주문한 매장이 각자 돈을 받아요</p><p class="up-what">통합결제를 켜면 손님이 어느 매장에서 주문하든 돈은 고른 매장 한 곳에서 받아요</p>`;
+    const pick = ui.field({ label: '돈을 받을 매장', forId: 'up-store', control: g.unified
       ? html`<span class="btn-why" title="통합결제를 끈 뒤 바꿀 수 있어요">${ui.select({ id: 'up-store', value: g.payStore || '', w: 'l', disabled: true, options: members.map((s) => ({ value: s.code, label: s.name })) })}</span>`
-      : ui.select({ id: 'up-store', value: up ? g.payStore : '', w: 'l', on: 'upStore', placeholder: '매장 선택', label: '대신 결제받을 매장', disabled: !isAdmin, options: members.map((s) => ({ value: s.code, label: s.name })) });
-    const keyBox = html`<div class="form-grid">${ui.formRow({ label: '대신 결제받을 매장', tip: ['통합결제를 켜면 이 매장의 PG Key로 그룹관 매장의 모든 주문을 결제하고, 이 매장이 정산을 받아요', '주최사처럼 결제 받는 쪽이 매장이 아니면 브랜드 아래 매장을 새로 만들어 넣어 주세요'], forId: 'up-store', control: pick })}</div>
-      ${up ? ui.kv([
-        { label: '결제 PG사', value: up.pg ? up.pg : html`<span class="muted">결제 연동 전</span>` }, { label: '사업자등록번호', value: val(up.no) },
-        { label: 'PG Key 및 정산 계좌', value: html`<a href="#/stores/${up.store.code}/fee">${up.store.name} 결제 연동에서 보기</a>`, span: 3 },
-      ], 2) : ''}`;
-    const checkTable = ui.table({
-      rows: checks.map((c, i) => ({ ...c, i })), rowKey: 'i', label: '통합결제를 켜기 전에 확인할 것',
-      columns: [
-        { key: 'label', label: '확인할 것', width: 280, render: (c) => html`<span class="cell-wrap">${c.label}</span>` },
-        { key: 'st', label: '상태', width: 96, render: (c) => ui.badge(c.ok ? '완료' : '필요', c.ok ? 'ok' : 'warn') },
-        { key: 'left', label: '할 일', width: 240, grow: true, render: (c) => (c.ok ? html`<span class="muted">-</span>` : html`<span class="cell-wrap">${c.left}</span>`) },
-      ],
-    });
+      : ui.select({ id: 'up-store', value: up ? g.payStore : '', w: 'l', on: 'upStore', placeholder: '매장 선택', label: '돈을 받을 매장', disabled: !isAdmin, options: members.map((s) => ({ value: s.code, label: s.name })) }) });
+    const list = (items) => html`<ul class="up-list">${items.map((c) => html`<li class="${c.ok ? 'is-ok' : ''}">${ui.icon(c.ok ? 'check' : 'alert', 16)}<div><span>${c.label}</span>${!c.ok && c.left ? html`<small>${c.left}</small>` : ''}</div></li>`)}</ul>`;
+    const todo = g.unified
+      ? (open.ok ? '' : html`<h3 class="pg-sec">끄려면</h3>${list([open])}`)
+      : html`<h3 class="pg-sec">켜려면 아래를 모두 마쳐 주세요 <span class="pg-sec-count">${checks.filter((c) => c.ok).length}/${checks.length}</span></h3>${list(checks)}`;
     const switchRow = html`<div class="pg-reason">
-      ${ui.field({ label: '사유', forId: 'up-reason', control: ui.input({ id: 'up-reason', value: G.reason, w: 'xl', max: 100, on: 'upReason', bad: !!e.reason, disabled: !canSwitch || !isAdmin }), error: e.reason })}
-      <div style="margin-top:var(--sp-12)">${ui.button({ label: g.unified ? '통합결제 끄기' : '통합결제 켜기', variant: g.unified ? undefined : 'primary', action: 'unified', value: g.unified ? 'off' : 'on', disabled: !canSwitch || !isAdmin, why: !isAdmin ? '관리자 역할만 켜고 끌 수 있어요' : g.unified ? '그룹관 매장이 모두 영업중이 아닐 때 끌 수 있어요' : '위 확인 항목을 모두 마치면 켤 수 있어요' })}</div>
+      ${ui.field({ label: '바꾸는 이유', forId: 'up-reason', control: ui.input({ id: 'up-reason', value: G.reason, w: 'xl', max: 100, on: 'upReason', bad: !!e.reason, disabled: !canSwitch || !isAdmin }), error: e.reason })}
+      <div style="margin-top:var(--sp-12)">${ui.button({ label: g.unified ? '통합결제 끄기' : '통합결제 켜기', variant: g.unified ? undefined : 'primary', action: 'unified', value: g.unified ? 'off' : 'on', disabled: !canSwitch || !isAdmin, why: !isAdmin ? '관리자만 켜고 끌 수 있어요' : g.unified ? '그룹관 매장이 모두 영업을 끝내야 끌 수 있어요' : '위 항목을 모두 마쳐야 켤 수 있어요' })}</div>
     </div>`;
-    const stateMsg = g.unified && up
-      ? ui.msg(`그룹관 매장 ${members.length}곳의 주문을 모두 ${App.josa(up.name, '이', '가')} 한꺼번에 결제받고 있어요`, 'ok')
-      : ui.msg('지금은 손님이 주문한 매장이 각자 결제받고 정산받아요', 'info');
-    const done = checks.filter((c) => c.ok).length;
-    /* 무엇을 하는 기능인지 먼저 한 줄로 알리고, 1 매장 선택 2 확인 3 켜기 순서로 둔다 (2026-12-11) */
-    const what = html`<p class="pg-what">통합결제를 켜면 그룹관 매장 ${members.length}곳의 주문을 모두 한 매장이 대신 결제받고 정산받아요. 행사 주최사가 매출을 한꺼번에 받을 때 써요</p>`;
     return ui.panel({
       title: '통합결제',
-      tip: ['그룹관에는 PG Key를 넣지 않아요. 결제 받는 매장 하나를 골라요', '켜면 어느 QR로 들어왔든 그룹관 매장의 모든 주문을 결제 받는 매장의 PG Key로 결제해요', '정산은 결제 받는 매장 한 곳이 받고, 다른 매장에 나눠 주는 일은 시스템 밖에서 해요'],
       actions: g.unified ? ui.button({ label: '매장별 매출 내려받기', icon: 'download', action: 'upExport' }) : '',
-      body: html`${stateMsg}${g.unified ? '' : what}
-        <h3 class="pg-sec">1단계. 대신 결제받을 매장 선택</h3>${keyBox}
-        <h3 class="pg-sec">2단계. 켜기 전 확인 <span class="pg-sec-count">${checks.length}개 중 ${done}개 완료</span></h3>${checkTable}
-        <h3 class="pg-sec">${g.unified ? '통합결제 끄기' : '3단계. 통합결제 켜기'}</h3>${switchRow}`,
+      body: html`${now}${pick}${todo}${switchRow}`,
     });
   }
   /* 노출 순서는 매장 배열 순서로 흉내 낸다. 그룹관 매장이 차지한 자리에 새 순서대로 다시 채운다 */

@@ -344,7 +344,7 @@
       title: '결제 연동 및 수수료',
       tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up.store === s ? '그룹관 매장의 주문을 모두 이 매장이 결제받아요' : `이 매장 주문도 ${App.josa(ug.up.name, '이', '가')} 결제받아요`}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : `이 매장 주문 돈도 ${ug.up.name}에서 받아요`}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
           <span><em>주문할 때 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
@@ -362,7 +362,7 @@
     if (d) return '';
     const mine = D.groups.filter((g) => (s.groupIds || []).includes(g.id) && App.groupUpay(g) && App.groupUpay(g).store === s);
     if (!mine.length) return '';
-    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관 매장의 주문을 모두 이 매장이 한꺼번에 결제받고 정산받아요` : `${g.name} 그룹관의 결제 받는 매장이에요. 그룹관에서 통합결제를 켜면 이 매장의 PG Key로 결제해요`, g.unified ? 'ok' : 'info'))}`;
+    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요` : `${g.name} 그룹관에서 통합결제를 켜면 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요`, g.unified ? 'ok' : 'info'))}`;
   }
 
   /* 지자체 사업 무료 기간 (2026-12-11 결정) */
