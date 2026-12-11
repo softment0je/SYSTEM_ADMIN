@@ -247,7 +247,7 @@
           { key: 'qty', label: '준비량', width: 136, num: true, render: (m) => (st.prep[m.id] != null ? ui.input({ id: 'pp-' + m.id, value: st.prep[m.id], w: 'xs', num: true, suffix: '개', max: 4, on: 'pp.qty', label: `${m.name} 준비량` }) : html`<span class="muted">정하지 않음</span>`) },
           { key: 'sold', label: '오늘 판매', width: 104, num: true, render: (m) => fmt.num(soldToday(m.name)) + '개' },
           { key: 'left', label: '남은 수량', width: 104, num: true, render: (m) => (st.prep[m.id] != null ? html`<b>${fmt.num(Math.max(0, st.prep[m.id] - soldToday(m.name)))}개</b>` : '-') },
-          { key: 'st', label: '상태', width: 96, render: (m) => (m.sold || (st.prep[m.id] != null && st.prep[m.id] - soldToday(m.name) <= 0) ? ui.badge('품절', 'bad') : ui.badge('판매 중', 'ok')) },
+          { key: 'st', label: '상태', width: 112, render: (m) => (m.sold || (st.prep[m.id] != null && st.prep[m.id] - soldToday(m.name) <= 0) ? ui.badge('품절', 'bad') : ui.badge('판매 중', 'ok')) },
         ],
         rows,
         empty: ui.empty({ text: '메뉴를 등록하면 메뉴별로 오늘 준비할 수량을 정할 수 있어요', action: ui.button({ label: '메뉴판 관리', href: '#/menu' }) }),
@@ -268,27 +268,61 @@
   const LANGS = ['영어', '중국어(간체)', '중국어(번체)', '일본어', '베트남어', '태국어'];
   const tstate = (m, lang) => { const s = (O.st.trans.saved[m.id] || {})[lang]; if (!s) return '번역 전'; return m.at && m.at > s ? '재번역 필요' : '번역됨'; };
   const TT = { 번역됨: 'ok', '재번역 필요': 'warn', '번역 전': 'neutral' };
+  /* 번역 결과 미리보기용 사전: 견본 메뉴만 실제 번역을 넣고, 나머지는 원문을 그대로 보여 준다 (프로토타입) */
+  const DICT = {
+    아메리카노: ['Americano', '美式咖啡', '美式咖啡', 'アメリカーノ', 'Cà phê Americano', 'อเมริกาโน่'],
+    카페라떼: ['Caffe Latte', '拿铁咖啡', '拿鐵咖啡', 'カフェラテ', 'Cà phê latte', 'คาเฟ่ลาเต้'],
+    바닐라라떼: ['Vanilla Latte', '香草拿铁', '香草拿鐵', 'バニララテ', 'Latte vani', 'วานิลลาลาเต้'],
+    콜드브루: ['Cold Brew', '冷萃咖啡', '冷萃咖啡', 'コールドブリュー', 'Cà phê ủ lạnh', 'โคลด์บรูว์'],
+    자몽에이드: ['Grapefruit Ade', '西柚气泡饮', '葡萄柚氣泡飲', 'グレープフルーツエイド', 'Nước bưởi có ga', 'เกรปฟรุตเอด'],
+    유자차: ['Yuja Tea', '柚子茶', '柚子茶', 'ゆず茶', 'Trà thanh yên', 'ชายูจา'],
+    딸기우유: ['Strawberry Milk', '草莓牛奶', '草莓牛奶', 'いちごミルク', 'Sữa dâu', 'นมสตรอว์เบอร์รี'],
+    치즈케이크: ['Cheesecake', '芝士蛋糕', '起司蛋糕', 'チーズケーキ', 'Bánh phô mai', 'ชีสเค้ก'],
+    크로플: ['Croffle', '可颂华夫饼', '可頌鬆餅', 'クロッフル', 'Bánh croffle', 'ครอฟเฟิล'],
+    마들렌: ['Madeleine', '玛德琳蛋糕', '瑪德蓮蛋糕', 'マドレーヌ', 'Bánh madeleine', 'มาเดอลีน'],
+  };
+  const edits = () => (O.st.trans.edit = O.st.trans.edit || {});
+  const tname = (m, l) => { const e = (edits()[m.id] || {})[l]; if (e) return e; const d = DICT[m.name]; return d ? d[LANGS.indexOf(l)] : m.name; };
   App.screens.trans = {
     title: '언어 번역',
-    render() {
+    render(ctx) {
       const st = O.st;
       const langs = st.trans.langs;
       const need = st.menus.filter((m) => langs.some((l) => tstate(m, l) !== '번역됨')).length;
+      const sel = st.menus.find((m) => m.id === ctx.query.m) || st.menus[0];
       const table = ui.table({
         label: '메뉴 번역 상태',
-        columns: [{ key: 'name', label: '메뉴', width: 200, grow: true }].concat(langs.map((l) => ({ key: l, label: l, width: 128, render: (m) => ui.badge(tstate(m, l), TT[tstate(m, l)]) }))),
+        columns: [{ key: 'name', label: '메뉴', width: 160, grow: true }].concat(langs.map((l) => ({ key: l, label: l, width: 124, render: (m) => ui.badge(tstate(m, l), TT[tstate(m, l)]) }))),
         rows: st.menus,
+        rowHref: (m) => `#/menu/translate?m=${m.id}`,
+        rowClass: (m) => (sel && m.id === sel.id ? 'is-selected' : ''),
         empty: ui.empty({ text: '메뉴를 등록하면 번역할 수 있어요', action: ui.button({ label: '메뉴판 관리', href: '#/menu' }) }),
       });
+      /* 번역 결과: 고른 메뉴가 손님 화면에 언어별로 어떻게 보이는지. 사장님이 직접 고칠 수 있다 */
+      const result = sel ? ui.panel({
+        title: `${sel.name} 번역 결과`,
+        tip: ['손님 휴대폰 언어가 이 언어면 이 이름으로 보여요', '직접 고친 이름은 다시 번역해도 바뀌지 않아요'],
+        flush: true,
+        body: ui.table({
+          label: '언어별 메뉴 이름',
+          columns: [
+            { key: 'lang', label: '언어', width: 112 },
+            { key: 'name', label: '손님 화면 메뉴 이름', width: 240, grow: true, render: (r) => (r.lang === '한국어' ? html`<b>${sel.name}</b>` : r.state === '번역 전' ? html`<span class="sub">번역하면 여기에 보여요</span>` : ui.input({ id: 'tn-' + r.lang, value: tname(sel, r.lang), w: 'full', on: 'tr.edit', label: `${r.lang} 메뉴 이름` })) },
+            { key: 'state', label: '상태', width: 124, render: (r) => (r.lang === '한국어' ? '원문' : ui.badge((edits()[sel.id] || {})[r.lang] ? '직접 고침' : r.state, (edits()[sel.id] || {})[r.lang] ? 'brand' : TT[r.state])) },
+          ],
+          rows: [{ id: 'ko', lang: '한국어' }].concat(langs.map((l) => ({ id: l, lang: l, state: tstate(sel, l) }))),
+        }),
+      }) : '';
       return O.page({
         title: '언어 번역',
-        tip: ['손님 휴대폰 언어에 맞춰 메뉴 이름과 설명을 보여 줘요', '번역한 뒤 메뉴판 관리에서 메뉴 이름이나 설명을 바꾸면 그 메뉴는 재번역 필요로 바뀌어요. 번역하기를 다시 눌러 주세요'],
+        tip: ['손님 휴대폰 언어에 맞춰 메뉴 이름과 설명을 보여 줘요', '메뉴를 고치면 그 메뉴는 다시 번역해야 해요', '메뉴를 누르면 언어별 번역 결과를 볼 수 있어요'],
         actions: ui.button({ label: need ? `메뉴 ${need}개 번역하기` : '모두 번역했어요', variant: 'primary', action: 'tr.run', disabled: !need }),
-        body: html`${ui.panel({ title: '보여 줄 언어', body: html`<div class="check-row">${LANGS.map((l) => ui.checkbox({ id: 'tr-' + l, checked: langs.includes(l), label: l, on: 'tr.lang', value: l }))}</div>` })}${ui.tableCard({ table, total: st.menus.length, key: 'trans' })}`,
+        body: html`${ui.panel({ title: '보여 줄 언어', body: html`<div class="check-row">${LANGS.map((l) => ui.checkbox({ id: 'tr-' + l, checked: langs.includes(l), label: l, on: 'tr.lang', value: l }))}</div>` })}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,40%);gap:var(--sp-16);align-items:start">${ui.tableCard({ table, total: st.menus.length, key: 'trans' })}${result}</div>`,
       });
     },
     actions: {
       'tr.lang': (el) => { const l = el.dataset.value; const a = O.st.trans.langs; const i = a.indexOf(l); if (i >= 0) a.splice(i, 1); else a.splice(LANGS.filter((x) => a.includes(x) || x === l).indexOf(l), 0, l); O.save(); App.render(); },
+      'tr.edit': (el, v) => { const id = (App.ctx && App.ctx.query && App.ctx.query.m) || O.st.menus[0].id; const l = el.id.slice(3); const e = (edits()[id] = edits()[id] || {}); if (v.trim()) e[l] = v.trim(); else delete e[l]; O.save(); },
       'tr.run': () => {
         const st = O.st;
         const at = App.nowStamp();

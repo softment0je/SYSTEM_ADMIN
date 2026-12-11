@@ -49,7 +49,7 @@
           { key: 'amount', label: '금액', width: 104, num: true, render: (o) => fmt.won(o.amount) },
           { key: 'pay', label: '결제', width: 120, render: (o) => o.pay },
           { key: 'method', label: '결제수단', width: 144, render: (o) => O.methodName(o.method) },
-          { key: 'status', label: '상태', width: 96, render: (o) => ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달 완료' ? 'ok' : 'warn') },
+          { key: 'status', label: '상태', width: 112, render: (o) => ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달 완료' ? 'ok' : 'warn') },
         ],
         rows: pg.rows, seqStart: (pg.page - 1) * 50,
         empty: ui.empty({ text: '기간이나 상태를 바꾸면 다른 주문을 볼 수 있어요' }),
@@ -254,7 +254,7 @@
           { key: 'fee', label: '결제 수수료', width: 120, num: true, render: (x) => fmt.won(x.fee) },
           { key: 'vat', label: 'VAT', width: 96, num: true, render: (x) => fmt.won(x.vat) },
           { key: 'net', label: '정산 금액', width: 128, num: true, render: (x) => html`<b>${fmt.won(x.net)}</b>` },
-          { key: 'status', label: '상태', width: 104, render: (x) => ui.badge(x.status, x.status === '입금 완료' ? 'ok' : 'brand') },
+          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, x.status === '입금 완료' ? 'ok' : 'brand') },
         ],
         rows: pg.rows,
       });
