@@ -5,7 +5,7 @@ body {
   font-size: var(--fs-body);
   line-height: 1.5;
   color: var(--text-900);
-  background: var(--surface); /* 화면 바탕은 흰색, 연한 회색은 표 제목 줄에만 (2026-12-11) */
+  background: var(--surface); /* 화면 바탕은 흰색, 연한 회색은 왼쪽 메뉴와 표 제목 줄에 (2026-12-11) */
   min-width: 1280px;
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
