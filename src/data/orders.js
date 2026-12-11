@@ -31,14 +31,21 @@
   const map = new Map();
   D.orders.filter((o) => o.status !== '취소').forEach((o) => {
     const key = o.at.slice(0, 10) + '|' + o.store;
-    const cur = map.get(key) || { date: o.at.slice(0, 10), store: o.store, count: 0, amount: 0 };
+    const cur = map.get(key) || { date: o.at.slice(0, 10), store: o.store, count: 0, amount: 0, prepaid: 0 };
     cur.count += 1;
     cur.amount += o.amount;
+    if (o.timing === '먼저 결제') cur.prepaid += o.amount;
     map.set(key, cur);
   });
+  /* 정산 대상은 먼저 결제 매출뿐이다. 나중에 결제 매출은 매장이 직접 받아 소프트먼트가 정산하지 않는다 (2026-12-11 결정)
+     수수료 = 정산 대상 매출 x 총 수수료율(원 미만 버림), VAT = 수수료의 10%(원 미만 버림). 정산 내역과 같은 식이다 */
   D.sales = [...map.values()].map((x) => {
-    const fee = App.feeOf(App.storeBy(x.store));
-    const f = fee.applies ? Math.round((x.amount * fee.total) / 100) : 0;
-    return { ...x, fee: f, settle: x.amount - f };
+    const s = App.storeBy(x.store);
+    const on = x.prepaid > 0 && App.needPg(s);
+    if (!on) return { ...x, prepaid: 0, fee: null, settle: null };
+    const f = App.feeOf(s);
+    const fee = Math.floor((x.prepaid * Math.max(f.pg, f.total)) / 100);
+    const total = fee + Math.floor(fee / 10);
+    return { ...x, fee: total, settle: x.prepaid - total };
   }).sort((a, b) => (a.date === b.date ? (a.store < b.store ? -1 : 1) : a.date < b.date ? 1 : -1));
 })();

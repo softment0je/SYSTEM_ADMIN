@@ -34,7 +34,7 @@
     const allOn = hasSel && rows.length > 0 && rows.every((r) => select.selected.has(r[rowKey]));
 
     const head = html`<thead><tr>${hasSel ? html`<th ${attrs({ class: cls({}, 0), style: 'width:44px' })}>${ui.checkbox({ checked: allOn, on: select.allAction, ariaLabel: '이 페이지 모두 고르기' })}</th>` : ''}${
-      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: colW(c), scope: 'col' })}>${c.label}</th>`)
+      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: colW(c), scope: 'col' })}>${c.label}${c.tip ? ui.tip(c.tip) : ''}</th>`)
     }${filler ? html`<th class="filler" aria-hidden="true"></th>` : ''}</tr></thead>`;
 
     const body = rows.length

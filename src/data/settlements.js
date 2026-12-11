@@ -17,16 +17,18 @@
   App.holidays = D.holidayList.map((h) => h.date);
   App.holidayName = (d) => (D.holidayList.find((h) => h.date === d) || {}).name || '';
 
-  D.settlements = D.sales.filter((x) => App.feeOf(App.storeBy(x.store)).applies).map((x, i) => {
+  /* 정산은 먼저 결제 매출만 만든다. 나중에 결제 매출은 빼고, PG 연결이 없는 매장은 정산 내역이 없다 (2026-12-11 결정) */
+  D.settlements = D.sales.filter((x) => x.settle != null).map((x, i) => {
     const f = App.feeOf(App.storeBy(x.store));
-    const pg = feeOn(x.amount, f.pg);
-    const m = feeOn(x.amount, Math.max(f.pg, f.total));
+    const amt = x.prepaid;
+    const pg = feeOn(amt, f.pg);
+    const m = feeOn(amt, Math.max(f.pg, f.total));
     const settleOn = App.settleDate(x.date);
     return {
-      id: 'ST' + String(i + 1).padStart(5, '0'), store: x.store, paidOn: x.date, settleOn, count: x.count, amount: x.amount,
+      id: 'ST' + String(i + 1).padStart(5, '0'), store: x.store, paidOn: x.date, settleOn, count: x.count, amount: amt,
       pgRate: f.pg, mRate: Math.max(f.pg, f.total),
-      pg: { ...pg, deposit: x.amount - pg.total },
-      store_: { ...m, payout: x.amount - m.total },
+      pg: { ...pg, deposit: amt - pg.total },
+      store_: { ...m, payout: amt - m.total },
       soft: { fee: m.fee - pg.fee, vat: m.vat - pg.vat, total: m.total - pg.total },
       status: settleOn <= App.addDays(App.TODAY, -3) || (settleOn <= App.TODAY && r() < 0.6) ? '정산 완료' : '정산 대기',
       retried: null,
