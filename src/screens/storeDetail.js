@@ -385,11 +385,40 @@
     return ui.msg(`${fmt.date(s.conv.graceEnd)}까지 첫 결제를 하면 계속 주문을 받아요`, 'warn');
   }
 
+  /* 손님 결제수단 타일: 손님 결제 화면에 보일 결제수단 10가지를 매장마다 켜고 끈다 (2026-12-11)
+     타일 하나가 결제수단 수수료 키 여러 개를 묶는다(간편결제는 카드/머니). 끄면 묶인 키를 모두 미사용으로 둔다 */
+  function methodsPanel(s) {
+    const can = App.canPgAdmin();
+    const off = s.methodOff || {};
+    const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
+    const hasPg = (k) => (ug && ug.up ? !!App.methodPg(App.pgOf(ug.up.store), k) : !!App.methodPg(App.pgOf(s), k));
+    const state = (m) => {
+      const pgOk = m.fee.some(hasPg);
+      const why = m.soon ? '준비 중' : !pgOk ? '받는 PG사 없음' : '';
+      return { why, on: !why && m.fee.some((k) => hasPg(k) && !off[k]) };
+    };
+    const tile = (m) => {
+      const { why, on } = state(m);
+      return html`<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);padding:var(--sp-12) var(--sp-16);border-radius:var(--r-card);background:${on ? 'var(--brand-050)' : 'var(--canvas)'}">
+        <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="white-space:nowrap;color:${why ? 'var(--text-500)' : 'var(--text-900)'}">${m.name}</b><span class="sub">${why || m.group}</span></div>
+        ${ui.toggle({ id: 'cm-' + m.key, checked: on, action: 'cmToggle', value: m.key, disabled: !can || !!why, label: `${m.name} 사용` })}
+      </div>`;
+    };
+    const n = App.data.checkoutMethods.filter((m) => state(m).on).length;
+    return ui.panel({
+      title: '손님 결제수단',
+      tip: ['손님 결제 화면에 보일 결제수단을 매장마다 켜고 꺼요', '받는 PG사가 없는 결제수단은 켤 수 없어요. 결제 연동에서 PG사를 먼저 정해 주세요', '준비 중인 결제수단은 아직 켤 수 없어요'],
+      actions: html`<span class="sub">${n}개 사용 중</span>`,
+      body: html`<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-8)">${App.data.checkoutMethods.map(tile)}</div>`,
+    });
+  }
+
   function feeTab(s) {
     const t = s.billingType;
     const parts = [];
     if (needPg(s)) parts.push(pgPanel(s));
     else if (App.feeOf(s).applies) parts.push(feeOnlyPanel(s));
+    if (needPg(s)) parts.push(methodsPanel(s));
     if (t === '구독형') {
       const failed = s.payStatus === '결제 실패';
       const freeEdit = S.free
@@ -614,6 +643,17 @@
         if (k === 'policyId') d.rows = Object.fromEntries(D.payMethods.map((m) => { const b = App.policy(v).rows[m.key]; return [m.key, { soft: b ? String(b.soft) : '' }]; }));
         delete S.errors['fd' + k[0].toUpperCase() + k.slice(1)];
         App.dirty = true; App.render();
+      },
+      cmToggle: (el, key) => {
+        const s = App.storeBy(S.code);
+        const m = App.checkout(key);
+        const off = { ...(s.methodOff || {}) };
+        const turnOn = m.fee.every((k) => off[k] || !App.storePg({ ...s, methodOff: {} }, k));
+        m.fee.forEach((k) => { if (turnOn) delete off[k]; else off[k] = true; });
+        s.methodOff = off;
+        App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...off }; });
+        App.addLog(s, '결제 설정', `손님 결제수단 ${App.josa(m.name, '을', '를')} ${turnOn ? '켰어요' : '껐어요'}`);
+        App.toast(`${App.josa(m.name, '을', '를')} ${turnOn ? '켰어요' : '껐어요'}`); App.render();
       },
       methodUse: (el, v) => { const [m, st] = String(v).split(':'); S.feeDraft.off[m] = st === 'off'; App.dirty = true; App.render(); },
       feeRow: (el, v) => {
