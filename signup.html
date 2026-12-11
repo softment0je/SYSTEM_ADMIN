@@ -15,7 +15,7 @@
     html, body { height: 100%; }
     body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
     .shell { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
-    .card { width: 100%; max-width: 440px; min-height: 720px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: hidden; }
+    .card { width: 100%; max-width: 440px; min-height: 720px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: clip; } /* hidden이면 아래 버튼이 화면 아래에 붙지 않는다 */
     .head { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
     .head img { height: 20px; width: auto; display: block; margin-left: 8px; }
     .back { width: 44px; height: 44px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-900); cursor: pointer; border-radius: 50%; }
@@ -96,7 +96,7 @@
     .done-mark { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-050); color: var(--ok-600); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
     .sum { margin: 32px 0 0; display: grid; grid-template-columns: 96px 1fr; row-gap: 12px; font-size: 16px; padding: 20px; border-radius: 14px; background: var(--canvas); }
     .sum dt { color: var(--text-600); }
-    .sum dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    .sum dd { margin: 0; font-weight: 600; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
     .move { margin: 28px 0 0; color: var(--text-600); font-size: 16px; }
     .move b { color: var(--brand-600); font-variant-numeric: tabular-nums; }
     .move-bar { height: 4px; border-radius: 2px; background: var(--line-100); overflow: hidden; margin-top: 12px; }
@@ -259,7 +259,7 @@
       return {
         title: '이용료를 낼 카드를 등록해 주세요',
         /* 받는 것(QR카드)을 먼저, 결제 시점을 다음, 요금제를 마지막에 보여 준다 (2026-12-10) */
-        body: `<div class="gift">${GIFT}<div><b>결제수단을 등록하면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
+        body: `<div class="gift">${GIFT}<div><b>카드를 등록하면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
           <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">
           <div class="pay-notes">${checks(['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
           <div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
@@ -347,12 +347,14 @@
       if (!s.storeName.trim()) e.storeName = '매장명을 넣어 주세요';
       if (s.bizNo.replace(/\D/g, '').length !== 10) e.bizNo = '사업자등록번호 10자리를 넣어 주세요';
       if (!s.owner.trim()) e.owner = '대표자 이름을 넣어 주세요';
-      if (!/^01\d{8,9}$/.test(s.phone.replace(/\D/g, ''))) e.phone = '휴대폰 번호를 다시 확인해 주세요';
+      if (!s.phone.trim()) e.phone = '휴대폰 번호를 넣어 주세요';
+      else if (!/^01\d{8,9}$/.test(s.phone.replace(/\D/g, ''))) e.phone = '휴대폰 번호를 다시 확인해 주세요';
     }
     if (S.step === 'consult') {
       const c = S.consult;
       if (!c.name.trim()) e.name = CK() === 'store' ? '이름을 넣어 주세요' : '담당자 이름을 넣어 주세요';
-      if (c.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 다시 확인해 주세요';
+      if (!c.phone.trim()) e.phone = '연락처를 넣어 주세요';
+      else if (c.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 다시 확인해 주세요';
       if (!c.org.trim()) e.org = `${josa(ORG[CK()], '을', '를')} 넣어 주세요`;
     }
     S.err = e;
