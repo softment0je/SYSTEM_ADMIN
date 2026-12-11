@@ -54,6 +54,8 @@
   App.company = (id) => D.companies.find((c) => c.id === id);
   App.agency = (id) => D.agencies.find((a) => a.id === id);
   App.group = (id) => D.groups.find((g) => g.id === id);
+  /* 브랜드 기본 설정 항목: 소속 매장 매장 설정의 기본값. 관리자사이트는 보기만, 비즈사이트에서 고친다 */
+  App.BRAND_CFG = [['guest', '회원 가입 없이 주문하기', false], ['enSms', '외국어 손님에게 영문 문자 보내기', false], ['fReq', '요청사항 칸 보여 주기', true], ['fCoupon', '쿠폰 쓰기 보여 주기', true], ['fVisit', '방문 인원 칸 보여 주기', false], ['fPhone', '휴대폰 번호 칸 보여 주기', false]];
   /* 기준서 '식별/소속': 매장, 브랜드, 그룹관, 대리점(및 기업)마다 고유 식별코드. 형식은 기준서에 없어 매장식별코드 모양을 빌린 임시값 (2026-12-11) */
   const PFX = { group: 'GR', brand: 'BR', company: 'CO', agency: 'AG' };
   const LIST = { group: () => D.groups, brand: () => D.brands, company: () => D.companies, agency: () => D.agencies };

@@ -1,0 +1,16 @@
+/* 비즈사이트 전용: 상단 브랜드 이름, 브랜드 고르기, 그룹관 이미지, 매장 넣기 줄 (2026-12-11) */
+.biz-who { display: flex; align-items: baseline; gap: var(--sp-8); }
+.biz-who b { font-size: 16px; font-weight: 700; color: var(--text-900); }
+.biz-who span { color: var(--text-600); font-size: var(--fs-table); }
+.o-login { min-height: 100vh; display: grid; place-items: center; background: var(--canvas); }
+.o-login-card { width: 440px; display: flex; flex-direction: column; gap: var(--sp-16); padding: var(--sp-32); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.o-login-brand { display: flex; align-items: center; gap: var(--sp-8); font-weight: 700; font-size: 16px; }
+.o-login-card h1 { font-size: var(--fs-title); font-weight: 700; }
+.biz-pick-list { display: grid; gap: var(--sp-4); max-height: 60vh; overflow: auto; }
+.biz-pick-list .menu-item { display: flex; justify-content: space-between; align-items: center; height: 44px; }
+.biz-imgs { display: grid; gap: var(--sp-16); }
+.biz-img { display: grid; gap: var(--sp-8); padding-bottom: var(--sp-16); border-bottom: 1px solid var(--line-100); }
+.biz-img:last-child { padding-bottom: 0; border-bottom: 0; }
+.biz-img-head { display: flex; gap: var(--sp-12); align-items: baseline; flex-wrap: wrap; }
+.biz-img-row { display: flex; gap: var(--sp-8); align-items: center; }
+.biz-add { display: flex; gap: var(--sp-8); align-items: center; }

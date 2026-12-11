@@ -121,7 +121,7 @@
   const amt = (v, sub, rate) => html`<span title="${rate != null ? `수수료율 ${rate.toFixed(2)}% (VAT 별도)` : ''}">${fmt.won(v)}</span>${sub != null ? html`<div class="sub">VAT ${fmt.won(sub)}</div>` : ''}`;
   const settleScreen = App.listScreen({
     id: 'se', menu: 'settlements', title: '정산 내역', rowKey: 'id',
-    tip: ['주문할 때 결제 매장의 결제일자 및 매장으로 묶어요', '수수료는 거래 금액에 수수료율을 곱한 값에 VAT 10%를 더한 합계예요. 아래에 VAT를 따로 보여요', '소프트먼트 매출은 매장 수수료에서 PG사 수수료를 뺀 값이에요'],
+    tip: ['선불 결제 매장의 결제일자 및 매장으로 묶어요', '수수료는 거래 금액에 수수료율을 곱한 값에 VAT 10%를 더한 합계예요. 아래에 VAT를 따로 보여요', '소프트먼트 매출은 매장 수수료에서 PG사 수수료를 뺀 값이에요'],
     rows: () => D.settlements,
     emptyText: '아직 정산할 거래가 없어요',
     onEnter: (ctx, L) => {

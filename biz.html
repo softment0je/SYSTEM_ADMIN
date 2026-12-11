@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <meta name="robots" content="noindex, nofollow">
+  <title>QR오더 비즈사이트</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="src/styles/tokens.css">
+  <link rel="stylesheet" href="src/styles/base.css">
+  <link rel="stylesheet" href="src/styles/components.css">
+  <link rel="stylesheet" href="src/styles/layout.css">
+  <link rel="stylesheet" href="src/styles/screens.css">
+  <link rel="stylesheet" href="src/styles/biz.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- 뼈대와 공용 컴포넌트: 관리자사이트와 같다 -->
+  <script src="src/core/app.js"></script>
+  <script src="src/core/overlay.js"></script>
+  <script src="src/components/icons.js"></script>
+  <script src="src/components/controls.js"></script>
+  <script src="src/components/display.js"></script>
+  <script src="src/components/table.js"></script>
+  <script src="src/components/states.js"></script>
+  <!-- 목 데이터: 관리자사이트와 같은 데이터를 읽고, 비즈사이트에서 바꾼 값은 qro.bizSync 로 주고받는다 -->
+  <script src="src/data/org.js"></script>
+  <script src="src/data/fees.js"></script>
+  <script src="src/data/accounts.js"></script>
+  <script src="src/data/stores.js"></script>
+  <script src="src/data/storeExtra.js"></script>
+  <script src="src/data/applications.js"></script>
+  <script src="src/data/qr.js"></script>
+  <script src="src/data/orders.js"></script>
+  <script src="src/data/settlements.js"></script>
+  <script src="src/data/notices.js"></script>
+  <script src="src/data/ownerSync.js"></script>
+  <!-- 비즈사이트 -->
+  <script src="src/biz/biz.js"></script>
+</body>
+</html>

@@ -16,7 +16,7 @@
       { key: 'no', label: '주문번호', type: 'text', get: (o) => o.no, w: 's' },
       ...ui.storeFilters((o) => o.store),
       { key: 'method', label: '주문 방식', type: 'select', options: ['먹고가기', '포장하기', '픽업'], get: (o) => o.method, w: 's' },
-      { key: 'timing', label: '결제 시점', type: 'select', options: ['주문할 때 결제', '나중에 결제'], get: (o) => o.timing, w: 's' },
+      { key: 'timing', label: '결제 시점', type: 'select', options: [{ value: '주문할 때 결제', label: '선불 결제' }, { value: '나중에 결제', label: '후불 결제' }], get: (o) => o.timing, w: 's' },
       { key: 'at', label: '주문일시', type: 'date', get: (o) => o.at },
       { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (o) => o.amount, w: 's' },
     ],
@@ -61,13 +61,13 @@
         actions: pay ? ui.button({ label: '결제 취소', variant: 'danger-line', action: 'odCancel', value: o.no, disabled: !canCancel, title: canCancel ? null : '이미 취소한 주문이에요' }) : null })}
         ${ui.panel({ title: '주문', body: ui.kv([
           { label: '매장', value: html`<a class="cell-link" href="#/stores/${o.store}">${nameOf(o.store)}</a> <span class="sub">${o.store}</span>` },
-          { label: '주문 방식', value: o.method }, { label: '결제 시점', value: o.timing || '-' }, { label: '주문일시', value: fmt.dt(o.at), num: true },
+          { label: '주문 방식', value: o.method }, { label: '결제 시점', value: App.payLabel(o.timing) || '-' }, { label: '주문일시', value: fmt.dt(o.at), num: true },
           { label: '금액', value: fmt.won(o.amount), num: true }, { label: '상태', value: ui.badge(o.status) },
         ], 3) })}
         ${pay ? ui.panel({ title: '결제', body: ui.kv([
           { label: '결제수단', value: pay.method }, { label: 'PG사', value: pay.pg }, { label: '승인번호', value: pay.approval, num: true },
           { label: '승인일시', value: fmt.dt(pay.approvedAt), num: true }, { label: '취소일시', value: o.canceledAt ? fmt.dt(o.canceledAt) : '-', num: true }, { label: '취소 사유', value: o.cancelReason || '-' },
-        ], 3) }) : ui.panel({ title: '결제', body: ui.msg('나중에 결제 주문이라 매장에서 직접 결제를 받아요', 'ok') })}
+        ], 3) }) : ui.panel({ title: '결제', body: ui.msg('후불 결제 주문이라 매장에서 직접 결제를 받아요', 'ok') })}
         ${ui.panel({ title: '주문 메뉴', body: ui.table({ rowKey: 'name', rows: itemsOf(o), columns: [{ key: 'name', label: '메뉴', width: 240 }, { key: 'qty', label: '수량', width: 80, num: true }, { key: 'price', label: '금액', width: 120, num: true, render: (x) => fmt.won(x.price) }] }) })}
       </div>`;
     },
@@ -105,7 +105,7 @@
       { key: 'date', label: '결제일자', width: 112, tnum: true, render: (x) => fmt.date(x.date) },
       { key: 'count', label: '주문 건수', width: 104, num: true, render: (x) => `${x.count}건` },
       { key: 'amount', label: '매출액', width: 128, num: true, render: (x) => fmt.won(x.amount) },
-      { key: 'prepaid', label: '정산 대상 매출', width: 136, num: true, tip: ['주문할 때 결제 매출이에요', '나중에 결제 매출은 매장이 직접 받아 정산하지 않아요'], render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.prepaid)) },
+      { key: 'prepaid', label: '정산 대상 매출', width: 136, num: true, tip: ['선불 결제 매출이에요', '후불 결제 매출은 매장이 직접 받아 정산하지 않아요'], render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.prepaid)) },
       { key: 'fee', label: '수수료', width: 112, num: true, tip: ['VAT를 더한 금액이에요'], render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.fee)) },
       { key: 'settle', label: '정산 예정액', width: 136, num: true, render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.settle)) },
       { key: 'settleDate', label: '정산 예정일', width: 128, tnum: true, sortVal: (x) => App.settleDate(x.date), render: (x) => { if (x.settle == null) return html`<span class="muted">-</span>`; const st = D.settlements.find((y) => y.store === x.store && y.paidOn === x.date); const d = App.settleDate(x.date); return st && st.status === '정산 완료' ? html`${fmt.date(d)} <span class="sub">정산됨</span>` : fmt.date(d); } },

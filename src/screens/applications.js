@@ -1,5 +1,5 @@
 /* 3. 가입 신청 / 4. 가입 신청 상세
-   네 경로가 한 목록으로 들어온다. 승인 조건 중 문서에 적힌 것은 '주문할 때 결제 매장은 신청까지 끝나야 승인' 하나뿐이라
+   네 경로가 한 목록으로 들어온다. 승인 조건 중 문서에 적힌 것은 '선불 결제 매장은 신청까지 끝나야 승인' 하나뿐이라
    작성 중 신청은 승인하지 않고, 서류 완비는 막지 않고 경고만 한다 (2026-12-08 결정) */
 (function () {
   const { html, ui, fmt } = App;
@@ -152,7 +152,7 @@
         ${row('요금제', type === '수수료형'
           ? ui.select({ id: 'as-plan', value: '', w: 'm', disabled: true, placeholder: '수수료형은 요금제가 없어요', options: [] })
           : ui.select({ id: 'as-plan', value: d.plan, w: 'm', on: 'd', disabled: dis, options: D.plans.map((p) => ({ value: p.name, label: `${p.name} 월 ${fmt.won(p.price)}` })) }), null, null, 'as-plan')}
-        ${row('운영 형태', html`<span>${a.opForm} / ${a.payTiming}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청할 때 고른 값이에요'])}
+        ${row('운영 형태', html`<span>${a.opForm} / ${App.payLabel(a.payTiming)}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청할 때 고른 값이에요'])}
       </div>${fee}${contract}`,
     });
   }
@@ -160,7 +160,8 @@
   function docsPanel(a) {
     const v = S.viewer;
     const doc = v ? a.docs.find((x) => x.name === v) : null;
-    const viewer = doc ? html`<div class="doc-viewer">
+    /* 서류 보기는 화면 위 팝업으로 연다. 표 아래로 펼치지 않는다 (2026-12-11) */
+    const viewer = doc ? html`<div class="modal-overlay doc-overlay"><div class="doc-dialog" role="dialog" aria-modal="true" aria-label="${doc.name}">
       <div class="inline-edit-head"><h3>${doc.name}</h3><div class="btn-group">
         ${ui.select({ id: 'doc-reason', value: S.reason, w: 'm', on: 'reason', placeholder: '열람 사유 선택', options: READ_REASONS, label: '열람 사유', disabled: S.opened })}
         ${S.reason === ETC ? ui.input({ id: 'doc-etc', value: S.etc, w: 'm', max: 40, on: 'docEtc', label: '열람 사유 직접 입력', disabled: S.opened }) : ''}
@@ -171,7 +172,7 @@
       ${S.opened
         ? html`<div class="doc-page"><div class="doc-sheet"><b>${doc.name}</b><i></i><i style="width:80%"></i><i style="width:60%"></i><i></i><i style="width:70%"></i></div></div>`
         : html`<div class="doc-page">${ui.msg('열람 사유를 고르고 열기를 누르면 서류가 열려요', 'warn')}</div>`}
-    </div>` : '';
+    </div></div>` : '';
     return ui.panel({
       title: '2. 제출 서류',
       tip: ['보기는 열람 사유를 고른 뒤에 열려요', '보기 및 내려받기는 열람 기록에 남아요'],
@@ -185,7 +186,7 @@
           { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status) },
           { key: 'view', label: '', width: 200, render: (x) => (x.status === '미제출' ? '' : html`<div class="btn-group">${ui.button({ label: '보기', size: 'sm', icon: 'file', action: 'docOpen', value: x.name, disabled: !App.canDocs(), title: App.canDocs() ? null : '서류 열람 권한이 없어요' })}${ui.button({ label: '내려받기', size: 'sm', icon: 'download', action: 'docDown', value: x.name, disabled: !App.canDocs(), title: App.canDocs() ? null : '서류 열람 권한이 없어요' })}</div>`) },
         ],
-      })}<div style="padding:0 var(--sp-24) var(--sp-16)">${viewer}</div>
+      })}${viewer}
       <div style="padding:0 var(--sp-24)"><h3 class="sub-title">열람 기록</h3></div>${ui.table({
         rows: (a.docLog || []).map((x, i) => ({ ...x, key: i })), rowKey: 'key', label: '열람 기록',
         empty: ui.empty({ text: '아직 서류를 열람한 사람이 없어요' }),
@@ -254,15 +255,15 @@
     const reject = rejectBox();
     return ui.panel({
       title: '3. 승인',
-      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '주문할 때 결제 매장은 신청까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
+      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '선불 결제 매장은 신청까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
       actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length, why: !a.docs.length ? '받은 서류가 있어야 보완을 요청할 수 있어요' : null })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않았어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
-        ${!closed && !drafting && blocked ? ui.msg('주문할 때 결제 매장이라 신청이 끝나야 승인할 수 있어요', 'warn') : ''}
+        ${!closed && !drafting && blocked ? ui.msg('선불 결제 매장이라 신청이 끝나야 승인할 수 있어요', 'warn') : ''}
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니에요. 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
-          { label: '주문할 때 결제 신청', value: ui.badge(a.contract) },
+          { label: '선불 결제 신청', value: ui.badge(a.contract) },
           { label: '지금 할 일', value: info.nowName ? html`${info.nowName} <span class="muted tnum">전체 ${info.total}단계 중 ${info.done}단계 마침</span>` : '모두 마침' },
         ], 3)}
         <div class="inline-edit"><div class="inline-edit-head"><h3>동의 이력</h3></div>${a.consents.map((c) => html`<div class="consent-row"><span>${c.name}</span><span class="tnum ${c.at ? '' : 'muted'}">${c.at ? fmt.dt(c.at) : '미동의'}</span></div>`)}</div>

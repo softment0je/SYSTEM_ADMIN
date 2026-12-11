@@ -56,6 +56,30 @@
   App.adminPatch = (fn) => { const a = aread(); a.agencies = a.agencies || {}; a.orders = a.orders || {}; a.brands = a.brands || {}; fn(a); localStorage.setItem(AKEY, JSON.stringify(a)); aapply(); };
   aapply();
 
+  /* 비즈사이트에서 바꾼 브랜드 정보와 그룹관(이름, 설명, 이미지, 그룹관 매장 및 노출 순서, 새 그룹관). 관리자사이트도 같은 값을 읽는다 (2026-12-11) */
+  const BKEY = 'qro.bizSync';
+  const bread = () => { try { return JSON.parse(localStorage.getItem(BKEY) || '{}'); } catch (e) { return {}; } };
+  const bapply = () => {
+    const b = bread();
+    (b.newGroups || []).forEach((g) => { if (!D.groups.find((x) => x.id === g.id)) D.groups.unshift({ ...g }); });
+    Object.entries(b.brands || {}).forEach(([id, v]) => { const x = D.brands.find((y) => y.id === id); if (x) Object.assign(x, JSON.parse(JSON.stringify(v))); });
+    Object.entries(b.groups || {}).forEach(([id, v]) => {
+      const g = D.groups.find((x) => x.id === id);
+      if (!g) return;
+      const { members, ...rest } = v;
+      Object.assign(g, rest);
+      if (!members) return;
+      /* 그룹관 매장: 목록에 있는 매장만 넣고, 노출 순서는 매장 배열에서 그룹관 매장이 차지한 자리에 새 순서대로 채운다 */
+      D.stores.forEach((s) => { const has = s.groupIds.includes(id); const want = members.includes(s.code); if (has && !want) s.groupIds = s.groupIds.filter((x) => x !== id); if (!has && want) s.groupIds = [...s.groupIds, id]; });
+      const list = members.map((c) => D.stores.find((s) => s.code === c)).filter(Boolean);
+      const slots = list.map((s) => D.stores.indexOf(s)).sort((x, y) => x - y);
+      list.forEach((s, i) => { D.stores[slots[i]] = s; });
+    });
+  };
+  App.bizRead = bread;
+  App.bizPatch = (fn) => { const b = bread(); b.brands = b.brands || {}; b.groups = b.groups || {}; b.newGroups = b.newGroups || []; fn(b); localStorage.setItem(BKEY, JSON.stringify(b)); bapply(); };
+  bapply();
+
   /* 다른 탭(사장님사이트)에서 바꾸면 이 탭에도 바로 반영한다 */
-  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === AKEY) { App.syncApplyAll(); aapply(); if (App.ctx) App.render(); } });
+  window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === AKEY || e.key === BKEY) { App.syncApplyAll(); aapply(); bapply(); if (App.ctx) App.render(); } });
 })();

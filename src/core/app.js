@@ -268,6 +268,8 @@
   });
 
   /* 권한: 로그인한 계정의 역할에 허용된 메뉴만 연다. 보기만 허용한 메뉴에서는 조회 말고는 막는다 (2026-12-08 결정) */
+  /* 결제 시점은 데이터 값(주문할 때 결제/나중에 결제)을 그대로 두고, 관리자사이트 화면에는 선불 결제/후불 결제로 보여 준다 (2026-12-11) */
+  App.payLabel = (v) => ({ '주문할 때 결제': '선불 결제', '나중에 결제': '후불 결제' }[v] || v);
   App.me = () => App.data.accounts.find((a) => a.id === App.state.accountId);
   App.roleOf = (acc) => App.data.roles.find((r) => r.id === acc.role);
   /* 대시보드는 모든 역할이 본다. 안의 숫자는 역할에 있는 메뉴만 보인다 */
@@ -290,7 +292,7 @@
   App.CS = { kakao: 'https://pf.kakao.com/_xfLdXX', phone: null };
   /* 주문할 때 결제를 고르면 신청 안내를 띄운다. 계약서 작성 및 제출 팝업은 나중에 붙인다 (2026-12-08 결정) */
   App.csGuide = async () => {
-    const ok = await App.modal({ title: '주문할 때 결제 신청 안내 링크를 열까요?', body: `주문할 때 결제는 신청을 마쳐야 주문을 받을 수 있어요. 사장님께 고객센터 카카오톡 채팅(${App.CS.kakao})을 안내해 계약을 진행해요${App.CS.phone ? `. 고객센터 전화 ${App.CS.phone}` : ''}`, ok: '카카오톡 채팅 열기', cancel: '닫기' });
+    const ok = await App.modal({ title: '선불 결제 신청 안내 링크를 열까요?', body: `선불 결제는 신청을 마쳐야 주문을 받을 수 있어요. 사장님께 고객센터 카카오톡 채팅(${App.CS.kakao})을 안내해 계약을 진행해요${App.CS.phone ? `. 고객센터 전화 ${App.CS.phone}` : ''}`, ok: '카카오톡 채팅 열기', cancel: '닫기' });
     if (ok) window.open(App.CS.kakao, '_blank', 'noopener');
   };
   /* 계약 만료: 단기 계약, 무상, 수수료형의 계약 종료일이 지나면 새 주문만 막는다. 사장님 로그인 및 매출 보기는 그대로 둔다 (2026-12-08 결정) */

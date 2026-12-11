@@ -220,3 +220,8 @@ tr.is-selected td { background: var(--brand-100); }
 .up-list li.is-ok span { color: var(--text-600); }
 .up-list li div { display: grid; gap: 2px; }
 .up-list small { font-size: var(--fs-label); color: var(--text-600); word-break: keep-all; }
+
+/* 서류 보기 팝업 (2026-12-11) */
+.doc-overlay { z-index: 90; }
+.doc-dialog { width: min(880px, calc(100vw - 64px)); max-height: calc(100vh - 64px); overflow: auto; padding: var(--sp-24); background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.doc-dialog .inline-edit-head { margin-bottom: var(--sp-16); }
