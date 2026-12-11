@@ -63,6 +63,15 @@
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  /* 한 페이지에 보여 줄 줄 수: 표마다 고를 수 있고, 고른 값은 브라우저에 남긴다 (2026-12-11) */
+  App.PAGE_SIZES = [20, 50, 100, 200];
+  App.pageSize = (key, def = 50) => {
+    try { const v = Number(JSON.parse(localStorage.getItem('qa.pageSize') || '{}')[key]); return App.PAGE_SIZES.includes(v) ? v : def; } catch (e) { return def; }
+  };
+  App.setPageSize = (key, v) => {
+    let m = {}; try { m = JSON.parse(localStorage.getItem('qa.pageSize') || '{}'); } catch (e) { m = {}; }
+    m[key] = Number(v); localStorage.setItem('qa.pageSize', JSON.stringify(m));
+  };
   App.paginate = (rows, page, size) => {
     const pages = Math.max(1, Math.ceil(rows.length / size));
     const p = Math.min(Math.max(1, page), pages);

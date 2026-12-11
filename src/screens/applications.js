@@ -38,7 +38,8 @@
       const base = L.showHidden ? all : all.filter((a) => !a.hidden);
       const counts = Object.fromEntries(CHIPS.map((c) => [c, c === '전체' ? base.filter((a) => a.status !== '반려').length : base.filter((a) => a.status === c).length]));
       const rows = base.filter((a) => (L.chip === '전체' ? a.status !== '반려' : a.status === L.chip));
-      const pg = App.paginate(App.presort('가입 신청', rows), L.page, PAGE);
+      const size = App.pageSize('applications', PAGE);
+      const pg = App.paginate(App.presort('가입 신청', rows), L.page, size);
       const f = L.d;
       const bad = f.from && f.to && f.from > f.to;
       const sel = (key, label, options, w = 'm') => ui.field({ label, forId: 'ap-' + key, control: ui.select({ id: 'ap-' + key, value: f[key], w, placeholder: '전체', on: 'f', options }) });
@@ -74,7 +75,7 @@
               { key: 'status', label: '상태', width: 136, render: (a) => html`${ui.badge(a.status)}${a.hidden ? html` ${ui.badge('숨김')}` : ''}` },
             ],
           }),
-          total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'page',
+          total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'page', size, sizeAction: 'pageSize',
         })}
       </div>`;
     },
@@ -85,6 +86,7 @@
       reset: () => { L.f = { ...EMPTY_F }; L.d = { ...EMPTY_F }; L.chip = '전체'; L.page = 1; App.render(); },
       chip: (el, v) => { L.chip = v; L.page = 1; App.render(); },
       showHidden: (el, on) => { L.showHidden = on; L.page = 1; App.render(); },
+      pageSize: (el) => { App.setPageSize('applications', el.value); L.page = 1; App.render(); },
       page: (el, v) => { L.page = Number(v); App.render(); },
     },
   };

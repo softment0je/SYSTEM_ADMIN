@@ -52,7 +52,7 @@
     actions: {
       sel: (el, on) => { const c = el.dataset.value; if (on) Q.sel.add(c); else Q.sel.delete(c); App.render(); },
       selAll: (el, on) => {
-        const pageRows = App.paginate(qrScreen.filtered().filter((q) => qrScreen.state.chip === '전체' || q.status === qrScreen.state.chip), qrScreen.state.page, 50).rows;
+        const pageRows = App.paginate(qrScreen.filtered().filter((q) => qrScreen.state.chip === '전체' || q.status === qrScreen.state.chip), qrScreen.state.page, App.pageSize('qr', 50)).rows;
         pageRows.forEach((q) => (on ? Q.sel.add(q.code) : Q.sel.delete(q.code)));
         App.render();
       },

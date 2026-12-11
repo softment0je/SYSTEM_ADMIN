@@ -407,3 +407,9 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .chip.chip-tone.is-active.tone-brand { background: var(--brand-100); border-color: var(--brand-600); }
 .chip.chip-tone.is-active.tone-neutral { background: var(--line-100); border-color: var(--text-600); color: var(--text-900); }
 .chip.chip-tone .chip-count, .chip.chip-tone.is-active .chip-count { color: inherit; opacity: .8; }
+
+/* 표 아래 줄: 건수, 보고 있는 범위, 한 페이지 줄 수 (2026-12-11) */
+.table-foot > div:first-child { display: flex; align-items: center; gap: var(--sp-12); }
+.foot-range { color: var(--text-600); }
+.table-foot .select { height: 32px; }
+.pager button svg + svg { margin-left: -10px; }

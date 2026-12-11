@@ -155,7 +155,8 @@
       const base = App.viewRows(ctx, filtered());
       const counts = Object.fromEntries(CHIPS.map((c) => [c, base.filter(CHIP_TEST[c]).length]));
       const rows = base.filter(CHIP_TEST[S.chip]);
-      const pg = App.paginate(App.presort('매장 목록', rows), S.page, PAGE);
+      const size = App.pageSize('stores', PAGE);
+      const pg = App.paginate(App.presort('매장 목록', rows), S.page, size);
       S.rowNo = new Map(rows.map((x, i) => [x.code, i + 1]));
       S.page = pg.page;
 
@@ -171,7 +172,7 @@
           key: 'stores',
           viewport: true,
           table: ui.table({ columns: columns(), rows: pg.rows, rowKey: 'code', sticky: 5, rowHref: (s) => `#/stores/${s.code}`, empty, label: '매장 목록' }),
-          total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'page',
+          total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'page', size, sizeAction: 'pageSize',
         })}
       </div>`;
     },
@@ -189,6 +190,7 @@
       search: () => { S.f = { ...S.d }; S.qk = S.qkD; S.page = 1; App.render(); },
       toggle: () => { S.open = !S.open; App.render(); },
       chip: (el, v) => { S.chip = v; S.page = 1; App.render(); },
+      pageSize: (el) => { App.setPageSize('stores', el.value); S.page = 1; App.render(); },
       page: (el, v) => { S.page = Number(v); App.render(); const sc = document.querySelector('[data-keep-scroll="stores"]'); if (sc) sc.scrollTop = 0; },
       colEye: (el, k) => { if (PINNED.includes(k)) return; if (S.hidden.has(k)) S.hidden.delete(k); else S.hidden.add(k); App.render(); },
       colQ: (el, v) => { S.colQ = v; App.render(); },

@@ -15,6 +15,9 @@
     { key: 'popup', name: '접속 팝업 이미지', where: '그룹관에 들어올 때 한 번 떠요', spec: '규격을 정하는 중이에요', cls: 'is-popup' },
     { key: 'strip', name: '공통 띠배너', where: '그룹관 매장마다 메뉴판 위에 같은 띠배너가 보여요', spec: '가로 6 : 세로 1 (1005 × 168px), 비율이 다르면 올릴 수 없어요', cls: 'is-strip' },
   ];
+  /* 사장님사이트 보기처럼, 그룹관을 고치는 브랜드 권한의 비즈사이트로 바로 간다 (2026-12-11)
+     비즈사이트 화면이 아직 없어 자리만 잡아 둔다 */
+  const bizOpen = (brandId) => ui.button({ label: `${App.brand(brandId).name} 비즈사이트 보기`, icon: 'external', disabled: true, why: '비즈사이트를 만들면 이 브랜드 권한으로 바로 열려요' });
   const bizBtn = (label = '비즈사이트에서 수정') => ui.button({ label, disabled: true, title: '비즈사이트를 만들면 열려요' });
 
   /* ---------- 5. 그룹관 관리: 목록 ---------- */
@@ -165,7 +168,7 @@
       const addRow = G.adding ? html`<div class="inline-edit" style="margin-top:0;border-top:0;padding:0 0 var(--sp-16)"><div class="inline-edit-head"><h3>매장 추가</h3><div class="btn-group">${ui.button({ label: '취소', action: 'addCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'addSave', disabled: !G.pick })}</div></div>
         ${candidates.length ? ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'pick', placeholder: '매장 선택', options: candidates.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })), label: '넣을 매장' }) : lockedN ? '' : ui.msg(`${App.brand(g.brandId).name} 소속 매장을 모두 넣었어요`, 'ok')}${lockedMsg}</div>` : '';
       return html`<div class="page">
-        ${ui.pageHead({ back, title: g.name })}
+        ${ui.pageHead({ back, title: g.name, actions: bizOpen(g.brandId) })}
         <div class="gp-layout"><div class="stack">
           ${ui.panel({ title: '기본 정보', actions: bizBtn(), body: info })}
           ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}${ui.tip([m.where])}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}

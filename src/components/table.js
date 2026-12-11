@@ -136,11 +136,12 @@
 
   /* 표 카드: 남은 높이를 채우고 표 안에서 스크롤. 아래 줄에 건수와 페이지 번호 */
   /* viewport: 페이지는 스크롤되고, 표 카드는 화면 한 장 높이를 갖고 안쪽에서 스크롤한다 (위에 검색 조건이 많은 화면용) */
-  ui.tableCard = ({ toolbar, table, total, page, pages, pageAction, footLeft, key = 'list', viewport }) => html`<div class="table-card${viewport ? ' table-card-viewport' : ''}">${
+  /* size: 한 페이지 줄 수를 고르는 칸. sizeAction을 넘기면 건수 옆에 'N개씩 보기'가 붙는다 */
+  ui.tableCard = ({ toolbar, table, total, page, pages, pageAction, footLeft, key = 'list', viewport, size, sizeAction }) => html`<div class="table-card${viewport ? ' table-card-viewport' : ''}">${
     toolbar ? html`<div class="table-toolbar">${toolbar}</div>` : ''
   }<div class="table-scroll" data-keep-scroll="${key}">${table}</div><div class="table-foot"><div>${
-    footLeft || html`총 <b class="tnum">${fmt.num(total)}</b>건`
-  }</div>${pageAction ? ui.pagination({ page, pages, action: pageAction }) : ''}</div></div>`;
+    footLeft || html`총 <b class="tnum">${fmt.num(total)}</b>건${size && total ? html`<span class="foot-range tnum">${fmt.num((page - 1) * size + 1)}~${fmt.num(Math.min(total, page * size))}</span>` : ''}`
+  }${sizeAction ? ui.select({ id: 'ps-' + key, value: size, w: 's', on: sizeAction, label: '한 페이지에 보여 줄 줄 수', options: App.PAGE_SIZES.map((n) => ({ value: n, label: `${n}개씩 보기` })) }) : ''}</div>${pageAction ? ui.pagination({ page, pages, action: pageAction }) : ''}</div></div>`;
 
   ui.pagination = ({ page, pages, action }) => {
     if (pages <= 1) return '';
@@ -150,9 +151,11 @@
     const nums = [];
     for (let i = s; i <= e; i++) nums.push(i);
     return html`<nav class="pager" aria-label="페이지">
+      <button ${attrs({ type: 'button', 'data-action': action, 'data-value': 1, disabled: page <= 1, 'aria-label': '첫 페이지', title: '첫 페이지' })}>${ui.icon('chevronLeft', 16)}${ui.icon('chevronLeft', 16)}</button>
       <button ${attrs({ type: 'button', 'data-action': action, 'data-value': page - 1, disabled: page <= 1, 'aria-label': '이전 페이지' })}>${ui.icon('chevronLeft', 16)}</button>
       ${nums.map((n) => html`<button ${attrs({ type: 'button', class: n === page ? 'is-active' : null, 'data-action': action, 'data-value': n, 'aria-current': n === page ? 'page' : null })}>${n}</button>`)}
       <button ${attrs({ type: 'button', 'data-action': action, 'data-value': page + 1, disabled: page >= pages, 'aria-label': '다음 페이지' })}>${ui.icon('chevronRight', 16)}</button>
+      <button ${attrs({ type: 'button', 'data-action': action, 'data-value': pages, disabled: page >= pages, 'aria-label': '마지막 페이지', title: `마지막 페이지 ${pages}` })}>${ui.icon('chevronRight', 16)}${ui.icon('chevronRight', 16)}</button>
     </nav>`;
   };
 })();

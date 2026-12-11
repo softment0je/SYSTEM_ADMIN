@@ -170,7 +170,7 @@
       stSel: (el, on) => { const id = el.dataset.value; if (on) T.sel.add(id); else T.sel.delete(id); App.render(); },
       stSelAll: (el, on) => {
         const L = settleScreen.state;
-        const pageRows = App.paginate(settleScreen.filtered().filter((x) => L.chip === '전체' || x.status === L.chip), L.page, 50).rows;
+        const pageRows = App.paginate(settleScreen.filtered().filter((x) => L.chip === '전체' || x.status === L.chip), L.page, App.pageSize('se', 50)).rows;
         pageRows.forEach((x) => (on ? T.sel.add(x.id) : T.sel.delete(x.id)));
         App.render();
       },
