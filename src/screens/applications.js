@@ -253,15 +253,15 @@
     const reject = rejectBox();
     return ui.panel({
       title: '3. 승인',
-      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '먼저 결제 매장은 전자결제 계약까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
+      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '먼저 결제 매장은 주문할 때 결제 신청까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
       actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않았어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
-        ${!closed && !drafting && blocked ? ui.msg('먼저 결제 매장이라 전자결제 계약이 끝나야 승인할 수 있어요', 'warn') : ''}
+        ${!closed && !drafting && blocked ? ui.msg('먼저 결제 매장이라 주문할 때 결제 신청이 끝나야 승인할 수 있어요', 'warn') : ''}
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니에요. 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
-          { label: '전자결제 계약', value: ui.badge(a.contract) },
+          { label: '주문할 때 결제 신청', value: ui.badge(a.contract) },
           { label: '남은 단계', value: `${info.total - info.done}단계${info.nowName ? ` (지금 할 일 ${info.nowName})` : ''}` },
         ], 3)}
         <div class="inline-edit"><div class="inline-edit-head"><h3>동의 이력</h3></div>${a.consents.map((c) => html`<div class="consent-row"><span>${c.name}</span><span class="tnum ${c.at ? '' : 'muted'}">${c.at ? fmt.dt(c.at) : '미동의'}</span></div>`)}</div>

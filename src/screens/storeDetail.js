@@ -92,7 +92,7 @@
           ${toNonSub && d.billingType === '단기 계약' ? ui.formRow({ label: '선납 금액', tip: ['비워 두거나 0을 넣을 수 있어요'], forId: 'sd-prepaid', control: ui.input({ id: 'sd-prepaid', value: d.prepaid, w: 's', max: 12, placeholder: '0', on: 'draft', bad: !!e.prepaid }), error: e.prepaid }) : ''}
           ${toNonSub ? ui.formRow({ label: '계약 종료일', tip: ['시작일은 적용 시작일이에요'], forId: 'sd-end', control: ui.input({ id: 'sd-end', type: 'date', value: d.end, w: 's', on: 'draft', bad: !!e.end }), error: e.end }) : ''}
         </div>
-        ${d.payTiming === '먼저 결제' && s.payTiming !== '먼저 결제' ? ui.msg('먼저 결제로 바꾸면 전자결제 계약이 필요하고 결제 수수료를 받아요', 'warn') : ''}
+        ${d.payTiming === '먼저 결제' && s.payTiming !== '먼저 결제' ? ui.msg('먼저 결제로 바꾸면 주문할 때 결제 신청을 마쳐야 하고 결제 수수료를 받아요', 'warn') : ''}
       </div>` : '';
       org = html`<div class="form-grid">
         ${ui.formRow({ label: '기업', forId: 'sd-companyId', control: ui.select({ id: 'sd-companyId', value: d.companyId, on: 'draft', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }) })}
@@ -104,7 +104,7 @@
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
         ${ui.formRow({ label: '결제 시점', tip: ['먹고가기만 고를 수 있어요. 포장하기 및 픽업은 먼저 결제예요'], forId: 'sd-payTiming', control: timingOpts.length ? ui.select({ id: 'sd-payTiming', value: d.payTiming, w: 's', on: 'draft', options: timingOpts, disabled: timingOpts.length < 2 }) : html`<span class="muted">비주문형은 결제가 없어요</span>` })}
-      </div>${!s.opForm && d.payTiming === '먼저 결제' && s.stages[5] !== 'done' ? ui.msg('전자결제 계약을 마치면 먼저 결제 주문을 받을 수 있어요', 'warn') : ''}${extra}`;
+      </div>${!s.opForm && d.payTiming === '먼저 결제' && s.stages[5] !== 'done' ? ui.msg('주문할 때 결제 신청을 마치면 먼저 결제 주문을 받을 수 있어요', 'warn') : ''}${extra}`;
     } else {
       org = ui.kv([
         { label: '기업', value: App.company(b.companyId).name }, { label: '소속 브랜드', value: b.name },
@@ -382,7 +382,7 @@
       const fd = App.freeDaysOf(s);
       parts.push(ui.panel({
         title: '구독',
-        actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay })}`,
+        actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay })}`,
         body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad') : ''}${convMsg(s)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           { label: '결제일', value: s.conv ? '매월 1일' : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
@@ -821,7 +821,7 @@
         if (k) {
           const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${mName(m)} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
           App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 수정했어요. 사유: ${d.reason.trim()}`);
-        } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
+        } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${s.payTiming !== '먼저 결제' ? `. 결제 시점을 ${s.payTiming || '나중에 결제'}에서 먼저 결제로 바꿨어요` : ''}${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
         S.pg = null; App.dirty = false;
         App.toast(k ? '결제 연동을 수정했어요' : '전자결제 계약을 완료했어요');
         App.render();

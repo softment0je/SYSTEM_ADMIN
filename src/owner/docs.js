@@ -54,14 +54,14 @@
       const join = ui.panel({ title: '가입 서류', flush: true, body: html`<div class="o-doc-list">${row('사업자등록증', st.bizDoc, 'dc.biz')}</div>` });
 
       const preActions = prepayOn ? (p ? ui.badge(p.status, p.status === '계약 완료' ? 'ok' : 'warn') : '')
-        : ui.button({ label: '먼저 결제 신청', size: 'sm', variant: preReady ? 'primary' : 'secondary', action: 'dc.apply', disabled: !preReady });
+        : ui.button({ label: '신청하기', size: 'sm', variant: preReady ? 'primary' : 'secondary', action: 'dc.apply', disabled: !preReady });
       const pre = ui.panel({
-        title: '먼저 결제 서류',
+        title: '주문할 때 결제 신청 서류',
         tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '신청하면 다음 절차를 카카오 알림톡으로 알려드려요'],
         actions: preActions,
         flush: true,
         body: html`<div class="o-doc-list">${PRE.map((k) => row(k, p && p.docs ? { name: p.docs[k], at: p.at } : pd[k], 'dc.pre', !!p))}</div>
-          ${!p && !preReady ? html`<p class="o-help o-doc-foot">먼저 결제를 쓸 때만 내요. 두 서류를 모두 올리면 신청할 수 있어요</p>` : ''}`,
+          ${!p && !preReady ? html`<p class="o-help o-doc-foot">주문할 때 결제를 쓸 때만 내요. 두 서류를 모두 올리면 신청할 수 있어요</p>` : ''}`,
       });
 
       const fx = O.docFix();
@@ -97,9 +97,9 @@
     O.st.prepay = { status: '서류 제출', at: App.TODAY, docs: Object.fromEntries(PRE.map((k) => [k, pd[k].name])) }; O.save();
     const stages = s.stages.slice(); if (stages[5] === 'na') stages[5] = 'wait';
     O.set({ stages, prepayAt: App.TODAY });
-    O.log('상태 변경', '사장님이 먼저 결제를 신청하고 통장 사본 및 대표자 신분증을 냈어요');
+    O.log('상태 변경', '사장님이 주문할 때 결제를 신청하고 통장 사본 및 대표자 신분증을 냈어요');
     App.render();
-    const ok = await App.modal({ title: '고객센터 카카오톡 채팅을 열까요?', body: '먼저 결제를 신청했어요. 계약 안내는 카카오톡으로 보내 드려요', ok: '카카오톡 채팅 열기', cancel: '닫기' });
+    const ok = await App.modal({ title: '고객센터 카카오톡 채팅을 열까요?', body: '주문할 때 결제를 신청했어요. 다음 절차를 카카오 알림톡으로 알려드려요', ok: '카카오톡 채팅 열기', cancel: '닫기' });
     if (ok) window.open(App.CS.kakao, '_blank', 'noopener');
   };
 })();

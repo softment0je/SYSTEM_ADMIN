@@ -12,17 +12,17 @@
     const info = [
       { sub: `가입일 ${fmt.date(s.createdAt)}` },
       { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올리면 QR카드를 보내 드려요', link: st.bizDoc ? null : { label: '올리기', href: '#/docs' } },
-      { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
+      { sub: s.payTiming === '먼저 결제' ? '주문할 때 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${App.josa(s.payMethod, '을', '를')} 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
-      { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '먼저 결제를 쓸 수 있어요' : '먼저 결제 신청을 확인하고 있어요', link: s.stages[5] === 'na' ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },
+      { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '손님이 주문할 때 결제할 수 있어요' : '신청을 확인하고 있어요', link: s.stages[5] === 'na' ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },
       { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
     const now = App.stageInfo(s.stages).now;
     /* 5번 단계: 가입 때 먼저/나중에 결제를 고르지 않으므로 '해당 없음'으로 정하지 않고 '선택'으로 둔다. 진행률에는 세지 않는다. 주문을 받지 않는 매장만 해당 없음 (2026-12-11) */
     const opt = (v, i) => i === 5 && v === 'na' && s.opForm !== '비주문형';
-    return App.stageList(s.stages).map(({ i, no, v }) => ({ i, no, name: i === 5 ? '먼저 결제 신청' : App.STAGES[i], v, now: i === now, opt: opt(v, i), ...info[i] }));
+    return App.stageList(s.stages).map(({ i, no, v }) => ({ i, no, name: App.STAGES[i], v, now: i === now, opt: opt(v, i), ...info[i] }));
   }
 
   /* 단계 번호 자리에 상태를 그림으로: 마침은 채운 원에 체크, 지금 할 일은 파란 테두리 번호, 남은 단계는 회색 번호, 해당 없음은 점선 원에 가로줄 */
