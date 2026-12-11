@@ -26,13 +26,13 @@
 .user-name { font-weight: 600; line-height: 1.3; }
 .user-org { font-size: var(--fs-label); color: var(--text-600); line-height: 1.3; }
 
-.sidebar { display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line-200); overflow-y: auto; padding: var(--sp-12) var(--sp-12) var(--sp-16); }
+.sidebar { display: flex; flex-direction: column; background: var(--canvas); border-right: 0; overflow-y: auto; padding: var(--sp-12) var(--sp-12) var(--sp-16); }
 .nav-group + .nav-group { margin-top: var(--sp-8); }
 .skip-link { position: fixed; top: var(--sp-8); left: var(--sp-8); z-index: 200; padding: var(--sp-8) var(--sp-12); background: var(--brand-600); color: var(--surface); border-radius: var(--r-control); transform: translateY(-200%); }
 .skip-link:focus { transform: none; text-decoration: none; }
 .nav-group-title { display: flex; align-items: center; gap: var(--sp-8); padding: var(--sp-8) var(--sp-12) var(--sp-4); color: var(--text-600); font-size: var(--fs-label); font-weight: 600; }
 .nav-item { display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 var(--sp-12) 0 var(--sp-32); border-radius: var(--r-control); color: var(--text-600); font-weight: 500; }
-.nav-item:hover { background: var(--canvas); color: var(--text-900); text-decoration: none; }
+.nav-item:hover { background: var(--line-200); color: var(--text-900); text-decoration: none; }
 .nav-item.is-active { background: var(--brand-100); color: var(--brand-600); font-weight: 700; }
 .nav-count { font-size: var(--fs-label); font-variant-numeric: tabular-nums; color: var(--text-600); }
 .nav-item.is-active .nav-count { color: var(--brand-600); }
@@ -81,7 +81,7 @@
 
 /* 메뉴 묶음 접기: 제목 줄 전체가 버튼 */
 button.nav-group-title { width: 100%; border: 0; background: none; cursor: pointer; border-radius: var(--r-control); text-align: left; font-family: inherit; }
-button.nav-group-title:hover:not(:disabled) { background: var(--canvas); color: var(--text-900); }
+button.nav-group-title:hover:not(:disabled) { background: var(--line-200); color: var(--text-900); }
 button.nav-group-title:disabled { cursor: default; opacity: 1; }
 .nav-fold { margin-left: auto; display: inline-flex; color: var(--text-400); }
 /* 맨 위 대시보드 한 줄: 묶음 제목과 같은 들여쓰기에 아이콘 */
