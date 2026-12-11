@@ -363,7 +363,7 @@
         const prev = O.st.settleAcc;
         const next = { bank: A.bank, last4: digits.slice(-4), holder: A.holder.trim(), at: App.TODAY, verified: true, doc: A.doc };
         if (prev) {
-          const ok = await App.modal({ title: '정산 계좌를 바꿀까요?', body: `다음 입금부터 ${App.ro(`${next.bank} ****${next.last4}`)} 보내요`, ok: '바꾸기', cancel: '닫기' });
+          const ok = await App.modal({ title: '정산 계좌를 바꿀까요?', body: `다음 입금부터 ${App.ro(`${next.bank} ****${next.last4}`)} 보내 드려요`, ok: '바꾸기', cancel: '닫기' });
           if (!ok) return;
         }
         O.st.settleAccLog.unshift({ id: 'AL' + Date.now(), at: App.nowStamp(), from: prev ? `${prev.bank} ****${prev.last4}` : null, to: `${next.bank} ****${next.last4}`, by: `${O.store().owner} 사장님` });

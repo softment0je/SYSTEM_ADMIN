@@ -185,7 +185,7 @@
   const priceVat = () => { const p = (PLANS.find((x) => x.label === S.plan) || PLANS[0]).price; return (p + Math.floor(p / 10)).toLocaleString(); };
   const VIEWS = {
     who: () => ({ title: '어떤 분이신가요?', lead: '해당하는 것을 골라 주세요', body: opts('who', ['매장 사장님이에요', '브랜드 본사예요', '행사 주최사예요']), ok: !!S.who }),
-    where: () => ({ title: '매장을 어떻게 운영하세요?', lead: '운영 방식에 맞는 가입 방법으로 안내해요', body: opts('where', ['한곳에 고정된 매장이에요', '푸드트럭이나 행사 부스처럼 옮겨 다녀요'])
+    where: () => ({ title: '매장을 어떻게 운영하세요?', lead: '운영 방식에 맞는 가입 방법을 안내해 드릴게요', body: opts('where', ['한곳에 고정된 매장이에요', '푸드트럭이나 행사 부스처럼 옮겨 다녀요'])
       /* 옮겨 다니는 매장을 고르면 바로 아래에 다음 단계를 알려 준다 */
       + (S.where === '푸드트럭이나 행사 부스처럼 옮겨 다녀요' ? '<p class="pick-note">이 경우 담당자와 상담한 뒤 가입해요. 연락처를 남기면 담당자가 연락드려요</p>' : ''), ok: !!S.where }),
     /* 여기서 정한 아이디와 비밀번호가 앞으로 사장님사이트 로그인 계정이 된다 (2026-12-08 결정 45) */
@@ -307,7 +307,7 @@
     card.innerHTML = `<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>
       <div class="body"><div class="done-mark">${CHECK}</div>
       <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입을 마쳤어요'}</h1>
-      <p class="lead">${a.kind === 'consult' ? '담당자가 남긴 연락처로 연락해요' : (a.docs.includes('사업자등록증') ? 'QR카드를 만들어 보내 드려요' : '사장님사이트에서 사업자등록증을 올리면<br>QR카드를 만들어 보내 드려요') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
+      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : (a.docs.includes('사업자등록증') ? 'QR카드를 만들어 보내 드려요' : '사장님사이트에서 사업자등록증을 올리면<br>QR카드를 만들어 보내 드려요') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <p class="move"><b id="left">${left}</b>초 뒤 ${toOwner ? '사장님사이트' : '관리자사이트'}로 이동해요</p>
       <div class="move-bar"><i></i></div></div>
