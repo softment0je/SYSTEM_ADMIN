@@ -60,7 +60,7 @@
 .page > .o-stats { background: var(--surface); border-top: 1px solid var(--line-300); border-bottom: 1px solid var(--line-200); padding: var(--sp-16) var(--sp-24); }
 .o-stat { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
 .o-stat > span { font-size: var(--fs-body); color: var(--text-600); }
-.o-stat > b { font-size: var(--fs-stat); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.o-stat > b { font-size: var(--fs-stat); font-weight: 700; white-space: nowrap; } /* 숫자는 자르지 않는다. 칸이 좁으면 글자를 줄인다 (2026-12-11) */
 .o-stats.is-3 .o-stat .o-acc { font-size: var(--fs-section); }
 .o-list { display: flex; flex-direction: column; }
 .o-list-row { display: flex; align-items: center; gap: var(--sp-12); min-height: 48px; padding: var(--sp-8) var(--sp-24); border-bottom: 1px solid var(--line-100); color: var(--text-900); }
@@ -396,3 +396,5 @@ body { font-size: var(--fs-body); }
 /* 좁은 칸(홈 오른쪽 '오늘')에서는 금액이 잘리지 않게 숫자를 한 단계 줄인다 */
 .o-stats { container-type: inline-size; }
 @container (max-width: 520px) { .o-stat > b { font-size: 21px; } }
+@container (max-width: 640px) { .o-stats.is-4 .o-stat > b { font-size: 19px; } }
+@container (max-width: 440px) { .o-stat > b { font-size: 18px; } }

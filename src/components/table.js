@@ -69,6 +69,37 @@
     return html`<table ${attrs({ class: 'table', style: `min-width:${minWidth}px`, 'aria-label': label })}>${head}<tbody>${body}</tbody>${foot && rows.length ? html`<tfoot>${foot}</tfoot>` : ''}</table>`;
   };
 
+  /* 그린 뒤 표 칸이 잘리는지 재서 열을 넓힌다 (2026-12-11). 정한 너비는 최소값으로만 쓴다
+     배지, 버튼, 입력 칸, 링크 같은 요소와 제목 칸은 절대 자르지 않고, 글자는 1.6배까지 넓혀 본다.
+     그보다 긴 글자(긴 매장명, 에러 원문 등)만 말줄임으로 두고 마우스를 올리면 전체를 보여 준다 */
+  const KEEP = '.badge, .btn, button, input, select, .seg, .check, .dots, .tip, a';
+  App.fitTables = (root) => {
+    root.querySelectorAll('table.table').forEach((t) => {
+      const ths = [...t.querySelectorAll('thead th')];
+      if (!ths.length) return;
+      const rows = [...t.querySelectorAll('tbody tr:not(.empty-row)')];
+      let grew = 0;
+      ths.forEach((th, i) => {
+        if (th.classList.contains('filler') || !th.style.width) return;
+        const cur = th.getBoundingClientRect().width;
+        let need = th.scrollWidth;
+        let keep = need > th.clientWidth + 1;
+        rows.forEach((tr) => {
+          const td = tr.children[i];
+          if (!td || td.colSpan > 1 || td.scrollWidth <= td.clientWidth + 1) return;
+          const hard = !!td.querySelector(KEEP);
+          if (hard || td.scrollWidth <= cur * 1.6) { need = Math.max(need, td.scrollWidth); keep = true; } else if (!td.title) td.title = td.textContent.trim();
+        });
+        if (keep && need > cur) { th.style.width = Math.ceil(need + 2) + 'px'; grew += need + 2 - cur; }
+      });
+      if (grew) t.style.minWidth = (parseFloat(t.style.minWidth) || 0) + Math.ceil(grew) + 'px';
+    });
+    /* 표 밖에서 말줄임으로 잘린 글자도 마우스를 올리면 전체를 보여 준다 */
+    root.querySelectorAll('.o-list-title, .cell-link, [class*="-name"], [class*="-title"]').forEach((e) => {
+      if (!e.title && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow === 'ellipsis') e.title = e.textContent.trim();
+    });
+  };
+
   /* 표 카드: 남은 높이를 채우고 표 안에서 스크롤. 아래 줄에 건수와 페이지 번호 */
   /* viewport: 페이지는 스크롤되고, 표 카드는 화면 한 장 높이를 갖고 안쪽에서 스크롤한다 (위에 검색 조건이 많은 화면용) */
   ui.tableCard = ({ toolbar, table, total, page, pages, pageAction, footLeft, key = 'list', viewport }) => html`<div class="table-card${viewport ? ' table-card-viewport' : ''}">${

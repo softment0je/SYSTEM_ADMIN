@@ -170,6 +170,7 @@
       if (el) { el.focus(); try { if (focus.s != null) el.setSelectionRange(focus.s, focus.e); } catch (e) { /* 날짜 칸 등 */ } }
     }
     if (App.shakeNext) { App.shakeNext = false; App.shake(root); }
+    if (App.fitTables) App.fitTables(root);
     stickyOffsets(root);
     lockReadOnly(root);
     fitPopovers(root);
