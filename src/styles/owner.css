@@ -347,3 +347,5 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-toggle-name.is-locked { color: var(--text-400); }
 .o-lock { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-label); color: var(--text-400); }
 .o-en-kinds { font-weight: 600; margin-top: var(--sp-8); }
+
+.o-step-note { font-size: 13px; color: var(--text-500); word-break: keep-all; }

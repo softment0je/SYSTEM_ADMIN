@@ -21,8 +21,10 @@
     ];
     const now = App.stageInfo(s.stages).now;
     /* 5번 단계: 가입 때 먼저/나중에 결제를 고르지 않으므로 '해당 없음'으로 정하지 않고 '선택'으로 둔다. 진행률에는 세지 않는다. 주문을 받지 않는 매장만 해당 없음 (2026-12-11) */
-    const opt = (v, i) => i === 5 && v === 'na' && s.opForm !== '비주문형';
-    return App.stageList(s.stages).map(({ i, no, v }) => ({ i, no, name: App.STAGES[i], v, now: i === now, opt: opt(v, i), ...info[i] }));
+    const opt = (v, i) => i === 5 && v !== 'done' && s.opForm !== '비주문형' && s.payTiming !== '먼저 결제';
+    /* 6단계는 사장님이 이름만 보고 무엇을 신청하는지 알게 풀어 쓰고, 나중에 결제만 쓰는 매장에는 하지 않아도 되는 단계임을 함께 적는다 (2026-12-11) */
+    const NAME = { 5: '손님이 주문할 때 결제(선불) 신청' };
+    return App.stageList(s.stages).map(({ i, no, v }) => ({ i, no, name: NAME[i] || App.STAGES[i], v, now: i === now, opt: opt(v, i), note: opt(v, i) ? '손님이 매장에서 계산하는 후불 전용 매장은 신청하지 않아도 돼요' : '', ...info[i] }));
   }
 
   /* 단계 번호 자리에 상태를 그림으로: 마침은 채운 원에 체크, 지금 할 일은 파란 테두리 번호, 남은 단계는 회색 번호, 해당 없음은 점선 원에 가로줄 */
@@ -78,7 +80,7 @@
       const info = App.stageInfo(s.stages);
       const steps = ui.panel({
         title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
-        body: html`${cheer(info)}<div class="steps o-steps${H.anim ? ' is-anim' : ''}">${stepRows(s).map((r) => html`<div class="step o-step is-link${r.now ? ' is-now' : ''}${r.v === 'na' && !r.opt ? ' is-na' : ''}" role="link" tabindex="0" data-action="hm.go" data-enter="hm.go" data-href="${GO[r.i]}" aria-label="${r.name} 화면으로 가기">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span></div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.opt ? ui.badge('선택') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && (r.v !== 'na' || r.opt) ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span><span class="o-step-go">${ui.icon('chevronRight', 16)}</span></div>`)}</div>`,
+        body: html`${cheer(info)}<div class="steps o-steps${H.anim ? ' is-anim' : ''}">${stepRows(s).map((r) => html`<div class="step o-step is-link${r.now && !r.opt ? ' is-now' : ''}${r.v === 'na' && !r.opt ? ' is-na' : ''}" role="link" tabindex="0" data-action="hm.go" data-enter="hm.go" data-href="${GO[r.i]}" aria-label="${r.name} 화면으로 가기">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span>${r.note ? html`<span class="o-step-note">${r.note}</span>` : ''}</div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.opt ? ui.badge('선택 사항') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && (r.v !== 'na' || r.opt) ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span><span class="o-step-go">${ui.icon('chevronRight', 16)}</span></div>`)}</div>`,
       });
 
       const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');
