@@ -349,3 +349,52 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-en-kinds { font-weight: 600; margin-top: var(--sp-8); }
 
 .o-step-note { font-size: 13px; color: var(--text-500); word-break: keep-all; }
+
+/* 사장님사이트 읽기 쉽게: 주 사용층(40~60대)에 맞춰 글자를 한 단계 키우고, 보조 글자를 진하게, 묶음을 흰 면으로 띄운다.
+   이 파일은 owner.html만 읽으므로 관리자사이트 토큰은 그대로다 */
+:root {
+  --text-600: #4A515A;
+  --text-500: #5F6670;
+  --canvas: #F0F2F5;
+  --fs-stat: 26px;
+  --fs-title: 24px;
+  --fs-panel: 18px;
+  --fs-section: 16px;
+  --fs-body: 15px;
+  --fs-table: 14px;
+  --fs-label: 13px;
+  --fs-caption: 12px;
+  --control-h: 40px;
+  --sidebar-w: 224px;
+}
+body { font-size: var(--fs-body); }
+
+/* 묶음: 위아래 선 대신 흰 면과 옅은 그림자로 바닥과 나눈다 */
+.block-body, .page > .o-stats, .o-article { border: 0; border-radius: var(--r-card); box-shadow: var(--shadow-card); }
+.block-body.flush { border-radius: var(--r-card); }
+.block-head { margin-bottom: var(--sp-12); }
+.kv dt { background: var(--brand-050); color: var(--text-600); }
+.kv dt, .kv dd { padding-top: 12px; padding-bottom: 12px; }
+
+/* 좌측 메뉴: 묶음 이름과 메뉴 글자를 진하게, 선택한 메뉴는 브랜드 색 면으로 */
+.sidebar .nav-group-title { color: var(--text-900); font-size: var(--fs-table); font-weight: 700; }
+.sidebar .nav-group-title svg { color: var(--brand-600); }
+.sidebar .nav-item { height: 40px; color: var(--text-600); font-size: var(--fs-body); }
+.sidebar .nav-item.is-active { background: var(--brand-600); color: var(--surface); }
+.sidebar .nav-item.is-active svg { color: var(--surface); }
+.sidebar .nav-group + .nav-group { margin-top: var(--sp-12); }
+
+/* 요약 숫자는 굵고 크게, 라벨은 진한 회색 */
+.o-stat > span { color: var(--text-600); font-weight: 600; }
+.o-stat > b { font-weight: 800; letter-spacing: -0.01em; }
+.o-hero-big { font-size: 36px; }
+.o-hero-lead { color: var(--text-900); }
+.o-cheer-pct { font-size: 48px; }
+.o-cheer-msg { font-size: var(--fs-panel); }
+
+/* 홈 단계: 줄 사이 간격을 조금 더 */
+.o-step { padding-top: var(--sp-12); padding-bottom: var(--sp-12); }
+.o-step-text > b, .o-step-text > span:first-child { font-weight: 600; }
+/* 좁은 칸(홈 오른쪽 '오늘')에서는 금액이 잘리지 않게 숫자를 한 단계 줄인다 */
+.o-stats { container-type: inline-size; }
+@container (max-width: 520px) { .o-stat > b { font-size: 21px; } }
