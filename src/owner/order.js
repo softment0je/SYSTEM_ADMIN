@@ -353,7 +353,7 @@
           { key: 'address', label: '받는 주소', width: 280, grow: true },
         ],
         rows: dls,
-        empty: ui.empty({ text: 'QR카드를 보내면 배송 상태가 여기에 보여요' }),
+        empty: ui.empty({ text: 'QR카드를 보내 드리면 배송 상태가 여기에 보여요' }),
       });
       const usedFree = Math.min(18, cards.length);
       const amount = Q.qty * 2000;

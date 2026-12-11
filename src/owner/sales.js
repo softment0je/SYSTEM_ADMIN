@@ -90,7 +90,7 @@
           rows: o.items,
           foot: html`<tr><td>합계</td><td class="num tnum">${o.items.reduce((t, x) => t + x.qty, 0)}</td><td class="num tnum">${fmt.won(o.amount)}</td></tr>`,
         })}</div>` })}</div>
-        ${o.method ? ui.panel({ title: '정산', tip: '결제 수수료/VAT를 빼고 결제일에서 영업일 3일 뒤 입금해요', body: ui.kv([
+        ${o.method ? ui.panel({ title: '정산', tip: '결제 수수료/VAT를 빼고 결제일에서 영업일 3일 뒤 입금해 드려요', body: ui.kv([
           { label: '결제 금액', value: fmt.won(o.status === '취소' ? 0 : o.amount), num: true }, { label: `결제 수수료 (${fmt.pct(rate)})`, value: fee != null ? fmt.won(fee) : '-', num: true }, { label: 'VAT', value: vat != null ? fmt.won(vat) : '-', num: true },
           { label: '정산 금액', value: o.status === '취소' ? fmt.won(0) : html`<b>${fmt.won(o.amount - fee - vat)}</b>`, num: true }, { label: '입금 예정일', value: fmt.date(App.settleDate(o.date)), num: true },
         ]) }) : ''}`,
@@ -260,7 +260,7 @@
       });
       return O.page({
         title: '정산 내역',
-        tip: ['결제일에서 영업일 3일 뒤 정산 계좌로 입금해요', '결제 수수료는 결제수단별 수수료를 합한 금액이고 VAT는 별도예요'],
+        tip: ['결제일에서 영업일 3일 뒤 정산 계좌로 입금해 드려요', '결제 수수료는 결제수단별 수수료를 합한 금액이고 VAT는 별도예요'],
         actions: ui.button({ label: '엑셀로 받기', icon: 'download', action: 'st.xls' }),
         body: html`${nextHero(rows)}<div class="o-stats is-3">${[['입금 예정', fmt.won(due.reduce((t, x) => t + x.net, 0))], ['이번 달 입금', fmt.won(month.reduce((t, x) => t + x.net, 0))], ['입금 계좌', accLine()]].map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
           ${ui.tableCard({ table, total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'st.page', key: 'settle' })}`,
@@ -286,7 +286,7 @@
       const [y, m] = SC.ym.split('-');
       return O.page({
         title: '정산 달력',
-        tip: '입금일에 들어오는 정산 금액이에요. 주말/공휴일은 다음 영업일에 입금해요',
+        tip: '입금일에 들어오는 정산 금액이에요. 주말/공휴일은 다음 영업일에 입금해 드려요',
         body: html`${nextHero(rows)}<div class="cal-bar"><div class="cal-month">${ui.button({ title: '이전 달', icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'sc.move', value: -1 })}<b class="tnum">${y}년 ${Number(m)}월</b>${ui.button({ title: '다음 달', icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'sc.move', value: 1 })}${ui.button({ label: '이번 달', size: 'sm', action: 'sc.today' })}</div><div class="cal-sum"><span>이 달 입금 <b class="tnum is-out">${fmt.won(monthSum)}</b></span></div></div>
           <div class="table-card cal-card"><div class="cal">${['일', '월', '화', '수', '목', '금', '토'].map((d, i) => html`<div class="cal-head${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}">${d}</div>`)}${weeks.map((d) => {
             const w = new Date(d + 'T00:00:00').getDay();
@@ -342,7 +342,7 @@
       });
       return O.page({
         title: '정산 계좌',
-        tip: ['계좌번호는 뒤 4자리만 보여 줘요', '바꾼 계좌는 다음 입금부터 써요'],
+        tip: ['계좌번호는 뒤 4자리만 보여 드려요', '바꾼 계좌는 다음 입금부터 써요'],
         body: html`<div class="two-col o-even">${cur}${form}</div>${log}`,
       });
     },
