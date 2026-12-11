@@ -178,11 +178,11 @@ td .input, td .select { max-width: 100%; }
 .panel-body { padding: var(--sp-16) var(--sp-24) var(--sp-24); }
 .panel-body.flush { padding: 0; }
 .block-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); min-height: 36px; margin-bottom: var(--sp-8); }
-.block-body { background: var(--surface); border-top: 1px solid var(--line-300); border-bottom: 1px solid var(--line-200); padding: 20px var(--sp-24); } /* 위아래 여백을 같게 둬 짧은 내용도 가운데에 온다 (2026-12-11) */
+.block-body { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 20px var(--sp-24); } /* 위아래 여백을 같게 둬 짧은 내용도 가운데에 온다 (2026-12-11) */
 .block-body > :first-child { margin-top: 0; }
 .block-body > :last-child { margin-bottom: 0; }
 .block-body.flush, .block-body:has(> .kv:only-child) { padding: 0; }
-.block-body.flush { overflow: hidden; }
+.block-body.flush, .block-body:has(> .kv:only-child) { overflow: hidden; }
 .block-body.flush .table tbody tr:last-child td { border-bottom: 0; }
 /* 여백 없는 패널에서 표 바로 위에 두는 안내 한 줄: 표 칸 글자와 왼쪽을 맞추고 줄 가운데에 둔다 */
 .flush-msg { display: flex; align-items: center; min-height: 48px; padding: var(--sp-8) var(--sp-12); }
