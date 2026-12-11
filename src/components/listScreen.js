@@ -57,7 +57,7 @@
       title: cfg.title,
       state: L,
       filtered: () => cfg.rows().filter(pass),
-      onEnter(ctx) { L.page = 1; if (cfg.onEnter) cfg.onEnter(ctx, L); L.d = { ...L.f }; },
+      onEnter(ctx) { L.page = 1; if (cfg.chips && ctx && ctx.query.chip && cfg.chips.items.includes(ctx.query.chip)) L.chip = ctx.query.chip; if (cfg.onEnter) cfg.onEnter(ctx, L); L.d = { ...L.f }; },
       render(ctx) {
         const base = App.viewRows(ctx, cfg.rows().filter(pass));
         const counts = cfg.chips ? Object.fromEntries(cfg.chips.items.map((c) => [c, base.filter((r) => cfg.chips.test(r, c)).length])) : null;
