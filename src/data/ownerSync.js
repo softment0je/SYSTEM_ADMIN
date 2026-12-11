@@ -9,6 +9,10 @@
   App.hasBizDoc = (s) => !s.fromSignup || !!s.signupBizDoc || !!s.bizDocAt;
   const blank = () => ({ fields: {}, logs: [], bills: [], qrs: {}, deliveries: [] });
 
+  /* 사장님 계정 규칙: 아이디 영문 소문자와 숫자 4~20자, 비밀번호 영문과 숫자를 섞어 8~20자. 가입 화면(signup.html)도 같은 기준이다 (2026-12-11 결정) */
+  App.idOk = (v) => /^[a-z0-9]{4,20}$/.test(v || '');
+  App.pwOk = (v) => !!v && v.length >= 8 && v.length <= 20 && /[A-Za-z]/.test(v) && /\d/.test(v);
+
   App.OWNER_SYNC_KEY = KEY;
   App.syncAll = read;
   /* fn(patch, store) 안에서 patch 를 고치면 저장하고 바로 그 매장에 다시 덮는다 */

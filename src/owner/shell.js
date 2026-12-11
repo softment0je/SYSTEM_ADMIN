@@ -216,7 +216,8 @@
     App.render();
   };
 
-  /* 운영팀이 만들어 준 계정: 처음 비밀번호는 아이디와 같고, 처음 로그인하면 비밀번호를 바꿔야 들어간다 */
+  /* 운영팀이 만들어 준 계정과 관리자사이트에서 비밀번호를 초기화한 계정: 비밀번호가 아이디와 같고, 로그인하면 새 비밀번호를 정해야 들어간다
+     셀프 가입 매장은 가입 때 정한 비밀번호로 바로 들어간다 (2026-12-11 결정) */
   const F = { a: '', b: '', err: {} };
   App.screens.pwFirst = {
     title: '비밀번호 바꾸기',
@@ -225,7 +226,7 @@
       return html`<div class="o-login"><div class="o-login-card">
         <div class="o-login-brand">${App.logo(28)}<span>사장님사이트</span></div>
         <h1>새 비밀번호를 정해 주세요</h1>
-        <p class="o-help">앞으로 로그인할 때 쓸 비밀번호예요</p>
+        <p class="o-help">앞으로 로그인할 때 쓸 비밀번호예요. 영문과 숫자를 섞어 8~20자로 정해요</p>
         ${ui.field({ label: '새 비밀번호', forId: 'pf-a', control: ui.input({ id: 'pf-a', value: F.a, w: 'xl', type: 'password', max: 20, on: 'pf.a', bad: !!F.err.a }), error: F.err.a })}
         ${ui.field({ label: '새 비밀번호 한 번 더', forId: 'pf-b', control: ui.input({ id: 'pf-b', value: F.b, w: 'xl', type: 'password', max: 20, on: 'pf.b', enter: 'pf.go', bad: !!F.err.b }), error: F.err.b })}
         ${ui.button({ label: '바꾸고 들어가기', variant: 'primary', action: 'pf.go' })}
@@ -237,7 +238,7 @@
   App.actions['pf.go'] = () => {
     const s = O.store();
     F.err = {};
-    if (F.a.length < 8) F.err.a = '8자 이상 넣어 주세요';
+    if (!App.pwOk(F.a)) F.err.a = '영문과 숫자를 섞어 8~20자로 넣어 주세요';
     else if (F.a === s.loginId) F.err.a = '아이디와 다른 비밀번호를 넣어 주세요';
     else if (F.a !== F.b) F.err.b = '새 비밀번호를 똑같이 한 번 더 넣어 주세요';
     if (Object.keys(F.err).length) return App.render();

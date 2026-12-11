@@ -85,7 +85,7 @@
       flow: { steps: 'ready', accept: 'manual', callEat: 'none', callTake: 'auto' },
       staffCall: { on: true, voice: true, print: false, items: ['물', '앞접시', '수저', '물티슈'] },
       staff: [{ id: 'S1', role: '사장님', loginId: s.loginId || '-', name: s.owner, phone: s.phone, on: true, at: s.createdAt || App.TODAY }]
-        .concat(sample ? [{ id: 'S2', role: '매니저', loginId: s.code.toLowerCase() + '_mgr', name: '김매니저', phone: '010-2345-6789', on: true, at: s.createdAt || App.TODAY }, { id: 'S3', role: '직원', loginId: s.code.toLowerCase() + '_01', name: '이직원', phone: '010-3456-7890', on: true, at: s.createdAt || App.TODAY }] : []),
+        .concat(sample ? [{ id: 'S2', role: '매니저', loginId: s.code.toLowerCase() + 'mgr', name: '김매니저', phone: '010-2345-6789', on: true, at: s.createdAt || App.TODAY }, { id: 'S3', role: '직원', loginId: s.code.toLowerCase() + 'st01', name: '이직원', phone: '010-3456-7890', on: true, at: s.createdAt || App.TODAY }] : []),
       cats: sample ? SAMPLE_CATS.map((c) => ({ ...c })) : [],
       menus: sample ? SAMPLE_MENUS.map((m) => ({ ...m, at: '2026-11-02 10:00' })) : [],
       optGroups: sample ? SAMPLE_OPTS.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i })) })) : [],

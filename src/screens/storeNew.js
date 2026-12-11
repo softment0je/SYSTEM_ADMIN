@@ -112,7 +112,7 @@
         if (!sub) stages[4] = 'na';
         const s = {
           code, name: d.name.trim(), signName: d.name.trim(), bizNo: `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
-          opForm: null, payTiming: null, stages, direct: true, loginId: code, pwTemp: true,
+          opForm: null, payTiming: null, stages, direct: true, loginId: code.toLowerCase(), pwTemp: true,
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
           tier: '일반', policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
@@ -121,7 +121,7 @@
           contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
         };
         D.stores.unshift(s);
-        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 사장님 아이디는 ${App.josa(code, '이고', '고')} 처음 비밀번호도 같아요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
+        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 사장님 아이디는 ${App.josa(code.toLowerCase(), '이고', '고')} 처음 비밀번호도 같아요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
         S.d = null;
         App.dirty = false;
         App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);

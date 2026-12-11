@@ -197,7 +197,7 @@
     account: () => ({
       title: '로그인할 아이디 및 비밀번호를 정해 주세요',
       lead: '가입을 마치면 이 아이디로 사장님사이트에 들어가요',
-      body: field('account', 'loginId', '아이디', { max: 20, ac: 'username', hint: '영문 소문자와 숫자로 4~20자' }) + field('account', 'pw', '비밀번호', { type: 'password', max: 20, ac: 'new-password', hint: '영문과 숫자를 섞어 8자 이상' }) + field('account', 'pw2', '비밀번호 확인', { type: 'password', max: 20, ac: 'new-password' }),
+      body: field('account', 'loginId', '아이디', { max: 20, ac: 'username', hint: '영문 소문자와 숫자로 4~20자' }) + field('account', 'pw', '비밀번호', { type: 'password', max: 20, ac: 'new-password', hint: '영문과 숫자를 섞어 8~20자' }) + field('account', 'pw2', '비밀번호 확인', { type: 'password', max: 20, ac: 'new-password' }),
       ok: true,
     }),
     /* 매장 정보: 사업자등록증을 올리면 읽어서 매장명, 대표자 이름, 사업자등록번호를 채우고 사장님이 다른 곳만 고친다
@@ -336,7 +336,7 @@
       const c = S.account;
       if (!/^[a-z0-9]{4,20}$/.test(c.loginId)) e.loginId = '영문 소문자와 숫자로 4~20자를 넣어 주세요';
       else if (load().some((x) => x.account && x.account.loginId === c.loginId)) e.loginId = '이미 쓰고 있는 아이디예요';
-      if (!(c.pw.length >= 8 && /[A-Za-z]/.test(c.pw) && /\d/.test(c.pw))) e.pw = '영문과 숫자를 섞어 8자 이상 넣어 주세요';
+      if (!(c.pw.length >= 8 && c.pw.length <= 20 && /[A-Za-z]/.test(c.pw) && /\d/.test(c.pw))) e.pw = '영문과 숫자를 섞어 8~20자로 넣어 주세요';
       if (c.pw2 !== c.pw) e.pw2 = '위 비밀번호와 똑같이 넣어 주세요';
     }
     if (S.step === 'store') {

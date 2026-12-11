@@ -882,9 +882,13 @@
         window.open(`owner.html?code=${encodeURIComponent(store().code)}#/home`, '_blank', 'noopener');
       },
       resetPw: async () => {
-        const ok = await App.modal({ title: '비밀번호를 초기화할까요?', body: '지금 비밀번호로는 사장님이 로그인할 수 없게 돼요', ok: '초기화', danger: true });
+        /* 초기화하면 비밀번호가 아이디와 같아지고, 사장님이 다음 로그인 때 새 비밀번호를 정한다 (2026-12-11 결정) */
+        const s0 = store();
+        const ok = await App.modal({ title: '비밀번호를 초기화할까요?', body: s0.loginId ? `비밀번호가 아이디(${s0.loginId})와 같아져요. 사장님이 다음 로그인 때 새 비밀번호를 정해요` : '비밀번호가 아이디와 같아져요. 사장님이 다음 로그인 때 새 비밀번호를 정해요', ok: '초기화', danger: true });
         if (!ok) return;
-        App.addLog(store(), '상태 변경', '사장님사이트 비밀번호를 초기화했어요');
+        s0.pwTemp = true;
+        App.syncPatch(s0.code, (p) => { p.fields = { ...(p.fields || {}), pwTemp: true }; });
+        App.addLog(s0, '상태 변경', '사장님사이트 비밀번호를 초기화했어요. 다음 로그인 때 새 비밀번호를 정해요');
         App.toast('비밀번호를 초기화했어요');
         App.render();
       },
