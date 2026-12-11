@@ -2,7 +2,8 @@
    기준서 이관 표 기준:
    회원 정보(손님)  개인정보가 담긴 목록의 엑셀 내려받기는 사유를 받고 기록
    쿠폰, 팝업, 배너, 리뷰, 푸시  내부관리자 혜택 관리, 콘텐츠 관리를 그대로 이관. 사장님사이트로 옮길 기능은 세부 기획에서 정함
-   개발 전용(내부관리자 서버 관리: 전체 배치, 실행중 배치, 로그 파일. 통화 관리: 통화 환율)과 결정 전 메뉴(오프pg운영매장정보, 수집 매장, 카카오 파트너 정보, 룰렛, 매거진)는 그대로 이관
+   개발 전용(내부관리자 서버 관리: 전체 배치, 실행중 배치, 로그 파일. 통화 관리: 통화 환율)과 결정 전 메뉴(수집 매장, 카카오 파트너 정보, 룰렛, 매거진)는 담당을 확인할 때까지 결정 전으로 두고, 쓰는 사람이 없으면 이관하지 않음
+   오프pg운영매장정보는 메뉴를 두지 않고 매장 목록 상세 검색의 'OffPG TID' 조건으로 찾음 (2026-12-11 결정)
    세부 권한과 예외는 기본값으로 두고 개발하면서 맞춘다 */
 (function () {
   const { html, ui, fmt } = App;
@@ -209,7 +210,6 @@
     running: { label: '실행중 배치', cols: [['name', '작업', 240], ['last', '시작', 144], ['result', '결과', 96]], rows: [{ id: 'RB0', name: '알림톡 발송 결과 받기', last: ago(0, 9), result: '실행 중' }] },
     files: { label: '로그 파일', cols: [['name', '파일', 320], ['date', '날짜', 112]], rows: Array.from({ length: 5 }, (_, i) => ({ id: 'LF' + i, name: `brand_store_${App.addDays(App.TODAY, -i).replace(/-/g, '')}.log`, date: App.addDays(App.TODAY, -i) })) },
     rate: { label: '통화 환율', cols: [['cur', '통화', 96], ['rate', '1단위 원화', 128], ['date', '기준일', 112]], rows: [['USD', '1,392.40'], ['JPY', '9.18'], ['CNY', '191.55'], ['EUR', '1,448.10']].map(([cur, rate], i) => ({ id: 'RT' + i, cur, rate, date: App.TODAY })) },
-    offpg: { label: '오프pg운영매장', pending: true, cols: [['store', '매장', 180], ['tid', 'OffPG TID', 160], ['since', '등록일', 112]], rows: live.slice(0, 4).map((s, i) => ({ id: 'OP' + i, store: s.name, tid: 'KICCOFF' + (40210 + i), since: s.installDate })) },
     collect: { label: '수집 매장', pending: true, cols: [['store', '매장명', 180], ['region', '지역', 160], ['source', '수집 경로', 120]], rows: [['을지로 노포식당', '서울 중구', '지도 검색'], ['연남 브런치', '서울 마포구', '영업 리스트'], ['해운대 횟집', '부산 해운대구', '지도 검색']].map(([store, region, source], i) => ({ id: 'CL' + i, store, region, source })) },
     kakao: { label: '카카오 파트너 정보', pending: true, cols: [['store', '매장', 180], ['channel', '카카오톡 채널', 200], ['linked', '연결일', 112]], rows: live.slice(5, 8).map((s, i) => ({ id: 'KK' + i, store: s.name, channel: '@' + s.code.toLowerCase(), linked: s.installDate })) },
     roulette: { label: '룰렛', pending: true, cols: [['name', '이벤트', 220], ['prize', '경품', 200], ['period', '기간', 200]], rows: [{ id: 'RL0', name: '청춘야시장 룰렛', prize: '음료 무료, 1,000원 할인', period: '2026.10.01 ~ 2026.10.31' }] },
