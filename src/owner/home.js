@@ -15,19 +15,21 @@
       { sub: s.payTiming === '먼저 결제' ? 'QR오더 먼저 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${App.josa(s.payMethod, '을', '를')} 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
-      { sub: s.stages[5] === 'na' ? '먼저 결제를 쓸 때만 해요' : st.prepay && st.prepay.status === '계약 완료' ? '전자결제 계약을 마쳤어요' : '전자결제 계약을 진행하고 있어요' },
+      { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '먼저 결제를 쓸 수 있어요' : '먼저 결제 신청을 확인하고 있어요', link: s.stages[5] === 'na' ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },
       { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
     const now = s.stages.findIndex((x) => x === 'wait');
-    return s.stages.map((v, i) => ({ i, name: App.STAGES[i], v, now: i === now, ...info[i] }));
+    /* 5번 단계: 가입 때 먼저/나중에 결제를 고르지 않으므로 '해당 없음'으로 정하지 않고 '선택'으로 둔다. 진행률에는 세지 않는다. 주문을 받지 않는 매장만 해당 없음 (2026-12-11) */
+    const opt = (v, i) => i === 5 && v === 'na' && s.opForm !== '비주문형';
+    return s.stages.map((v, i) => ({ i, name: i === 5 ? '먼저 결제 신청' : App.STAGES[i], v, now: i === now, opt: opt(v, i), ...info[i] }));
   }
 
   /* 단계 번호 자리에 상태를 그림으로: 마침은 채운 원에 체크, 지금 할 일은 파란 테두리 번호, 남은 단계는 회색 번호, 해당 없음은 점선 원에 가로줄 */
   const mark = (r) => {
-    const label = r.v === 'done' ? '마친 단계' : r.v === 'na' ? '해당 없는 단계' : r.now ? '지금 할 단계' : '남은 단계';
-    const inner = r.v === 'done' ? ui.icon('check', 14) : r.v === 'na' ? App.raw('<i class="o-mark-dash"></i>') : r.i + 1;
-    return html`<span class="o-mark is-${r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" style="--i:${r.i}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
+    const label = r.opt ? '고를 수 있는 단계' : r.v === 'done' ? '마친 단계' : r.v === 'na' ? '해당 없는 단계' : r.now ? '지금 할 단계' : '남은 단계';
+    const inner = r.opt ? r.i + 1 : r.v === 'done' ? ui.icon('check', 14) : r.v === 'na' ? App.raw('<i class="o-mark-dash"></i>') : r.i + 1;
+    return html`<span class="o-mark is-${r.opt ? 'wait' : r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" style="--i:${r.i}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
   };
 
   /* 진행률 요약: 마친 단계 비율과 응원 문구로 다음 단계를 북돋운다. 해당 없는 단계는 세지 않는다 */
@@ -76,7 +78,7 @@
       const info = App.stageInfo(s.stages);
       const steps = ui.panel({
         title: info.nowName ? '사용까지 남은 단계' : '운영 단계',
-        body: html`${cheer(info)}<div class="steps o-steps${H.anim ? ' is-anim' : ''}">${stepRows(s).map((r) => html`<div class="step o-step is-link${r.now ? ' is-now' : ''}${r.v === 'na' ? ' is-na' : ''}" role="link" tabindex="0" data-action="hm.go" data-enter="hm.go" data-href="${GO[r.i]}" aria-label="${r.name} 화면으로 가기">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span></div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && r.v !== 'na' ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span><span class="o-step-go">${ui.icon('chevronRight', 16)}</span></div>`)}</div>`,
+        body: html`${cheer(info)}<div class="steps o-steps${H.anim ? ' is-anim' : ''}">${stepRows(s).map((r) => html`<div class="step o-step is-link${r.now ? ' is-now' : ''}${r.v === 'na' && !r.opt ? ' is-na' : ''}" role="link" tabindex="0" data-action="hm.go" data-enter="hm.go" data-href="${GO[r.i]}" aria-label="${r.name} 화면으로 가기">${mark(r)}<div class="o-step-text"><span class="step-name">${r.name}</span></div><span class="o-step-badge">${r.v === 'done' ? ui.badge('완료') : r.opt ? ui.badge('선택') : r.v === 'na' ? ui.badge('해당 없음') : r.now ? ui.badge('지금 할 일') : ''}</span><span class="o-step-act">${r.link && (r.v !== 'na' || r.opt) ? ui.button({ label: r.link.label, size: 'sm', variant: r.now && !r.link.ghost ? 'primary' : 'secondary', href: r.link.href }) : ''}</span><span class="o-step-go">${ui.icon('chevronRight', 16)}</span></div>`)}</div>`,
       });
 
       const today = O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소');

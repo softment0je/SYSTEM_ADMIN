@@ -9,7 +9,7 @@
     일시중지: 'warn', '승인 대기': 'warn', '서류 보완': 'warn', '계약 대기': 'warn', '배정만 됨': 'warn', 배송준비: 'warn', 대기: 'neutral',
     '무료 기간': 'brand', '첫 결제 전': 'brand', '상담 필요': 'brand', 배송중: 'brand', '지금 할 일': 'brand',
     '결제 실패': 'bad', 해지: 'bad', 반려: 'bad',
-    영업종료: 'neutral', '작성 중': 'neutral', 재고: 'neutral', '해당 없음': 'neutral',
+    영업종료: 'neutral', '작성 중': 'neutral', 재고: 'neutral', '해당 없음': 'neutral', 선택: 'neutral',
     '이용 중': 'ok', '해지 예약': 'bad', 재제출: 'brand', 제출: 'ok', '보완 필요': 'warn', 미제출: 'neutral',
     '진행 중': 'warn', 미요청: 'neutral', 주문접수: 'brand', 취소: 'bad', 활성: 'ok', 중지: 'neutral',
     사용: 'ok', '사용 안 함': 'neutral', '재결제 완료': 'ok', 상담: 'brand', 특이사항: 'warn',

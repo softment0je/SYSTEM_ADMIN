@@ -11,7 +11,7 @@
     { value: 'menu', label: '메뉴만 보여 주기', sub: '주문 없이 메뉴판만 보여 줘요' },
   ];
   const contracted = () => O.store().payTiming === '먼저 결제';
-  const NO_CONTRACT = '전자결제 계약을 마치면 고를 수 있어요. 이용료 및 결제에서 먼저 결제를 신청할 수 있어요';
+  const NO_CONTRACT = '먼저 결제 신청을 마치면 고를 수 있어요. 이용료 및 결제에서 신청할 수 있어요';
 
   /* 운영 형태에 맞는 QR만 보여 준다 (US-11) */
   O.qrKinds = (setup) => {

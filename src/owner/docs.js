@@ -57,7 +57,7 @@
         : ui.button({ label: '먼저 결제 신청', size: 'sm', variant: preReady ? 'primary' : 'secondary', action: 'dc.apply', disabled: !preReady });
       const pre = ui.panel({
         title: '먼저 결제 서류',
-        tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '신청하면 카카오톡으로 전자결제 계약을 안내해 드려요'],
+        tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '신청하면 다음 절차를 카카오 알림톡으로 알려드려요'],
         actions: preActions,
         flush: true,
         body: html`<div class="o-doc-list">${PRE.map((k) => row(k, p && p.docs ? { name: p.docs[k], at: p.at } : pd[k], 'dc.pre', !!p))}</div>
