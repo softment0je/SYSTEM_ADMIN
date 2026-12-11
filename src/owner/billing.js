@@ -84,7 +84,7 @@
     });
   }
 
-  /* 결제 수수료: 결제수단별로 합산한 한 줄만. 구독형은 먼저 결제일 때만 낸다 */
+  /* 결제 수수료: 결제수단별로 합산한 한 줄만. 구독형은 주문할 때 결제일 때만 낸다 */
   function feePanel(s) {
     const f = O.fee();
     if (!f.applies) return '';
@@ -98,12 +98,12 @@
   function prepayPanel(s) {
     const p = O.st.prepay;
     const f = B.pre;
-    if (s.payTiming === '먼저 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '주문할 때 결제', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>신청을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
+    if (s.payTiming === '주문할 때 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '손님이 주문할 때 결제(선불)', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>신청을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
     if (p) {
-      return ui.panel({ title: '주문할 때 결제 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">서류를 확인한 뒤 전자계약서를 보내 드려요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
+      return ui.panel({ title: '손님이 주문할 때 결제(선불) 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">서류를 확인한 뒤 전자계약서를 보내 드려요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
     }
     return ui.panel({
-      title: '주문할 때 결제 신청',
+      title: '손님이 주문할 때 결제(선불) 신청',
       tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '서류를 내고 신청을 마치면 쓸 수 있어요'],
       actions: f ? '' : ui.button({ label: '신청하기', size: 'sm', variant: 'primary', action: 'pr.open' }),
       body: f ? html`<div class="o-form">
@@ -155,7 +155,7 @@
     onEnter(ctx) { B.card = null; B.cancel = null; B.pre = null; },
     render(ctx) {
       const s = O.store();
-      const pre = s.payTiming === '먼저 결제' || O.fee().applies ? feePanel(s) : '';
+      const pre = s.payTiming === '주문할 때 결제' || O.fee().applies ? feePanel(s) : '';
       return O.page({
         title: '이용료 및 결제',
         actions: ui.button({ label: '청구 이력', href: '#/billing/history' }),

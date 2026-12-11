@@ -1,5 +1,5 @@
 /* 주문 내역, 매출 한눈에 보기, 매출 상세, 정산 달력, 정산 내역, 정산 계좌
-   정산은 먼저 결제(주문할 때 결제) 주문만 대상이다. 결제일에서 영업일 3일 뒤 입금(D+3). 수수료는 결제수단별 합산 한 줄로 보여 준다 */
+   정산은 주문할 때 결제 주문만 대상이다. 결제일에서 영업일 3일 뒤 입금(D+3). 수수료는 결제수단별 합산 한 줄로 보여 준다 */
 (function () {
   const { html, ui, fmt } = App;
   const O = App.owner;
@@ -213,7 +213,7 @@
   }
   function noSettle() {
     const s = O.store();
-    if (s.payTiming !== '먼저 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산이 여기에 보여요. 지금은 손님이 매장에서 직접 계산해요', action: ui.button({ label: '주문할 때 결제 신청', href: '#/billing?tab=prepay' }) });
+    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산이 여기에 보여요. 지금은 손님이 매장에서 직접 계산해요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
     if (!s.installDate) return notInstalled();
     return null;
   }
@@ -314,7 +314,7 @@
         title: '지금 정산 계좌',
         actions: A.open ? '' : ui.button({ label: a ? '계좌 바꾸기' : '계좌 등록', size: 'sm', variant: a ? 'secondary' : 'primary', action: 'ac.open' }),
         body: a ? ui.kv([{ label: '은행', value: a.bank }, { label: '계좌번호', value: `****${a.last4}`, num: true }, { label: '예금주', value: a.holder }, { label: '등록일', value: fmt.date(a.at), num: true }, { label: '확인', value: ui.badge(a.verified ? '예금주 확인 완료' : '확인 중', a.verified ? 'ok' : 'warn') }], 1)
-          : ui.empty({ icon: 'card', text: s.payTiming === '먼저 결제' ? '정산 받을 계좌를 등록해 주세요' : '주문할 때 결제를 쓰면 정산 받을 계좌가 필요해요. 미리 등록해 둘 수 있어요' }),
+          : ui.empty({ icon: 'card', text: s.payTiming === '주문할 때 결제' ? '정산 받을 계좌를 등록해 주세요' : '주문할 때 결제를 쓰면 정산 받을 계좌가 필요해요. 미리 등록해 둘 수 있어요' }),
       });
       const form = !A.open ? '' : ui.panel({
         title: a ? '새 정산 계좌' : '정산 계좌 등록',

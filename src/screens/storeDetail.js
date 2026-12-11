@@ -73,7 +73,7 @@
       const e = S.errors;
       const brands = D.brands.filter((x) => x.companyId === d.companyId);
       const contractChanged = CONTRACT_KEYS.some((k) => d[k] !== d.orig[k] && !(!s.opForm && k === 'payTiming'));
-      const timingOpts = d.opForm === '먹고가기' ? ['먼저 결제', '나중에 결제'] : d.opForm === '비주문형' ? [] : ['먼저 결제'];
+      const timingOpts = d.opForm === '먹고가기' ? ['주문할 때 결제', '나중에 결제'] : d.opForm === '비주문형' ? [] : ['주문할 때 결제'];
       const toNonSub = d.billingType !== '구독형' && d.billingType !== s.billingType;
       /* 소속 브랜드나 영업 귀속을 바꾸면 따르는 수수료 정책을 저장 전에 보여 준다 */
       let polMsg = '';
@@ -92,7 +92,7 @@
           ${toNonSub && d.billingType === '단기 계약' ? ui.formRow({ label: '선납 금액', tip: ['비워 두거나 0을 넣을 수 있어요'], forId: 'sd-prepaid', control: ui.input({ id: 'sd-prepaid', value: d.prepaid, w: 's', max: 12, placeholder: '0', on: 'draft', bad: !!e.prepaid }), error: e.prepaid }) : ''}
           ${toNonSub ? ui.formRow({ label: '계약 종료일', tip: ['시작일은 적용 시작일이에요'], forId: 'sd-end', control: ui.input({ id: 'sd-end', type: 'date', value: d.end, w: 's', on: 'draft', bad: !!e.end }), error: e.end }) : ''}
         </div>
-        ${d.payTiming === '먼저 결제' && s.payTiming !== '먼저 결제' ? ui.msg('먼저 결제로 바꾸면 주문할 때 결제 신청을 마쳐야 하고 결제 수수료를 받아요', 'warn') : ''}
+        ${d.payTiming === '주문할 때 결제' && s.payTiming !== '주문할 때 결제' ? ui.msg('주문할 때 결제로 바꾸면 신청을 마쳐야 하고 결제 수수료를 받아요', 'warn') : ''}
       </div>` : '';
       org = html`<div class="form-grid">
         ${ui.formRow({ label: '기업', forId: 'sd-companyId', control: ui.select({ id: 'sd-companyId', value: d.companyId, on: 'draft', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }) })}
@@ -103,8 +103,8 @@
         ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'] }) })}
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
-        ${ui.formRow({ label: '결제 시점', tip: ['먹고가기만 고를 수 있어요. 포장하기 및 픽업은 먼저 결제예요'], forId: 'sd-payTiming', control: timingOpts.length ? ui.select({ id: 'sd-payTiming', value: d.payTiming, w: 's', on: 'draft', options: timingOpts, disabled: timingOpts.length < 2 }) : html`<span class="muted">비주문형은 결제가 없어요</span>` })}
-      </div>${!s.opForm && d.payTiming === '먼저 결제' && s.stages[5] !== 'done' ? ui.msg('주문할 때 결제 신청을 마치면 먼저 결제 주문을 받을 수 있어요', 'warn') : ''}${extra}`;
+        ${ui.formRow({ label: '결제 시점', tip: ['먹고가기만 고를 수 있어요. 포장하기 및 픽업은 주문할 때 결제예요'], forId: 'sd-payTiming', control: timingOpts.length ? ui.select({ id: 'sd-payTiming', value: d.payTiming, w: 's', on: 'draft', options: timingOpts, disabled: timingOpts.length < 2 }) : html`<span class="muted">비주문형은 결제가 없어요</span>` })}
+      </div>${!s.opForm && d.payTiming === '주문할 때 결제' && s.stages[5] !== 'done' ? ui.msg('주문할 때 결제 신청을 마치면 손님이 주문할 때 결제할 수 있어요', 'warn') : ''}${extra}`;
     } else {
       org = ui.kv([
         { label: '기업', value: App.company(b.companyId).name }, { label: '소속 브랜드', value: b.name },
@@ -342,7 +342,7 @@
       actions,
       body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
-          <span><em>전자결제 계약</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
+          <span><em>주문할 때 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
         </div>
         ${fdHead}
@@ -594,13 +594,13 @@
         const k = el.id.slice(3);
         S.draft[k] = v;
         if (k === 'companyId' && App.brand(S.draft.brandId).companyId !== v) S.draft.brandId = '';
-        if (k === 'opForm') S.draft.payTiming = v === '비주문형' ? '' : v === '먹고가기' ? S.draft.payTiming || '나중에 결제' : '먼저 결제';
+        if (k === 'opForm') S.draft.payTiming = v === '비주문형' ? '' : v === '먹고가기' ? S.draft.payTiming || '나중에 결제' : '주문할 때 결제';
         if (k === 'brandId' && S.draft.attr.startsWith('brand:') && S.draft.attr !== 'brand:' + v) S.draft.attr = 'direct';
         delete S.errors[k];
         App.dirty = true;
         App.render();
         const s = store();
-        if ((k === 'payTiming' || k === 'opForm') && S.draft.payTiming === '먼저 결제' && S.draft.orig.payTiming !== '먼저 결제' && s.stages[5] !== 'done' && !S.draft.csShown) { S.draft.csShown = true; App.csGuide(); }
+        if ((k === 'payTiming' || k === 'opForm') && S.draft.payTiming === '주문할 때 결제' && S.draft.orig.payTiming !== '주문할 때 결제' && s.stages[5] !== 'done' && !S.draft.csShown) { S.draft.csShown = true; App.csGuide(); }
       },
       draftCls: (el, v) => { S.draft.cls = v; App.dirty = true; App.render(); },
       pendCancel: async () => {
@@ -683,7 +683,7 @@
           const changed = [];
           if (!reserved && d.opForm && d.opForm !== s.opForm) {
             changed.push(`운영 형태를 ${roOf(d.opForm)}`); s.opForm = d.opForm; if (first) s.payTiming = d.payTiming || null;
-            /* 비주문형은 전자결제 계약과 첫 주문 확인이 해당 없음이다 */
+            /* 비주문형은 주문할 때 결제 신청과 첫 주문 확인이 해당 없음이다 */
             [5, 7].forEach((k) => { if (s.opForm === '비주문형') s.stages[k] = 'na'; else if (s.stages[k] === 'na') s.stages[k] = 'wait'; });
           }
           if (s.billingType === '구독형' && !s.plan && d.plan) { const p = D.plans.find((x) => x.name === d.plan); s.plan = { ...p }; changed.push(`요금제를 ${p.name} 월 ${roOf(fmt.won(p.price))}`); }
@@ -870,19 +870,19 @@
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
           ? { title: '결제 연동을 수정할까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요` : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요', ok: '저장' }
-          : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${App.ro(d.split ? '결제수단마다 고른 PG사' : d.use)} 결제를 받아요`, ok: '연결' });
+          : { title: 'PG를 연결할까요?', body: `주문할 때 결제 신청 완료로 바뀌고 손님이 주문할 때 ${App.ro(d.split ? '결제수단마다 고른 PG사' : d.use)} 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
         if (upChanged) s.upay = upNext ? { ...upNext, at: App.TODAY, by: App.me().name } : null;
         const pgKeys = { ...next, use, methods, at: App.TODAY, by: App.me().name };
         const stages = s.stages.slice(); stages[5] = 'done';
-        App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '먼저 결제' }); });
+        App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '주문할 때 결제' }); });
         if (k) {
           const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${mName(m)} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
           App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 수정했어요. 사유: ${d.reason.trim()}`);
-        } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${s.payTiming !== '먼저 결제' ? `. 결제 시점을 ${s.payTiming || '나중에 결제'}에서 먼저 결제로 바꿨어요` : ''}${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
+        } else App.addLog(s, '상태 변경', `PG를 연결해 주문할 때 결제 신청을 마쳤어요. ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${s.payTiming !== '주문할 때 결제' ? `. 결제 시점을 ${s.payTiming || '나중에 결제'}에서 주문할 때 결제로 바꿨어요` : ''}${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
         S.pg = null; App.dirty = false;
-        App.toast(k ? '결제 연동을 수정했어요' : '전자결제 계약을 완료했어요');
+        App.toast(k ? '결제 연동을 수정했어요' : '주문할 때 결제 신청을 완료했어요');
         App.render();
       },
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),

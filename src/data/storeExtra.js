@@ -21,7 +21,7 @@
       s.freeEnd = null; s.nextPay = s.conv.firstPay; s.bills = [];
       const reg = s.payMethod !== '결제수단 등록 전';
       s.logs = [
-        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.conv.from === '남산203' ? '구독형 먼저 결제로 등록했어요' : `${s.conv.from}에서 전환해 등록했어요`}. 무료 기간 없이 ${s.conv.firstPay}에 첫 결제해요`, by: '정하늘' },
+        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.conv.from === '남산203' ? '구독형 주문할 때 결제로 등록했어요' : `${s.conv.from}에서 전환해 등록했어요`}. 무료 기간 없이 ${s.conv.firstPay}에 첫 결제해요`, by: '정하늘' },
         { id: 'L' + logSeq++, kind: '보낸 메시지', at: `${App.addDays(s.installDate, 1)} 11:00`, text: '이용료 카드 등록 안내 알림톡을 보냈어요', by: '자동 발송' },
         ...(reg ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: `${App.addDays(s.installDate, 2)} 15:20`, text: '사장님이 이용료 카드를 등록했어요', by: s.owner }] : []),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));

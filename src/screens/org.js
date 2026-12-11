@@ -252,7 +252,7 @@
     let st = null;
     try { st = JSON.parse(localStorage.getItem('qro.owner.' + s.code) || 'null'); } catch (e) { st = null; }
     const w = s.ways || (s.opForm === '포장하기' ? ['포장해 가요'] : s.opForm === '먹고가기' ? ['매장에서 먹고 가요'] : ['매장에서 먹고 가요', '포장해 가요']);
-    const now = s.payTiming === '먼저 결제';
+    const now = s.payTiming === '주문할 때 결제';
     const su = (st && st.setup) || { eat: s.opForm !== '비주문형' && (w.includes('매장에서 먹고 가요') || !w.length), take: s.opForm !== '비주문형' && (w.includes('포장해 가요') || s.opForm === '픽업' || s.opForm === '포장하기'), payEat: now ? 'now' : 'later', payTake: now ? 'now' : 'later' };
     const en = { mode: 'none', ...((st && st.settings && st.settings.entry) || {}) };
     return {

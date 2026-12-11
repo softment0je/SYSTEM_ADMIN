@@ -82,7 +82,7 @@
     const items = [
       ['o.rvShip', 'QR카드 배정 및 배송 완료', !!D.qrs.find((q) => q.store === s.code)],
       ['o.rvInstall', '설치 완료 처리', !!s.installDate],
-      ['o.rvContract', '전자결제 계약 완료', s.payTiming === '먼저 결제' || !O.st.prepay],
+      ['o.rvContract', '주문할 때 결제 신청 완료', s.payTiming === '주문할 때 결제' || !O.st.prepay],
       ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패'],
       ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
       ['o.rvNaver', '네이버 로그인 만료', !s.naver || s.naver.status !== '연결 완료'],
@@ -119,10 +119,10 @@
   App.actions['o.rvContract'] = () => {
     const s = O.store();
     const stages = s.stages.slice(); stages[5] = 'done';
-    O.set({ payTiming: '먼저 결제', stages, pgKeys: { nice: 'NIC' + String(Date.now()).slice(-10), kicc: '', kiccTid: '', use: 'NICE', at: App.TODAY, by: '서비스운영팀' } });
+    O.set({ payTiming: '주문할 때 결제', stages, pgKeys: { nice: 'NIC' + String(Date.now()).slice(-10), kicc: '', kiccTid: '', use: 'NICE', at: App.TODAY, by: '서비스운영팀' } });
     O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: App.TODAY }; O.save();
-    O.log('상태 변경', '전자결제 계약을 마쳐 먼저 결제를 쓸 수 있어요');
-    App.state.popover = null; App.toast('전자결제 계약 완료로 바꿨어요'); App.render();
+    O.log('상태 변경', '주문할 때 결제 신청을 마쳐 손님이 주문할 때 결제할 수 있어요');
+    App.state.popover = null; App.toast('주문할 때 결제 신청 완료로 바꿨어요'); App.render();
   };
   App.actions['o.rvFail'] = () => {
     const s = O.store();

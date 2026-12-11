@@ -31,14 +31,14 @@
     const brand = route === '비즈사이트 매장 생성 요청' ? pick(D.brands.filter((b) => b.defaultClass === '매장용' && b.id !== 'b0')) : r() < 0.7 ? App.brand('b0') : pick(D.brands.filter((b) => b.defaultClass === '매장용'));
     const agency = route === '대리점 가입 신청' ? pick(D.agencies) : null;
     const opForm = weighted([['먹고가기', 7], ['포장하기', 2], ['픽업', 1]]);
-    const payTiming = opForm === '먹고가기' ? weighted([['나중에 결제', 5], ['먼저 결제', 5]]) : '먼저 결제';
+    const payTiming = opForm === '먹고가기' ? weighted([['나중에 결제', 5], ['주문할 때 결제', 5]]) : '주문할 때 결제';
     const stages = Array(8).fill('wait');
     stages[0] = 'done';
     const prog = status === '작성 중' ? 1 : status === '서류 보완' ? 1 : status === '계약 대기' ? 5 : int(2, 5);
     for (let k = 0; k < prog; k++) stages[k] = 'done';
     if (status === '계약 대기') stages[5] = 'wait';
-    if (status === '승인 대기' && payTiming === '먼저 결제') { stages[5] = 'done'; }
-    const contract = status === '계약 대기' ? '진행 중' : status === '승인 대기' && payTiming === '먼저 결제' ? '완료' : stages[5] === 'done' ? '완료' : '미요청';
+    if (status === '승인 대기' && payTiming === '주문할 때 결제') { stages[5] = 'done'; }
+    const contract = status === '계약 대기' ? '진행 중' : status === '승인 대기' && payTiming === '주문할 때 결제' ? '완료' : stages[5] === 'done' ? '완료' : '미요청';
     const docs = DOCS.map((d, k) => {
       let st = '제출';
       if (status === '작성 중' && k >= 2) st = '미제출';
@@ -135,7 +135,7 @@
       a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
         owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 매장이에요',
         loginId: x.account ? x.account.loginId : null,
-        ways, opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '먼저 결제',
+        ways, opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '주문할 때 결제',
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
         assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
         tierVerified: false, wantBilling: null };
@@ -152,7 +152,7 @@
     const at = `${App.TODAY} ${x.time}`;
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
-      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났고, 나중에 결제만 쓰므로 전자결제 계약은 해당 없음 */
+      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났고, 나중에 결제만 쓰므로 주문할 때 결제 신청은 해당 없음 */
       opForm, payTiming: '나중에 결제', stages: ['done', 'done', 'done', 'wait', 'done', 'na', 'wait', 'wait'], ways,
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',

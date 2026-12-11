@@ -165,10 +165,10 @@
   App.methodPg = (p, m) => (!p ? null : p.methods ? p.methods[m] || null : (App.keyPgMethods(p.use).includes(m) ? p.use : null));
   const fakeKey = (code, salt) => { let h = 7; for (const ch of String(code) + salt) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h.toString(16).toUpperCase().padStart(8, '0') + String(code).replace(/\D/g, '').slice(-4); };
   App.fakeKey = fakeKey;
-  App.needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '먼저 결제' || !!s.prepayAt);
-  /* 결제 연동 값. 목 데이터는 결제 연동을 마친 먼저 결제 매장에 키를 만들어 둔다 */
+  App.needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '주문할 때 결제' || !!s.prepayAt);
+  /* 결제 연동 값. 목 데이터는 결제 연동을 마친 주문할 때 결제 매장에 키를 만들어 둔다 */
   App.pgOf = (s) => {
-    if (s.pgKeys === undefined && s.payTiming === '먼저 결제' && s.stages && s.stages[5] === 'done') {
+    if (s.pgKeys === undefined && s.payTiming === '주문할 때 결제' && s.stages && s.stages[5] === 'done') {
       /* 내부관리자 기준 선불 매장은 대부분 KICC이고 NICE(신규_)는 일부다 */
       const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 5 ? 'KICC' : 'NICE';
       /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
@@ -200,7 +200,7 @@
 
   /* 매장이 내는 결제수단별 총 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료
      받는 PG사는 결제 연동에서, 소프트페이 매출은 정책(또는 매장 직접 수정)에서 온다 (2026-12-10 결정)
-     구독형은 먼저 결제일 때만 결제 수수료를 받는다 (domain.md 과금 유형)
+     구독형은 주문할 때 결제일 때만 결제 수수료를 받는다 (domain.md 과금 유형)
      대표값(pg, softpay, total)은 국내카드 행이다. 결제 연동 전 매장은 정산 목 데이터를 위해 KICC 국내카드 원가로 셈한다 */
   App.feeOf = (s) => {
     const { policy, source, by } = App.policyOf(s);
@@ -218,7 +218,7 @@
     });
     const fallback = () => { const cost = App.pgCostOf('KICC', 'card', s.tier); const soft = policy.rows.card ? policy.rows.card.soft : 0; return { cost, soft, total: +(cost + soft + sales).toFixed(2) }; };
     const rep = rowsOut.find((r) => r.key === 'card' && r.on && r.total != null) || rowsOut.find((r) => r.on && r.total != null) || fallback();
-    const applies = s.billingType === '수수료형' || s.payTiming === '먼저 결제';
+    const applies = s.billingType === '수수료형' || s.payTiming === '주문할 때 결제';
     return { rows: rowsOut, policy, source, by, pg: rep.cost, pgDefault: rep.cost, softpay: rep.soft, sales, total: rep.total, applies };
   };
 })();

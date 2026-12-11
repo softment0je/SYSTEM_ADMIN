@@ -34,10 +34,10 @@
     const cur = map.get(key) || { date: o.at.slice(0, 10), store: o.store, count: 0, amount: 0, prepaid: 0 };
     cur.count += 1;
     cur.amount += o.amount;
-    if (o.timing === '먼저 결제') cur.prepaid += o.amount;
+    if (o.timing === '주문할 때 결제') cur.prepaid += o.amount;
     map.set(key, cur);
   });
-  /* 정산 대상은 먼저 결제 매출뿐이다. 나중에 결제 매출은 매장이 직접 받아 소프트먼트가 정산하지 않는다 (2026-12-11 결정)
+  /* 정산 대상은 주문할 때 결제 매출뿐이다. 나중에 결제 매출은 매장이 직접 받아 소프트먼트가 정산하지 않는다 (2026-12-11 결정)
      수수료 = 정산 대상 매출 x 총 수수료율(원 미만 버림), VAT = 수수료의 10%(원 미만 버림). 정산 내역과 같은 식이다 */
   D.sales = [...map.values()].map((x) => {
     const s = App.storeBy(x.store);

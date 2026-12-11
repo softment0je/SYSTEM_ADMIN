@@ -55,7 +55,7 @@
     O.st = read(KEY(), null) || seed(s);
     /* 관리자사이트는 카드가 없을 때 '결제수단 등록 전' 문구를 넣어 둔다. 사장님사이트에서는 등록 전으로 본다 */
     if (s.payMethod === '결제수단 등록 전') s.payMethod = null;
-    /* 관리자사이트에서 PG Key를 넣으면 전자결제 계약 완료로 따라온다 */
+    /* 관리자사이트에서 PG Key를 넣으면 주문할 때 결제 신청 완료로 따라온다 */
     if (s.pgKeys && O.st.prepay && O.st.prepay.status !== '계약 완료') { O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: s.pgKeys.at }; O.save(); }
     O.orders = makeOrders(s);
   };
@@ -79,7 +79,7 @@
       settleAccLog: [],
       setup: {
         mode, eat: mode === 'menu' ? false : w.includes('매장에서 먹고 가요') || !w.length, take: mode === 'menu' ? false : w.includes('포장해 가요') || mode === 'pickup',
-        payEat: s.payTiming === '먼저 결제' ? 'now' : 'later', payTake: s.payTiming === '먼저 결제' ? 'now' : 'later',
+        payEat: s.payTiming === '주문할 때 결제' ? 'now' : 'later', payTake: s.payTiming === '주문할 때 결제' ? 'now' : 'later',
         callNo: { type: 'phone4', start: 1, end: 999, digits: 3, reset: '05:00' },
       },
       flow: { steps: 'ready', accept: 'manual', callEat: 'none', callTake: 'auto' },
@@ -92,7 +92,7 @@
       prep: {},
       trans: { langs: ['영어', '중국어(간체)', '일본어'], saved: sample ? Object.fromEntries(SAMPLE_MENUS.slice(0, 6).map((m) => [m.id, { 영어: '2026-11-03 09:00', '중국어(간체)': '2026-11-03 09:00', 일본어: '2026-11-03 09:00' }])) : {} },
       inquiries: [],
-      prepay: s.payTiming === '먼저 결제' ? { status: '계약 완료', at: s.createdAt || App.TODAY } : null,
+      prepay: s.payTiming === '주문할 때 결제' ? { status: '계약 완료', at: s.createdAt || App.TODAY } : null,
       qrReq: [],
       tables: mode === 'table' && s.installDate ? Array.from({ length: 6 }, (_, i) => ({ id: 'T' + (i + 1), name: `테이블 ${i + 1}`, area: i < 4 ? '1층' : '2층', seats: 4 })) : [],
       done: {},
@@ -123,7 +123,7 @@
     const pick = (a) => a[Math.floor(r() * a.length)];
     const from = App.diffDays(s.installDate, App.TODAY) > 62 ? App.addDays(App.TODAY, -62) : s.installDate;
     const live = st.menus.filter((m) => !m.hidden);
-    const prepay = s.payTiming === '먼저 결제';
+    const prepay = s.payTiming === '주문할 때 결제';
     const methods = ['card', 'card', 'card', 'kakao_c', 'naver_c', 'toss_c', 'kakao_m', 'apple', 'samsung'];
     const out = [];
     let seq = 1;

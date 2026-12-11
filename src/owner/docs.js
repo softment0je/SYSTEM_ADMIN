@@ -11,7 +11,7 @@
   };
   const PRE = ['통장 사본', '대표자 신분증'];
 
-  /* 먼저 결제 서류는 신청 전에도 하나씩 올려 둘 수 있다. 다 올리면 신청 버튼이 열린다 */
+  /* 주문할 때 결제 서류는 신청 전에도 하나씩 올려 둘 수 있다. 다 올리면 신청 버튼이 열린다 */
   O.preDocs = () => { if (!O.st.prepayDocs) O.st.prepayDocs = {}; return O.st.prepayDocs; };
 
   /* 운영팀이 보완을 요청한 서류: 관리자사이트에서 보낸 요청을 매장 값(docFix)으로 받는다 (기준서 서류 보완 요청) */
@@ -42,7 +42,7 @@
       const st = O.st;
       const p = st.prepay;
       const pd = O.preDocs();
-      const prepayOn = s.payTiming === '먼저 결제' || !!p;
+      const prepayOn = s.payTiming === '주문할 때 결제' || !!p;
       const list = [['사업자등록증', O.docFix() && O.docFix().docs.includes('사업자등록증') ? null : st.bizDoc], ...PRE.map((k) => [k, p ? { name: (p.docs && p.docs[k]) || k, at: p.at } : pd[k]])];
       const done = list.filter(([, d]) => d).length;
       const pct = Math.round((done / list.length) * 100);
@@ -56,7 +56,7 @@
       const preActions = prepayOn ? (p ? ui.badge(p.status, p.status === '계약 완료' ? 'ok' : 'warn') : '')
         : ui.button({ label: '신청하기', size: 'sm', variant: preReady ? 'primary' : 'secondary', action: 'dc.apply', disabled: !preReady });
       const pre = ui.panel({
-        title: '주문할 때 결제 신청 서류',
+        title: '손님이 주문할 때 결제(선불) 신청 서류',
         tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '신청하면 다음 절차를 카카오 알림톡으로 알려드려요'],
         actions: preActions,
         flush: true,
@@ -89,7 +89,7 @@
     },
   };
 
-  /* 먼저 결제 신청: 서류 화면과 이용료 및 결제 화면이 같이 쓴다 */
+  /* 주문할 때 결제 신청: 서류 화면과 이용료 및 결제 화면이 같이 쓴다 */
   O.applyPrepay = async () => {
     const pd = O.preDocs();
     if (!PRE.every((k) => pd[k])) return;
