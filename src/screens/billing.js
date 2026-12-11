@@ -341,17 +341,6 @@
     });
   }
 
-  /* 총 수수료 구성 줄: 세 조각을 어디서 정하는지 한눈에 보고, 누르면 그 탭으로 간다 (2026-12-11) */
-  function feeFormula(tab) {
-    const part = (key, href, name, desc) => html`<a class="ff-part${tab === key ? ' is-on' : ''}" href="${href}"><span class="ff-name">${name}</span><span class="ff-desc">${desc}</span></a>`;
-    return html`<div class="fee-formula" aria-label="총 수수료 구성">
-      <div class="ff-total"><span class="ff-name">총 수수료율</span><span class="ff-desc">매장이 결제 금액에서 내는 비율</span></div>
-      <span class="ff-op">=</span>${part('cost', '#/fees/cost', 'PG사 원가', 'PG사가 가져가는 몫. 매출구간마다 달라요')}
-      <span class="ff-op">+</span>${part('policy', '#/fees/policy', '소프트페이 매출', '소프트먼트 몫. 정책으로 정해요')}
-      <span class="ff-op">+</span>${part('payout', '#/fees/payout', '영업 지급 수수료', '모집한 대리점이나 브랜드에 내줘요')}
-    </div>`;
-  }
-
   /* 영업 지급 수수료: 결제일자가 그달인 결제 금액 x 지급률을 지급 대상마다 자동으로 더한다 (2026-12-11)
      지급 대상은 모집한 대리점(직접 모집 지급률), 그 위 상위 대리점(하위 모집 지급률), 영업 귀속 브랜드(브랜드 지급률) */
   function payoutRows(month) {
@@ -420,7 +409,6 @@
       const up = F.upload;
       return html`<div class="page">
         ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
-        ${feeFormula(tab)}
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({

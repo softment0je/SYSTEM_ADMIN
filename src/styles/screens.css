@@ -195,16 +195,6 @@ tr.is-selected td { background: var(--brand-100); }
 .reach-list li { display: flex; justify-content: space-between; gap: var(--sp-12); padding: 10px 0; border-bottom: 1px solid var(--line-100); }
 .reach-list li:last-child { border-bottom: 0; }
 
-/* 수수료 설정 맨 위 총 수수료 구성 줄 (2026-12-11) */
-.fee-formula { display: flex; align-items: stretch; gap: var(--sp-8); margin-bottom: var(--sp-16); }
-.ff-total, .ff-part { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: var(--sp-12) var(--sp-16); border-radius: var(--r-card); background: var(--surface); }
-.ff-total { background: var(--canvas); }
-.ff-part { color: inherit; text-decoration: none; border: 1px solid transparent; }
-.ff-part:hover { border-color: var(--line-200); }
-.ff-part.is-on { border-color: var(--brand-600); }
-.ff-name { font-weight: 700; color: var(--text-900); }
-.ff-desc { font-size: var(--fs-label); color: var(--text-600); word-break: keep-all; }
-.ff-op { align-self: center; font-size: 20px; font-weight: 700; color: var(--text-500); }
 .payout-sum { display: flex; gap: var(--sp-32); padding: var(--sp-12) var(--sp-24); }
 .payout-sum > div { display: flex; flex-direction: column; gap: 4px; }
 .payout-sum b { font-size: 20px; }
