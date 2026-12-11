@@ -85,7 +85,7 @@
   D.applications.forEach((a) => {
     a.history = [];
     a.hidden = false;
-    App.appLog(a, '신청', `${a.route}로 신청했어요`, '사장님', `${a.appliedAt} 10:05`);
+    App.appLog(a, '신청', `${App.ro(a.route)} 신청했어요`, '사장님', `${a.appliedAt} 10:05`);
   });
   /* 예시: 반려 뒤 고쳐서 다시 제출한 건, 반려 보관 중인 건, 숨긴 반려 건 */
   const byStatus = (st) => D.applications.filter((a) => a.status === st);

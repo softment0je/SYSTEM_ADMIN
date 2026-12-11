@@ -118,7 +118,7 @@
     const hid = st.menus.length - shown.length;
     const parts = [sold ? `품절 ${sold}개` : '', hid ? `숨긴 메뉴 ${hid}개` : ''].filter(Boolean);
     if (!st.menus.length) return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: '메뉴를 등록해 주세요', sub: '메뉴판 사진을 올리면 한 번에 만들 수 있어요' });
-    return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: `${shown.length - sold}개`, sub: parts.length ? `${parts.join(', ')}는 지금 손님이 주문할 수 없어요` : '모든 메뉴를 주문할 수 있어요' });
+    return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: `${shown.length - sold}개`, sub: parts.length ? `${App.josa(parts.join(', '), '은', '는')} 지금 손님이 주문할 수 없어요` : '모든 메뉴를 주문할 수 있어요' });
   }
 
   App.screens.menu = {
@@ -164,7 +164,7 @@
         O.save(); O.remakeOrders(); M.edit = null; App.dirty = false;
         App.toast('저장했어요. 손님 화면에 바로 보여요'); App.render();
       },
-      'mn.sold': (el, id) => { const m = O.st.menus.find((x) => x.id === id); m.sold = !m.sold; O.save(); App.toast(m.sold ? `${m.name}을 품절로 바꿨어요` : `${m.name}을 다시 팔아요`); App.render(); },
+      'mn.sold': (el, id) => { const m = O.st.menus.find((x) => x.id === id); m.sold = !m.sold; O.save(); App.toast(m.sold ? `${App.josa(m.name, '을', '를')} 품절로 바꿨어요` : `${App.josa(m.name, '을', '를')} 다시 팔아요`); App.render(); },
       'mn.hide': (el, id) => { const m = O.st.menus.find((x) => x.id === id); m.hidden = !m.hidden; O.save(); App.render(); },
       'mn.ocr': (el) => {
         if (!el.files || !el.files.length) return;

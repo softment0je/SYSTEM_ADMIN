@@ -478,7 +478,7 @@
       return ui.panel({
         title: `${b.name} 결제 PG사 바꾸기`,
         actions: ui.button({ label: '닫기', action: 'bpgCancel' }),
-        body: html`${ui.msg(`${r.moved}곳이 새 주문부터 ${r.to}로 결제해요`, 'ok')}${r.left.length ? html`<div style="margin-top:var(--sp-12)">${ui.msg(`${r.to} 키가 없어 바꾸지 않은 매장 ${r.left.length}곳: ${names(r.left)}`, 'warn')}</div>` : ''}`,
+        body: html`${ui.msg(`${r.moved}곳이 새 주문부터 ${App.ro(r.to)} 결제해요`, 'ok')}${r.left.length ? html`<div style="margin-top:var(--sp-12)">${ui.msg(`${r.to} 키가 없어 바꾸지 않은 매장 ${r.left.length}곳: ${names(r.left)}`, 'warn')}</div>` : ''}`,
       });
     }
     const plan = brandPgPlan(BPG.id, BPG.to);
@@ -545,7 +545,7 @@
       bpgSave: async () => {
         if (!BPG.reason.trim()) { BPG.errors.reason = '바꾸는 사유를 넣어 주세요'; return App.render(); }
         const plan = brandPgPlan(BPG.id, BPG.to);
-        const ok = await App.modal({ title: `${plan.move.length}곳의 결제 PG사를 ${BPG.to}로 바꿀까요?`, body: `새 주문부터 ${BPG.to}로 결제해요.${plan.left.length ? ` ${BPG.to} 키가 없는 ${plan.left.length}곳은 그대로 둬요` : ''}`, ok: '바꾸기' });
+        const ok = await App.modal({ title: `${plan.move.length}곳의 결제 PG사를 ${App.ro(BPG.to)} 바꿀까요?`, body: `새 주문부터 ${App.ro(BPG.to)} 결제해요.${plan.left.length ? ` ${BPG.to} 키가 없는 ${plan.left.length}곳은 그대로 둬요` : ''}`, ok: '바꾸기' });
         if (!ok) return;
         const to = BPG.to, reason = BPG.reason.trim();
         plan.move.forEach((s) => {

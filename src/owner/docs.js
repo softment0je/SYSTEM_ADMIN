@@ -83,7 +83,7 @@
         if (!f) return;
         O.preDocs()[el.dataset.value] = { name: f.name, at: App.TODAY }; O.save();
         O.fixDone(el.dataset.value);
-        App.toast(`${el.dataset.value}을 올리고 저장했어요`); App.render();
+        App.toast(`${App.josa(el.dataset.value, '을', '를')} 올리고 저장했어요`); App.render();
       },
       'dc.apply': () => O.applyPrepay(),
     },

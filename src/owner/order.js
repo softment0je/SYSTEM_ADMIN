@@ -302,8 +302,8 @@
     if (!code) return;
     if (replace) O.qr(replace, { status: '배정만 됨', target: null, kind: null });
     O.qr(code, { status: '연결됨', target, kind });
-    O.log('상태 변경', `사장님이 ${target}에 QR카드 ${code}를 ${replace ? '바꿔 ' : ''}연결했어요`);
-    App.toast(`${target}에 ${code}를 연결했어요`); App.render();
+    O.log('상태 변경', `사장님이 ${target}에 QR카드 ${App.josa(code, '을', '를')} ${replace ? '바꿔 ' : ''}연결했어요`);
+    App.toast(`${target}에 ${App.josa(code, '을', '를')} 연결했어요`); App.render();
   }
   App.screens.qr = {
     title: '테이블 및 QR',
@@ -392,7 +392,7 @@
       'qc.swap': (el, target) => { const q = myQrs().find((x) => x.target === target && x.status === '연결됨'); connect(target, q.kind, q.code); },
       'qc.off': async (el, target) => {
         const q = myQrs().find((x) => x.target === target && x.status === '연결됨');
-        const ok = await App.modal({ title: `${target} QR카드 연결을 풀까요?`, body: `${q.code}를 찍어도 ${target} 주문 화면이 열리지 않아요`, ok: '연결 풀기', cancel: '닫기' });
+        const ok = await App.modal({ title: `${target} QR카드 연결을 풀까요?`, body: `${App.josa(q.code, '을', '를')} 찍어도 ${target} 주문 화면이 열리지 않아요`, ok: '연결 풀기', cancel: '닫기' });
         if (!ok) return;
         O.qr(q.code, { status: '배정만 됨', target: null, kind: null });
         O.log('상태 변경', `사장님이 ${target} QR카드 ${q.code} 연결을 풀었어요`);

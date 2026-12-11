@@ -258,7 +258,7 @@
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않았어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
         ${!closed && !drafting && blocked ? ui.msg('먼저 결제 매장이라 전자결제 계약이 끝나야 승인할 수 있어요', 'warn') : ''}
-        ${!closed && !blocked && missing.length ? ui.msg(`${missing.map((x) => x.name).join(', ')}이 아직 제출 상태가 아니에요. 확인한 뒤 승인해 주세요`, 'warn') : ''}
+        ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니에요. 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
           { label: '전자결제 계약', value: ui.badge(a.contract) },
@@ -330,7 +330,7 @@
         if (made && made.code && App.storeBy(made.code)) { setTimeout(() => location.replace(`#/stores/${made.code}`), 0); return html`<div class="page"></div>`; }
         const body = made
           ? ui.empty({ text: `이 신청은 승인해서 ${made.name} 매장이 됐어요`, action: ui.button({ label: '매장 상세 보기', variant: 'primary', href: `#/stores/${made.code}` }) })
-          : ui.empty({ text: `신청 번호 ${ctx.params.id}는 가입 신청 목록에 없어요. 지웠거나 다른 브라우저에서 보낸 신청일 수 있어요`, action: ui.button({ label: '가입 신청 목록 보기', href: '#/applications' }) });
+          : ui.empty({ text: `신청 번호 ${App.josa(ctx.params.id, '은', '는')} 가입 신청 목록에 없어요. 지웠거나 다른 브라우저에서 보낸 신청일 수 있어요`, action: ui.button({ label: '가입 신청 목록 보기', href: '#/applications' }) });
         return html`<div class="page">${ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: '가입 신청 상세' })}<div class="panel state-panel">${body}</div></div>`;
       }
       const head = ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: a.storeName, badges: html`${ui.badge(a.status)}${a.hidden ? ui.badge('숨김') : ''}` });

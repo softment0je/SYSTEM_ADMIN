@@ -704,7 +704,7 @@
         if (S.visit.date < App.TODAY) { S.errors.visit = '오늘 이후 날짜를 골라 주세요'; return App.render(); }
         const v = { ...S.visit, by: App.me().name, at: App.TODAY };
         App.syncPatch(s.code, (p) => { p.fields.visit = v; });
-        App.addLog(s, '연락 기록', `설치 및 사용 교육 일정을 ${fmt.date(v.date)} ${v.time}으로 잡았어요`);
+        App.addLog(s, '연락 기록', `설치 및 사용 교육 일정을 ${fmt.date(v.date)} ${App.ro(v.time)} 잡았어요`);
         S.visit = null; App.toast('일정을 잡고 사장님사이트 홈에 보여 줬어요'); App.render();
       },
       training: () => { const s = store(); s.training = App.TODAY; App.addLog(s, '연락 기록', '사용 교육을 마쳤어요'); App.toast('사용 교육 완료로 기록했어요'); App.render(); },
@@ -789,7 +789,7 @@
         const map = Object.fromEntries(PAY_KEYS.map((m) => [m, d.split ? d.methods[m] || null : (App.keyPgMethods(d.use).includes(m) ? d.use : null)]));
         const used = [...new Set(Object.values(map).filter(Boolean))];
         if (!used.length) S.errors['pg-methods'] = '결제를 받을 결제수단을 하나 이상 골라 주세요';
-        used.forEach((pg) => { const f = PG_USE.find((x) => x.pg === pg); if (!next[f.key]) S.errors['pg-' + f.key] = `${pg}로 받는 결제수단이 있어 ${f.label}를 넣어야 해요`; });
+        used.forEach((pg) => { const f = PG_USE.find((x) => x.pg === pg); if (!next[f.key]) S.errors['pg-' + f.key] = `${App.ro(pg)} 받는 결제수단이 있어 ${App.josa(f.label, '을', '를')} 넣어야 해요`; });
         const oldMap = k ? Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(k, m)])) : null;
         const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];
         const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
@@ -811,7 +811,7 @@
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
           ? { title: '결제 연동을 수정할까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요` : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요', ok: '저장' }
-          : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${d.split ? '결제수단마다 고른 PG사' : d.use}로 결제를 받아요`, ok: '연결' });
+          : { title: 'PG를 연결할까요?', body: `전자결제 계약 완료로 바뀌고 손님이 주문할 때 ${App.ro(d.split ? '결제수단마다 고른 PG사' : d.use)} 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
         if (upChanged) s.upay = upNext ? { ...upNext, at: App.TODAY, by: App.me().name } : null;
@@ -821,7 +821,7 @@
         if (k) {
           const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${mName(m)} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
           App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 수정했어요. 사유: ${d.reason.trim()}`);
-        } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.pgSummary(pgKeys)}로 결제를 받아요${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
+        } else App.addLog(s, '상태 변경', `PG를 연결해 전자결제 계약을 마쳤어요. ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
         S.pg = null; App.dirty = false;
         App.toast(k ? '결제 연동을 수정했어요' : '전자결제 계약을 완료했어요');
         App.render();

@@ -146,7 +146,7 @@
     if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.freeDaysOf(s).label}은 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
-    return O.hero({ lead: `다음 결제는 ${dayName(s.nextPay)}이에요`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
+    return O.hero({ lead: `다음 결제는 ${App.josa(dayName(s.nextPay), '이에요', '예요')}`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
   }
 
   const BH = { rows: [] };
@@ -202,7 +202,7 @@
       },
       'pr.open': () => { B.pre = { docs: {}, err: false }; App.render(); },
       'pr.close': () => { B.pre = null; App.render(); },
-      'pr.doc': (el) => { if (el.files && el.files[0]) { O.preDocs()[el.dataset.value] = { name: el.files[0].name, at: App.TODAY }; O.save(); App.toast(`${el.dataset.value}을 올리고 저장했어요`); App.render(); } },
+      'pr.doc': (el) => { if (el.files && el.files[0]) { O.preDocs()[el.dataset.value] = { name: el.files[0].name, at: App.TODAY }; O.save(); App.toast(`${App.josa(el.dataset.value, '을', '를')} 올리고 저장했어요`); App.render(); } },
       'pr.save': () => {
         const pd = O.preDocs();
         if (!pd['통장 사본'] || !pd['대표자 신분증']) { B.pre.err = true; return App.render(); }

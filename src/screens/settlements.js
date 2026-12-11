@@ -101,12 +101,12 @@
         if (Object.keys(e).length) return App.render();
         D.holidayList.push({ date: C.hd.date, name: C.hd.name.trim() });
         App.holidays = D.holidayList.map((h) => h.date);
-        App.toast(`${fmt.date(C.hd.date)}을 공휴일로 등록했어요`);
+        App.toast(`${App.josa(fmt.date(C.hd.date), '을', '를')} 공휴일로 등록했어요`);
         C.hd = { date: '', name: '' }; App.dirty = false;
         App.render();
       },
       holDel: async (el, d) => {
-        const ok = await App.modal({ title: '공휴일을 삭제할까요?', body: `${fmt.date(d)}을 영업일로 세요`, ok: '삭제', danger: true });
+        const ok = await App.modal({ title: '공휴일을 삭제할까요?', body: `${App.josa(fmt.date(d), '을', '를')} 영업일로 세요`, ok: '삭제', danger: true });
         if (!ok) return;
         D.holidayList.splice(D.holidayList.findIndex((h) => h.date === d), 1);
         App.holidays = D.holidayList.map((h) => h.date);

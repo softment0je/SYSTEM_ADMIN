@@ -38,7 +38,7 @@
   const memOrders = (m) => m.orders.map((no) => D.orders.find((o) => o.no === no)).filter(Boolean);
   const askReason = async (what) => {
     const content = html`${ui.field({ label: '내려받는 사유', forId: 'dl-reason', control: ui.select({ id: 'dl-reason', options: DL_REASONS, placeholder: '사유 고르기', w: 'l' }) })}${ui.field({ label: '직접 입력', forId: 'dl-etc', control: ui.input({ id: 'dl-etc', w: 'l', max: 60 }) })}`;
-    return App.modal({ title: `${what}을 내려받을까요?`, body: '개인정보가 담긴 파일이에요. 사유와 내려받은 사람을 기록해요', content: content.s || content, ok: '내려받기', onOk: (root) => {
+    return App.modal({ title: `${App.josa(what, '을', '를')} 내려받을까요?`, body: '개인정보가 담긴 파일이에요. 사유와 내려받은 사람을 기록해요', content: content.s || content, ok: '내려받기', onOk: (root) => {
       const v = root.querySelector('#dl-reason').value; const etc = root.querySelector('#dl-etc').value.trim();
       if (!v || (v === '기타(직접 입력)' && !etc)) { App.toast('사유를 골라 주세요', 'info'); return false; }
       return v === '기타(직접 입력)' ? etc : v;
@@ -176,7 +176,7 @@
       </div></div>` : '';
       return html`<div class="page">${ui.pageHead({ title: '혜택 및 콘텐츠', tip: ['내부관리자 혜택 관리 및 콘텐츠 관리를 옮긴 화면이에요', '사장님사이트로 옮길 기능은 세부 기획에서 정해요'] })}
         ${ui.tabs(Object.entries(BEN).map(([k, x]) => ({ key: k, label: x.label, href: `#/benefits/${k}` })), tab)}
-        ${ui.panel({ title: c.label, tip: c.tip, actions: c.add && !f ? ui.button({ label: c.add, icon: 'plus', variant: 'primary', action: 'bnNew', disabled: !can }) : '', body: html`${form}${ui.table({ rowKey: 'id', rows, columns: cols, empty: ui.empty({ text: `${c.label}이 아직 없어요` }) })}` })}
+        ${ui.panel({ title: c.label, tip: c.tip, actions: c.add && !f ? ui.button({ label: c.add, icon: 'plus', variant: 'primary', action: 'bnNew', disabled: !can }) : '', body: html`${form}${ui.table({ rowKey: 'id', rows, columns: cols, empty: ui.empty({ text: `${App.josa(c.label, '이', '가')} 아직 없어요` }) })}` })}
       </div>`;
     },
     actions: {
@@ -186,13 +186,13 @@
       bnSave: () => {
         const tab = BEN[App.ctx.params.tab] ? App.ctx.params.tab : 'coupon';
         const f = B.form;
-        BEN[tab].fields.forEach(([k, label, t]) => { if (!String(f[k] || '').trim()) B.err[k] = `${label}을 넣어 주세요`; else if (t === 'num' && isNaN(Number(String(f[k]).replace(/,/g, '')))) B.err[k] = '숫자만 넣어 주세요'; });
+        BEN[tab].fields.forEach(([k, label, t]) => { if (!String(f[k] || '').trim()) B.err[k] = `${App.josa(label, '을', '를')} 넣어 주세요`; else if (t === 'num' && isNaN(Number(String(f[k]).replace(/,/g, '')))) B.err[k] = '숫자만 넣어 주세요'; });
         if (f.from && f.to && f.from > f.to) B.err.to = '종료일이 시작일보다 빨라요';
         if (Object.keys(B.err).length) { App.render(); return; }
         const sv = store(BKEY, {}); sv[tab] = sv[tab] || { added: [], patch: {} };
         const row = { id: tab.slice(0, 2).toUpperCase() + Date.now(), ...f, ...(f.discount ? { discount: Number(String(f.discount).replace(/,/g, '')) } : {}), ...(tab === 'coupon' ? { issued: 0, used: 0 } : {}), ...(tab === 'push' ? { sent: 0 } : {}) };
         sv[tab].added.unshift(row); save(BKEY, sv);
-        B.form = null; App.dirty = false; App.toast(`${BEN[tab].label}을 저장했어요`); App.render();
+        B.form = null; App.dirty = false; App.toast(`${App.josa(BEN[tab].label, '을', '를')} 저장했어요`); App.render();
       },
       bnHide: (el, id) => {
         const sv = store(BKEY, {}); sv.review = sv.review || { added: [], patch: {} };

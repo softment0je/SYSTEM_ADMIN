@@ -135,7 +135,7 @@
       const diff = total - sum(prevOk);
       const prevName = SS.period === 'today' ? '어제' : SS.period === 'month' || SS.period === 'prev' ? '그 전 같은 기간' : `그 전 ${len}일`;
       const sub = !ok.length ? '이 기간에는 주문이 없었어요' : prevOk.length
-        ? (diff === 0 ? `${prevName}과 매출이 같아요` : html`${prevName}보다 <b class="${diff > 0 ? 'is-up' : 'is-down'}">${fmt.won(Math.abs(diff))} ${diff > 0 ? '늘었어요' : '줄었어요'}</b>`)
+        ? (diff === 0 ? `${App.josa(prevName, '과', '와')} 매출이 같아요` : html`${prevName}보다 <b class="${diff > 0 ? 'is-up' : 'is-down'}">${fmt.won(Math.abs(diff))} ${diff > 0 ? '늘었어요' : '줄었어요'}</b>`)
         : `하루 평균 ${fmt.won(Math.round(total / len))}씩 팔았어요`;
       const label = (PERIODS.find(([v]) => v === SS.period) || [, ''])[1];
       const hero = O.hero({ lead: `${label} 매출`, big: fmt.won(total), sub });
