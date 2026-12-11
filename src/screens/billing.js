@@ -311,20 +311,116 @@
     </div></div></div>`;
   }
 
+  /* 고른 정책을 쓰는 대상: 정책을 건 대리점, 브랜드, 매장과 이 정책을 따르면서 일부 값을 따로 정한 매장 (2026-12-11 탭 합침) */
+  function policyTargets(pid) {
+    const pend = (t) => t.policyPending && (t.policyPending.policyId || null) === pid;
+    return assignRows().filter((r) => {
+      if (r.kind === '매장') { const st = App.storeBy(r.id); return App.policyOf(st).policy.id === pid || pend(st); }
+      const t = targetOf(r.kind, r.id);
+      return t.policyId === pid || pend(t);
+    });
+  }
+  function targetsPanel(can, ctx) {
+    const p = App.policy(F.pol);
+    const rows = App.viewRows(ctx, policyTargets(F.pol));
+    return ui.panel({
+      title: `${App.josa(p.name, '을', '를')} 쓰는 대상`,
+      tip: ['이 정책을 건 대리점, 브랜드, 매장이에요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '특정 매장만 다르게 받으려면 매장 상세에서 결제수단 행을 따로 정해요'],
+      actions: ui.button({ label: '정책 적용', icon: 'plus', action: 'asOpen', disabled: !can || !!F.assign || !!F.pEdit || !!F.cEdit, why: can ? '수정 중인 내용을 먼저 저장하거나 취소해 주세요' : ADMIN_TIP }),
+      flush: true,
+      body: html`${assignBox()}${F.pol === 'p0' ? html`<div class="flush-msg">${ui.msg('대리점, 브랜드, 매장 어디에도 정책을 걸지 않은 매장은 모두 기본 정책을 따라요. 아래는 그중 일부 값을 따로 정한 매장이에요', 'info')}</div>` : ''}${ui.table({
+        rows, rowKey: 'key', label: '이 정책을 쓰는 대상',
+        empty: ui.empty({ text: F.pol === 'p0' ? '따로 값을 정한 매장이 없어요' : '이 정책을 건 대상이 없어요. 정책 적용으로 대리점, 브랜드, 매장에 걸 수 있어요' }),
+        columns: [
+          { key: 'kind', label: '구분', width: 72 },
+          { key: 'name', label: '대상', width: 200, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
+          { key: 'over', label: '정책과 다른 수수료', tip: ['정책 값 대신 이 매장만 소프트페이 매출을 따로 정한 결제수단 수예요', '매장 상세 이용료 및 결제에서 고쳐요'], width: 168, render: (r) => html`${r.over ? html`결제수단 ${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}` },
+          { key: 'reach', label: '적용 매장 수', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : html`<button type="button" class="cell-link" data-action="reachList" data-value="${r.name}">${reachOf(r.name).length}곳</button>`) },
+        ],
+      })}`,
+    });
+  }
+
+  /* 총 수수료 구성 줄: 세 조각을 어디서 정하는지 한눈에 보고, 누르면 그 탭으로 간다 (2026-12-11) */
+  function feeFormula(tab) {
+    const part = (key, href, name, desc) => html`<a class="ff-part${tab === key ? ' is-on' : ''}" href="${href}"><span class="ff-name">${name}</span><span class="ff-desc">${desc}</span></a>`;
+    return html`<div class="fee-formula" aria-label="총 수수료 구성">
+      <div class="ff-total"><span class="ff-name">총 수수료율</span><span class="ff-desc">매장이 결제 금액에서 내는 비율</span></div>
+      <span class="ff-op">=</span>${part('cost', '#/fees/cost', 'PG사 원가', 'PG사가 가져가는 몫. 매출구간마다 달라요')}
+      <span class="ff-op">+</span>${part('policy', '#/fees/policy', '소프트페이 매출', '소프트먼트 몫. 정책으로 정해요')}
+      <span class="ff-op">+</span>${part('payout', '#/fees/payout', '영업 지급 수수료', '모집한 대리점이나 브랜드에 내줘요')}
+    </div>`;
+  }
+
+  /* 영업 지급 수수료: 결제일자가 그달인 결제 금액 x 지급률을 지급 대상마다 자동으로 더한다 (2026-12-11)
+     지급 대상은 모집한 대리점(직접 모집 지급률), 그 위 상위 대리점(하위 모집 지급률), 영업 귀속 브랜드(브랜드 지급률) */
+  function payoutRows(month) {
+    const by = {};
+    D.settlements.filter((x) => (x.paidOn || '').slice(0, 7) === month).forEach((x) => {
+      const st = App.storeBy(x.store);
+      if (!st) return;
+      App.salesSplit(st.salesAttr).forEach((sp) => {
+        if (!sp.rate) return;
+        const kind = sp.role === '브랜드' ? '브랜드' : '대리점';
+        const k = kind + sp.name + sp.role;
+        const r = by[k] || (by[k] = { key: k, kind, name: sp.name, role: sp.role === '모집' ? '직접 모집' : sp.role === '상위' ? '하위 모집' : '브랜드 귀속', rate: sp.rate, stores: {}, amount: 0, pay: 0 });
+        const one = r.stores[st.code] || (r.stores[st.code] = { code: st.code, name: st.name, amount: 0, pay: 0 });
+        const pay = Math.round(x.amount * sp.rate / 100);
+        one.amount += x.amount; one.pay += pay; r.amount += x.amount; r.pay += pay;
+      });
+    });
+    return Object.values(by).sort((a, b) => b.pay - a.pay);
+  }
+  function payoutPanel() {
+    const months = [...new Set(D.settlements.map((x) => (x.paidOn || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+    if (!F.payMonth || !months.includes(F.payMonth)) F.payMonth = months[0];
+    const rows = payoutRows(F.payMonth);
+    const tot = rows.reduce((t, r) => ({ amount: t.amount + r.amount, pay: t.pay + r.pay }), { amount: 0, pay: 0 });
+    const [y, m] = (F.payMonth || '').split('-');
+    return ui.panel({
+      title: '영업 지급 수수료',
+      tip: ['매장을 모집한 대리점이나 영업 귀속 브랜드에 내주는 비용이에요. 소프트먼트 몫이 아니에요', '지급률은 대리점 관리, 브랜드 상세에서 정해요', '결제일자 기준 지급률로 셈하고, 지난 결제분에는 소급하지 않아요'],
+      actions: ui.select({ id: 'po-month', value: F.payMonth, w: 's', on: 'payMonth', options: months.map((x) => ({ value: x, label: `${x.slice(0, 4)}년 ${Number(x.slice(5))}월` })), label: '결제 월' }),
+      flush: true,
+      body: html`<div class="flush-msg">${ui.msg(`${y}년 ${Number(m)}월 결제분 지급액 = 지급 대상 매장의 결제 금액 × 지급률. 매장마다 셈해서 대상별로 더해요`, 'info')}</div>
+      <div class="payout-sum">
+        <div><span class="summary-label">지급 대상</span><b class="tnum">${new Set(rows.map((r) => r.kind + r.name)).size}곳</b></div>
+        <div><span class="summary-label">대상 결제 금액</span><b class="tnum">${fmt.won(tot.amount)}</b></div>
+        <div><span class="summary-label">지급액 합계</span><b class="tnum">${fmt.won(tot.pay)}</b></div>
+      </div>
+      ${ui.table({
+        rows, rowKey: 'key', label: '영업 지급 수수료',
+        empty: ui.empty({ text: '이달 지급할 영업 지급 수수료가 없어요' }),
+        columns: [
+          { key: 'kind', label: '구분', width: 72 },
+          { key: 'name', label: '지급 대상', width: 176 },
+          { key: 'role', label: '지급 기준', width: 104, tip: ['직접 모집: 이 대리점이 모집한 매장', '하위 모집: 아래 대리점이나 딜러가 모집한 매장', '브랜드 귀속: 영업 귀속이 이 브랜드인 매장'] },
+          { key: 'rate', label: '지급률', width: 80, num: true, render: (r) => fmt.pct(r.rate) },
+          { key: 'n', label: '대상 매장 수', width: 112, num: true, render: (r) => html`<button type="button" class="cell-link" data-action="payStores" data-value="${r.key}">${Object.keys(r.stores).length}곳</button>` },
+          { key: 'amount', label: '대상 결제 금액', width: 144, num: true, render: (r) => fmt.won(r.amount) },
+          { key: 'pay', label: '지급액', width: 128, num: true, render: (r) => html`<b>${fmt.won(r.pay)}</b>` },
+        ],
+      })}`,
+    });
+  }
+
   App.screens.fees = {
     menu: 'fees',
     title: '수수료 설정',
-    onEnter() { Object.assign(F, { pol: 'p0', pEdit: null, cEdit: null, assign: null, errors: {}, upload: null }); },
+    onEnter() { Object.assign(F, { pol: 'p0', pEdit: null, cEdit: null, assign: null, errors: {}, upload: null, polQ: null, tierDraft: {} }); },
     loading: () => html`<div class="page">${ui.pageHead({ title: '수수료 설정' })}<div class="panel">${ui.loading({ rows: 6 })}</div></div>`,
     render(ctx) {
       const can = App.canFeeAdmin();
       /* 세로로 길게 이어지던 네 영역을 탭으로 나눠 필요한 곳만 바로 연다 (2026-12-08) */
-      const FEE_TABS = [['policy', '수수료 정책'], ['assign', '정책 적용 대상'], ['cost', 'PG사 원가표'], ['tier', '구간 파일 대조']];
+      /* 탭 이름은 총 수수료 조각 이름에 맞춘다. 정책 적용 대상은 소프트페이 매출(정책) 탭에 합쳤다 (2026-12-11) */
+      const FEE_TABS = [['policy', '소프트페이 매출(정책)'], ['cost', 'PG사 원가'], ['tier', '매출구간(파일 대조)'], ['payout', '영업 지급 수수료']];
       const tab = FEE_TABS.some(([k]) => k === ctx.params.tab) ? ctx.params.tab : 'policy';
-      const assigned = App.viewRows(ctx, assignRows());
+      /* 매장 상세에서 정책 이름을 누르고 오면 그 정책을 골라 둔다 */
+      if (ctx.query.pol && App.policy(ctx.query.pol) && F.polQ !== ctx.query.pol && !F.pEdit) { F.pol = ctx.query.pol; F.polQ = ctx.query.pol; }
       const up = F.upload;
       return html`<div class="page">
         ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
+        ${feeFormula(tab)}
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
@@ -333,25 +429,9 @@
             body: policyList(),
             flush: true,
           })}
-          ${policyDetail(can)}</div>` : ''}
-          ${tab === 'assign' ? ui.panel({
-            title: '정책 적용 대상',
-            tip: ['기본 정책이 아닌 정책을 건 대상과, 행을 직접 수정한 매장이에요', '특정 매장만 다르게 받으려면 매장 상세에서 직접 수정해요'],
-            actions: ui.button({ label: '정책 적용', icon: 'plus', action: 'asOpen', disabled: !can || !!F.assign || !!F.pEdit || !!F.cEdit, title: can ? null : ADMIN_TIP }),
-            flush: true,
-            body: html`${assignBox()}${ui.table({
-              rows: assigned, rowKey: 'key', label: '정책 적용 대상',
-              empty: ui.empty({ text: '기본 정책 말고 다른 정책을 건 대상이 없어요' }),
-              columns: [
-                { key: 'kind', label: '구분', width: 72 },
-                { key: 'name', label: '대상', width: 184, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>` },
-                { key: 'policy', label: '적용한 정책', width: 168, render: (r) => r.policy || html`<span class="muted">${r.kind === '매장' ? App.policyOf(App.storeBy(r.id)).policy.name + ' 따름' : '-'}</span>` },
-                { key: 'over', label: '정책과 다른 수수료', tip: ['정책 값 대신 이 매장만 소프트페이 매출을 따로 정한 결제수단 수예요', '매장 상세 이용료 및 결제에서 고쳐요'], width: 200, render: (r) => html`${r.over ? html`결제수단 ${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
-                { key: 'reach', label: '적용 매장 수', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : html`<button type="button" class="cell-link" data-action="reachList" data-value="${r.name}">${reachOf(r.name).length}곳</button>`) },
-              ],
-            })}`,
-          }) : ''}
+          <div class="stack">${targetsPanel(can, ctx)}${policyDetail(can)}</div></div>` : ''}
           ${tab === 'cost' ? costPanel(can) : ''}
+          ${tab === 'payout' ? payoutPanel() : ''}
           ${tab === 'tier' ? ui.panel({
             title: '구간 파일 대조',
             tip: ['반기마다 들어오는 구간 파일을 올리면 사업자등록번호로 자동 대조해요', '구간을 찾지 못한 매장만 확인 목록으로 따로 보여요', '구간을 확인하지 못한 새 매장은 일반으로 두고, 나중에 우대 구간으로 확인되면 차액을 환급해요'],
@@ -467,7 +547,7 @@
         App.render();
       },
       /* 정책 걸기 */
-      asOpen: () => { F.assign = { kind: '브랜드', id: '', policyId: D.feePolicies[1].id, from: App.TODAY, reason: '' }; F.errors = {}; App.render(); },
+      asOpen: () => { F.assign = { kind: '브랜드', id: '', policyId: F.pol !== 'p0' ? F.pol : D.feePolicies[1].id, from: App.TODAY, reason: '' }; F.errors = {}; App.render(); },
       asCancel: () => { F.assign = null; F.errors = {}; App.dirty = false; App.render(); },
       asKind: (el, v) => { F.assign.kind = v; F.assign.id = ''; delete F.errors.asId; App.render(); },
       asF: (el, v) => { const k = el.id.slice(3); F.assign[k] = v; delete F.errors['as' + k[0].toUpperCase() + k.slice(1)]; App.dirty = true; App.render(); },
@@ -522,6 +602,14 @@
         const list = reachOf(name);
         const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
         App.modal({ title: `${name} 정책 적용 매장 ${list.length}곳`, content: `<ul class="reach-list">${list.map((s) => `<li><a href="#/stores/${s.code}/fee">${e(s.name)}</a><span class="sub">${e(App.brand(s.brandId).name)}<span class="tnum" style="margin-left:8px">${s.code}</span></span></li>`).join('')}</ul>` });
+      },
+      payMonth: (el, v) => { F.payMonth = v; App.render(); },
+      payStores: (el, key) => {
+        const r = payoutRows(F.payMonth).find((x) => x.key === key);
+        if (!r) return;
+        const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const list = Object.values(r.stores).sort((a, b) => b.pay - a.pay);
+        App.modal({ title: `${r.name} ${r.role} 지급액 ${fmt.won(r.pay)}`, body: `매장마다 결제 금액 × ${fmt.pct(r.rate)}`, content: `<ul class="reach-list">${list.map((x) => `<li><a href="#/stores/${x.code}/fee">${e(x.name)}</a><span class="sub tnum">${fmt.won(x.amount)} × ${fmt.pct(r.rate)} = <b>${fmt.won(x.pay)}</b></span></li>`).join('')}</ul>` });
       },
       setTier: (el, v) => { const s = App.storeBy(el.id.slice(3)); if (v === s.tier) delete F.tierDraft[s.code]; else F.tierDraft[s.code] = v; App.dirty = Object.keys(F.tierDraft).length > 0; App.render(); },
       tierCancel: () => { F.tierDraft = {}; App.dirty = false; App.render(); },

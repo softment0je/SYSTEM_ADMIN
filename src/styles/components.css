@@ -224,7 +224,7 @@ td .input, td .select { max-width: 100%; }
 /* 오른쪽 정렬 숫자 열 바로 뒤의 왼쪽 정렬 열은 붙어 보이지 않게 띄운다 (2026-12-11) */
 .table .num + :not(.num) { padding-left: var(--sp-32); }
 /* 표 안 글자 뒤 도움말 아이콘은 글자와 띄운다 */
-.table td .tip { margin-left: 6px; vertical-align: -2px; }
+.table td .tip, .table th .tip { margin-left: 6px; vertical-align: -2px; }
 .table .center { text-align: center; }
 .table .tnum { font-variant-numeric: tabular-nums; }
 .table .sticky { position: sticky; z-index: 1; }

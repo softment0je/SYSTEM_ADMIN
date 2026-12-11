@@ -241,7 +241,7 @@
     const actions = fd ? editButtons('fee')
       : html`${s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' })}`;
     const rows = f.rows.filter((r) => r.soft != null);
-    const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/assign">${f.by} ${f.source}</a>`}</span>`;
+    const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/policy?pol=${f.policy.id}">${f.by} ${f.source}</a>`}</span>`;
     const fdHead = fd ? html`<div class="inline-fields" style="margin-top:var(--sp-16)">
       ${f.source === '매장' || f.source === '기본' ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 적용할 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: fd.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((x) => ({ value: x.id, label: x.name })) }) }) : ''}
       ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'fd-from', control: ui.input({ id: 'fd-from', type: 'date', value: fd.from, w: 's', on: 'feeDraft', bad: !!e.fdFrom }), error: e.fdFrom })}
@@ -332,7 +332,7 @@
       { key: 'tid', label: 'OffPG TID', width: 200, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && !x.keyin)) },
       { key: 'keyin', label: '수기결제 Key', width: 240, grow: true, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && x.keyin)) },
     ] });
-    const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/assign">${f.by} ${f.source}</a>`}</span>`;
+    const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/policy?pol=${f.policy.id}">${f.by} ${f.source}</a>`}</span>`;
     const fdHead = fd ? html`<div class="inline-fields" style="margin-top:var(--sp-16)">
       ${f.source === '매장' || f.source === '기본' ? ui.field({ label: '이 매장 정책', tip: ['대리점이나 브랜드에 정책이 없을 때만 매장에 적용할 수 있어요'], forId: 'fd-policyId', control: ui.select({ id: 'fd-policyId', value: fd.policyId, w: 'm', on: 'feeDraft', options: D.feePolicies.map((x) => ({ value: x.id, label: x.name })) }) }) : ''}
       ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'fd-from', control: ui.input({ id: 'fd-from', type: 'date', value: fd.from, w: 's', on: 'feeDraft', bad: !!e.fdFrom }), error: e.fdFrom })}
