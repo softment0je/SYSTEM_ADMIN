@@ -11,9 +11,9 @@
      비즈사이트를 만들기 전까지 관리자사이트에서는 보기만 한다 */
   /* 그룹관 이미지 3종과 규격은 QR-56 이미지 관리 체계 정리 기준을 따른다. 권장 크기는 개발팀 검토 중인 예시이고, 접속 팝업 이미지 규격은 아직 정하지 않았다 (2026-12-10) */
   const GROUP_IMGS = [
-    { key: 'top', name: '그룹관 상단 배너', spec: '가로 1080px 이상, 세로 길이는 자유', cls: 'is-top' },
-    { key: 'strip', name: '공통 띠배너', spec: '가로 6 : 세로 1 (1005 × 168px), 비율이 다르면 올릴 수 없어요', cls: 'is-strip' },
-    { key: 'popup', name: '접속 팝업 이미지', spec: '규격을 정하는 중이에요', cls: 'is-popup' },
+    { key: 'top', name: '그룹관 상단 배너', where: '그룹관 첫 화면 맨 위에 보여요', spec: '가로 1080px 이상, 세로 길이는 자유', cls: 'is-top' },
+    { key: 'strip', name: '공통 띠배너', where: '그룹관 매장마다 메뉴판 위에 같은 띠배너가 보여요', spec: '가로 6 : 세로 1 (1005 × 168px), 비율이 다르면 올릴 수 없어요', cls: 'is-strip' },
+    { key: 'popup', name: '접속 팝업 이미지', where: '그룹관에 들어올 때 한 번 떠요', spec: '규격을 정하는 중이에요', cls: 'is-popup' },
   ];
   const bizBtn = (label = '비즈사이트에서 수정') => ui.button({ label, disabled: true, title: '비즈사이트를 만들면 열려요' });
 
@@ -76,17 +76,23 @@
   function groupPreview(g, members) {
     const d = G.edit ? { ...g, ...G.d } : g;
     const slot = (cls, label) => html`<div class="gp-img ${cls}"><span>${label}</span></div>`;
+    const first = members[0];
+    const menu = html`<div class="gp-scroll">
+        <div class="gp-menu-head"><span>${d.name}</span><b>${first ? first.name : '그룹관 매장'}</b></div>
+        ${slot('is-strip', '공통 띠배너')}
+        <div class="gp-cat"><b>대표 메뉴</b><b class="is-off">식사</b><b class="is-off">음료</b></div>
+        <div class="gp-list">${['대표 메뉴 1', '대표 메뉴 2', '대표 메뉴 3', '대표 메뉴 4'].map((m) => html`<div class="gp-store"><i></i><div><b>${m}</b><span>9,000원</span></div></div>`)}</div>
+      </div>`;
     const screen = G.pv === 'popup'
       ? html`<div class="gp-dim"></div><div class="gp-popup">${slot('is-popup', '접속 팝업 이미지')}<div class="gp-popup-foot"><span>오늘 그만 보기</span><b>닫기</b></div></div>`
       : '';
     return html`<aside class="gp-side" aria-label="손님 화면 미리 보기">
-      <div class="gp-head"><h2>손님 화면</h2>${ui.segmented({ items: [{ value: 'main', label: '그룹관 화면' }, { value: 'popup', label: '접속 팝업' }], value: G.pv, action: 'pv', label: '미리 보기 화면' })}</div>
-      <div class="gp-phone"><div class="gp-scroll">
+      <div class="gp-head"><h2>손님 화면</h2>${ui.segmented({ items: [{ value: 'main', label: '그룹관 화면' }, { value: 'menu', label: '매장 메뉴판' }, { value: 'popup', label: '접속 팝업' }], value: G.pv, action: 'pv', label: '미리 보기 화면' })}</div>
+      <div class="gp-phone">${G.pv === 'menu' ? menu : html`<div class="gp-scroll">
         ${slot('is-top', '그룹관 상단 배너')}
         <div class="gp-info"><b>${d.name}</b>${d.desc ? html`<span>${d.desc}</span>` : ''}${d.display ? html`<span class="gp-display">${d.display}</span>` : ''}</div>
-        ${slot('is-strip', '공통 띠배너')}
         <div class="gp-list">${members.length ? members.map((s) => html`<div class="gp-store${s.bizStatus === '영업중' ? '' : ' is-off'}"><i></i><div><b>${s.name}</b><span>${s.bizStatus === '영업중' ? '주문할 수 있어요' : '지금은 주문할 수 없어요'}</span></div></div>`) : html`<span class="gp-empty">넣은 매장이 없어요</span>`}</div>
-      </div>${screen}</div>
+      </div>`}${screen}</div>
     </aside>`;
   }
   const group = () => App.group(G.id);
@@ -170,7 +176,7 @@
         ${ui.pageHead({ back, title: g.name })}
         <div class="gp-layout"><div class="stack">
           ${ui.panel({ title: '기본 정보', actions: bizBtn(), body: info })}
-          ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}
+          ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}${ui.tip([m.where])}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}
           ${matchPanel(g, members)}
           ${upayPanel(g, members)}
           ${ui.panel({
