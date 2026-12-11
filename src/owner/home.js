@@ -19,17 +19,17 @@
       { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
-    const now = s.stages.findIndex((x) => x === 'wait');
+    const now = App.stageInfo(s.stages).now;
     /* 5번 단계: 가입 때 먼저/나중에 결제를 고르지 않으므로 '해당 없음'으로 정하지 않고 '선택'으로 둔다. 진행률에는 세지 않는다. 주문을 받지 않는 매장만 해당 없음 (2026-12-11) */
     const opt = (v, i) => i === 5 && v === 'na' && s.opForm !== '비주문형';
-    return s.stages.map((v, i) => ({ i, name: i === 5 ? '먼저 결제 신청' : App.STAGES[i], v, now: i === now, opt: opt(v, i), ...info[i] }));
+    return App.stageList(s.stages).map(({ i, no, v }) => ({ i, no, name: i === 5 ? '먼저 결제 신청' : App.STAGES[i], v, now: i === now, opt: opt(v, i), ...info[i] }));
   }
 
   /* 단계 번호 자리에 상태를 그림으로: 마침은 채운 원에 체크, 지금 할 일은 파란 테두리 번호, 남은 단계는 회색 번호, 해당 없음은 점선 원에 가로줄 */
   const mark = (r) => {
     const label = r.opt ? '고를 수 있는 단계' : r.v === 'done' ? '마친 단계' : r.v === 'na' ? '해당 없는 단계' : r.now ? '지금 할 단계' : '남은 단계';
-    const inner = r.opt ? r.i + 1 : r.v === 'done' ? ui.icon('check', 14) : r.v === 'na' ? App.raw('<i class="o-mark-dash"></i>') : r.i + 1;
-    return html`<span class="o-mark is-${r.opt ? 'wait' : r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" style="--i:${r.i}" role="img" aria-label="${r.i + 1}단계 ${label}">${inner}</span>`;
+    const inner = r.opt ? r.no : r.v === 'done' ? ui.icon('check', 14) : r.v === 'na' ? App.raw('<i class="o-mark-dash"></i>') : r.no;
+    return html`<span class="o-mark is-${r.opt ? 'wait' : r.v === 'done' ? 'done' : r.v === 'na' ? 'na' : r.now ? 'now' : 'wait'}" style="--i:${r.no - 1}" role="img" aria-label="${r.no}단계 ${label}">${inner}</span>`;
   };
 
   /* 진행률 요약: 마친 단계 비율과 응원 문구로 다음 단계를 북돋운다. 해당 없는 단계는 세지 않는다 */

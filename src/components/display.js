@@ -52,22 +52,28 @@
 
   /* 운영 단계: 점 여덟 개. 채운 점은 완료, 테두리 점은 지금 할 일, 점선은 해당 없음 */
   App.STAGES = ['가입', '매장 정보 및 사업자 확인', '서비스 선택', '메뉴 등록 및 주문 화면 검수', '이용료 결제수단 등록', '전자결제 계약', 'QR카드 제작/설치', '첫 주문 확인'];
+  /* 보여 주는 순서: 가입 화면에서 카드를 메뉴보다 먼저 등록하므로 이용료 결제수단 등록(4)을 메뉴 등록(3) 앞에 둔다 (2026-12-11)
+     stages 배열의 자리(데이터 의미)는 그대로 두고 보여 주는 순서와 번호만 바꾼다 */
+  App.STAGE_ORDER = [0, 1, 2, 4, 3, 5, 6, 7];
+  App.stageNo = (i) => App.STAGE_ORDER.indexOf(i) + 1;
+  App.stageList = (stages) => App.STAGE_ORDER.map((i, k) => ({ i, no: k + 1, v: stages[i], name: App.STAGES[i] }));
   App.stageInfo = (stages) => {
     const applicable = stages.filter((s) => s !== 'na');
     const done = applicable.filter((s) => s === 'done').length;
-    const now = stages.findIndex((s) => s === 'wait');
-    return { done, total: applicable.length, now, nowName: now >= 0 ? App.STAGES[now] : null };
+    const now = App.STAGE_ORDER.find((i) => stages[i] === 'wait');
+    const n = now === undefined ? -1 : now;
+    return { done, total: applicable.length, now: n, nowNo: n >= 0 ? App.stageNo(n) : null, nowName: n >= 0 ? App.STAGES[n] : null };
   };
   ui.stageDots = (stages, href) => {
     const info = App.stageInfo(stages);
     const label = info.nowName ? `지금 할 일 ${info.nowName} (${info.done}/${info.total})` : `완료 (${info.done}/${info.total})`;
-    return html`<a ${attrs({ class: 'dots', href, title: label, 'aria-label': '운영 단계 ' + label })}>${stages.map((s, i) => html`<span class="dot${s === 'done' ? ' is-done' : s === 'na' ? ' is-na' : i === info.now ? ' is-now' : ''}"></span>`)}</a>`;
+    return html`<a ${attrs({ class: 'dots', href, title: label, 'aria-label': '운영 단계 ' + label })}>${App.stageList(stages).map(({ v: s, i }) => html`<span class="dot${s === 'done' ? ' is-done' : s === 'na' ? ' is-na' : i === info.now ? ' is-now' : ''}"></span>`)}</a>`;
   };
 
   /* 운영 단계 한 줄: 지금 할 단계 번호 및 이름. 필터의 번호와 같다. 다 끝나면 완료 */
   ui.stageText = (stages, href) => {
     const info = App.stageInfo(stages);
-    const text = info.nowName ? `${info.now + 1}. ${info.nowName}` : '완료';
+    const text = info.nowName ? `${info.nowNo}. ${info.nowName}` : '완료';
     const title = `${text} (${info.done}/${info.total})`;
     return html`<a ${attrs({ class: 'stage-text' + (info.nowName ? '' : ' is-done'), href, title, 'aria-label': '운영 단계 ' + title })}>${text}</a>`;
   };

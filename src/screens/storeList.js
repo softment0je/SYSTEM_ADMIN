@@ -108,7 +108,7 @@
       ${sel('billing', '과금 유형', ['구독형', '단기 계약', '무상', '수수료형'], 's')}
       ${sel('biz', '영업 상태', ['영업중', '일시중지', '영업종료'], 's')}
       ${sel('svc', '이용 상태', ['이용 중', '해지 예약', '해지'], 's')}
-      ${ui.field({ label: '운영 단계', tip: ['지금 할 일 단계로 찾아요', '끝나지 않은 첫 단계가 지금 할 일이에요'], forId: 'sl-stage', control: ui.select({ id: 'sl-stage', value: f.stage, w: 'm', placeholder: '전체', on: 'f', options: [...App.STAGES.map((s, i) => ({ value: s, label: `${i + 1}. ${s}` })), { value: 'all-done', label: '모든 단계 완료' }] }) })}
+      ${ui.field({ label: '운영 단계', tip: ['지금 할 일 단계로 찾아요', '끝나지 않은 첫 단계가 지금 할 일이에요'], forId: 'sl-stage', control: ui.select({ id: 'sl-stage', value: f.stage, w: 'm', placeholder: '전체', on: 'f', options: [...App.STAGE_ORDER.map((i, k) => ({ value: App.STAGES[i], label: `${k + 1}. ${App.STAGES[i]}` })), { value: 'all-done', label: '모든 단계 완료' }] }) })}
       ${sel('pay', '이용료 상태', ['정상', '결제 실패', '무료 기간', '첫 결제 전', '해당 없음'], 's')}
       <div class="span-2">${ui.field({ label: '설치일', control: range('installFrom', 'installTo', 'date', 's', null, bad.install ? '시작일이 종료일보다 늦어요' : null) })}</div>
       <div class="search-actions span-2">${reset}${search}${toggle}</div>
