@@ -20,9 +20,9 @@
     ? html`<span class="badge tone-${tone || ui.tone(label)}">${label}</span>`
     : html`<span class="muted">-</span>`);
 
-  /* 필터 칩 */
+  /* 필터 칩: 상태 이름이면 표의 상태 배지와 같은 색을 쓴다 (2026-12-11) */
   ui.chip = ({ label, count, active, action, value }) => html`<button ${attrs({
-    type: 'button', class: 'chip' + (active ? ' is-active' : ''), 'data-action': action,
+    type: 'button', class: 'chip' + (TONE[label] ? ' chip-tone tone-' + TONE[label] : '') + (active ? ' is-active' : ''), 'data-action': action,
     'data-value': value == null ? label : value, 'aria-pressed': active ? 'true' : 'false',
   })}>${label}${count != null ? html`<span class="chip-count">${fmt.num(count)}</span>` : ''}</button>`;
   ui.chips = ({ items, active, action, counts }) => html`<div class="chips" role="group" aria-label="상태로 거르기">${

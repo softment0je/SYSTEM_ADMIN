@@ -393,3 +393,17 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 /* 표 칸 안에서 줄을 바꿔 다 보여 줘야 하는 글자 (2026-12-11) */
 .table td:has(> .cell-wrap) { height: auto; padding-top: var(--sp-12); padding-bottom: var(--sp-12); }
 .cell-wrap { display: block; white-space: normal; word-break: keep-all; line-height: 1.5; }
+
+/* 상태 칩은 표의 상태 배지와 같은 색. 고르지 않으면 글자만, 고르면 배지 바탕색과 테두리 (2026-12-11) */
+.chip.chip-tone { background: var(--surface); }
+.chip.chip-tone.tone-ok { color: var(--ok-600); }
+.chip.chip-tone.tone-warn { color: var(--warn-600); }
+.chip.chip-tone.tone-bad { color: var(--bad-600); }
+.chip.chip-tone.tone-brand { color: var(--brand-600); }
+.chip.chip-tone.tone-neutral { color: var(--text-600); }
+.chip.chip-tone.is-active.tone-ok { background: var(--ok-050); border-color: var(--ok-600); }
+.chip.chip-tone.is-active.tone-warn { background: var(--warn-050); border-color: var(--warn-600); }
+.chip.chip-tone.is-active.tone-bad { background: var(--bad-050); border-color: var(--bad-600); }
+.chip.chip-tone.is-active.tone-brand { background: var(--brand-100); border-color: var(--brand-600); }
+.chip.chip-tone.is-active.tone-neutral { background: var(--line-100); border-color: var(--text-600); color: var(--text-900); }
+.chip.chip-tone .chip-count, .chip.chip-tone.is-active .chip-count { color: inherit; opacity: .8; }
