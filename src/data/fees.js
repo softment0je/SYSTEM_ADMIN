@@ -36,6 +36,23 @@
   ];
   App.method = (k) => D.payMethods.find((m) => m.key === k);
 
+  /* 손님 결제 화면의 결제수단 선택 항목 10가지. 사장님사이트는 이 이름으로 보여 준다 (2026-12-11)
+     fee는 수수료를 따라오는 위 결제수단 키다. 간편결제는 카드와 머니 수수료가 따로 있다. soon은 아직 받을 수 없는 항목 */
+  D.checkoutMethods = [
+    { key: 'card', name: '신용/체크카드', group: '국내', fee: ['card'] },
+    { key: 'cardnum', name: '카드번호 입력', group: '국내', fee: ['card'] },
+    { key: 'naver', name: '네이버페이', group: '국내', fee: ['naver_c', 'naver_m'] },
+    { key: 'kakao', name: '카카오페이', group: '국내', fee: ['kakao_c', 'kakao_m'] },
+    { key: 'toss', name: '토스페이', group: '국내', fee: ['toss_c', 'toss_m'] },
+    { key: 'intlcard', name: '해외카드', group: '해외', fee: ['intlcard'] },
+    { key: 'alipay', name: '알리페이', group: '해외', fee: ['alipay'], soon: true },
+    { key: 'wechat', name: '위챗페이', group: '해외', fee: ['wechat'], soon: true },
+    { key: 'paypal', name: '페이팔', group: '해외', fee: ['paypal'] },
+    { key: 'phone', name: '휴대폰결제', group: '국내', fee: ['phone'], soon: true },
+  ];
+  App.checkout = (k) => D.checkoutMethods.find((m) => m.key === k);
+  App.checkoutName = (m) => (m.soon ? `${m.name} (준비 중)` : m.name);
+
   /* PG사 원가표: 이 사이트가 원가의 단일 기준이다. 노션 원가 DB는 더 쓰지 않는다 (2026-12-08 결정)
      항목마다 원가(매출구간별 또는 정률), 계약방식, 계약 여부, 비고를 둔다. 없는 결제수단은 그 PG사에서 받을 수 없다
      처음 값은 노션에서 옮겨 왔고 PG 담당 확인 전이다(checked: false). 관리자가 한 번 저장하면 확인한 값이 된다 */

@@ -124,7 +124,11 @@
     const from = App.diffDays(s.installDate, App.TODAY) > 62 ? App.addDays(App.TODAY, -62) : s.installDate;
     const live = st.menus.filter((m) => !m.hidden);
     const prepay = s.payTiming === '주문할 때 결제';
-    const methods = ['card', 'card', 'card', 'kakao_c', 'naver_c', 'toss_c', 'kakao_m', 'apple', 'samsung'];
+    /* 손님 결제수단 선택 항목 키 (D.checkoutMethods). 준비 중인 항목과 이 매장이 받을 수 없는 항목은 주문이 없다 */
+    const feeOn = Object.fromEntries(App.feeOf(s).rows.map((x) => [x.key, x.on]));
+    const all = ['card', 'card', 'card', 'cardnum', 'kakao', 'kakao', 'naver', 'toss', 'intlcard', 'paypal'];
+    const ok = all.filter((k) => App.checkout(k).fee.some((f) => feeOn[f]));
+    const methods = ok.length ? ok : ['card'];
     const out = [];
     let seq = 1;
     for (let d = from; d <= App.TODAY; d = App.addDays(d, 1)) {
@@ -163,8 +167,9 @@
 
   /* 결제 수수료: 사장님사이트에는 결제수단별 합산 한 줄만 보여 준다 (기준서 수수료). 나중에 결제만 쓰는 구독형 매장은 결제 수수료가 없다 */
   O.fee = () => App.feeOf(O.store());
-  O.feeRate = (methodKey) => { const row = O.fee().rows.find((x) => x.key === methodKey); return row && row.on ? row.total : null; };
-  O.methodName = (k) => (k ? App.method(k).name : '카운터 결제');
+  /* 결제수단 선택 항목의 수수료: 간편결제는 카드 수수료를 기준으로 셈한다 */
+  O.feeRate = (k) => { const m = App.checkout(k); const rows = O.fee().rows; const row = m && m.fee.map((f) => rows.find((x) => x.key === f)).find((x) => x && x.on && x.total != null); return row ? row.total : null; };
+  O.methodName = (k) => (k ? App.checkout(k).name : '카운터 결제');
 
   /* 매장이 지금 막혀 있는 이유: 결제 실패, 해지, 계약 만료는 새 주문을 막는다 (기준서 매장 상태별 제한) */
   O.blocks = () => {
