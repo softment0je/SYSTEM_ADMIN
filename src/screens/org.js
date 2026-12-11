@@ -70,7 +70,25 @@
   });
 
   /* ---------- 5. 그룹관 관리: 상세 ---------- */
-  const G = { id: null, edit: false, d: null, errors: {}, adding: false, pick: '', up: null, reason: '' };
+  const G = { id: null, edit: false, d: null, errors: {}, adding: false, pick: '', up: null, reason: '', pv: 'main' };
+
+  /* 오른쪽 손님 화면 미리 보기: 그룹관 정보, 이미지 자리, 매장 노출 순서를 손님이 보는 모양으로 보여 준다 (2026-12-11) */
+  function groupPreview(g, members) {
+    const d = G.edit ? { ...g, ...G.d } : g;
+    const slot = (cls, label) => html`<div class="gp-img ${cls}"><span>${label}</span></div>`;
+    const screen = G.pv === 'popup'
+      ? html`<div class="gp-dim"></div><div class="gp-popup">${slot('is-popup', '접속 팝업 이미지')}<div class="gp-popup-foot"><span>오늘 그만 보기</span><b>닫기</b></div></div>`
+      : '';
+    return html`<aside class="gp-side" aria-label="손님 화면 미리 보기">
+      <div class="gp-head"><h2>손님 화면</h2>${ui.segmented({ items: [{ value: 'main', label: '그룹관 화면' }, { value: 'popup', label: '접속 팝업' }], value: G.pv, action: 'pv', label: '미리 보기 화면' })}</div>
+      <div class="gp-phone"><div class="gp-scroll">
+        ${slot('is-top', '그룹관 상단 배너')}
+        <div class="gp-info"><b>${d.name}</b>${d.desc ? html`<span>${d.desc}</span>` : ''}${d.display ? html`<span class="gp-display">${d.display}</span>` : ''}</div>
+        ${slot('is-strip', '공통 띠배너')}
+        <div class="gp-list">${members.length ? members.map((s) => html`<div class="gp-store${s.bizStatus === '영업중' ? '' : ' is-off'}"><i></i><div><b>${s.name}</b><span>${s.bizStatus === '영업중' ? '주문할 수 있어요' : '지금은 주문할 수 없어요'}</span></div></div>`) : html`<span class="gp-empty">넣은 매장이 없어요</span>`}</div>
+      </div>${screen}</div>
+    </aside>`;
+  }
   const group = () => App.group(G.id);
   /* 그룹관 통합결제 (2026-12-10 결정)
      통합결제 PG Key와 정산 대상 사업자는 매장 상세 결제 연동의 PG Key 입력창에서 매장마다 넣는다. 통합결제만 세팅하는 화면을 따로 두지 않는다
@@ -150,7 +168,7 @@
         ${candidates.length ? ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'pick', placeholder: '매장 고르기', options: candidates.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })), label: '넣을 매장' }) : lockedN ? '' : ui.msg(`${App.brand(g.brandId).name} 소속 매장을 모두 넣었어요`, 'ok')}${lockedMsg}</div>` : '';
       return html`<div class="page">
         ${ui.pageHead({ back, title: g.name })}
-        <div class="stack">
+        <div class="gp-layout"><div class="stack">
           ${ui.panel({ title: '기본 정보', actions: bizBtn(), body: info })}
           ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}
           ${matchPanel(g, members)}
@@ -170,10 +188,11 @@
               ],
             })}`,
           })}
-        </div>
+        </div>${groupPreview(g, members)}</div>
       </div>`;
     },
     actions: {
+      pv: (el, v) => { G.pv = v; App.render(); },
       edit: () => { const g = group(); G.edit = true; G.d = { name: g.name, period: g.period, desc: g.desc, alimtalk: g.alimtalk, display: g.display }; App.render(); },
       cancel: () => { G.edit = false; G.errors = {}; App.dirty = false; App.render(); },
       d: (el, v) => { G.d[el.id.slice(3)] = v; delete G.errors[el.id.slice(3)]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
