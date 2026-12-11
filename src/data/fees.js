@@ -201,7 +201,7 @@
   /* 매장이 이 결제수단을 받는 PG사(키 이름). 그룹관 통합결제 중이면 통합결제 PG사 */
   App.storePg = (s, m) => {
     const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
-    if (ug && ug.up) return App.keyPgMethods(ug.up.pg).includes(m) ? ug.up.pg : null;
+    if (ug && ug.up) return App.methodPg(App.pgOf(ug.up.store), m);
     return App.methodPg(App.pgOf(s), m);
   };
 

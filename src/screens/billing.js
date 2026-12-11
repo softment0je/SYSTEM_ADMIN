@@ -4,7 +4,7 @@
   const D = App.data;
   /* PG 연결이 없는 매장(수수료형 나중에 결제)은 매장 상세와 같이 소프트페이 매출만 보인다. 1차 원가 기준은 아직 정하지 않았다 */
   const feeText = (s) => { const f = App.feeOf(s); if (!f.applies) return '-'; return App.needPg(s) ? fmt.pct(f.total) : html`${fmt.pct(f.softpay)}<div class="sub">소프트페이 매출</div>`; };
-  const payDay = (s) => (s.conv ? '매월 1일' : s.billingType === '구독형' && s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-');
+  const payDay = (s) => (s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.billingType === '구독형' && s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-');
 
   /* ---------- 10. 이용 현황 ---------- */
   /* 요금제: 관리자가 만들고 금액을 고친다 (2026-12-08 결정)
@@ -66,8 +66,8 @@
     emptyText: '이용 중인 매장이 없어요',
     above: () => usageTabs('stores'),
     chips: {
-      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패', '1월 첫 결제', '1월 첫 결제 카드 등록 전', '1월 첫 결제 계약 전'],
-      test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : c === '1월 첫 결제' ? !!s.conv : c === '1월 첫 결제 카드 등록 전' ? !!s.conv && s.payMethod === '결제수단 등록 전' : c === '1월 첫 결제 계약 전' ? !!s.conv && !s.conv.signedAt : s.billingType === c),
+      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패', '1월 첫 결제', '1월 첫 결제 카드 등록 전', '1월 첫 결제 계약 전', '지자체 사업', '지자체 종료 30일 전 미준비'],
+      test: (s, c) => c === '전체' || (c === '지자체 사업' ? !!s.gov : c === '지자체 종료 30일 전 미준비' ? !!s.gov && App.govState(s).soon && !App.govState(s).ready : c === '결제 실패' ? s.payStatus === '결제 실패' : c === '1월 첫 결제' ? !!s.conv : c === '1월 첫 결제 카드 등록 전' ? !!s.conv && s.payMethod === '결제수단 등록 전' : c === '1월 첫 결제 계약 전' ? !!s.conv && !s.conv.signedAt : s.billingType === c),
     },
     filters: [
       { key: 'name', label: '매장명', type: 'text', get: (s) => s.name + s.code },
@@ -83,7 +83,7 @@
       { key: 'billingType', label: '과금 유형', width: 104 },
       { key: 'plan', label: '요금제', width: 208, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
       { key: 'payDay', label: '결제일', width: 104, render: payDay },
-      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.conv ? html`<div class="sub">${s.conv.label}${s.conv.signedAt ? '' : ', 계약 전'}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
+      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.gov ? html`<div class="sub">지자체 사업 무료 ~${fmt.date(s.gov.to)}</div>` : ''}${s.conv ? html`<div class="sub">${s.conv.label}${s.conv.signedAt ? '' : ', 계약 전'}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
       { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
       { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
     ],

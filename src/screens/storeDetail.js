@@ -282,7 +282,7 @@
       : fd ? editButtons('fee')
       : html`${f.applies && s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${f.applies ? ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: k ? '결제 연동 수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: busy || !canPg, title: canPg ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' })}`;
     const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: 'PG사 하나로 받기' }, { value: 'split', label: '결제수단별로 PG사 지정' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '받는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((x) => ({ value: x.pg, label: x.pg })), value: d.use, action: 'pgUse', label: '받는 PG사' })}</div>` : '';
-    const pgOfRow = (m) => (ug ? (App.keyPgMethods(ug.up.pg).includes(m) ? ug.up.pg : null) : cur ? methodPg(cur, m) : null);
+    const pgOfRow = (m) => (ug ? (ug.up ? methodPg(App.pgOf(ug.up.store), m) : null) : cur ? methodPg(cur, m) : null);
     const status = (m) => {
       const pg = pgOfRow(m);
       if (!pg) return ui.badge('받지 않음', 'neutral');
@@ -342,7 +342,7 @@
       title: '결제 연동 및 수수료',
       tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 ${ug.up.pg} 키로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up.store === s ? "이 매장" : ug.up.name}의 PG Key로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
           <span><em>주문할 때 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
@@ -350,40 +350,26 @@
         ${fdHead}
         <h3 class="pg-sec">결제수단별 PG사${f.applies ? ' 및 수수료' : ''}</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}${!d && !fd && off > 0 && cur ? html`<p class="sub" style="margin-top:var(--sp-8)">받지 않는 결제수단 ${off}개</p>` : ''}
         <h3 class="pg-sec">PG사별 키</h3><div class="table-scroll" style="max-height:none">${keyTable}</div>
-        ${upBlock(s, d, e)}
+        ${upBlock(s, d)}
         ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단별로 PG사를 지정하는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
   }
 
-  /* 통합결제 키: 그룹관 통합결제 키와 정산 대상 사업자도 이 입력창에서 넣는다. 같은 그룹관 매장이 이미 넣은 값이 있으면 그 값으로 채우고, 다르면 저장하지 않는다 (2026-12-10 결정)
-     그룹관에 들어간 매장에서만 입력 칸이 열리고, 값을 넣은 매장에서만 보기 화면에 보인다 */
-  function upBlock(s, d, e) {
-    const groups = (s.groupIds || []).map((id) => App.group(id)).filter(Boolean);
-    const cur = d ? d.up : s.upay;
-    if (!d && !cur) return '';
-    if (d && !groups.length) return '';
-    const g = cur && cur.groupId ? App.group(cur.groupId) : null;
-    const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
-    if (!d) {
-      return html`<h3 class="pg-sec">통합결제</h3><div class="pg-block">
-        <div class="pg-block-head"><strong>${g ? html`<a href="#/groups/${g.id}">${g.name}</a>` : '-'}</strong>${ui.badge(g && g.unified ? '사용 중' : '켜기 전', g && g.unified ? 'ok' : 'neutral')}<span class="muted">${cur.pg}</span></div>
-        <div class="pg-block-body">${ui.kv([{ label: `${cur.pg} 통합결제 PG Key`, value: val(cur.key) }, { label: '정산 대상 사업자', value: cur.name || '-' }, { label: '사업자등록번호', value: val(cur.no) }, { label: '정산 계좌', value: val(cur.account) }], 2)}</div></div>`;
-    }
-    const locked = !!(s.upay && g && g.unified);
-    const peers = g ? App.upayPeers(s, g.id) : [];
-    const inp = (k, label, w) => html`${ui.input({ id: 'pu-' + k, value: cur[k], w: w || 'l', max: 100, on: 'pgUp', bad: !!e['pu-' + k], label, disabled: locked })}${ui.fieldMsg(e['pu-' + k])}`;
-    return html`<h3 class="pg-sec">통합결제</h3>
-      ${locked ? ui.msg('그룹관 통합결제가 켜져 있어요. 그룹관에서 끈 뒤 고칠 수 있어요', 'info') : ''}
-      <div class="form-grid">
-        ${ui.formRow({ label: '통합결제 그룹관', forId: 'pu-group', control: ui.select({ id: 'pu-group', value: cur.groupId, w: 'l', on: 'pgUpGroup', disabled: locked, label: '통합결제 그룹관', options: [{ value: '', label: '쓰지 않음' }, ...groups.map((x) => ({ value: x.id, label: x.name }))] }) })}
-        ${cur.groupId ? html`
-          ${ui.formRow({ label: '통합결제 PG사', control: ui.segmented({ items: App.UPAY_PG.map((x) => ({ value: x, label: x })), value: cur.pg, action: 'pgUpPg', disabled: locked, label: '통합결제 PG사' }) })}
-          ${ui.formRow({ label: `${cur.pg} 통합결제 PG Key`, forId: 'pu-key', control: inp('key', `${cur.pg} 통합결제 PG Key`, 'xl') })}
-          ${ui.formRow({ label: '정산 대상 사업자명', forId: 'pu-name', control: inp('name', '정산 대상 사업자명') })}
-          ${ui.formRow({ label: '사업자등록번호', forId: 'pu-no', control: inp('no', '사업자등록번호', 'm') })}
-          ${ui.formRow({ label: '정산 계좌', forId: 'pu-account', control: inp('account', '정산 계좌') })}` : ''}
-      </div>
-      ${cur.groupId && peers.length && !locked ? ui.msg(`같은 그룹관 매장 ${peers.length}곳이 넣은 값으로 채웠어요. 모든 매장이 같은 값이어야 저장돼요`, 'info') : ''}${ui.fieldMsg(e['pu-diff'])}`;
+  /* 그룹관 통합결제 (2026-12-11 결정): 매장에는 통합결제용 입력 칸이 없다. 이 매장이 결제 받는 매장이거나 통합결제 중이면 보기로만 알린다 */
+  function upBlock(s, d) {
+    if (d) return '';
+    const mine = D.groups.filter((g) => (s.groupIds || []).includes(g.id) && App.groupUpay(g) && App.groupUpay(g).store === s);
+    if (!mine.length) return '';
+    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관 매장의 모든 주문을 이 매장의 PG Key로 결제하고, 이 매장이 정산을 받아요` : `${g.name} 그룹관의 결제 받는 매장이에요. 그룹관에서 통합결제를 켜면 이 매장의 PG Key로 결제해요`, g.unified ? 'ok' : 'info'))}`;
+  }
+
+  /* 지자체 사업 무료 기간 (2026-12-11 결정) */
+  function govMsg(s) {
+    const g = App.govState(s);
+    if (!g || s.payStatus === '결제 실패') return '';
+    const need = [!s.gov.signedAt ? '서비스 계약서 작성' : '', s.payMethod === '결제수단 등록 전' ? '카드 등록' : ''].filter(Boolean).join(' 및 ');
+    if (!need) return ui.msg(`${fmt.date(App.addDays(s.gov.to, 1))}에 첫 결제해요`, 'ok');
+    return ui.msg(`지자체 사업 무료 기간이라 서비스 계약서와 카드 없이 써요. ${fmt.date(s.gov.to)}까지 ${App.josa(need, '을', '를')} 마치지 않으면 새 주문을 막아요`, g.soon ? 'warn' : 'info');
   }
 
   /* 전환 매장 (결정 51): 첫 결제 2027-01-01, 2027-01-31까지는 결제가 안 돼도 새 주문을 막지 않는다 */
@@ -418,15 +404,16 @@
       const fd = App.freeDaysOf(s);
       parts.push(ui.panel({
         title: '구독',
-        actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay, why: !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
-        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad') : ''}${convMsg(s)}${ui.kv([
+        actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay, why: !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
+        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad') : ''}${convMsg(s)}${govMsg(s)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
-          { label: '결제일', value: s.conv ? '매월 1일' : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
-          { label: '다음 결제일', value: s.conv && !s.conv.signedAt ? '계약을 마친 날' : fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
+          ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
+          { label: '결제일', value: s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
+          { label: '다음 결제일', value: s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: ui.badge(s.payStatus) },
-          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
+          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
         ], 3)}${freeEdit}`,
       }));
     } else if (t === '수수료형') {
@@ -461,7 +448,7 @@
     const rows = App.viewRows(ctx, s.bills);
     return html`<div class="table-card" style="flex:none">${html`<div class="table-scroll" data-keep-scroll="bills">${ui.table({
       rows, label: '청구 이력',
-      empty: ui.empty({ text: s.conv ? `아직 청구한 내역이 없어요. ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
+      empty: ui.empty({ text: s.conv ? `아직 청구한 내역이 없어요. ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : s.gov ? `아직 청구한 내역이 없어요. 지자체 사업 무료 기간이 끝난 ${fmt.date(App.addDays(s.gov.to, 1))}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
       columns: [
         { key: 'date', label: '결제일자', width: 112, tnum: true, render: (b) => fmt.date(b.date) },
         { key: 'service', label: '서비스', width: 96 },
@@ -772,6 +759,16 @@
         S.visit = null; App.toast('일정을 잡고 사장님사이트 홈에 보여 줬어요'); App.render();
       },
       training: () => { const s = store(); s.training = App.TODAY; App.addLog(s, '연락 기록', '사용 교육을 마쳤어요'); App.toast('사용 교육 완료로 기록했어요'); App.render(); },
+      govSign: async () => {
+        const s = store();
+        const ok = await App.modal({ title: '서비스 계약서 작성 완료로 표시할까요?', body: s.payMethod === '결제수단 등록 전' ? '카드까지 등록하면 무료 기간이 끝난 다음 날 첫 결제해요' : `${fmt.date(App.addDays(s.gov.to, 1))}에 첫 결제해요`, ok: '완료로 표시' });
+        if (!ok) return;
+        s.gov.signedAt = App.TODAY;
+        App.syncPatch(s.code, (p) => { p.fields.gov = { ...s.gov }; });
+        App.addLog(s, '상태 변경', '지자체 사업 무료 기간 뒤 유료 전환을 위한 서비스 계약서를 받았어요');
+        App.toast('서비스 계약서 작성 완료로 표시했어요');
+        App.render();
+      },
       convSign: async () => {
         const s = store();
         const ok = await App.modal({ title: '이용 계약 완료로 표시할까요?', body: s.payMethod === '결제수단 등록 전' ? '사장님이 카드를 등록하면 첫 이용료를 결제해요' : App.TODAY < s.conv.firstPay ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : '오늘 등록한 카드로 첫 이용료를 결제해요', ok: '완료로 표시', cancel: '닫기' });
@@ -830,8 +827,7 @@
       pgOpen: () => {
         const k = pgOf(store());
         const base = k || { use: 'NICE', methods: null };
-        const su = store().upay;
-        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(base, m) || ''])), reason: '', up: su ? { ...su } : { groupId: '', pg: 'KICC', key: '', name: '', no: '', account: '' } };
+        S.pg = { ...Object.fromEntries(PG_FIELDS.map((f) => [f.key, k ? k[f.key] || '' : ''])), use: base.use, split: !!base.methods, methods: Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(base, m) || ''])), reason: '' };
         S.errors = {}; App.render();
       },
       pgCancel: () => { S.pg = null; S.errors = {}; App.dirty = false; App.render(); },
@@ -842,15 +838,6 @@
         if (!d.split) d.methods = Object.fromEntries(PAY_KEYS.map((m) => [m, App.keyPgMethods(d.use).includes(m) ? d.use : '']));
         S.errors = {}; App.dirty = true; App.render();
       },
-      pgUpGroup: (el, v) => {
-        const up = S.pg.up;
-        up.groupId = v;
-        const peers = v ? App.upayPeers(store(), v) : [];
-        if (peers.length) ['pg', 'key', 'name', 'no', 'account'].forEach((f) => { up[f] = peers[0].upay[f]; });
-        delete S.errors['pu-diff']; App.dirty = true; App.render();
-      },
-      pgUpPg: (el, v) => { S.pg.up.pg = v; delete S.errors['pu-diff']; App.dirty = true; App.render(); },
-      pgUp: (el, v) => { S.pg.up[el.id.slice(3)] = v; delete S.errors[el.id]; delete S.errors['pu-diff']; App.dirty = true; },
       pgMethod: (el, v) => { S.pg.methods[el.id.slice(4)] = v; S.errors = {}; App.dirty = true; App.render(); },
       pgSave: async () => {
         const s = store();
@@ -867,19 +854,7 @@
         const oldMap = k ? Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(k, m)])) : null;
         const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];
         const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
-        /* 통합결제 키: 그룹관을 고르면 모든 칸을 채워야 하고, 같은 그룹관 매장과 값이 같아야 한다 */
-        const u = d.up;
-        const upNext = u.groupId ? { groupId: u.groupId, pg: u.pg, key: String(u.key || '').replace(/\s+/g, ''), name: String(u.name || '').trim(), no: String(u.no || '').trim(), account: String(u.account || '').trim() } : null;
-        if (upNext) {
-          if (!upNext.key) S.errors['pu-key'] = `${upNext.pg} 통합결제 PG Key를 넣어 주세요`;
-          if (!upNext.name) S.errors['pu-name'] = '정산 대상 사업자명을 넣어 주세요';
-          if (!/^\d{3}-\d{2}-\d{5}$/.test(upNext.no)) S.errors['pu-no'] = '사업자등록번호를 000-00-00000 모양으로 넣어 주세요';
-          if (!upNext.account) S.errors['pu-account'] = '정산 계좌를 넣어 주세요';
-          const peer = App.upayPeers(s, upNext.groupId)[0];
-          if (peer && App.upayDiff(upNext, peer.upay).length) S.errors['pu-diff'] = `이 그룹관의 다른 매장(${peer.name})과 값이 달라요. 같은 값으로 넣어 주세요`;
-        }
-        const oldUp = s.upay ? { groupId: s.upay.groupId, ...Object.fromEntries(['pg', 'key', 'name', 'no', 'account'].map((f) => [f, s.upay[f]])) } : null;
-        const upChanged = JSON.stringify(oldUp) !== JSON.stringify(upNext);
+        const upChanged = false;
         if (k && !moved.length && !keyChanged.length && !upChanged) { S.pg = null; App.dirty = false; return App.render(); }
         if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
@@ -888,7 +863,6 @@
           : { title: 'PG를 연결할까요?', body: `주문할 때 결제 신청 완료로 바뀌고 손님이 주문할 때 ${App.ro(d.split ? '결제수단마다 고른 PG사' : d.use)} 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
-        if (upChanged) s.upay = upNext ? { ...upNext, at: App.TODAY, by: App.me().name } : null;
         const pgKeys = { ...next, use, methods, at: App.TODAY, by: App.me().name };
         const stages = s.stages.slice(); stages[5] = 'done';
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '주문할 때 결제' }); });

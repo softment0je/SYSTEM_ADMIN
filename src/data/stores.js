@@ -129,6 +129,28 @@
     });
   });
 
+  /* 지자체 사업 매장 (2026-12-11 결정): 면제 기간을 무료 기간으로 주고 사유를 '지자체 사업'으로 남긴다
+     면제 기간에는 서비스 계약서와 카드 없이 쓰고, 종료일까지 둘 다 마치면 다음 날 첫 결제. 못 마치면 결제 실패처럼 새 주문을 막는다 */
+  const GOV = [
+    ['키비 동성로점', '먹고가기', '주문할 때 결제', '대구 중구 동성로2길 41 1층', '정민서', 'wait'],
+    ['동성로 함박식당', '먹고가기', '나중에 결제', '대구 중구 동성로 12-3 2층', '한지훈', 'done'],
+    ['교동 커피집', '포장하기', '나중에 결제', '대구 중구 교동길 18 1층', '오세린', 'done'],
+  ];
+  GOV.forEach(([name, opForm, payTiming, address, owner, st5], i) => {
+    list.push({
+      code: 'QR' + (10001 + list.length), name, signName: name, bizNo: `${504 + i * 7}-${21 + i}-${String(61820 + i * 1931).slice(0, 5)}`,
+      brandId: 'b0', groupIds: [], cls: '매장용', billingType: '구독형', opForm, payTiming,
+      stages: ['done', 'done', 'done', 'done', 'wait', payTiming === '주문할 때 결제' ? st5 : 'na', 'done', 'done'],
+      installDate: '2026-11-30', bizStatus: '영업중', churned: false, payStatus: '무료 기간',
+      plan: { ...PLANS[0] }, payMethod: '결제수단 등록 전',
+      /* signedAt: 서비스 계약서를 쓴 날. 키비 동성로점은 주문할 때 결제 신청(PG 계약) 진행 중 */
+      gov: { label: '지자체 사업', project: '대구 중구 다국어 메뉴판 지원 사업', from: '2026-11-30', to: '2027-11-30', signedAt: null },
+      tier: '영세', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
+      owner, phone: `010-${4100 + i * 173}-${6200 + i * 41}`,
+      contactHours: '10:00 ~ 21:00', address, pos: '사용 안 함',
+    });
+  });
+
   /* 그룹관 매장: 그룹관의 상위 브랜드 매장 일부
      매장은 통합결제 그룹관 한 곳에만 들어간다. 통합결제 그룹관은 다른 그룹관에 없는 매장만, 다른 그룹관은 통합결제 그룹관 매장을 빼고 고른다 (2026-12-10 결정) */
   const inUnified = (s) => s.groupIds.some((id) => (D.groups.find((x) => x.id === id) || {}).unified);

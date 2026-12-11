@@ -15,6 +15,19 @@
     수수료형: ['고정형 행사 매장 수수료 계약'],
   };
 
+  /* 지자체 사업 무료 기간: 종료 30일 전부터 안내, 종료일이 지나도 서비스 계약서 및 카드가 없으면 결제 실패처럼 새 주문을 막는다 */
+  App.govState = (s) => {
+    if (!s.gov) return null;
+    const ready = !!s.gov.signedAt && s.payMethod !== '결제수단 등록 전';
+    const soon = App.TODAY >= App.addDays(s.gov.to, -30);
+    return { ready, soon, over: App.TODAY > s.gov.to };
+  };
+  App.govCheck = (s) => {
+    const g = App.govState(s);
+    if (!g) return;
+    if (g.over && !g.ready) { s.payStatus = '결제 실패'; s.failedOn = App.addDays(s.gov.to, 1); } else if (!g.over) s.payStatus = '무료 기간';
+  };
+
   D.stores.forEach((s) => {
     if (s.conv) {
       s.createdAt = App.addDays(s.installDate, -3); s.training = null; s.qrShip = '배송완료'; s.serviceStatus = '이용 중';
@@ -24,6 +37,17 @@
         { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.conv.from === '남산203' ? '구독형 주문할 때 결제로 등록했어요' : `${s.conv.from}에서 전환해 등록했어요`}. 무료 기간 없이 ${s.conv.firstPay}에 첫 결제해요`, by: '정하늘' },
         { id: 'L' + logSeq++, kind: '보낸 메시지', at: `${App.addDays(s.installDate, 1)} 11:00`, text: '이용료 카드 등록 안내 알림톡을 보냈어요', by: '자동 발송' },
         ...(reg ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: `${App.addDays(s.installDate, 2)} 15:20`, text: '사장님이 이용료 카드를 등록했어요', by: s.owner }] : []),
+      ].sort((a, b) => (a.at < b.at ? 1 : -1));
+      return;
+    }
+    if (s.gov) {
+      s.createdAt = App.addDays(s.installDate, -5); s.training = s.installDate; s.qrShip = '배송완료'; s.serviceStatus = '이용 중';
+      /* 무료 기간 = 면제 기간. 다음 결제일은 면제 종료 다음 날 */
+      s.freeEnd = App.addDays(s.gov.to, 1); s.freeReason = s.gov.label; s.nextPay = s.freeEnd; s.bills = [];
+      App.govCheck(s);
+      s.logs = [
+        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.gov.project} 매장으로 등록했어요. 무료 기간 ${s.gov.from} ~ ${s.gov.to} (사유: 지자체 사업)`, by: '정하늘' },
+        ...(s.payTiming === '주문할 때 결제' ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: '2026-12-05 14:10', text: '사장님 요청으로 주문할 때 결제(선불)로 바꾸고 주문할 때 결제 신청(PG 계약)을 시작했어요', by: '정하늘' }] : []),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));
       return;
     }
