@@ -406,8 +406,8 @@
       const fd = App.freeDaysOf(s);
       parts.push(ui.panel({
         title: '구독',
-        actions: html`${failed ? ui.button({ label: '재결제', variant: 'primary', action: 'repay' }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay, why: !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
-        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad') : ''}${convMsg(s)}${govMsg(s)}${ui.kv([
+        actions: html`${failed ? ui.button({ label: s.payLink ? '결제 링크 다시 보내기' : '결제 링크 보내기', variant: s.payLink ? 'secondary' : 'primary', action: 'repay' }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay, why: !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
+        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad') : ''}${failed && s.payLink ? ui.msg(`${fmt.date(s.payLink.sentOn)} 사장님 휴대폰으로 결제 링크를 보냈어요. 사장님이 결제하면 새 주문 차단이 바로 풀려요`, 'info') : ''}${convMsg(s)}${govMsg(s)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
           ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
@@ -458,7 +458,7 @@
         { key: 'amount', label: '금액', width: 120, num: true, render: (b) => fmt.won(b.amount) },
         { key: 'method', label: '결제수단', width: 176 },
         { key: 'status', label: '상태', width: 104, render: (b) => ui.badge(b.status) },
-        { key: 'act', label: '', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '재결제', size: 'sm', variant: 'primary', action: 'repay' }) : '') },
+        { key: 'act', label: '', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: s.payLink ? '링크 다시 보내기' : '결제 링크 보내기', size: 'sm', variant: s.payLink ? 'secondary' : 'primary', action: 'repay' }) : '') },
       ],
     })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.cumBilled(s))}</b></div></div></div>`;
   }
@@ -536,7 +536,7 @@
         ['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-'],
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const alert = s.payStatus === '결제 실패' && tab !== 'fee'
-        ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: '재결제', size: 'sm', variant: 'primary', action: 'repay' })}</div>`
+        ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: s.payLink ? '링크 다시 보내기' : '결제 링크 보내기', size: 'sm', variant: s.payLink ? 'secondary' : 'primary', action: 'repay' })}</div>`
         : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
       return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
@@ -792,14 +792,16 @@
         App.addLog(s, '상태 변경', '모두싸인 이용 계약을 마쳤어요');
         App.toast('이용 계약 완료로 표시했어요'); App.render();
       },
-      repay: () => {
+      /* 결제 실패 건은 운영팀이 대신 결제 완료로 바꾸지 않고 사장님에게 결제 링크를 보낸다.
+         사장님이 링크에서 결제하면 결제 완료로 바뀌고 새 주문 차단이 풀린다 (2026-12-11) */
+      repay: async () => {
         const s = store();
-        const failed = s.bills.find((b) => b.status === '결제 실패');
-        if (failed) failed.status = '재결제 완료';
-        s.payStatus = '정상';
-        s.nextPay = App.addMonths(s.failedOn, 1);
-        App.addLog(s, '상태 변경', '재결제해서 새 주문 차단을 풀었어요');
-        App.toast('재결제하고 새 주문 차단을 풀었어요');
+        const again = !!s.payLink;
+        const ok = await App.modal({ title: again ? '결제 링크를 다시 보낼까요?' : '결제 링크를 보낼까요?', body: `사장님 휴대폰 ${s.phone || ''}으로 이용료 결제 링크를 문자로 보내요. 사장님이 결제하면 새 주문 차단이 바로 풀려요`, ok: again ? '다시 보내기' : '보내기' });
+        if (!ok) return;
+        s.payLink = { sentOn: App.TODAY, count: (s.payLink ? s.payLink.count : 0) + 1 };
+        App.addLog(s, '상태 변경', again ? `결제 링크를 다시 보냈어요 (${s.payLink.count}번째)` : '이용료 결제 링크를 사장님 휴대폰으로 보냈어요');
+        App.toast('결제 링크를 보냈어요');
         App.render();
       },
       fbOpen: () => { const s = store(); S.freeBase = { days: s.freeDaysOwn ? String(s.freeDaysOwn.days) : '', reason: '' }; S.errors = {}; App.render(); },

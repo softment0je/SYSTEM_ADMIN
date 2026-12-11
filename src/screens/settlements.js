@@ -130,7 +130,7 @@
     },
     chips: { items: ['전체', '정산 대기', '정산 완료'], test: (x, c) => c === '전체' || x.status === c },
     filters: [
-      { key: 'store', label: '매장명', type: 'text', get: (x) => nameOf(x.store) + x.store },
+      ...ui.storeFilters((x) => x.store),
       { key: 'settleOn', label: '정산일', type: 'date', get: (x) => x.settleOn },
       { key: 'paidOn', label: '결제일자', type: 'date', get: (x) => x.paidOn },
     ],
@@ -205,7 +205,7 @@
     filters: [
       { key: 'at', label: '발생 일시', type: 'date', get: (x) => x.at },
       { key: 'no', label: '주문번호', type: 'text', get: (x) => x.no, w: 'l' },
-      { key: 'store', label: '매장', type: 'text', get: (x) => nameOf(x.store) + x.store },
+      ...ui.storeFilters((x) => x.store),
       { key: 'msg', label: '에러 내용', type: 'select', options: () => [...new Set(D.orderErrors.map((x) => x.msg))], get: (x) => x.msg },
     ],
     sticky: 5,

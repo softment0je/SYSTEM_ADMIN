@@ -113,7 +113,7 @@
       });
     },
     filters: [
-      { key: 'store', label: '매장', type: 'text', get: (x) => storeName(x.store) + x.store },
+      ...ui.storeFilters((x) => x.store),
       { key: 'courier', label: '택배사', type: 'select', options: () => D.couriers, get: (x) => x.courier, w: 's' },
       { key: 'invoice', label: '송장번호', type: 'text', get: (x) => x.invoice },
       { key: 'status', label: '상태', type: 'select', options: ['배송준비', '배송중', '배송완료'], get: (x) => x.status, w: 's' },

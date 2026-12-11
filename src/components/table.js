@@ -18,6 +18,18 @@
     ];
   };
 
+  /* 매장 열(매장식별코드, 기업, 브랜드명, 매장명)을 보여 주는 목록은 같은 항목으로 검색할 수 있게 한다 (2026-12-11) */
+  ui.storeFilters = (codeOf) => {
+    const st = (r) => { const c = codeOf(r); return c ? App.storeBy(c) : null; };
+    const brandOf = (r) => { const s = st(r); return s ? App.brand(s.brandId) : null; };
+    return [
+      { key: 'storeCode', label: '매장식별코드', type: 'text', get: (r) => codeOf(r) || '', w: 's' },
+      { key: 'storeCompany', label: '기업', type: 'select', options: () => [...new Set(App.data.companies.map((c) => c.name))], get: (r) => { const b = brandOf(r); return b ? App.company(b.companyId).name : ''; }, w: 's' },
+      { key: 'storeBrand', label: '브랜드', type: 'select', options: () => [...new Set(App.data.brands.map((b) => b.name))], get: (r) => { const b = brandOf(r); return b ? b.name : ''; }, w: 's' },
+      { key: 'store', label: '매장명', type: 'text', get: (r) => { const s = st(r); return s ? s.name : ''; } },
+    ];
+  };
+
   ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label, seqStart = 0 }) => {
     const cols = columns.filter(Boolean);
     const hasSel = !!select;
