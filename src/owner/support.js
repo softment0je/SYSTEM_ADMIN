@@ -29,7 +29,7 @@
         label: '공지사항', rowHref: (n) => '#/notices/' + n.id,
         columns: [
           ui.seqCol(),
-          { key: 'cat', label: '분류', width: 112, render: (n) => ui.badge(n.cat, n.cat === '서비스 장애' ? 'bad' : 'neutral') },
+          { key: 'cat', label: '분류', width: 120, render: (n) => ui.badge(n.cat, n.cat === '서비스 장애' ? 'bad' : 'neutral') },
           { key: 'title', label: '제목', width: 320, grow: true, render: (n) => html`<a class="cell-link" href="#/notices/${n.id}">${n.title}</a>` },
           { key: 'postedAt', label: '게시일', width: 112, tnum: true, render: (n) => fmt.date(n.postedAt) },
         ],

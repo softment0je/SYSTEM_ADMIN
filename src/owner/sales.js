@@ -41,8 +41,8 @@
         label: '주문 내역', rowHref: (o) => '#/orders/' + o.id,
         columns: [
           ui.seqCol(),
-          { key: 'id', label: '주문번호', width: 120, tnum: true },
-          { key: 'at', label: '주문 일시', width: 136, tnum: true, render: (o) => `${fmt.date(o.date)} ${o.time}` },
+          { key: 'id', label: '주문번호', width: 136, tnum: true },
+          { key: 'at', label: '주문 일시', width: 160, tnum: true, render: (o) => `${fmt.date(o.date)} ${o.time}` },
           { key: 'type', label: '유형', width: 88 },
           { key: 'where', label: '받는 곳', width: 104 },
           { key: 'items', label: '메뉴', width: 220, grow: true, render: (o) => o.items.map((x) => `${x.name} ${x.qty}`).join(', ') },
