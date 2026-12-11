@@ -15,6 +15,7 @@
       ['applications', '승인 대기 가입 신청', apps.filter((a) => a.status === '승인 대기').length, '#/applications?chip=' + encodeURIComponent('승인 대기')],
       ['applications', '서류 보완 중', apps.filter((a) => a.status === '서류 보완').length, '#/applications?chip=' + encodeURIComponent('서류 보완')],
       ['usage', '1월 첫 결제 카드 등록 전 매장', st.filter((s) => s.conv && s.payMethod === '결제수단 등록 전').length, '#/usage?chip=' + encodeURIComponent('1월 첫 결제 카드 등록 전')],
+      ['usage', '1월 첫 결제 이용 계약 전 매장', st.filter((s) => s.conv && !s.conv.signedAt).length, '#/usage?chip=' + encodeURIComponent('1월 첫 결제 계약 전')],
       ['stores', '결제 실패 매장', st.filter((s) => s.payStatus === '결제 실패').length, '#/stores?chip=' + encodeURIComponent('결제 실패')],
       ['stores', '설치 미완료 매장', st.filter((s) => !s.installDate && s.serviceStatus !== '해지').length, '#/stores?chip=' + encodeURIComponent('설치 미완료')],
       ['stores', '설치 뒤 미주문 매장', st.filter((s) => !!s.installDate && s.stages[7] === 'wait').length, '#/stores?chip=' + encodeURIComponent('미주문')],

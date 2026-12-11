@@ -121,7 +121,8 @@
       stages: ['done', 'done', 'done', 'done', method ? 'done' : 'wait', 'done', 'done', 'done'],
       installDate: '2026-12-0' + (1 + (i % 5)), bizStatus: '영업중', churned: false, payStatus: '첫 결제 전',
       plan: { ...PLANS[planIx] }, payMethod: method || '결제수단 등록 전',
-      conv: { from, label: from === '남산203' ? '신규 계약' : `${from} 전환`, firstPay: '2027-01-01', graceEnd: '2027-01-31' },
+      /* signedAt: 모두싸인 이용 계약을 마친 날. 계약 전이면 카드가 있어도 결제하지 않고 계약한 날 첫 결제 (2026-12-11 결정) */
+      conv: { from, label: from === '남산203' ? '신규 계약' : `${from} 전환`, firstPay: '2027-01-01', graceEnd: '2027-01-31', signedAt: [1, 4, 6].includes(i) ? null : App.addDays('2026-12-01', i) },
       tier: '영세', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: ['김민준', '이서연', '박도윤', '최하은', '정지호', '강수빈', '조예준', '윤지우', '장현우'][i], phone: `010-${3100 + i * 211}-${5200 + i * 37}`,
       contactHours: '10:00 ~ 21:00', address, pos: planIx === 2 || planIx === 3 ? '사용' : '사용 안 함',

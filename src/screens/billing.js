@@ -66,8 +66,8 @@
     emptyText: '이용 중인 매장이 없어요',
     above: () => usageTabs('stores'),
     chips: {
-      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패', '1월 첫 결제', '1월 첫 결제 카드 등록 전'],
-      test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : c === '1월 첫 결제' ? !!s.conv : c === '1월 첫 결제 카드 등록 전' ? !!s.conv && s.payMethod === '결제수단 등록 전' : s.billingType === c),
+      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패', '1월 첫 결제', '1월 첫 결제 카드 등록 전', '1월 첫 결제 계약 전'],
+      test: (s, c) => c === '전체' || (c === '결제 실패' ? s.payStatus === '결제 실패' : c === '1월 첫 결제' ? !!s.conv : c === '1월 첫 결제 카드 등록 전' ? !!s.conv && s.payMethod === '결제수단 등록 전' : c === '1월 첫 결제 계약 전' ? !!s.conv && !s.conv.signedAt : s.billingType === c),
     },
     filters: [
       { key: 'name', label: '매장명', type: 'text', get: (s) => s.name + s.code },
@@ -83,7 +83,7 @@
       { key: 'billingType', label: '과금 유형', width: 104 },
       { key: 'plan', label: '요금제', width: 208, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
       { key: 'payDay', label: '결제일', width: 104, render: payDay },
-      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.conv ? html`<div class="sub">${s.conv.label}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
+      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.conv ? html`<div class="sub">${s.conv.label}${s.conv.signedAt ? '' : ', 계약 전'}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
       { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
       { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
     ],

@@ -18,6 +18,8 @@
   /* 해지를 받을 수 있는지: 매장 상태별 제한 표 */
   function cancelBlock(s) {
     if (s.serviceStatus === '해지') return '해지한 매장이에요';
+    /* 기업 일괄 청구 매장: 요금제 변경과 해지는 기업 요청으로 운영팀이 처리한다 (2026-12-11 결정) */
+    if (corpOf(s) && s.serviceStatus !== '해지 예약') return `해지는 ${corpOf(s).name} 담당자에게 문의할 수 있어요`;
     if (s.serviceStatus === '해지 예약') return null;
     if (!s.installDate) return '설치를 마친 뒤 신청할 수 있어요';
     if (s.payStatus === '결제 실패') return '밀린 이용료를 결제하면 해지를 신청할 수 있어요';
@@ -48,12 +50,12 @@
     const card = (p) => {
       const on = cur.name === p.name;
       const sale = p.name === '베이직';
-      return html`<div class="o-plan${on ? ' is-on' : ''}${!sale && !on ? ' is-disabled' : ''}"><div class="o-plan-head"><b>${p.name}</b>${on ? ui.badge('쓰는 중', 'brand') : !sale ? ui.badge('판매 준비 중', 'neutral') : ''}</div><span class="o-plan-price tnum">월 ${fmt.won(on ? cur.price : p.price)}</span><span class="o-help">VAT 별도</span>${!on && sale ? ui.button({ label: pend ? '바꾸기 예약함' : `${App.ro(p.name)} 바꾸기`, size: 'sm', action: 'bl.plan', value: p.id, disabled: !!pend }) : ''}</div>`;
+      return html`<div class="o-plan${on ? ' is-on' : ''}${!sale && !on ? ' is-disabled' : ''}"><div class="o-plan-head"><b>${p.name}</b>${on ? ui.badge('쓰는 중', 'brand') : !sale ? ui.badge('판매 준비 중', 'neutral') : ''}</div><span class="o-plan-price tnum">월 ${fmt.won(on ? cur.price : p.price)}</span><span class="o-help">VAT 별도</span>${!on && sale && !corpOf(s) ? ui.button({ label: pend ? '바꾸기 예약함' : `${App.ro(p.name)} 바꾸기`, size: 'sm', action: 'bl.plan', value: p.id, disabled: !!pend }) : ''}</div>`;
     };
     const shown = D.plans.filter((p) => p.name === '베이직' || p.name === '프리미엄' || p.name === cur.name);
     return ui.panel({
       title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제로 바꾸면 다음 결제일부터 바뀌어요', '무료 기간에는 바로 바뀌어요'],
-      body: html`<div class="o-plans">${shown.map(card)}</div>${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
+      body: html`<div class="o-plans">${shown.map(card)}</div>${corpOf(s) ? html`<div class="o-line">${ui.icon('building', 16)}<span>요금제 변경은 ${corpOf(s).name} 담당자에게 문의할 수 있어요</span></div>` : ''}${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
     });
   }
 
@@ -79,7 +81,7 @@
         { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).label} 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약에 따라 청구해요' }], 1)}
-      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
+      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제돼요. 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
       ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0))}이 있어요</span>${ui.button({ label: '지금 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</div>` : ''}${form}`,
     });
   }

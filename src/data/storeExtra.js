@@ -18,7 +18,7 @@
   D.stores.forEach((s) => {
     if (s.conv) {
       s.createdAt = App.addDays(s.installDate, -3); s.training = null; s.qrShip = '배송완료'; s.serviceStatus = '이용 중';
-      s.freeEnd = null; s.nextPay = s.conv.firstPay; s.bills = [];
+      s.freeEnd = null; s.nextPay = s.conv.signedAt ? s.conv.firstPay : null; s.bills = [];
       const reg = s.payMethod !== '결제수단 등록 전';
       s.logs = [
         { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.conv.from === '남산203' ? '구독형 주문할 때 결제로 등록했어요' : `${s.conv.from}에서 전환해 등록했어요`}. 무료 기간 없이 ${s.conv.firstPay}에 첫 결제해요`, by: '정하늘' },
