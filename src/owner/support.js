@@ -24,7 +24,7 @@
       const cats = ['전체'].concat(D.noticeCats);
       const counts = Object.fromEntries(cats.map((c) => [c, c === '전체' ? all.length : all.filter((n) => n.cat === c).length]));
       const list = all.filter((n) => N.cat === '전체' || n.cat === N.cat);
-      const pg = App.paginate(list, N.page, 20);
+      const pg = App.paginate(App.presort('공지사항', list), N.page, 20);
       const table = ui.table({
         label: '공지사항', rowHref: (n) => '#/notices/' + n.id,
         columns: [
@@ -65,7 +65,7 @@
         title: '문의 남기기',
         actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'iq.close' })}${ui.button({ label: '문의 남기기', size: 'sm', variant: 'primary', action: 'iq.save' })}`,
         body: html`<div class="o-form">
-          ${ui.field({ label: '분류', forId: 'iq-kind', control: ui.select({ id: 'iq-kind', value: f.kind, options: KINDS, placeholder: '분류 고르기', w: 'm', on: 'iq.f', bad: !!f.err.kind }), error: f.err.kind })}
+          ${ui.field({ label: '분류', forId: 'iq-kind', control: ui.select({ id: 'iq-kind', value: f.kind, options: KINDS, placeholder: '분류 선택', w: 'm', on: 'iq.f', bad: !!f.err.kind }), error: f.err.kind })}
           ${ui.field({ label: '제목', forId: 'iq-title', control: ui.input({ id: 'iq-title', value: f.title, w: 'xl', max: 50, on: 'iq.f', bad: !!f.err.title }), error: f.err.title })}
           ${ui.field({ label: '내용', forId: 'iq-body', control: ui.textarea({ id: 'iq-body', value: f.body, rows: 6, w: 'xl', max: 1000, on: 'iq.f', label: '내용' }), error: f.err.body })}
           <p class="o-help">답변은 이 화면/카카오 알림톡으로 받을 수 있어요</p>

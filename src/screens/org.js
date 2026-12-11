@@ -12,8 +12,8 @@
   /* 그룹관 이미지 3종과 규격은 QR-56 이미지 관리 체계 정리 기준을 따른다. 권장 크기는 개발팀 검토 중인 예시이고, 접속 팝업 이미지 규격은 아직 정하지 않았다 (2026-12-10) */
   const GROUP_IMGS = [
     { key: 'top', name: '그룹관 상단 배너', where: '그룹관 첫 화면 맨 위에 보여요', spec: '가로 1080px 이상, 세로 길이는 자유', cls: 'is-top' },
-    { key: 'strip', name: '공통 띠배너', where: '그룹관 매장마다 메뉴판 위에 같은 띠배너가 보여요', spec: '가로 6 : 세로 1 (1005 × 168px), 비율이 다르면 올릴 수 없어요', cls: 'is-strip' },
     { key: 'popup', name: '접속 팝업 이미지', where: '그룹관에 들어올 때 한 번 떠요', spec: '규격을 정하는 중이에요', cls: 'is-popup' },
+    { key: 'strip', name: '공통 띠배너', where: '그룹관 매장마다 메뉴판 위에 같은 띠배너가 보여요', spec: '가로 6 : 세로 1 (1005 × 168px), 비율이 다르면 올릴 수 없어요', cls: 'is-strip' },
   ];
   const bizBtn = (label = '비즈사이트에서 수정') => ui.button({ label, disabled: true, title: '비즈사이트를 만들면 열려요' });
 
@@ -31,7 +31,7 @@
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '만들기', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
         ${ui.field({ label: '그룹관명', forId: 'gn-name', control: ui.input({ id: 'gn-name', value: NEW.name, w: 'l', max: 30, on: 'newF', bad: !!NEW.errors.name }), error: NEW.errors.name })}
-        ${ui.field({ label: '소속 브랜드', tip: ['그룹관에는 소속 브랜드의 매장만 넣을 수 있어요'], forId: 'gn-brandId', control: ui.select({ id: 'gn-brandId', value: NEW.brandId, on: 'newF', placeholder: '브랜드 고르기', options: brandOpts(), bad: !!NEW.errors.brandId }), error: NEW.errors.brandId })}
+        ${ui.field({ label: '소속 브랜드', tip: ['그룹관에는 소속 브랜드의 매장만 넣을 수 있어요'], forId: 'gn-brandId', control: ui.select({ id: 'gn-brandId', value: NEW.brandId, on: 'newF', placeholder: '브랜드 선택', options: brandOpts(), bad: !!NEW.errors.brandId }), error: NEW.errors.brandId })}
       </div>`,
     }) : ''),
     filters: [
@@ -87,7 +87,7 @@
       ? html`<div class="gp-dim"></div><div class="gp-popup">${slot('is-popup', '접속 팝업 이미지')}<div class="gp-popup-foot"><span>오늘 그만 보기</span><b>닫기</b></div></div>`
       : '';
     return html`<aside class="gp-side" aria-label="손님 화면 미리 보기">
-      <div class="gp-head"><h2>손님 화면</h2>${ui.segmented({ items: [{ value: 'main', label: '그룹관 화면' }, { value: 'menu', label: '매장 메뉴판' }, { value: 'popup', label: '접속 팝업' }], value: G.pv, action: 'pv', label: '미리 보기 화면' })}</div>
+      <div class="gp-head"><h2>손님 화면</h2>${ui.segmented({ items: [{ value: 'main', label: '그룹관 화면' }, { value: 'popup', label: '접속 팝업' }, { value: 'menu', label: '매장 메뉴판' }], value: G.pv, action: 'pv', label: '미리 보기 화면' })}</div>
       <div class="gp-phone">${G.pv === 'menu' ? menu : html`<div class="gp-scroll">
         ${slot('is-top', '그룹관 상단 배너')}
         <div class="gp-info"><b>${d.name}</b>${d.desc ? html`<span>${d.desc}</span>` : ''}${d.display ? html`<span class="gp-display">${d.display}</span>` : ''}</div>
@@ -121,11 +121,11 @@
     const multi = members.filter((s) => s.groupIds.length > 1);
     const few = (arr) => `${arr.slice(0, 3).map((s) => s.name).join(', ')}${arr.length > 3 ? ' 외' : ''}`;
     return [
-      { label: '그룹관 매장이 모두 영업중이 아니에요', ok: !open.length, left: open.length ? `영업 중 ${open.length}곳: ${few(open)}` : '' },
-      { label: '결제 받는 매장을 골랐어요', ok: !!up, left: '아래에서 결제 받는 매장을 골라 주세요' },
-      { label: '결제 받는 매장의 결제 연동을 마쳤어요', ok: !!up && storePgDone(up.store), left: up ? `${up.store.name} 매장 상세 결제 연동에서 PG Key를 넣어 주세요` : '결제 받는 매장을 먼저 골라 주세요' },
-      { label: '그룹관 매장 모두 매장 결제 연동을 마쳤어요', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관 매장이 없어요' : `결제 연동 전 ${noPg.length}곳: ${few(noPg)}` },
-      { label: '그룹관 매장이 모두 이 그룹관에만 들어가 있어요', ok: !multi.length, left: `다른 그룹관에도 들어간 매장 ${multi.length}곳: ${few(multi)}` },
+      { label: '그룹관 매장이 모두 영업을 멈췄어요', ok: !open.length, left: open.length ? `영업 중에는 켜고 끌 수 없어요. 영업 중 ${open.length}곳: ${few(open)}` : '' },
+      { label: '대신 결제받을 매장을 골랐어요', ok: !!up, left: '1단계에서 매장을 골라 주세요' },
+      { label: '대신 결제받을 매장에 PG Key가 있어요', ok: !!up && storePgDone(up.store), left: up ? `${up.store.name} 매장 상세 결제 연동에서 PG Key를 넣어 주세요` : '1단계에서 매장을 먼저 골라 주세요' },
+      { label: '그룹관 매장 모두 PG Key가 있어요', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관 매장이 없어요' : `통합결제를 끄면 매장마다 자기 PG Key로 결제받아요. PG Key가 없는 매장 ${noPg.length}곳: ${few(noPg)}` },
+      { label: '그룹관 매장이 다른 그룹관에 들어가 있지 않아요', ok: !multi.length, left: `다른 그룹관에도 들어간 매장 ${multi.length}곳: ${few(multi)}` },
     ];
   }
   /* 매장 상세 결제 연동에서 쓴다: 이 매장이 통합결제 중인 그룹관 */
@@ -163,7 +163,7 @@
       const lockedN = pool.length - candidates.length;
       const lockedMsg = lockedN ? ui.msg(`통합결제 중인 그룹관에 들어간 매장 ${lockedN}곳은 넣을 수 없어요`, 'info') : '';
       const addRow = G.adding ? html`<div class="inline-edit" style="margin-top:0;border-top:0;padding:0 0 var(--sp-16)"><div class="inline-edit-head"><h3>매장 추가</h3><div class="btn-group">${ui.button({ label: '취소', action: 'addCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'addSave', disabled: !G.pick })}</div></div>
-        ${candidates.length ? ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'pick', placeholder: '매장 고르기', options: candidates.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })), label: '넣을 매장' }) : lockedN ? '' : ui.msg(`${App.brand(g.brandId).name} 소속 매장을 모두 넣었어요`, 'ok')}${lockedMsg}</div>` : '';
+        ${candidates.length ? ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'pick', placeholder: '매장 선택', options: candidates.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })), label: '넣을 매장' }) : lockedN ? '' : ui.msg(`${App.brand(g.brandId).name} 소속 매장을 모두 넣었어요`, 'ok')}${lockedMsg}</div>` : '';
       return html`<div class="page">
         ${ui.pageHead({ back, title: g.name })}
         <div class="gp-layout"><div class="stack">
@@ -208,12 +208,12 @@
         const members = storesOfGroup(g.id);
         if (App.me().role !== 'admin') { App.toast('관리자 역할만 통합결제를 켜고 끌 수 있어요', 'info'); return; }
         const checks = upayChecks(g);
-        if (on ? checks.some((c) => !c.ok) : !checks[0].ok) { App.toast(on ? '켜는 조건을 모두 채워야 켤 수 있어요' : '그룹관 매장이 영업 중이라 끌 수 없어요', 'info'); return App.render(); }
+        if (on ? checks.some((c) => !c.ok) : !checks[0].ok) { App.toast(on ? '아래 확인 항목을 모두 마쳐야 통합결제를 켤 수 있어요' : '그룹관 매장이 영업 중이라 끌 수 없어요', 'info'); return App.render(); }
         if (!G.reason.trim()) { G.errors.reason = on ? '켜는 사유를 넣어 주세요' : '끄는 사유를 넣어 주세요'; return App.render(); }
         const up = upayOf(g);
         const ok = await App.modal(on
-          ? { title: '통합결제를 켤까요?', body: `그룹관 매장 ${members.length}곳의 모든 주문을 ${up.name}의 PG Key로 결제하고 ${App.josa(up.name, '이', '가')} 정산받아요`, ok: '통합결제 켜기' }
-          : { title: '통합결제를 끌까요?', body: `그룹관 매장 ${members.length}곳이 다시 매장 PG Key로 결제하고 매장마다 정산받아요`, ok: '통합결제 끄기', danger: true });
+          ? { title: '통합결제를 켤까요?', body: `그룹관 매장 ${members.length}곳의 주문을 모두 ${App.josa(up.name, '이', '가')} 한꺼번에 결제받고 정산받아요`, ok: '통합결제 켜기' }
+          : { title: '통합결제를 끌까요?', body: `그룹관 매장 ${members.length}곳이 다시 매장마다 따로 결제받고 정산받아요`, ok: '통합결제 끄기', danger: true });
         if (!ok) return;
         g.unified = on;
         const reason = G.reason.trim();
@@ -287,35 +287,38 @@
     const val = (v) => (v ? html`<span class="tnum">${v}</span>` : html`<span class="muted">없음</span>`);
     const pick = g.unified
       ? html`<span class="btn-why" title="통합결제를 끈 뒤 바꿀 수 있어요">${ui.select({ id: 'up-store', value: g.payStore || '', w: 'l', disabled: true, options: members.map((s) => ({ value: s.code, label: s.name })) })}</span>`
-      : ui.select({ id: 'up-store', value: up ? g.payStore : '', w: 'l', on: 'upStore', placeholder: '매장 고르기', label: '결제 받는 매장', disabled: !isAdmin, options: members.map((s) => ({ value: s.code, label: s.name })) });
-    const keyBox = html`<div class="form-grid">${ui.formRow({ label: '결제 받는 매장', tip: ['통합결제를 켜면 이 매장의 PG Key로 그룹관 매장의 모든 주문을 결제하고, 이 매장이 정산을 받아요', '주최사처럼 결제 받는 쪽이 매장이 아니면 브랜드 아래 매장을 새로 만들어 넣어 주세요'], forId: 'up-store', control: pick })}</div>
+      : ui.select({ id: 'up-store', value: up ? g.payStore : '', w: 'l', on: 'upStore', placeholder: '매장 선택', label: '대신 결제받을 매장', disabled: !isAdmin, options: members.map((s) => ({ value: s.code, label: s.name })) });
+    const keyBox = html`<div class="form-grid">${ui.formRow({ label: '대신 결제받을 매장', tip: ['통합결제를 켜면 이 매장의 PG Key로 그룹관 매장의 모든 주문을 결제하고, 이 매장이 정산을 받아요', '주최사처럼 결제 받는 쪽이 매장이 아니면 브랜드 아래 매장을 새로 만들어 넣어 주세요'], forId: 'up-store', control: pick })}</div>
       ${up ? ui.kv([
         { label: '결제 PG사', value: up.pg ? up.pg : html`<span class="muted">결제 연동 전</span>` }, { label: '사업자등록번호', value: val(up.no) },
         { label: 'PG Key 및 정산 계좌', value: html`<a href="#/stores/${up.store.code}/fee">${up.store.name} 결제 연동에서 보기</a>`, span: 3 },
       ], 2) : ''}`;
     const checkTable = ui.table({
-      rows: checks.map((c, i) => ({ ...c, i })), rowKey: 'i', label: '통합결제 켜는 조건',
+      rows: checks.map((c, i) => ({ ...c, i })), rowKey: 'i', label: '통합결제를 켜기 전에 확인할 것',
       columns: [
-        { key: 'label', label: '켜는 조건', width: 320 },
-        { key: 'st', label: '상태', width: 96, render: (c) => ui.badge(c.ok ? '채움' : '남음', c.ok ? 'ok' : 'warn') },
-        { key: 'left', label: '남은 일', width: 480, render: (c) => (c.ok ? html`<span class="muted">-</span>` : c.left) },
+        { key: 'label', label: '확인할 것', width: 280, render: (c) => html`<span class="cell-wrap">${c.label}</span>` },
+        { key: 'st', label: '상태', width: 96, render: (c) => ui.badge(c.ok ? '완료' : '필요', c.ok ? 'ok' : 'warn') },
+        { key: 'left', label: '할 일', width: 240, grow: true, render: (c) => (c.ok ? html`<span class="muted">-</span>` : html`<span class="cell-wrap">${c.left}</span>`) },
       ],
     });
     const switchRow = html`<div class="pg-reason">
-      ${ui.field({ label: g.unified ? '끄는 사유' : '켜는 사유', forId: 'up-reason', control: ui.input({ id: 'up-reason', value: G.reason, w: 'xl', max: 100, on: 'upReason', bad: !!e.reason, disabled: !canSwitch || !isAdmin }), error: e.reason })}
-      <div style="margin-top:var(--sp-12)">${ui.button({ label: g.unified ? '통합결제 끄기' : '통합결제 켜기', variant: g.unified ? undefined : 'primary', action: 'unified', value: g.unified ? 'off' : 'on', disabled: !canSwitch || !isAdmin, why: !isAdmin ? '관리자 역할만 켜고 끌 수 있어요' : g.unified ? '그룹관 매장이 모두 영업중이 아닐 때 끌 수 있어요' : '켜는 조건을 모두 채우면 켤 수 있어요' })}</div>
+      ${ui.field({ label: '사유', forId: 'up-reason', control: ui.input({ id: 'up-reason', value: G.reason, w: 'xl', max: 100, on: 'upReason', bad: !!e.reason, disabled: !canSwitch || !isAdmin }), error: e.reason })}
+      <div style="margin-top:var(--sp-12)">${ui.button({ label: g.unified ? '통합결제 끄기' : '통합결제 켜기', variant: g.unified ? undefined : 'primary', action: 'unified', value: g.unified ? 'off' : 'on', disabled: !canSwitch || !isAdmin, why: !isAdmin ? '관리자 역할만 켜고 끌 수 있어요' : g.unified ? '그룹관 매장이 모두 영업중이 아닐 때 끌 수 있어요' : '위 확인 항목을 모두 마치면 켤 수 있어요' })}</div>
     </div>`;
     const stateMsg = g.unified && up
-      ? ui.msg(`그룹관 매장 ${members.length}곳의 모든 주문을 ${up.name}의 PG Key로 결제하고 있어요`, 'ok')
-      : ui.msg('그룹관 매장마다 매장 PG Key로 결제하고 있어요', 'info');
+      ? ui.msg(`그룹관 매장 ${members.length}곳의 주문을 모두 ${App.josa(up.name, '이', '가')} 한꺼번에 결제받고 있어요`, 'ok')
+      : ui.msg('지금은 손님이 주문한 매장이 각자 결제받고 정산받아요', 'info');
+    const done = checks.filter((c) => c.ok).length;
+    /* 무엇을 하는 기능인지 먼저 한 줄로 알리고, 1 매장 선택 2 확인 3 켜기 순서로 둔다 (2026-12-11) */
+    const what = html`<p class="pg-what">통합결제를 켜면 그룹관 매장 ${members.length}곳의 주문을 모두 한 매장이 대신 결제받고 정산받아요. 행사 주최사가 매출을 한꺼번에 받을 때 써요</p>`;
     return ui.panel({
       title: '통합결제',
       tip: ['그룹관에는 PG Key를 넣지 않아요. 결제 받는 매장 하나를 골라요', '켜면 어느 QR로 들어왔든 그룹관 매장의 모든 주문을 결제 받는 매장의 PG Key로 결제해요', '정산은 결제 받는 매장 한 곳이 받고, 다른 매장에 나눠 주는 일은 시스템 밖에서 해요'],
       actions: g.unified ? ui.button({ label: '매장별 매출 내려받기', icon: 'download', action: 'upExport' }) : '',
-      body: html`${stateMsg}
-        <h3 class="pg-sec">결제 받는 매장</h3>${keyBox}
-        <h3 class="pg-sec">켜는 조건</h3>${checkTable}
-        ${switchRow}`,
+      body: html`${stateMsg}${g.unified ? '' : what}
+        <h3 class="pg-sec">1단계. 대신 결제받을 매장 선택</h3>${keyBox}
+        <h3 class="pg-sec">2단계. 켜기 전 확인 <span class="pg-sec-count">${checks.length}개 중 ${done}개 완료</span></h3>${checkTable}
+        <h3 class="pg-sec">${g.unified ? '통합결제 끄기' : '3단계. 통합결제 켜기'}</h3>${switchRow}`,
     });
   }
   /* 노출 순서는 매장 배열 순서로 흉내 낸다. 그룹관 매장이 차지한 자리에 새 순서대로 다시 채운다 */
@@ -531,7 +534,7 @@
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
         ${ui.field({ label: '브랜드명', forId: 'nb-name', control: ui.input({ id: 'nb-name', value: NB.name, w: 'm', max: 30, on: 'newF', bad: !!NB.errors.name }), error: NB.errors.name })}
-        ${ui.field({ label: '소속 기업', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, on: 'newF', placeholder: '기업 고르기', options: companyOpts(), bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
+        ${ui.field({ label: '소속 기업', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, on: 'newF', placeholder: '기업 선택', options: companyOpts(), bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
         ${ui.field({ label: '기본 매장 분류', tip: ['이 브랜드로 들어오는 매장의 매장 분류 초깃값이에요'], control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: NB.cls, action: 'newCls', label: '기본 매장 분류' }) })}
       </div>`,
     }) : ''),

@@ -155,7 +155,7 @@
       const base = App.viewRows(ctx, filtered());
       const counts = Object.fromEntries(CHIPS.map((c) => [c, base.filter(CHIP_TEST[c]).length]));
       const rows = base.filter(CHIP_TEST[S.chip]);
-      const pg = App.paginate(rows, S.page, PAGE);
+      const pg = App.paginate(App.presort('매장 목록', rows), S.page, PAGE);
       S.rowNo = new Map(rows.map((x, i) => [x.code, i + 1]));
       S.page = pg.page;
 

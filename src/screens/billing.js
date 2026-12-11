@@ -245,7 +245,7 @@
       : D.tiers.map((t, i) => ui.field({ label: t, forId: `ce-t${i}`, control: ui.input({ id: `ce-t${i}`, value: d.tiers[t], w: 'xs', max: 5, num: true, suffix: '%', on: 'ceF', bad: !!er[`ce-t${i}`] }) }));
     return html`<div style="padding:var(--sp-16) var(--sp-24)">
       <div class="inline-fields">
-        ${d.isNew ? html`${ui.field({ label: 'PG사', forId: 'ce-pg', control: ui.select({ id: 'ce-pg', value: d.pg, w: 's', on: 'ceF', placeholder: '고르기', options: D.pgs, bad: !!er.cePg }), error: er.cePg })}
+        ${d.isNew ? html`${ui.field({ label: 'PG사', forId: 'ce-pg', control: ui.select({ id: 'ce-pg', value: d.pg, w: 's', on: 'ceF', placeholder: '선택', options: D.pgs, bad: !!er.cePg }), error: er.cePg })}
           ${ui.field({ label: '결제수단', forId: 'ce-m', control: ui.select({ id: 'ce-m', value: d.m, w: 'm', on: 'ceF', placeholder: d.pg ? '고르기' : 'PG사를 먼저 골라 주세요', disabled: !d.pg, options: freeMethods.map((m) => ({ value: m.key, label: m.name })), bad: !!er.ceM }), error: er.ceM })}
           ${ui.field({ label: '원가 방식', control: ui.segmented({ items: [{ value: '매출구간별', label: '매출구간별' }, { value: '정률', label: '정률' }], value: d.kind, action: 'ceKind', label: '원가 방식' }) })}`
         : html`<p><b>${d.pg}</b> ${App.method(d.m).name}</p>`}
@@ -303,7 +303,7 @@
     const opts = x.kind === '대리점' ? D.agencies.filter((a) => a.status === '활성').map((a) => ({ value: a.id, label: `${a.name} (${a.grade})` })) : x.kind === '브랜드' ? D.brands.filter((b) => b.id !== 'b0').map((b) => ({ value: b.id, label: b.name })) : null;
     return html`<div style="padding:var(--sp-16) var(--sp-24)"><div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0"><div class="inline-edit-head"><h3>정책 적용</h3><div class="btn-group">${ui.button({ label: '취소', action: 'asCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'asSave' })}</div></div><div class="inline-fields">
       ${ui.field({ label: '대상', control: ui.segmented({ items: ['대리점', '브랜드', '매장'].map((k) => ({ value: k, label: k })), value: x.kind, action: 'asKind', label: '대상 종류' }) })}
-      ${opts ? ui.field({ label: x.kind, forId: 'as-id', control: ui.select({ id: 'as-id', value: x.id, w: 'm', placeholder: `${x.kind} 고르기`, on: 'asF', bad: !!e.asId, options: opts }), error: e.asId })
+      ${opts ? ui.field({ label: x.kind, forId: 'as-id', control: ui.select({ id: 'as-id', value: x.id, w: 'm', placeholder: `${x.kind} 선택`, on: 'asF', bad: !!e.asId, options: opts }), error: e.asId })
         : ui.field({ label: '매장식별코드', tip: ['대리점이나 브랜드에 정책이 없는 매장만 걸 수 있어요'], forId: 'as-id', control: ui.input({ id: 'as-id', value: x.id, w: 's', max: 7, on: 'asF', bad: !!e.asId }), error: e.asId })}
       ${ui.field({ label: '정책', forId: 'as-policyId', control: ui.select({ id: 'as-policyId', value: x.policyId, w: 'm', on: 'asF', options: [{ value: 'none', label: '정책 해제' }, ...D.feePolicies.filter((p) => p.id !== 'p0').map((p) => ({ value: p.id, label: p.name }))] }) })}
       ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'as-from', control: ui.input({ id: 'as-from', type: 'date', value: x.from, w: 's', on: 'asF', bad: !!e.asFrom }), error: e.asFrom })}

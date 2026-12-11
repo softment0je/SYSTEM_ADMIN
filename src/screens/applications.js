@@ -11,7 +11,6 @@
   const EMPTY_F = { name: '', bizNo: '', route: '', brand: '', from: '', to: '', status: '' };
   const L = { f: { ...EMPTY_F }, d: { ...EMPTY_F }, open: true, chip: '전체', page: 1, showHidden: false };
   const CHIPS = ['전체', '작성 중', '승인 대기', '서류 보완', '계약 대기', '상담 필요', '반려'];
-  const remaining = (a) => App.stageInfo(a.stages).total - App.stageInfo(a.stages).done;
   const activeCount = () => Object.keys(EMPTY_F).filter((k) => L.f[k] !== '').length;
 
   function filtered() {
@@ -39,7 +38,7 @@
       const base = L.showHidden ? all : all.filter((a) => !a.hidden);
       const counts = Object.fromEntries(CHIPS.map((c) => [c, c === '전체' ? base.filter((a) => a.status !== '반려').length : base.filter((a) => a.status === c).length]));
       const rows = base.filter((a) => (L.chip === '전체' ? a.status !== '반려' : a.status === L.chip));
-      const pg = App.paginate(rows, L.page, PAGE);
+      const pg = App.paginate(App.presort('가입 신청', rows), L.page, PAGE);
       const f = L.d;
       const bad = f.from && f.to && f.from > f.to;
       const sel = (key, label, options, w = 'm') => ui.field({ label, forId: 'ap-' + key, control: ui.select({ id: 'ap-' + key, value: f[key], w, placeholder: '전체', on: 'f', options }) });
@@ -71,7 +70,7 @@
               { key: 'route', label: '경로', width: 184 },
               { key: 'brand', label: '소속 브랜드', width: 120, render: (a) => (a.assign ? App.brand(a.assign.brandId).name : '-') },
               { key: 'appliedAt', label: '신청일', width: 112, tnum: true, render: (a) => fmt.date(a.appliedAt) },
-              { key: 'rest', label: '남은 단계', width: 96, num: true, render: (a) => `${remaining(a)}단계` },
+              { key: 'rest', label: '지금 할 일', width: 176, render: (a) => { const i = App.stageInfo(a.stages); return i.nowName ? html`${i.nowName} <span class="muted tnum">${i.done}/${i.total}</span>` : html`<span class="muted">모두 마침</span>`; } },
               { key: 'status', label: '상태', width: 136, render: (a) => html`${ui.badge(a.status)}${a.hidden ? html` ${ui.badge('숨김')}` : ''}` },
             ],
           }),
@@ -143,7 +142,7 @@
       tip: ['사장님이 고르지 않아요. 승인하면서 운영팀이 지정해요', '매장 분류, 과금 유형, 결제 시점은 서로 독립이에요'],
       body: html`<div class="form-grid">
         ${row('기업', ui.select({ id: 'as-companyId', value: d.companyId, on: 'd', disabled: dis, options: D.companies.map((c) => ({ value: c.id, label: c.name })) }), null, null, 'as-companyId')}
-        ${row('소속 브랜드', ui.select({ id: 'as-brandId', value: d.brandId, on: 'd', disabled: dis, placeholder: '브랜드 고르기', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: b.name })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요'], 'as-brandId')}
+        ${row('소속 브랜드', ui.select({ id: 'as-brandId', value: d.brandId, on: 'd', disabled: dis, placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: b.name })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요'], 'as-brandId')}
         ${row('관리 소속', ui.select({ id: 'as-manageOrg', value: d.manageOrg, on: 'd', disabled: dis, options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성' || x.name === d.manageOrg).map((x) => x.name)] }), null, ['매장을 관리하는 조직이에요'], 'as-manageOrg')}
         ${row('영업 귀속', ui.select({ id: 'as-salesAttr', value: d.salesAttr, on: 'd', disabled: dis || a.route === '대리점 가입 신청', options: attrOpts }), null, a.route === '대리점 가입 신청' ? ['대리점 전용 가입 링크로 들어와 자동으로 지정했어요'] : ['영업 지급 수수료를 받는 대상이에요'], 'as-salesAttr')}
         ${row('매장 분류', ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'cls', label: '매장 분류', disabled: dis }))}
@@ -161,7 +160,7 @@
     const doc = v ? a.docs.find((x) => x.name === v) : null;
     const viewer = doc ? html`<div class="doc-viewer">
       <div class="inline-edit-head"><h3>${doc.name}</h3><div class="btn-group">
-        ${ui.select({ id: 'doc-reason', value: S.reason, w: 'm', on: 'reason', placeholder: '열람 사유 고르기', options: READ_REASONS, label: '열람 사유', disabled: S.opened })}
+        ${ui.select({ id: 'doc-reason', value: S.reason, w: 'm', on: 'reason', placeholder: '열람 사유 선택', options: READ_REASONS, label: '열람 사유', disabled: S.opened })}
         ${S.reason === ETC ? ui.input({ id: 'doc-etc', value: S.etc, w: 'm', max: 40, on: 'docEtc', label: '열람 사유 직접 입력', disabled: S.opened }) : ''}
         ${S.opened ? '' : ui.button({ label: '열기', variant: 'primary', action: 'docView', disabled: !readReason() })}
         ${ui.button({ label: '내려받기', icon: 'download', action: 'docDown', value: doc.name })}
@@ -262,7 +261,7 @@
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
           { label: '주문할 때 결제 신청', value: ui.badge(a.contract) },
-          { label: '남은 단계', value: `${info.total - info.done}단계${info.nowName ? ` (지금 할 일 ${info.nowName})` : ''}` },
+          { label: '지금 할 일', value: info.nowName ? html`${info.nowName} <span class="muted tnum">전체 ${info.total}단계 중 ${info.done}단계 마침</span>` : '모두 마침' },
         ], 3)}
         <div class="inline-edit"><div class="inline-edit-head"><h3>동의 이력</h3></div>${a.consents.map((c) => html`<div class="consent-row"><span>${c.name}</span><span class="tnum ${c.at ? '' : 'muted'}">${c.at ? fmt.dt(c.at) : '미동의'}</span></div>`)}</div>
         ${fix}${reject}`,
@@ -279,7 +278,7 @@
       tip: ['브랜드는 기업 없이 만들 수 없어요', '행사에 나가는 매장은 이 브랜드 아래에 새로 만들어요. 평일에 쓰던 매장은 그대로 남아요'],
       actions: html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject })}${ui.button({ label: '브랜드 만들고 승인', variant: 'primary', action: 'consultApprove' })}`,
       body: html`<div class="form-grid">
-        ${ui.formRow({ label: '기업', forId: 'cb-companyId', control: ui.select({ id: 'cb-companyId', value: b.companyId, on: 'cb', placeholder: '기업 고르기', bad: !!e.companyId, options: [{ value: 'new', label: '새 기업 만들기' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }), error: e.companyId })}
+        ${ui.formRow({ label: '기업', forId: 'cb-companyId', control: ui.select({ id: 'cb-companyId', value: b.companyId, on: 'cb', placeholder: '기업 선택', bad: !!e.companyId, options: [{ value: 'new', label: '새 기업 만들기' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }), error: e.companyId })}
         ${isNew ? ui.formRow({ label: '새 기업명', forId: 'cb-companyName', control: ui.input({ id: 'cb-companyName', value: b.companyName, w: 'm', max: 30, on: 'cb', bad: !!e.companyName }), error: e.companyName }) : ''}
         ${isNew ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
         ${isNew ? ui.formRow({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: b.billing, action: 'cbBilling', label: '청구 방식' }) }) : ''}

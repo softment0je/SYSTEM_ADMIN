@@ -30,8 +30,42 @@
     ];
   };
 
-  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label, seqStart = 0 }) => {
+  /* 날짜 열 정렬: 제목을 누르면 최신순과 오래된순을 오간다 (2026-12-11)
+     열에 sortVal이 있거나, 값이 2026-12-11 꼴 날짜면 정렬할 수 있다 */
+  const DATE_RE = /^\d{4}[-.]\d{2}[-.]\d{2}/;
+  const rawOf = (c, r) => (c.sortVal ? c.sortVal(r) : r[c.key]);
+  ui.sortableCols = (cols, rows) => cols.filter((c) => c && !c.seq && c.sortable !== false && (c.sortVal || rows.some((r) => DATE_RE.test(String(rawOf(c, r) || '')))));
+  ui.sortRows = (rows, cols, sort) => {
+    const c = sort && cols.find((x) => x && x.key === sort.key);
+    if (!c) return rows;
+    const v = (r) => String(rawOf(c, r) || '').replace(/\./g, '-');
+    return [...rows].sort((a, b) => (v(a) < v(b) ? 1 : v(a) > v(b) ? -1 : 0) * (sort.dir === 'asc' ? -1 : 1));
+  };
+  App.state.tsort = App.state.tsort || {};
+  /* 페이지를 나누는 표는 나누기 전에 App.presort로 전체를 정렬한다. 열 정의는 직전에 그린 표에서 가져온다 */
+  const tcols = {};
+  App.presort = (label, rows) => { const s = App.state.tsort[label]; return s && tcols[label] ? ui.sortRows(rows, tcols[label], s) : rows; };
+  App.actions['tbl.sort'] = (el, v) => {
+    const [label, key] = v.split('|');
+    const cur = App.state.tsort[label];
+    App.state.tsort[label] = { key, dir: cur && cur.key === key && cur.dir === 'desc' ? 'asc' : 'desc' };
+    if (App.ctx && App.screens[App.ctx.screen] && App.screens[App.ctx.screen].onSort) App.screens[App.ctx.screen].onSort();
+    App.render();
+  };
+
+  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label, seqStart = 0, sort }) => {
     const cols = columns.filter(Boolean);
+    /* 정렬: 목록 화면은 페이지를 나누기 전에 정렬해서 sort를 넘기고, 나머지 표는 여기서 바로 정렬한다 */
+    const sortCols = new Set(ui.sortableCols(cols, rows).map((c) => c.key));
+    const own = !sort && label && sortCols.size;
+    if (label) tcols[label] = cols;
+    const cur = sort || (own ? App.state.tsort[label] : null);
+    if (own && cur) rows = ui.sortRows(rows, cols, cur);
+    const sortBtn = (c) => {
+      const on = cur && cur.key === c.key;
+      const dir = on ? cur.dir : null;
+      return html`<button type="button" class="th-sort${on ? ' is-on' : ''}" data-action="${sort ? sort.action : 'tbl.sort'}" data-value="${sort ? c.key : `${label}|${c.key}`}" title="${dir === 'desc' ? '최신순으로 보고 있어요. 누르면 오래된순' : dir === 'asc' ? '오래된순으로 보고 있어요. 누르면 최신순' : '누르면 최신순으로 정렬해요'}">${c.label}${ui.icon(dir === 'asc' ? 'chevronUp' : 'chevronDown', 14)}${on ? html`<span class="th-sort-dir">${dir === 'asc' ? '오래된순' : '최신순'}</span>` : ''}</button>`;
+    };
     const hasSel = !!select;
     const minWidth = cols.reduce((s, c) => s + (c.width || 120), 0) + (hasSel ? 44 : 0);
     const stickyN = sticky + (hasSel ? 1 : 0);
@@ -49,7 +83,7 @@
     const allOn = hasSel && rows.length > 0 && rows.every((r) => select.selected.has(r[rowKey]));
 
     const head = html`<thead><tr>${hasSel ? html`<th ${attrs({ class: cls({}, 0), style: 'width:44px' })}>${ui.checkbox({ checked: allOn, on: select.allAction, ariaLabel: '이 페이지 모두 고르기' })}</th>` : ''}${
-      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: colW(c), scope: 'col' })}>${c.label}${c.tip ? ui.tip(c.tip) : ''}</th>`)
+      cols.map((c, i) => html`<th ${attrs({ class: cls(c, i + off), style: colW(c), scope: 'col', 'aria-sort': cur && cur.key === c.key ? (cur.dir === 'asc' ? 'ascending' : 'descending') : null })}>${sortCols.has(c.key) ? sortBtn(c) : c.label}${c.tip ? ui.tip(c.tip) : ''}</th>`)
     }${filler ? html`<th class="filler" aria-hidden="true"></th>` : ''}</tr></thead>`;
 
     const body = rows.length

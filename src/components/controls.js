@@ -26,7 +26,7 @@
   };
   ui.search = (o) => html`<span class="input-search">${ui.icon('search', 16)}${ui.input(o)}</span>`;
 
-  ui.select = ({ id, value, options, w = 'm', disabled, on, placeholder, label, bad }) => html`<select ${attrs({ id, class: `select w-${w}${bad ? ' is-bad' : ''}`, disabled: !!disabled, 'data-change': on, 'aria-label': label })}>${
+  ui.select = ({ id, value, options, w = 'm', disabled, on, placeholder, label, bad }) => html`<select ${attrs({ id, class: `select w-${w}${bad ? ' is-bad' : ''}${placeholder != null && (value == null || value === '') ? ' is-empty' : ''}`, disabled: !!disabled, 'data-change': on, 'aria-label': label })}>${
     placeholder != null ? html`<option value="">${placeholder}</option>` : ''
   }${options.map((o) => {
     const v = typeof o === 'object' ? o.value : o;

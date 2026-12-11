@@ -27,7 +27,7 @@
     }) : ''}${Q.asg ? ui.panel({
       title: '매장에 배정',
       actions: html`${ui.button({ label: '취소', action: 'asgCancel' })}${ui.button({ label: `${Q.sel.size}장 배정`, variant: 'primary', action: 'asgSave', disabled: !Q.asg.store, why: '배정할 매장을 골라 주세요' })}`,
-      body: html`<div class="inline-fields">${ui.field({ label: '배정할 매장', tip: ['이용 중인 매장만 골라요'], forId: 'qa-store', control: ui.select({ id: 'qa-store', value: Q.asg.store, w: 'l', on: 'asgStore', placeholder: '매장 고르기', options: assignable().map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }) })}</div>`,
+      body: html`<div class="inline-fields">${ui.field({ label: '배정할 매장', tip: ['이용 중인 매장만 골라요'], forId: 'qa-store', control: ui.select({ id: 'qa-store', value: Q.asg.store, w: 'l', on: 'asgStore', placeholder: '매장 선택', options: assignable().map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }) })}</div>`,
     }) : ''}`,
     listBarRight: () => html`<div class="btn-group">${Q.sel.size ? html`<span class="sub">${Q.sel.size}장 골랐어요</span>` : ''}${ui.button({ label: '출력 파일', icon: 'download', size: 'sm', action: 'print', disabled: !Q.sel.size })}${ui.button({ label: '매장에 배정', size: 'sm', action: 'asgOpen', disabled: !Q.sel.size || [...Q.sel].some((c) => D.qrs.find((q) => q.code === c).status !== '재고'), title: '재고 상태인 QR만 배정할 수 있어요' })}</div>`,
     select: () => ({ selected: Q.sel, action: 'sel', allAction: 'selAll' }),
@@ -103,7 +103,7 @@
         tip: ['배정한 QR카드가 있고 사업자등록증을 받은 매장만 등록할 수 있어요', '해지한 매장은 등록할 수 없어요'],
         actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '등록', variant: 'primary', action: 'newSave' })}`,
         body: html`<div class="form-grid">
-          ${ui.formRow({ label: '매장', forId: 'dn-store', control: ui.select({ id: 'dn-store', value: d.store, w: 'l', on: 'newF', placeholder: '매장 고르기', bad: !!e.store, options: D.stores.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }), error: e.store, warn: N.warn })}
+          ${ui.formRow({ label: '매장', forId: 'dn-store', control: ui.select({ id: 'dn-store', value: d.store, w: 'l', on: 'newF', placeholder: '매장 선택', bad: !!e.store, options: D.stores.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }), error: e.store, warn: N.warn })}
           ${ui.formRow({ label: '택배사', forId: 'dn-courier', control: ui.select({ id: 'dn-courier', value: d.courier, w: 's', on: 'newF', options: D.couriers }) })}
           ${ui.formRow({ label: '송장번호', tip: ['발송 전이면 비워 두고 나중에 넣어요'], forId: 'dn-invoice', control: ui.input({ id: 'dn-invoice', value: d.invoice, w: 'm', max: 14, on: 'newF', num: true, bad: !!e.invoice }), error: e.invoice })}
           ${ui.formRow({ label: '발송 예정일', forId: 'dn-shipDate', control: ui.input({ id: 'dn-shipDate', type: 'date', value: d.shipDate, w: 's', on: 'newF', bad: !!e.shipDate }), error: e.shipDate })}

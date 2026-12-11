@@ -98,7 +98,7 @@
       </div>` : '';
       org = html`<div class="form-grid">
         ${ui.formRow({ label: '기업', forId: 'sd-companyId', control: ui.select({ id: 'sd-companyId', value: d.companyId, on: 'draft', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }) })}
-        ${ui.formRow({ label: '소속 브랜드', tip: ['소속을 옮겨도 매장식별코드는 그대로예요', '어느 브랜드에도 속하지 않으면 QR오더로 남아요'], forId: 'sd-brandId', control: lockBrand ? html`<span class="btn-why" title="${lockBrand}">${ui.select({ id: 'sd-brandId', value: d.brandId, disabled: true, options: brands.map((x) => ({ value: x.id, label: x.name })) })}</span>` : ui.select({ id: 'sd-brandId', value: d.brandId, on: 'draft', placeholder: '브랜드 고르기', bad: !!e.brandId, options: brands.map((x) => ({ value: x.id, label: x.name })) }), error: e.brandId })}
+        ${ui.formRow({ label: '소속 브랜드', tip: ['소속을 옮겨도 매장식별코드는 그대로예요', '어느 브랜드에도 속하지 않으면 QR오더로 남아요'], forId: 'sd-brandId', control: lockBrand ? html`<span class="btn-why" title="${lockBrand}">${ui.select({ id: 'sd-brandId', value: d.brandId, disabled: true, options: brands.map((x) => ({ value: x.id, label: x.name })) })}</span>` : ui.select({ id: 'sd-brandId', value: d.brandId, on: 'draft', placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((x) => ({ value: x.id, label: x.name })) }), error: e.brandId })}
         ${ui.formRow({ label: '관리 소속', forId: 'sd-manageOrg', control: ui.select({ id: 'sd-manageOrg', value: d.manageOrg, on: 'draft', options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성' || x.name === d.manageOrg).map((x) => x.name)] }) })}
         ${ui.formRow({ label: '영업 귀속', tip: ['영업 지급 수수료를 받는 대상이에요'], forId: 'sd-attr', control: ui.select({ id: 'sd-attr', value: d.attr, on: 'draft', options: attrOptions(d.brandId, d.attr) }) })}
         ${ui.formRow({ label: '매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'draftCls', label: '매장 분류' }) })}
@@ -344,7 +344,7 @@
       title: '결제 연동 및 수수료',
       tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up.store === s ? "이 매장" : ug.up.name}의 PG Key로 결제하고 있어요`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up.store === s ? '그룹관 매장의 주문을 모두 이 매장이 결제받아요' : `이 매장 주문도 ${App.josa(ug.up.name, '이', '가')} 결제받아요`}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 주문할 때 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
           <span><em>주문할 때 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
@@ -362,7 +362,7 @@
     if (d) return '';
     const mine = D.groups.filter((g) => (s.groupIds || []).includes(g.id) && App.groupUpay(g) && App.groupUpay(g).store === s);
     if (!mine.length) return '';
-    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관 매장의 모든 주문을 이 매장의 PG Key로 결제하고, 이 매장이 정산을 받아요` : `${g.name} 그룹관의 결제 받는 매장이에요. 그룹관에서 통합결제를 켜면 이 매장의 PG Key로 결제해요`, g.unified ? 'ok' : 'info'))}`;
+    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관 매장의 주문을 모두 이 매장이 한꺼번에 결제받고 정산받아요` : `${g.name} 그룹관의 결제 받는 매장이에요. 그룹관에서 통합결제를 켜면 이 매장의 PG Key로 결제해요`, g.unified ? 'ok' : 'info'))}`;
   }
 
   /* 지자체 사업 무료 기간 (2026-12-11 결정) */

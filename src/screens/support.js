@@ -38,7 +38,7 @@
   const downloads = () => store(DLKEY, []);
   const memOrders = (m) => m.orders.map((no) => D.orders.find((o) => o.no === no)).filter(Boolean);
   const askReason = async (what) => {
-    const content = html`${ui.field({ label: '내려받는 사유', forId: 'dl-reason', control: ui.select({ id: 'dl-reason', options: DL_REASONS, placeholder: '사유 고르기', w: 'l' }) })}${ui.field({ label: '직접 입력', forId: 'dl-etc', control: ui.input({ id: 'dl-etc', w: 'l', max: 60 }) })}`;
+    const content = html`${ui.field({ label: '내려받는 사유', forId: 'dl-reason', control: ui.select({ id: 'dl-reason', options: DL_REASONS, placeholder: '사유 선택', w: 'l' }) })}${ui.field({ label: '직접 입력', forId: 'dl-etc', control: ui.input({ id: 'dl-etc', w: 'l', max: 60 }) })}`;
     return App.modal({ title: `${App.josa(what, '을', '를')} 내려받을까요?`, body: '개인정보가 담긴 파일이에요. 사유와 내려받은 사람을 기록해요', content: content.s || content, ok: '내려받기', onOk: (root) => {
       const v = root.querySelector('#dl-reason').value; const etc = root.querySelector('#dl-etc').value.trim();
       if (!v || (v === '기타(직접 입력)' && !etc)) { App.toast('사유를 골라 주세요', 'info'); return false; }
@@ -167,13 +167,13 @@
       const rows = benAll()[tab];
       const can = App.canEdit('benefits');
       const cols = [
-        ...c.cols.map(([key, label, width, render]) => ({ key, label, width, render: render || (key === 'period' ? (x) => `${fmt.date(x.from)} ~ ${fmt.date(x.to)}` : undefined) })),
+        ...c.cols.map(([key, label, width, render]) => ({ key, label, width, sortVal: key === 'period' ? (x) => x.from : undefined, render: render || (key === 'period' ? (x) => `${fmt.date(x.from)} ~ ${fmt.date(x.to)}` : undefined) })),
         { key: 'st', label: '상태', width: 96, render: (x) => ui.badge(statusOf(x), statusOf(x) === '진행 중' || statusOf(x) === '노출' ? 'ok' : 'neutral') },
         ...(tab === 'review' ? [{ key: 'act', label: '', width: 112, render: (x) => ui.button({ label: x.hidden ? '다시 보이기' : '숨기기', size: 'sm', action: 'bnHide', value: x.id, disabled: !can, why: '편집 권한이 있는 계정만 쓸 수 있어요' }) }] : []),
       ];
       const f = B.form;
       const form = f ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>${c.add}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'bnCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bnSave' })}</div></div><div class="inline-fields">
-        ${c.fields.map(([key, label, type, opts]) => ui.field({ label, forId: 'bn-' + key, error: B.err[key], control: type === 'select' ? ui.select({ id: 'bn-' + key, value: f[key], options: opts(), w: 'm', on: 'bnF', placeholder: '고르기' }) : ui.input({ id: 'bn-' + key, value: f[key], type: type === 'date' ? 'date' : 'text', num: type === 'num', w: type === 'text' ? 'l' : 's', max: 40, on: 'bnF', bad: !!B.err[key] }) }))}
+        ${c.fields.map(([key, label, type, opts]) => ui.field({ label, forId: 'bn-' + key, error: B.err[key], control: type === 'select' ? ui.select({ id: 'bn-' + key, value: f[key], options: opts(), w: 'm', on: 'bnF', placeholder: '선택' }) : ui.input({ id: 'bn-' + key, value: f[key], type: type === 'date' ? 'date' : 'text', num: type === 'num', w: type === 'text' ? 'l' : 's', max: 40, on: 'bnF', bad: !!B.err[key] }) }))}
       </div></div>` : '';
       return html`<div class="page">${ui.pageHead({ title: '혜택 및 콘텐츠', tip: ['내부관리자 혜택 관리 및 콘텐츠 관리를 옮긴 화면이에요', '사장님사이트로 옮길 기능은 세부 기획에서 정해요'] })}
         ${ui.tabs(Object.entries(BEN).map(([k, x]) => ({ key: k, label: x.label, href: `#/benefits/${k}` })), tab)}

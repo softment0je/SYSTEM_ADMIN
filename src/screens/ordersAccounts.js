@@ -108,7 +108,7 @@
       { key: 'prepaid', label: '정산 대상 매출', width: 136, num: true, tip: ['주문할 때 결제 매출이에요', '나중에 결제 매출은 매장이 직접 받아 정산하지 않아요'], render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.prepaid)) },
       { key: 'fee', label: '수수료', width: 112, num: true, tip: ['VAT를 더한 금액이에요'], render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.fee)) },
       { key: 'settle', label: '정산 예정액', width: 136, num: true, render: (x) => (x.settle == null ? html`<span class="muted">-</span>` : fmt.won(x.settle)) },
-      { key: 'settleDate', label: '정산 예정일', width: 128, tnum: true, render: (x) => { if (x.settle == null) return html`<span class="muted">-</span>`; const st = D.settlements.find((y) => y.store === x.store && y.paidOn === x.date); const d = App.settleDate(x.date); return st && st.status === '정산 완료' ? html`${fmt.date(d)} <span class="sub">정산됨</span>` : fmt.date(d); } },
+      { key: 'settleDate', label: '정산 예정일', width: 128, tnum: true, sortVal: (x) => App.settleDate(x.date), render: (x) => { if (x.settle == null) return html`<span class="muted">-</span>`; const st = D.settlements.find((y) => y.store === x.store && y.paidOn === x.date); const d = App.settleDate(x.date); return st && st.status === '정산 완료' ? html`${fmt.date(d)} <span class="sub">정산됨</span>` : fmt.date(d); } },
     ],
     footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건, 매출액 <b class="tnum">${fmt.won(rows.reduce((t, x) => t + x.amount, 0))}</b>, 정산 예정액 <b class="tnum">${fmt.won(rows.reduce((t, x) => t + (x.settle || 0), 0))}</b>`,
   });

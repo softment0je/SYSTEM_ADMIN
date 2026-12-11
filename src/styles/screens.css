@@ -155,7 +155,11 @@ tr.is-selected td { background: var(--brand-100); }
 /* 그룹관 상세: 왼쪽 설정, 오른쪽 손님 화면 미리 보기 */
 .gp-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-24); align-items: start; }
 .gp-side { position: sticky; top: 72px; display: flex; flex-direction: column; gap: var(--sp-12); }
-.gp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-8); }
+.gp-head { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-12); }
+/* 손님 화면 미리 보기 전환은 휴대폰 위에 꽉 차게 두고, 고른 화면을 브랜드색으로 채운다 (2026-12-11) */
+.gp-head .seg { display: flex; padding: 4px; gap: 4px; }
+.gp-head .seg-item { flex: 1; height: 40px; font-size: var(--fs-body); font-weight: 600; color: var(--text-700, var(--text-600)); }
+.gp-head .seg-item.is-active { background: var(--brand-600); color: #fff; box-shadow: none; }
 .gp-head h2 { font-size: var(--fs-panel); font-weight: 700; color: var(--text-900); }
 .gp-phone { position: relative; width: 300px; height: 600px; margin: 0 auto; border-radius: 36px; background: #fff; box-shadow: 0 0 0 3px var(--text-900), 0 16px 40px rgba(22, 24, 26, .14); overflow: hidden; }
 .gp-scroll { height: 100%; overflow-y: auto; padding-bottom: var(--sp-24); }
@@ -198,3 +202,7 @@ tr.is-selected td { background: var(--brand-100); }
 .payout-sum { display: flex; gap: var(--sp-32); padding: var(--sp-12) var(--sp-24); }
 .payout-sum > div { display: flex; flex-direction: column; gap: 4px; }
 .payout-sum b { font-size: 20px; }
+
+/* 통합결제 설명 줄과 단계 제목 옆 완료 수 (2026-12-11) */
+.pg-what { margin-top: var(--sp-12); font-size: var(--fs-body); color: var(--text-600); word-break: keep-all; }
+.pg-sec-count { margin-left: var(--sp-8); font-size: var(--fs-label); font-weight: 600; color: var(--brand-600); }

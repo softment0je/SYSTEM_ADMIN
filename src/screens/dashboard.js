@@ -122,7 +122,7 @@
           columns: [
             { key: 'name', label: '매장명', width: 200, grow: true, render: (a) => html`<a href="#/applications/${a.id}">${a.storeName || '-'}</a>` },
             { key: 'route', label: '경로', width: 140, render: (a) => a.route || '-' },
-            { key: 'at', label: '신청일', width: 120, tnum: true, render: (a) => fmt.date(a.appliedAt) },
+            { key: 'at', label: '신청일', width: 120, tnum: true, sortVal: (a) => a.appliedAt, render: (a) => fmt.date(a.appliedAt) },
             { key: 'status', label: '상태', width: 120, render: (a) => ui.badge(a.status) },
           ],
           rows: (D.applications || []).filter((a) => a.status !== '반려').slice().sort((a, b) => ((a.appliedAt || '') < (b.appliedAt || '') ? 1 : -1)).slice(0, 5),

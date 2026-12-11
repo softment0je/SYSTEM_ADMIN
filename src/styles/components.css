@@ -136,7 +136,7 @@ td .input, td .select { max-width: 100%; }
 .seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--line-100); border-radius: var(--r-control); }
 .seg-item { height: 32px; padding: 0 var(--sp-12); border: 0; border-radius: 6px; background: transparent; color: var(--text-600); font-size: var(--fs-body); font-weight: 500; white-space: nowrap; }
 .seg-item:hover { color: var(--text-900); }
-.seg-item.is-active { background: var(--surface); color: var(--text-900); font-weight: 600; box-shadow: 0 1px 2px rgba(22,24,26,.08); }
+.seg-item.is-active { background: var(--surface); color: var(--brand-700); font-weight: 700; box-shadow: 0 1px 3px rgba(22,24,26,.14); } /* 고른 항목이 잘 보이게 글자색을 브랜드색으로 (2026-12-11) */
 .seg-item:disabled { color: var(--text-400); cursor: not-allowed; }
 
 /* 필터 칩 */
@@ -377,3 +377,19 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
 .shake { animation: shake 360ms ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+
+/* 표 제목 정렬 버튼: 날짜 열 제목을 누르면 최신순과 오래된순을 오간다 (2026-12-11) */
+.th-sort { display: inline-flex; align-items: center; gap: 2px; height: 28px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+.th-sort:hover { background: var(--line-100); color: var(--text-900); }
+.th-sort svg { color: var(--text-400); }
+.th-sort.is-on { color: var(--brand-700); font-weight: 700; }
+.th-sort.is-on svg { color: var(--brand-600); }
+.th-sort-dir { margin-left: 2px; font-size: 12px; font-weight: 600; }
+
+/* 아무것도 고르지 않은 선택 칸은 안내 글자를 옅게 보여 준다. 펼친 목록의 항목은 진하게 (2026-12-11) */
+.select.is-empty { color: var(--text-400); font-weight: 400; }
+.select.is-empty option { color: var(--text-900); }
+
+/* 표 칸 안에서 줄을 바꿔 다 보여 줘야 하는 글자 (2026-12-11) */
+.table td:has(> .cell-wrap) { height: auto; padding-top: var(--sp-12); padding-bottom: var(--sp-12); }
+.cell-wrap { display: block; white-space: normal; word-break: keep-all; line-height: 1.5; }

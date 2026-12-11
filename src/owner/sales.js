@@ -31,7 +31,7 @@
       const st = (o) => (O.IN_PROGRESS.includes(o.status) ? '진행 중' : o.status);
       const counts = Object.fromEntries(STATUS.map((k) => [k, k === '전체' ? base.length : base.filter((o) => st(o) === k).length]));
       const list = base.filter((o) => OS.status === '전체' || st(o) === OS.status);
-      const pg = App.paginate(list, OS.page, 50);
+      const pg = App.paginate(App.presort('주문 내역', list), OS.page, 50);
       const types = [...new Set(O.orders.map((o) => o.type))];
       const doneN = base.filter((o) => o.status !== '취소').length;
       const progN = counts['진행 중'] || 0;
@@ -42,7 +42,7 @@
         columns: [
           ui.seqCol(),
           { key: 'id', label: '주문번호', width: 136, tnum: true },
-          { key: 'at', label: '주문 일시', width: 160, tnum: true, render: (o) => `${fmt.date(o.date)} ${o.time}` },
+          { key: 'at', label: '주문 일시', width: 160, tnum: true, sortVal: (o) => `${o.date} ${o.time}`, render: (o) => `${fmt.date(o.date)} ${o.time}` },
           { key: 'type', label: '유형', width: 88 },
           { key: 'where', label: '받는 곳', width: 104 },
           { key: 'items', label: '메뉴', width: 220, grow: true, render: (o) => o.items.map((x) => `${x.name} ${x.qty}`).join(', ') },
@@ -241,7 +241,7 @@
       const empty = noSettle();
       if (empty) return O.page({ title: '정산 내역', body: html`<div class="panel state-panel">${empty}</div>` });
       const rows = settlements();
-      const pg = App.paginate(rows, SL.page, 30);
+      const pg = App.paginate(App.presort('정산 내역', rows), SL.page, 30);
       const due = rows.filter((x) => x.status === '입금 예정');
       const month = rows.filter((x) => x.status === '입금 완료' && x.pay.slice(0, 7) === App.TODAY.slice(0, 7));
       const table = ui.table({
@@ -320,7 +320,7 @@
         title: a ? '새 정산 계좌' : '정산 계좌 등록',
         actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'ac.close' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'ac.save' })}`,
         body: html`<div class="o-form">
-          ${ui.field({ label: '은행', forId: 'ac-bank', control: ui.select({ id: 'ac-bank', value: A.bank, options: BANKS, placeholder: '은행 고르기', w: 'm', on: 'ac.f', bad: !!A.err.bank }), error: A.err.bank })}
+          ${ui.field({ label: '은행', forId: 'ac-bank', control: ui.select({ id: 'ac-bank', value: A.bank, options: BANKS, placeholder: '은행 선택', w: 'm', on: 'ac.f', bad: !!A.err.bank }), error: A.err.bank })}
           ${ui.field({ label: '계좌번호', forId: 'ac-no', control: ui.input({ id: 'ac-no', value: A.no, w: 'l', num: true, max: 20, on: 'ac.f', bad: !!A.err.no }), error: A.err.no })}
           ${ui.field({ label: '예금주', forId: 'ac-holder', control: ui.input({ id: 'ac-holder', value: A.holder, w: 'm', max: 20, on: 'ac.f', bad: !!A.err.holder }), error: A.err.holder })}
           ${ui.field({ label: '통장 사본', control: html`<div class="o-doc">${A.doc ? html`<span class="o-doc-text">${ui.icon('file', 16)}${A.doc}</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${A.doc ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="ac.doc"></label></div>`, error: A.err.doc })}

@@ -56,12 +56,13 @@
       menu: cfg.menu,
       title: cfg.title,
       state: L,
-      filtered: () => cfg.rows().filter(pass),
+      filtered: () => ui.sortRows(cfg.rows().filter(pass), cfg.columns(), L.sort),
       onEnter(ctx) { L.page = 1; if (cfg.chips && ctx && ctx.query.chip && cfg.chips.items.includes(ctx.query.chip)) L.chip = ctx.query.chip; if (cfg.onEnter) cfg.onEnter(ctx, L); L.d = { ...L.f }; },
       render(ctx) {
         const base = App.viewRows(ctx, cfg.rows().filter(pass));
         const counts = cfg.chips ? Object.fromEntries(cfg.chips.items.map((c) => [c, base.filter((r) => cfg.chips.test(r, c)).length])) : null;
-        const rows = cfg.chips ? base.filter((r) => cfg.chips.test(r, L.chip)) : base;
+        const cols = cfg.columns();
+        const rows = ui.sortRows(cfg.chips ? base.filter((r) => cfg.chips.test(r, L.chip)) : base, cols, L.sort);
         const pg = App.paginate(rows, L.page, cfg.pageSize || 50);
         L.page = pg.page;
         const noFilter = count() === 0 && (!cfg.chips || L.chip === cfg.chips.items[0]);
@@ -75,7 +76,7 @@
           ${cfg.chips || cfg.listBarRight ? html`<div class="list-bar">${cfg.chips ? ui.chips({ items: cfg.chips.items, active: L.chip, action: 'list.chip', counts }) : html`<span></span>`}${cfg.listBarRight ? cfg.listBarRight(rows) : ''}</div>` : ''}
           ${ui.tableCard({
             key: id, viewport: cfg.viewport !== false,
-            table: ui.table({ columns: cfg.columns(), rows: pg.rows, rowKey: cfg.rowKey, sticky: cfg.sticky || 1, rowHref: cfg.rowHref, seqStart: (pg.page - 1) * (cfg.pageSize || 50), empty: emptyState, label: cfg.title, select: cfg.select ? cfg.select(pg.rows) : null, foot: cfg.foot ? cfg.foot(rows) : null }),
+            table: ui.table({ columns: cols, sort: { key: L.sort && L.sort.key, dir: L.sort && L.sort.dir, action: 'list.sort' }, rows: pg.rows, rowKey: cfg.rowKey, sticky: cfg.sticky || 1, rowHref: cfg.rowHref, seqStart: (pg.page - 1) * (cfg.pageSize || 50), empty: emptyState, label: cfg.title, select: cfg.select ? cfg.select(pg.rows) : null, foot: cfg.foot ? cfg.foot(rows) : null }),
             total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'list.page', footLeft: cfg.footLeft ? cfg.footLeft(rows) : null,
           })}
           ${cfg.below ? cfg.below(ctx) : ''}
@@ -87,6 +88,7 @@
         'list.toggle': () => { L.open = !L.open; App.render(); },
         'list.reset': () => { L.f = empty(); L.d = empty(); if (cfg.chips) L.chip = cfg.chips.items[0]; L.page = 1; App.render(); },
         'list.chip': (el, v) => { L.chip = v; L.page = 1; App.render(); },
+        'list.sort': (el, key) => { L.sort = { key, dir: L.sort && L.sort.key === key && L.sort.dir === 'desc' ? 'asc' : 'desc' }; L.page = 1; App.render(); },
         'list.page': (el, v) => { L.page = Number(v); App.render(); const sc = document.querySelector(`[data-keep-scroll="${id}"]`); if (sc) sc.scrollTop = 0; },
         ...(cfg.actions || {}),
       },
