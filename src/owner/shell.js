@@ -83,7 +83,7 @@
       ['o.rvShip', 'QR카드 배정 및 배송 완료', !!D.qrs.find((q) => q.store === s.code)],
       ['o.rvInstall', '설치 완료 처리', !!s.installDate],
       ['o.rvContract', '주문할 때 결제 신청 완료', s.payTiming === '주문할 때 결제' || !O.st.prepay],
-      ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패'],
+      ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패' || (!!s.conv && !s.conv.signedAt)],
       ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
       ['o.rvNaver', '네이버 로그인 만료', !s.naver || s.naver.status !== '연결 완료'],
       ['o.rvDocFix', '서류 보완 요청', !O.st.bizDoc || !!(s.docFix && s.docFix.docs && s.docFix.docs.length)],
@@ -129,7 +129,7 @@
     const id = 'OB-' + s.code + '-' + Date.now();
     O.bill({ id, code: s.code, service: 'QR오더', date: App.TODAY, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제 실패' });
     O.set({ payStatus: '결제 실패', failedOn: App.TODAY, nextPay: App.TODAY });
-    O.log('상태 변경', '이용료가 결제되지 않아 새 주문 받기를 멈췄어요');
+    O.log('상태 변경', App.convGrace(O.store()) ? `첫 이용료가 결제되지 않았어요. ${O.store().conv.graceEnd}까지는 새 주문을 받아요` : '이용료가 결제되지 않아 새 주문 받기를 멈췄어요');
     App.state.popover = null; App.toast('이용료 결제 실패로 바꿨어요'); App.render();
   };
   App.actions['o.rvDocFix'] = () => {

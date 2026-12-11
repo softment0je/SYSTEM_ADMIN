@@ -376,7 +376,7 @@
 
   /* 전환 매장 (결정 51): 첫 결제 2027-01-01, 2027-01-31까지는 결제가 안 돼도 새 주문을 막지 않는다 */
   function convMsg(s) {
-    if (!s.conv || s.payStatus === '결제 실패') return '';
+    if (!s.conv || s.payStatus === '결제 실패' || App.lastPaid(s)) return '';
     const noCard = s.payMethod === '결제수단 등록 전';
     if (App.TODAY > s.conv.graceEnd) return '';
     /* 이용 계약 전: 카드가 있어도 결제하지 않고, 계약을 마친 날 첫 결제 (2026-12-11 결정) */
@@ -407,7 +407,7 @@
       parts.push(ui.panel({
         title: '구독',
         actions: html`${failed ? ui.button({ label: s.payLink ? '결제 링크 다시 보내기' : '결제 링크 보내기', variant: s.payLink ? 'secondary' : 'primary', action: 'repay' }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !s.nextPay, why: !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
-        body: html`${failed ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad') : ''}${failed && s.payLink ? ui.msg(`${fmt.date(s.payLink.sentOn)} 사장님 휴대폰으로 결제 링크를 보냈어요. 사장님이 결제하면 새 주문 차단이 바로 풀려요`, 'info') : ''}${convMsg(s)}${govMsg(s)}${ui.kv([
+        body: html`${failed ? (App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요. ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')) : ''}${failed && s.payLink ? ui.msg(`${fmt.date(s.payLink.sentOn)} 사장님 휴대폰으로 결제 링크를 보냈어요. 사장님이 결제하면 새 주문 차단이 바로 풀려요`, 'info') : ''}${convMsg(s)}${govMsg(s)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
           ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
@@ -450,7 +450,7 @@
     const rows = App.viewRows(ctx, s.bills);
     return html`<div class="table-card" style="flex:none">${html`<div class="table-scroll" data-keep-scroll="bills">${ui.table({
       rows, label: '청구 이력',
-      empty: ui.empty({ text: s.conv ? `아직 청구한 내역이 없어요. ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : s.gov ? `아직 청구한 내역이 없어요. 지자체 사업 무료 기간이 끝난 ${fmt.date(App.addDays(s.gov.to, 1))}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
+      empty: ui.empty({ text: s.conv ? (s.conv.signedAt ? `아직 청구한 내역이 없어요. ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : '아직 청구한 내역이 없어요. 이용 계약을 마친 날 첫 청구가 생겨요') : s.gov ? `아직 청구한 내역이 없어요. 지자체 사업 무료 기간이 끝난 ${fmt.date(App.addDays(s.gov.to, 1))}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
       columns: [
         { key: 'date', label: '결제일자', width: 112, tnum: true, render: (b) => fmt.date(b.date) },
         { key: 'service', label: '서비스', width: 96 },
@@ -529,14 +529,14 @@
         actions: html`
           ${ui.button({ label: '사장님사이트 보기', icon: 'external', variant: 'primary', action: 'ownerSite' })}
           ${ui.button({ label: '비밀번호 초기화', action: 'resetPw' })}
-          ${ui.button({ label: '해지 접수', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? '결제 실패 매장은 새 주문을 받지 않고 있어요. 재결제하면 다시 주문을 받아요' : s.serviceStatus === '해지 예약' ? '이미 해지를 접수했어요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지를 접수해요' : '계약 종료일이 지난 매장이에요' })}`,
+          ${ui.button({ label: '해지 접수', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? (App.convGrace(s) ? '밀린 첫 이용료를 결제한 뒤 해지를 접수할 수 있어요' : '결제 실패 매장은 새 주문을 받지 않고 있어요. 재결제하면 다시 주문을 받아요') : s.serviceStatus === '해지 예약' ? '이미 해지를 접수했어요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지를 접수해요' : '계약 종료일이 지난 매장이에요' })}`,
       });
       const summary = html`<div class="summary">${[
         ['매장식별코드', s.code], ['사업자등록번호', s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
         ['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-'],
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const alert = s.payStatus === '결제 실패' && tab !== 'fee'
-        ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: s.payLink ? '링크 다시 보내기' : '결제 링크 보내기', size: 'sm', variant: s.payLink ? 'secondary' : 'primary', action: 'repay' })}</div>`
+        ? html`<div class="alert-line">${App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요. ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: s.payLink ? '링크 다시 보내기' : '결제 링크 보내기', size: 'sm', variant: s.payLink ? 'secondary' : 'primary', action: 'repay' })}</div>`
         : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
       return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;

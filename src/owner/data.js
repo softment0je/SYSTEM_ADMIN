@@ -176,11 +176,12 @@
     const s = O.store();
     const out = [];
     if (!s.installDate) out.push({ tone: 'brand', text: '설치를 마치면 주문을 받을 수 있어요. 지금은 메뉴와 주문 받는 방식을 미리 준비할 수 있어요' });
-    if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없어요. 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
+    if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요. ${App.fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
+    else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없어요. 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
     if (s.serviceStatus === '해지 예약') out.push({ tone: 'warn', text: `${App.fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요` });
     if (s.serviceStatus === '해지') out.push({ tone: 'bad', text: '해지한 매장이에요. 새 주문을 받지 않아요' });
     if (App.contractExpired(s)) out.push({ tone: 'bad', text: '계약 기간이 끝나 지금은 주문을 받을 수 없어요. 다시 쓰려면 고객센터로 문의해 주세요' });
     return out;
   };
-  O.canOrder = () => { const s = O.store(); return !!s.installDate && s.payStatus !== '결제 실패' && s.serviceStatus !== '해지' && !App.contractExpired(s); };
+  O.canOrder = () => { const s = O.store(); return !!s.installDate && (s.payStatus !== '결제 실패' || App.convGrace(s)) && s.serviceStatus !== '해지' && !App.contractExpired(s); };
 })();

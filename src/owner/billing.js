@@ -78,10 +78,10 @@
       title: '결제', actions: subs(s) && !c ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
       body: html`${subs(s) ? ui.kv([
         { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
-        { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).label} 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
+        { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).label} 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약에 따라 청구해요' }], 1)}
-      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제돼요. 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
+      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd && !App.lastPaid(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제돼요. 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
       ${s.gov && !fail ? html`<div class="o-line${App.govState(s).soon && !App.govState(s).ready ? ' tone-bad' : ''}">${ui.icon('alert', 16)}<span>${App.govState(s).ready ? `${fmt.date(App.addDays(s.gov.to, 1))}부터 이용료가 결제돼요` : `지자체 사업으로 ${fmt.date(s.gov.to)}까지 이용료 없이 쓸 수 있어요. 계속 쓰려면 그 전에 서비스 계약서 작성과 카드 등록을 마쳐 주세요`}</span></div>` : ''}
       ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0))}이 있어요</span>${ui.button({ label: '지금 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</div>` : ''}${form}`,
     });
@@ -156,7 +156,8 @@
     const vat = Math.floor(price * 0.1);
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });
     if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
-    if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
+    if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요` : '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
+    if (s.conv && !s.conv.signedAt) return O.hero({ lead: '첫 결제는 이용 계약을 마친 날이에요', big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요. 계약 전에는 결제되지 않아요` });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     return O.hero({ lead: `다음 결제는 ${App.josa(dayName(s.nextPay), '이에요', '예요')}`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
   }
@@ -188,10 +189,12 @@
       'bl.planCancel': () => { O.st.planChange = null; O.save(); O.log('상태 변경', '사장님이 요금제 변경 예약을 취소했어요'); App.toast('요금제 변경 예약을 취소했어요'); App.render(); },
       'bl.repay': async () => {
         const s = O.store();
+        /* 결제 카드가 없으면 카드 등록 칸을 연다. 등록하면서 바로 결제한다 */
+        if (!s.payMethod) { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); requestAnimationFrame(() => document.querySelector('.o-form.o-gap')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
         const amt = s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
-        const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: `${App.ro(s.payMethod)} 결제하고 바로 새 주문을 다시 받아요`, ok: '결제하기', cancel: '닫기' });
+        const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: App.convGrace(s) ? `${App.ro(s.payMethod)} 결제해요` : `${App.ro(s.payMethod)} 결제하고 바로 새 주문을 다시 받아요`, ok: '결제하기', cancel: '닫기' });
         if (!ok) return;
-        repay(s, s.payMethod); App.toast('결제했어요. 새 주문을 다시 받아요'); App.render();
+        const grace = App.convGrace(s); repay(s, s.payMethod); App.toast(grace ? '결제했어요' : '결제했어요. 새 주문을 다시 받아요'); App.render();
       },
       'cd.open': () => { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); },
       'cd.close': () => { B.card = null; App.render(); },
@@ -208,8 +211,9 @@
           const stages = s.stages.slice(); if (stages[4] === 'wait') stages[4] = 'done';
           O.set({ payMethod: m, stages });
           O.log('상태 변경', `사장님이 결제 카드를 ${App.ro(m)} 바꿨어요`);
+          const grace = App.convGrace(O.store());
           if (fail) repay(O.store(), m);
-          B.card = null; App.toast(fail ? '카드를 등록하고 밀린 이용료를 결제했어요. 새 주문을 다시 받아요' : '결제 카드를 등록했어요'); App.render();
+          B.card = null; App.toast(!fail ? '결제 카드를 등록했어요' : grace ? '카드를 등록하고 밀린 이용료를 결제했어요' : '카드를 등록하고 밀린 이용료를 결제했어요. 새 주문을 다시 받아요'); App.render();
         }, 1200);
       },
       'pr.open': () => { B.pre = { docs: {}, err: false }; App.render(); },

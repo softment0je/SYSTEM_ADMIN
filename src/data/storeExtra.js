@@ -117,6 +117,8 @@
   /* 영업 상태는 이용 상태와 무관하다. 이용 중인 매장 일부를 오늘 마감으로 둔다 */
   D.stores.filter((s) => s.serviceStatus === '이용 중' && s.installDate && s.bizStatus === '영업중').forEach((s, i) => { if (i % 15 === 7) s.bizStatus = '영업종료'; });
 
+  /* 전환 매장 유예: 계약을 마친 전환 매장은 graceEnd(2027-01-31)까지 첫 결제가 안 돼도 새 주문을 막지 않는다 (결정 51) */
+  App.convGrace = (s) => !!s.conv && !!s.conv.signedAt && App.TODAY <= s.conv.graceEnd;
   App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패').reduce((t, b) => t + b.amount, 0);
   App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패') || null;
   App.addLog = (s, kind, text) => { s.logs.unshift({ id: 'L' + logSeq++, kind, at: App.nowStamp(), text, by: App.me().name }); };
