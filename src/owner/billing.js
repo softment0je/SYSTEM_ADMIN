@@ -52,8 +52,8 @@
     };
     const shown = D.plans.filter((p) => p.name === '베이직' || p.name === '프리미엄' || p.name === cur.name);
     return ui.panel({
-      title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제로 바꾸면 다음 결제일부터 적용하고, 무료 기간에는 바로 바꿔요'],
-      body: html`<div class="o-plans">${shown.map(card)}</div>${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바꿔요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
+      title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제로 바꾸면 다음 결제일부터 바뀌어요', '무료 기간에는 바로 바뀌어요'],
+      body: html`<div class="o-plans">${shown.map(card)}</div>${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
     });
   }
 
@@ -70,7 +70,7 @@
     const form = !c ? '' : html`<div class="o-form o-gap">
       <div class="o-radios is-row">${['개인카드', '법인카드'].map((k) => html`<label class="o-radio${c.kind === k ? ' is-on' : ''}"><input type="radio" name="cardKind" value="${k}" ${c.kind === k ? 'checked' : ''} data-change="cd.kind"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${k}</b></span></label>`)}</div>
       ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣어요. QR오더에는 카드 뒤 4자리만 남아요</p>`}
-      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail ? '인증창 열고 바로 결제' : '결제사 인증창 열기', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
+      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail ? '등록하고 결제' : '카드 등록', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
     </div>`;
     return ui.panel({
       title: '결제', actions: subs(s) && !c ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
@@ -79,7 +79,7 @@
         { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? `설치일부터 ${App.freeDaysOf(s).label} 무료` : s.serviceStatus === '해지 예약' ? '청구하지 않아요' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약에 따라 청구해요' }], 1)}
-      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료를 결제해요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
+      ${s.conv && !fail && App.TODAY <= s.conv.graceEnd ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
       ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0))}이 있어요</span>${ui.button({ label: '지금 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</div>` : ''}${form}`,
     });
   }
@@ -146,7 +146,7 @@
     if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.freeDaysOf(s).label}은 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
-    return O.hero({ lead: `다음 결제는 ${dayName(s.nextPay)}이에요`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제해요` : ''}` });
+    return O.hero({ lead: `다음 결제는 ${dayName(s.nextPay)}이에요`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
   }
 
   const BH = { rows: [] };
@@ -227,7 +227,7 @@
         B.cancel = null; App.toast(`해지를 신청했어요. ${fmt.date(end)}까지 쓸 수 있어요`); App.render();
       },
       'cn.undo': async () => {
-        const ok = await App.modal({ title: '해지 신청을 철회할까요?', body: '지금처럼 계속 쓰고 다음 결제일에 이용료를 결제해요', ok: '철회하기', cancel: '닫기' });
+        const ok = await App.modal({ title: '해지 신청을 철회할까요?', body: '지금처럼 계속 쓰고 다음 결제일에 이용료가 결제돼요', ok: '철회하기', cancel: '닫기' });
         if (!ok) return;
         O.set({ serviceStatus: '이용 중', cancelAt: null, cancelReq: null, cancelReason: null });
         O.log('상태 변경', '사장님이 해지 신청을 철회했어요');
@@ -255,7 +255,7 @@
           { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '다시 결제', size: 'sm', variant: 'primary', action: 'bl.repay' }) : b.status === '결제완료' || b.status === '재결제 완료' ? ui.button({ label: '매출전표', size: 'sm', variant: 'ghost', action: 'bh.rcpt', value: rows.indexOf(b) }) : '') },
         ],
         rows,
-        empty: ui.empty({ text: subs(s) ? '무료 기간이 끝나고 첫 이용료를 결제하면 여기에 보여요' : '청구한 내역이 없어요' }),
+        empty: ui.empty({ text: subs(s) ? '무료 기간이 끝나고 첫 이용료가 결제되면 여기에 보여요' : '청구한 내역이 없어요' }),
       });
       return O.page({
         title: '청구 이력', back: { href: '#/billing', label: '이용료 및 결제' },

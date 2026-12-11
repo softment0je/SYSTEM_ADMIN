@@ -359,7 +359,7 @@
       const amount = Q.qty * 2000;
       const req = html`<div class="plan-form"><div class="plan-form-head"><h3>QR카드 추가 제작 신청</h3>${ui.button({ label: '신청하기', variant: 'primary', action: 'qr.req', disabled: !s.installDate || !s.payMethod })}</div>
         <div class="inline-fields">${ui.field({ label: '장수', forId: 'qr-qty', control: ui.select({ id: 'qr-qty', value: Q.qty, options: [9, 18, 27, 36].map((n) => ({ value: n, label: n + '장' })), w: 's', on: 'qr.qty' }) })}${ui.field({ label: '금액', control: html`<b class="o-amount tnum">${fmt.won(amount)}</b>` })}</div>
-        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제해요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
+        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제돼요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
       const reqTable = ui.table({
         label: '추가 제작 신청',
         columns: [
