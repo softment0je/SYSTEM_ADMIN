@@ -91,17 +91,19 @@
   function feePanel(s) {
     const f = O.fee();
     if (!f.applies) return '';
-    /* 손님 결제수단 선택 항목 10가지로 보여 준다. 간편결제는 카드/머니 수수료가 다르면 둘 다 적는다. 준비 중 항목은 수수료 없이 이름만 */
+    /* 손님 결제수단 선택 항목 10가지로 보여 준다. 간편결제는 카드/머니 수수료가 다르면 둘 다 적는다. 준비 중 항목은 수수료 없이 이름만
+       표현은 B2C 매장형 수수료 안내 표를 따른다: 머니/포인트, 정산주기 D+3(해외 간편결제 D+4) (2026-12-11) */
     const byKey = Object.fromEntries(f.rows.map((r) => [r.key, r]));
     const rows = App.data.checkoutMethods.map((m) => {
       const parts = m.soon ? [] : m.fee.map((k) => byKey[k]).filter((r) => r && r.on && r.total != null);
       const same = parts.every((r) => r.total === parts[0].total);
-      const text = !parts.length ? '-' : same ? fmt.pct(parts[0].total) : parts.map((r) => `${r.key.endsWith('_m') ? '머니' : '카드'} ${fmt.pct(r.total)}`).join(', ');
-      return { key: m.key, group: m.group, name: App.checkoutName(m), soon: m.soon, text };
+      const text = !parts.length ? '-' : same ? fmt.pct(parts[0].total) : parts.map((r) => `${r.key.endsWith('_m') ? '머니/포인트' : '카드'} ${fmt.pct(r.total)}`).join(', ');
+      const settle = m.soon || !parts.length ? '-' : m.group === '해외' && m.key !== 'intlcard' && m.key !== 'paypal' ? 'D+4' : 'D+3';
+      return { key: m.key, group: m.group, name: App.checkoutName(m), soon: m.soon, text, settle };
     });
     return ui.panel({
-      title: '결제 수수료', tip: ['손님이 주문할 때 결제한 금액에만 붙어요', 'VAT 별도, VAT는 수수료의 10%예요'], flush: true,
-      body: html`<div class="table-scroll">${ui.table({ label: '결제 수수료', rowKey: 'key', columns: [{ key: 'group', label: '구분', width: 80 }, { key: 'name', label: '결제수단', width: 168, grow: true, render: (r) => r.soon ? html`<span class="sub">${r.name}</span>` : r.name }, { key: 'text', label: '수수료', width: 200, num: true }], rows })}</div>`,
+      title: '결제 수수료', tip: ['손님이 주문할 때 결제한 금액에만 붙어요', 'VAT 별도, VAT는 수수료의 10%예요', '정산주기는 영업일 기준이에요'], flush: true,
+      body: html`<div class="table-scroll">${ui.table({ label: '결제 수수료', rowKey: 'key', columns: [{ key: 'group', label: '구분', width: 80 }, { key: 'name', label: '결제수단', width: 168, grow: true, render: (r) => r.soon ? html`<span class="sub">${r.name}</span>` : r.name }, { key: 'text', label: '수수료', width: 240, num: true }, { key: 'settle', label: '정산주기', width: 96 }], rows })}</div>`,
     });
   }
 

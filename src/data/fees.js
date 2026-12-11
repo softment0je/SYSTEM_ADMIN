@@ -119,13 +119,14 @@
 
   /* 수수료 정책: rows[결제수단] = { soft } 또는 null(정책에 값 없음). 정책에는 PG사를 두지 않는다
      결제수단마다 받는 PG사는 매장 결제 연동에서만 정하고, 1차 원가는 그 PG사와 매출구간으로 원가표에서 따라온다 (2026-12-10 결정)
-     기본 정책은 QR오더 B2C 적용 수수료에서 KICC 원가를 뺀 값을 소프트페이 매출로 둔다 (2026-12-08 결정)
+     기본 정책은 QR오더 B2C 매장형 적용 수수료에서 KICC 원가를 뺀 값을 소프트페이 매출로 둔다 (2026-12-08 결정)
+     B2C 매장형 적용 수수료(2026-12-11 확인): 신용카드 영세 0.60, 중소1 1.20, 중소2 1.35, 중소3 1.65, 일반 2.40, 간편 카드는 신용카드와 같고 머니/포인트 2.80, 해외카드 3.50, 해외 간편 3.00
      나머지 정책은 화면 구조를 보여 주는 예시다(sample: true). 실제 정책은 관리자가 사이트에서 만든다 (2026-12-08 결정) */
   const rows = (o) => Object.fromEntries(D.payMethods.map((m) => [m.key, o[m.key] == null ? null : { soft: o[m.key] }]));
   const all = (soft, keys) => Object.fromEntries(keys.map((k) => [k, soft]));
   const EASY_C = ['naver_c', 'kakao_c', 'toss_c'];
   const EASY_M = ['naver_m', 'kakao_m', 'toss_m'];
-  const BASE = { ...all(0.1, ['card', ...EASY_C, 'payco_c', 'apple', 'samsung']), ...all(0.2, [...EASY_M, 'payco_m']), phone: 0, intlcard: 0.4, alipay: 1.3, alipayplus: 0.8, wechat: 1.8 };
+  const BASE = { ...all(0.1, ['card', ...EASY_C, 'payco_c', 'apple', 'samsung']), ...all(0.5, EASY_M), payco_m: 0.2, phone: 0, intlcard: 0.4, alipay: 1.3, alipayplus: 0.8, wechat: 2.3 };
   D.feePolicies = [
     { id: 'p0', name: '기본 정책', note: '어느 정책도 걸지 않은 매장이 따라요', rows: rows(BASE) },
     { id: 'p1', sample: true, name: '행사장 정책', note: '야시장, 축제처럼 해외 손님이 많은 행사', rows: rows({ ...all(0.3, ['card', ...EASY_C, ...EASY_M, 'payco_c', 'payco_m', 'apple', 'samsung', 'phone']), ...all(0.7, ['intlcard', 'alipay', 'alipayplus', 'wechat', 'line', 'grab', 'paypay', 'shopee', 'paypal']) }) },
