@@ -37,7 +37,6 @@
     filters: [
       { key: 'name', label: '그룹관명', type: 'text', get: (g) => g.name },
       { key: 'brand', label: '소속 브랜드', type: 'select', options: brandOpts, get: (g) => g.brandId },
-      { key: 'alimtalk', label: '알림톡 세트', type: 'select', options: () => D.alimtalkSets, get: (g) => g.alimtalk, w: 's' },
       { key: 'unified', label: '통합결제', type: 'select', options: ['사용', '사용 안 함'], get: (g) => (g.unified ? '사용' : '사용 안 함'), w: 's' },
       { key: 'count', label: '그룹관 매장 수', type: 'num', get: (g) => storesOfGroup(g.id).length, suffix: '곳' },
       { key: 'period', label: '운영 기간', type: 'text', get: (g) => g.period },
@@ -47,7 +46,6 @@
       { key: 'brand', label: '소속 브랜드', width: 128, render: (g) => App.brand(g.brandId).name },
       { key: 'count', label: '그룹관 매장 수', width: 112, num: true, render: (g) => `${storesOfGroup(g.id).length}곳` },
       { key: 'period', label: '운영 기간', width: 216, tnum: true },
-      { key: 'alimtalk', label: '알림톡 세트', width: 112 },
       { key: 'unified', label: '통합결제', width: 104, render: (g) => ui.badge(g.unified ? '사용' : '사용 안 함') },
     ],
     actions: {
@@ -159,11 +157,10 @@
             ${ui.formRow({ label: '그룹관명', forId: 'gd-name', control: ui.input({ id: 'gd-name', value: d.name, w: 'l', max: 30, on: 'd', bad: !!G.errors.name }), error: G.errors.name })}
             ${ui.formRow({ label: '운영 기간', forId: 'gd-period', control: ui.input({ id: 'gd-period', value: d.period, w: 'l', max: 30, on: 'd' }) })}
             ${ui.formRow({ label: '설명', forId: 'gd-desc', control: ui.input({ id: 'gd-desc', value: d.desc, w: 'xl', max: 60, on: 'd' }) })}
-            ${ui.formRow({ label: '알림톡 세트', forId: 'gd-alimtalk', control: ui.select({ id: 'gd-alimtalk', value: d.alimtalk, w: 's', on: 'd', options: D.alimtalkSets }) })}
             ${ui.formRow({ label: '그룹관 전용 표시 정보', tip: ['손님 화면의 그룹관 안에서만 보여요'], forId: 'gd-display', control: ui.input({ id: 'gd-display', value: d.display, w: 'xl', max: 40, on: 'd' }) })}
           </div>`
         : ui.kv([
-          { label: '그룹관명', value: g.name }, { label: '소속 브랜드', value: App.brand(g.brandId).name }, { label: '운영 기간', value: g.period, num: true }, { label: '알림톡 세트', value: g.alimtalk },
+          { label: '그룹관명', value: g.name }, { label: '소속 브랜드', value: App.brand(g.brandId).name }, { label: '운영 기간', value: g.period, num: true, span: 2 },
           { label: '설명', value: g.desc, span: 2 }, { label: '그룹관 전용 표시 정보', value: g.display, span: 2 },
         ], 4);
       const pool = storesOfBrand(g.brandId).filter((s) => !s.groupIds.includes(g.id) && s.serviceStatus !== '해지');
@@ -199,7 +196,7 @@
     },
     actions: {
       pv: (el, v) => { G.pv = v; App.render(); },
-      edit: () => { const g = group(); G.edit = true; G.d = { name: g.name, period: g.period, desc: g.desc, alimtalk: g.alimtalk, display: g.display }; App.render(); },
+      edit: () => { const g = group(); G.edit = true; G.d = { name: g.name, period: g.period, desc: g.desc, display: g.display }; App.render(); },
       cancel: () => { G.edit = false; G.errors = {}; App.dirty = false; App.render(); },
       d: (el, v) => { G.d[el.id.slice(3)] = v; delete G.errors[el.id.slice(3)]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
       save: () => {
@@ -323,8 +320,7 @@
       body: html`${stateMsg}
         <h3 class="pg-sec">매장에 넣은 통합결제 키 및 정산 대상 사업자</h3>${keyBox}
         <h3 class="pg-sec">켜는 조건</h3>${g.unified ? ui.msg('그룹관 매장이 모두 영업중이 아닐 때 끌 수 있어요', 'info') : ''}${checkTable}
-        ${switchRow}
-        ${ui.msg('내부관리자를 닫기 전까지는 내부관리자의 복합주문기능 설정을 따라요', 'warn')}`,
+        ${switchRow}`,
     });
   }
   /* 노출 순서는 매장 배열 순서로 흉내 낸다. 그룹관 매장이 차지한 자리에 새 순서대로 다시 채운다 */

@@ -72,6 +72,8 @@
       const d = S.draft;
       const e = S.errors;
       const brands = D.brands.filter((x) => x.companyId === d.companyId);
+      /* 통합결제가 켜진 그룹관 매장은 그룹관에서 뺄 수 없으므로 소속 브랜드도 바꿀 수 없다 (2026-12-11) */
+      const lockBrand = App.unifiedGroupOf && App.unifiedGroupOf(s) ? `${App.unifiedGroupOf(s).g.name} 통합결제를 끄고 그룹관에서 뺀 뒤 바꿀 수 있어요` : null;
       const contractChanged = CONTRACT_KEYS.some((k) => d[k] !== d.orig[k] && !(!s.opForm && k === 'payTiming'));
       const timingOpts = d.opForm === '먹고가기' ? ['주문할 때 결제', '나중에 결제'] : d.opForm === '비주문형' ? [] : ['주문할 때 결제'];
       const toNonSub = d.billingType !== '구독형' && d.billingType !== s.billingType;
@@ -96,7 +98,7 @@
       </div>` : '';
       org = html`<div class="form-grid">
         ${ui.formRow({ label: '기업', forId: 'sd-companyId', control: ui.select({ id: 'sd-companyId', value: d.companyId, on: 'draft', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }) })}
-        ${ui.formRow({ label: '소속 브랜드', tip: ['소속을 옮겨도 매장식별코드는 그대로예요', '어느 브랜드에도 속하지 않으면 QR오더로 남아요'], forId: 'sd-brandId', control: ui.select({ id: 'sd-brandId', value: d.brandId, on: 'draft', placeholder: '브랜드 고르기', bad: !!e.brandId, options: brands.map((x) => ({ value: x.id, label: x.name })) }), error: e.brandId })}
+        ${ui.formRow({ label: '소속 브랜드', tip: ['소속을 옮겨도 매장식별코드는 그대로예요', '어느 브랜드에도 속하지 않으면 QR오더로 남아요'], forId: 'sd-brandId', control: lockBrand ? html`<span class="btn-why" title="${lockBrand}">${ui.select({ id: 'sd-brandId', value: d.brandId, disabled: true, options: brands.map((x) => ({ value: x.id, label: x.name })) })}</span>` : ui.select({ id: 'sd-brandId', value: d.brandId, on: 'draft', placeholder: '브랜드 고르기', bad: !!e.brandId, options: brands.map((x) => ({ value: x.id, label: x.name })) }), error: e.brandId })}
         ${ui.formRow({ label: '관리 소속', forId: 'sd-manageOrg', control: ui.select({ id: 'sd-manageOrg', value: d.manageOrg, on: 'draft', options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성' || x.name === d.manageOrg).map((x) => x.name)] }) })}
         ${ui.formRow({ label: '영업 귀속', tip: ['영업 지급 수수료를 받는 대상이에요'], forId: 'sd-attr', control: ui.select({ id: 'sd-attr', value: d.attr, on: 'draft', options: attrOptions(d.brandId, d.attr) }) })}
         ${ui.formRow({ label: '매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'draftCls', label: '매장 분류' }) })}
