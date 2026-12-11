@@ -152,9 +152,9 @@
         ${ui.pageHead({ back, title: g.name })}
         <div class="stack">
           ${ui.panel({ title: '기본 정보', actions: bizBtn(), body: info })}
+          ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}
           ${matchPanel(g, members)}
           ${upayPanel(g, members)}
-          ${ui.panel({ title: '그룹관 이미지', actions: bizBtn(), body: html`<div class="img-slots">${GROUP_IMGS.map((m) => html`<div class="img-slot"><strong>${m.name}</strong><span class="sub">${m.spec}</span><div class="img-box ${m.cls}">${ui.icon('upload', 20)}<span>${(g.images && g.images[m.key]) || '이미지가 없어요'}</span></div></div>`)}</div>` })}
           ${ui.panel({
             title: '그룹관 매장 및 노출 순서',
             tip: ['소속 브랜드의 매장만 넣을 수 있어요', '매장을 행사용으로 둔다고 따라오지 않아요'],
