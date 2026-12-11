@@ -44,6 +44,9 @@
     .f:focus-within label { color: var(--brand-600); }
     .f.bad input { border-bottom-color: var(--bad-600); }
     .err { color: var(--bad-600); font-size: 14px; margin-top: 6px; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+    .shake { animation: shake 360ms ease-in-out; }
+    @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
     .hint { display: flex; align-items: center; gap: 6px; color: var(--text-600); font-size: 14px; margin-top: 12px; }
     .hint svg { flex: none; }
     .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -353,6 +356,8 @@
       if (!c.org.trim()) e.org = `${josa(ORG[CK()], '을', '를')} 넣어 주세요`;
     }
     S.err = e;
+    /* 오류 난 칸 흔들기: 다시 그린 뒤 빨간 칸을 짧게 흔든다 (2026-12-11) */
+    if (Object.keys(e).length) setTimeout(() => document.querySelectorAll('.f.bad').forEach((el) => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }), 0);
     return !Object.keys(e).length;
   }
 

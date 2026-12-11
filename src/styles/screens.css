@@ -189,3 +189,8 @@ tr.is-selected td { background: var(--brand-100); }
 /* 결제수단 사용 여부 칸 */
 .use-cell { display: inline-flex; align-items: center; gap: var(--sp-12); }
 .use-why { margin-left: var(--sp-8); }
+
+/* 적용 매장 목록 창 */
+.reach-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.reach-list li { display: flex; justify-content: space-between; gap: var(--sp-12); padding: 10px 0; border-bottom: 1px solid var(--line-100); }
+.reach-list li:last-child { border-bottom: 0; }

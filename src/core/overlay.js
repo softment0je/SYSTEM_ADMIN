@@ -13,7 +13,7 @@
       + `<h2 id="m-title" class="modal-title">${esc(title)}</h2>`
       + (body ? `<p class="modal-body">${esc(body)}</p>` : '')
       + (content ? `<div class="modal-content">${content}</div>` : '')
-      + `<div class="modal-actions">${danger || irreversible ? okBtn + cBtn : cBtn + okBtn}</div></div></div>`;
+      + `<div class="modal-actions">${!ok ? cBtn : danger || irreversible ? okBtn + cBtn : cBtn + okBtn}</div></div></div>`;
     const prevFocus = document.activeElement;
     const close = (v) => {
       root.innerHTML = '';
@@ -24,7 +24,9 @@
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
     document.addEventListener('keydown', key, true);
     root.querySelector('[data-m="cancel"]').onclick = () => close(false);
-    root.querySelector('[data-m="ok"]').onclick = () => {
+    /* 안의 링크를 누르면 창을 닫고 그 화면으로 간다. 확인 버튼 없는 보기 전용 창도 쓴다 */
+    root.querySelectorAll('.modal-content a[href]').forEach((a) => { a.addEventListener('click', () => close(false)); });
+    if (ok) root.querySelector('[data-m="ok"]').onclick = () => {
       if (!onOk) return close(true);
       const r = onOk(root);
       if (r !== false) close(r === undefined ? true : r);

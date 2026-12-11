@@ -370,3 +370,8 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 
 .btn-why { display: inline-flex; cursor: not-allowed; }
 .btn-why > .btn { pointer-events: none; }
+
+/* 저장 뒤 오류 난 칸 흔들기 (2026-12-11) */
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+.shake { animation: shake 360ms ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }

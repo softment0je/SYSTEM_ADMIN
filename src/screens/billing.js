@@ -173,6 +173,8 @@
      정책은 대리점, 브랜드, 매장에 걸고 대리점 > 브랜드 > 매장 > 기본 정책 순서로 따른다. 관리자 역할만 걸고 고친다 */
   const F = { pol: 'p0', pEdit: null, cEdit: null, cPg: null, assign: null, errors: {}, upload: null, history: [], tierDraft: {} };
   const ADMIN_TIP = '관리자 역할만 고칠 수 있어요';
+  /* 대리점 또는 브랜드에 건 정책을 지금 따르는 매장 (해지 제외) */
+  const reachOf = (name) => D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === name);
   const roOf = App.ro;
   const usedBy = (pid) => ({
     agencies: D.agencies.filter((a) => a.policyId === pid),
@@ -344,8 +346,8 @@
                 { key: 'kind', label: '구분', width: 72 },
                 { key: 'name', label: '대상', width: 184, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>` },
                 { key: 'policy', label: '적용한 정책', width: 168, render: (r) => r.policy || html`<span class="muted">${r.kind === '매장' ? App.policyOf(App.storeBy(r.id)).policy.name + ' 따름' : '-'}</span>` },
-                { key: 'over', label: '직접 수정한 결제수단', width: 240, render: (r) => html`${r.over ? html`${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
-                { key: 'reach', label: '적용 매장 수', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : `${D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === r.name).length}곳`) },
+                { key: 'over', label: '정책과 다른 수수료', tip: ['정책 값 대신 이 매장만 소프트페이 매출을 따로 정한 결제수단 수예요', '매장 상세 이용료 및 결제에서 고쳐요'], width: 200, render: (r) => html`${r.over ? html`결제수단 ${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
+                { key: 'reach', label: '적용 매장 수', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : html`<button type="button" class="cell-link" data-action="reachList" data-value="${r.name}">${reachOf(r.name).length}곳</button>`) },
               ],
             })}`,
           }) : ''}
@@ -514,6 +516,12 @@
         F.upload = { file, matched: pool.length - missing.length, changed, missing };
         App.toast('구간 파일을 대조했어요');
         App.render();
+      },
+      /* 적용 매장 수를 누르면 어느 매장인지 목록으로 본다 (2026-12-11) */
+      reachList: (el, name) => {
+        const list = reachOf(name);
+        const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        App.modal({ title: `${name} 정책 적용 매장 ${list.length}곳`, content: `<ul class="reach-list">${list.map((s) => `<li><a href="#/stores/${s.code}/fee">${e(s.name)}</a><span class="sub">${e(App.brand(s.brandId).name)}<span class="tnum" style="margin-left:8px">${s.code}</span></span></li>`).join('')}</ul>` });
       },
       setTier: (el, v) => { const s = App.storeBy(el.id.slice(3)); if (v === s.tier) delete F.tierDraft[s.code]; else F.tierDraft[s.code] = v; App.dirty = Object.keys(F.tierDraft).length > 0; App.render(); },
       tierCancel: () => { F.tierDraft = {}; App.dirty = false; App.render(); },

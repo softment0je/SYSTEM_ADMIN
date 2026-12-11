@@ -146,6 +146,14 @@
   window.addEventListener('beforeunload', (e) => { if (App.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   /* 렌더링: 화면 전체를 다시 그리고 포커스와 스크롤을 되살린다 */
+  /* 오류 난 칸 흔들기: 빨간 테두리 칸과 오류 문구를 짧게 좌우로 흔들고, 첫 칸이 화면 밖이면 보이게 옮긴다 */
+  App.shake = (root = document) => {
+    const bad = [...root.querySelectorAll('.input.is-bad, .select.is-bad, .is-bad .input, .is-bad .select, .seg.is-bad, .check.is-bad, .f.bad, textarea.is-bad')];
+    if (!bad.length) return;
+    const r = bad[0].getBoundingClientRect();
+    if (r.top < 64 || r.bottom > window.innerHeight) bad[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    bad.forEach((el) => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.addEventListener('animationend', () => el.classList.remove('shake'), { once: true }); });
+  };
   App.render = (opts = {}) => {
     const root = document.getElementById('app');
     const ae = document.activeElement;
@@ -161,6 +169,7 @@
       const el = document.getElementById(focus.id);
       if (el) { el.focus(); try { if (focus.s != null) el.setSelectionRange(focus.s, focus.e); } catch (e) { /* 날짜 칸 등 */ } }
     }
+    if (App.shakeNext) { App.shakeNext = false; App.shake(root); }
     stickyOffsets(root);
     lockReadOnly(root);
     fitPopovers(root);
@@ -198,6 +207,8 @@
     if (a && !a.disabled) {
       if (blocked(a.dataset.action)) { ev.preventDefault(); App.toast('보기만 할 수 있는 메뉴예요', 'info'); return; }
       const fn = handler(a.dataset.action);
+      /* 저장처럼 확정하는 버튼(주 버튼)을 누른 뒤 오류가 남으면 그 칸을 흔든다 (2026-12-11) */
+      if (fn && a.classList.contains('btn-primary')) App.shakeNext = true;
       if (fn) { ev.preventDefault(); fn(a, a.dataset.value, ev); }
       return;
     }
