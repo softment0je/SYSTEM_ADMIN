@@ -362,3 +362,6 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .inline-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* 표 안에서 다른 매장과 값이 다른 칸 */
 .cell-diff { color: var(--bad-600); font-weight: 600; }
+
+.btn-why { display: inline-flex; cursor: not-allowed; }
+.btn-why > .btn { pointer-events: none; }

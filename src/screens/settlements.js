@@ -145,8 +145,8 @@
     listBarRight: () => {
       const can = App.canEdit ? App.canEdit('settlements') : true;
       return html`<div class="btn-group">${T.sel.size ? html`<span class="sub">${T.sel.size}건 골랐어요</span>` : ''}
-        ${ui.button({ label: '정산 완료로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 완료', disabled: !can || !T.sel.size })}
-        ${ui.button({ label: '정산 대기로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 대기', disabled: !can || !T.sel.size })}
+        ${ui.button({ label: '정산 완료로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 완료', disabled: !can || !T.sel.size, why: !can ? '편집 권한이 있는 계정만 쓸 수 있어요' : '바꿀 정산을 골라 주세요' })}
+        ${ui.button({ label: '정산 대기로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 대기', disabled: !can || !T.sel.size, why: !can ? '편집 권한이 있는 계정만 쓸 수 있어요' : '바꿀 정산을 골라 주세요' })}
         ${ui.button({ label: '엑셀 내려받기', icon: 'download', size: 'sm', action: 'stExcel' })}</div>`;
     },
     select: () => ({ selected: T.sel, action: 'stSel', allAction: 'stSelAll' }),

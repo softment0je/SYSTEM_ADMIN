@@ -254,7 +254,7 @@
     return ui.panel({
       title: '3. 승인',
       tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '주문할 때 결제 매장은 신청까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
-      actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
+      actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length, why: !a.docs.length ? '받은 서류가 있어야 보완을 요청할 수 있어요' : null })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않았어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
         ${!closed && !drafting && blocked ? ui.msg('주문할 때 결제 매장이라 신청이 끝나야 승인할 수 있어요', 'warn') : ''}

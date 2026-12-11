@@ -52,7 +52,7 @@
     rows: () => D.members,
     rowHref: (m) => `#/members/${m.id}`,
     emptyText: '가입한 손님이 없어요',
-    headActions: () => ui.button({ label: '엑셀 내려받기', icon: 'download', action: 'mbExcel', disabled: !App.canEdit('members') }),
+    headActions: () => ui.button({ label: '엑셀 내려받기', icon: 'download', action: 'mbExcel', disabled: !App.canEdit('members'), why: '편집 권한이 있는 계정만 쓸 수 있어요' }),
     filters: [
       { key: 'name', label: '회원번호', type: 'text', get: (m) => m.id },
       { key: 'phone', label: '연락처 뒤 4자리', type: 'text', get: (m) => m.phone.slice(-4), w: 's' },
@@ -168,7 +168,7 @@
       const cols = [
         ...c.cols.map(([key, label, width, render]) => ({ key, label, width, render: render || (key === 'period' ? (x) => `${fmt.date(x.from)} ~ ${fmt.date(x.to)}` : undefined) })),
         { key: 'st', label: '상태', width: 96, render: (x) => ui.badge(statusOf(x), statusOf(x) === '진행 중' || statusOf(x) === '노출' ? 'ok' : 'neutral') },
-        ...(tab === 'review' ? [{ key: 'act', label: '', width: 112, render: (x) => ui.button({ label: x.hidden ? '다시 보이기' : '숨기기', size: 'sm', action: 'bnHide', value: x.id, disabled: !can }) }] : []),
+        ...(tab === 'review' ? [{ key: 'act', label: '', width: 112, render: (x) => ui.button({ label: x.hidden ? '다시 보이기' : '숨기기', size: 'sm', action: 'bnHide', value: x.id, disabled: !can, why: '편집 권한이 있는 계정만 쓸 수 있어요' }) }] : []),
       ];
       const f = B.form;
       const form = f ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>${c.add}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'bnCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bnSave' })}</div></div><div class="inline-fields">
@@ -176,7 +176,7 @@
       </div></div>` : '';
       return html`<div class="page">${ui.pageHead({ title: '혜택 및 콘텐츠', tip: ['내부관리자 혜택 관리 및 콘텐츠 관리를 옮긴 화면이에요', '사장님사이트로 옮길 기능은 세부 기획에서 정해요'] })}
         ${ui.tabs(Object.entries(BEN).map(([k, x]) => ({ key: k, label: x.label, href: `#/benefits/${k}` })), tab)}
-        ${ui.panel({ title: c.label, tip: c.tip, actions: c.add && !f ? ui.button({ label: c.add, icon: 'plus', variant: 'primary', action: 'bnNew', disabled: !can }) : '', body: html`${form}${ui.table({ rowKey: 'id', rows, columns: cols, empty: ui.empty({ text: `${App.josa(c.label, '이', '가')} 아직 없어요` }) })}` })}
+        ${ui.panel({ title: c.label, tip: c.tip, actions: c.add && !f ? ui.button({ label: c.add, icon: 'plus', variant: 'primary', action: 'bnNew', disabled: !can, why: '편집 권한이 있는 계정만 쓸 수 있어요' }) : '', body: html`${form}${ui.table({ rowKey: 'id', rows, columns: cols, empty: ui.empty({ text: `${App.josa(c.label, '이', '가')} 아직 없어요` }) })}` })}
       </div>`;
     },
     actions: {

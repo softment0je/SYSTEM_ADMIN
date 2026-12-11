@@ -162,7 +162,7 @@
         : ui.empty({ icon: 'search', text: '조건에 맞는 매장이 없어요. 조건을 하나씩 풀어 보거나 매장명만으로 찾아 주세요', action: ui.button({ label: '조건 초기화', action: 'reset' }) });
 
       return html`<div class="page">
-        ${ui.pageHead({ title: '매장 목록', actions: ui.button({ label: '매장 등록', icon: 'plus', variant: 'primary', href: '#/stores/new', disabled: !App.canEdit('stores') }) })}
+        ${ui.pageHead({ title: '매장 목록', actions: ui.button({ label: '매장 등록', icon: 'plus', variant: 'primary', href: '#/stores/new', disabled: !App.canEdit('stores'), why: '편집 권한이 있는 계정만 쓸 수 있어요' }) })}
         ${searchPanel()}
         <div class="list-bar">${ui.chips({ items: CHIPS, active: S.chip, action: 'chip', counts })}${columnPicker()}</div>
         ${ui.tableCard({

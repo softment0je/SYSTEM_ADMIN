@@ -28,7 +28,7 @@
     rows: sorted,
     rowHref: (n) => `#/notices/${n.id}`,
     emptyText: '아직 쓴 공지가 없어요',
-    headActions: () => ui.button({ label: '공지 쓰기', icon: 'plus', variant: 'primary', href: '#/notices/new', disabled: !canWrite() }),
+    headActions: () => ui.button({ label: '공지 쓰기', icon: 'plus', variant: 'primary', href: '#/notices/new', disabled: !canWrite(), why: '편집 권한이 있는 계정만 쓸 수 있어요' }),
     above: () => {
       const b = D.notices.find((n) => n.banner && n.status === '게시');
       return b ? html`<div class="alert-line" style="margin-bottom:var(--sp-16)"><p>지금 띄운 상단 배너 <b>${b.title}</b> <span class="sub">${toText(b)}</span></p>${ui.button({ label: '배너 공지 보기', size: 'sm', href: `#/notices/${b.id}` })}</div>` : '';

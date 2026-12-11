@@ -26,7 +26,7 @@
       body: html`<div class="inline-fields">${ui.field({ label: '만들 개수', forId: 'qm-count', control: ui.input({ id: 'qm-count', value: Q.mk.count, w: 'xs', max: 3, num: true, suffix: '장', on: 'mkCount', bad: !!Q.errors.count }), error: Q.errors.count })}</div>`,
     }) : ''}${Q.asg ? ui.panel({
       title: '매장에 배정',
-      actions: html`${ui.button({ label: '취소', action: 'asgCancel' })}${ui.button({ label: `${Q.sel.size}장 배정`, variant: 'primary', action: 'asgSave', disabled: !Q.asg.store })}`,
+      actions: html`${ui.button({ label: '취소', action: 'asgCancel' })}${ui.button({ label: `${Q.sel.size}장 배정`, variant: 'primary', action: 'asgSave', disabled: !Q.asg.store, why: '배정할 매장을 골라 주세요' })}`,
       body: html`<div class="inline-fields">${ui.field({ label: '배정할 매장', tip: ['이용 중인 매장만 골라요'], forId: 'qa-store', control: ui.select({ id: 'qa-store', value: Q.asg.store, w: 'l', on: 'asgStore', placeholder: '매장 고르기', options: assignable().map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }) })}</div>`,
     }) : ''}`,
     listBarRight: () => html`<div class="btn-group">${Q.sel.size ? html`<span class="sub">${Q.sel.size}장 골랐어요</span>` : ''}${ui.button({ label: '출력 파일', icon: 'download', size: 'sm', action: 'print', disabled: !Q.sel.size })}${ui.button({ label: '매장에 배정', size: 'sm', action: 'asgOpen', disabled: !Q.sel.size || [...Q.sel].some((c) => D.qrs.find((q) => q.code === c).status !== '재고'), title: '재고 상태인 QR만 배정할 수 있어요' })}</div>`,

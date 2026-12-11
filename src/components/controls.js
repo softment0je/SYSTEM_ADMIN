@@ -6,11 +6,13 @@
 
   /* 버튼: primary(주요) / secondary(보조) / ghost / danger(되돌릴 수 없는 확정) / danger-line(해지 같은 중단 동작)
      비활성은 회색만 바꾸고 문구는 그대로 둔다 */
-  ui.button = ({ label, variant = 'secondary', action, value, data, disabled, icon, href, size, id, title, target }) => {
+  ui.button = ({ label, variant = 'secondary', action, value, data, disabled, icon, href, size, id, title, target, why }) => {
     const cls = ['btn', 'btn-' + variant, size && 'btn-' + size, !label && 'btn-icon'].filter(Boolean).join(' ');
     const inner = html`${icon ? ui.icon(icon, size === 'sm' ? 14 : 16) : ''}${label ? html`<span>${label}</span>` : ''}`;
     if (href && !disabled) return html`<a ${attrs({ class: cls, href, id, title, target })}>${inner}</a>`;
-    return html`<button ${attrs({ type: 'button', class: cls, id, title, 'aria-label': label ? null : title, 'data-action': action, 'data-value': value, disabled: !!disabled, ...dataAttrs(data) })}>${inner}</button>`;
+    const btn = html`<button ${attrs({ type: 'button', class: cls, id, title: disabled && why ? why : title, 'aria-label': label ? null : title, 'data-action': action, 'data-value': value, disabled: !!disabled, ...dataAttrs(data) })}>${inner}</button>`;
+    /* 꺼진 버튼은 마우스를 올리면 왜 누를 수 없는지 보여 준다. 꺼진 버튼은 마우스 동작을 받지 않으므로 바깥 칸에 설명을 단다 (2026-12-11) */
+    return disabled && why ? html`<span class="btn-why" title="${why}">${btn}</span>` : btn;
   };
 
   /* 입력 칸: 너비(w)는 넣을 수 있는 글자 수에 맞춰 xs/s/m/l/xl 중에서 고른다 */
