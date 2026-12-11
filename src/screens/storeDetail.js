@@ -283,13 +283,15 @@
       : html`${f.applies && s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${f.applies ? ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: k ? '결제 연동 수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: busy || !canPg, title: canPg ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' })}`;
     const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: 'PG사 하나로 받기' }, { value: 'split', label: '결제수단별로 PG사 지정' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '받는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((x) => ({ value: x.pg, label: x.pg })), value: d.use, action: 'pgUse', label: '받는 PG사' })}</div>` : '';
     const pgOfRow = (m) => (ug ? (ug.up ? methodPg(App.pgOf(ug.up.store), m) : null) : cur ? methodPg(cur, m) : null);
+    /* 사용 여부: 매장이 이 결제수단을 손님에게 열지 정한다. 쓸 수 없는 까닭(키, 계약)은 옆에 글로 적는다 (2026-12-11) */
+    const isOff = (m) => (fd ? !!(fd.off || {})[m] : !!(s.methodOff || {})[m]);
     const status = (m) => {
       const pg = pgOfRow(m);
-      if (!pg) return ui.badge('받지 않음', 'neutral');
-      if (ug) return ui.badge('그룹관 통합결제 연동 중', 'ok');
-      if (!hasKey(pg)) return ui.badge('키 필요', 'warn');
-      if (!App.pgContract(App.KEY_PG[pg], m)) return ui.badge('미계약', 'warn');
-      return html`${ui.badge('연동 중', 'ok')}${f.applies && (f.rows.find((x) => x.key === m) || {}).overridden ? ui.badge('수수료 직접 수정', 'brand') : ''}`;
+      const why = !pg ? '받는 PG사 없음' : ug ? '' : !hasKey(pg) ? '키 필요' : !App.pgContract(App.KEY_PG[pg], m) ? '미계약' : '';
+      const over = f.applies && (f.rows.find((x) => x.key === m) || {}).overridden ? ui.badge('수수료 직접 수정', 'brand') : '';
+      if (fd && pg) return html`<span class="use-cell">${ui.segmented({ items: [{ value: m + ':on', label: '사용' }, { value: m + ':off', label: '미사용' }], value: m + (isOff(m) ? ':off' : ':on'), action: 'methodUse', label: `${mName(m)} 사용 여부` })}${why ? html`<span class="sub">${why}</span>` : ''}</span>`;
+      if (!pg || isOff(m) || why) return html`${ui.badge('미사용', 'neutral')}${why ? html`<span class="sub use-why">${why}</span>` : ''}`;
+      return html`${ui.badge('사용', 'ok')}${ug ? html`<span class="sub use-why">그룹관 통합결제</span>` : ''}${over}`;
     };
     const pgCell = (m) => (d && d.split
       ? ui.select({ id: 'pgm-' + m, value: d.methods[m] || '', w: 's', on: 'pgMethod', label: `${mName(m)} 받는 PG사`, options: [{ value: '', label: '받지 않음' }, ...pgsFor(m).map((pg) => ({ value: pg, label: pg }))] })
@@ -311,7 +313,7 @@
       { key: 'm', label: '결제수단', width: 168, render: (r) => mName(r.m) },
       { key: 'pg', label: '받는 PG사', width: 168, render: (r) => pgCell(r.m) },
       ...(f.applies ? [{ key: 'fee', label: fd ? '소프트페이 매출' : '총 수수료율', width: 168, num: !fd, render: (r) => feeCell(r.m) }] : []),
-      { key: 'st', label: '상태', width: 160, grow: true, render: (r) => status(r.m) },
+      { key: 'st', label: '사용 여부', width: 200, grow: true, render: (r) => status(r.m) },
     ];
     const methodTable = html`<div class="table-scroll" style="max-height:none">${ui.table({ rows: rowKeys.map((m) => ({ m })), rowKey: 'm', label: '결제수단별 PG사 및 수수료', columns: cols, empty: ui.empty({ text: 'PG를 연결하면 결제수단이 보여요' }) })}</div>`;
     const off = PAY_KEYS.length - rowKeys.length;
@@ -577,7 +579,7 @@
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
-          S.feeDraft = { policyId: f.policy.id, from: App.TODAY, reason: '', rows: Object.fromEntries(f.rows.map((x) => [x.key, { soft: x.soft == null ? '' : String(x.soft) }])) };
+          S.feeDraft = { off: { ...(s.methodOff || {}) }, policyId: f.policy.id, from: App.TODAY, reason: '', rows: Object.fromEntries(f.rows.map((x) => [x.key, { soft: x.soft == null ? '' : String(x.soft) }])) };
         }
         App.render();
       },
@@ -613,6 +615,7 @@
         delete S.errors['fd' + k[0].toUpperCase() + k.slice(1)];
         App.dirty = true; App.render();
       },
+      methodUse: (el, v) => { const [m, st] = String(v).split(':'); S.feeDraft.off[m] = st === 'off'; App.dirty = true; App.render(); },
       feeRow: (el, v) => {
         const m = el.id.slice(3);
         const x = S.feeDraft.rows[m];
@@ -721,12 +724,22 @@
           const [now, later] = n ? [`${pol ? pol.trim().replace(/ $/, '') + ' 바꾸고 ' : ''}결제수단 ${n}개를 직접 수정했어요`, `${pol ? pol + '바꾸고 ' : ''}결제수단 ${n}개를 직접 수정하도록 예약했어요`]
             : pol ? [`${pol}바꿨어요`, `${pol}바꾸도록 예약했어요`] : ['직접 수정을 모두 해제했어요', '직접 수정을 모두 해제하도록 예약했어요'];
           const change = { policyId: policyChanged ? (d.policyId === 'p0' ? null : d.policyId) : s.policyId, overrides, log: n ? { from: d.from, reason: d.reason.trim(), by: App.me().name } : null };
-          if (d.from === App.TODAY) {
+          /* 사용 여부만 바꾼 저장이면 수수료 변경 기록을 남기지 않는다 */
+          const feeSame = !policyChanged && JSON.stringify(overrides) === JSON.stringify(s.overrides || {});
+          if (feeSame) { /* 수수료 그대로 */ } else if (d.from === App.TODAY) {
             s.policyId = change.policyId; s.overrides = overrides; s.overrideLog = change.log; s.feePending = null;
             App.addLog(s, '수정', `${now}. 사유: ${d.reason.trim()}`);
           } else {
             s.feePending = { ...change, from: d.from, reason: d.reason.trim() };
             App.addLog(s, '수정', `${fmt.date(d.from)} 결제분부터 ${later}. 사유: ${d.reason.trim()}`);
+          }
+          /* 사용 여부는 저장하는 즉시 바뀐다 */
+          const before = s.methodOff || {};
+          const changed = D.payMethods.filter((m) => !!before[m.key] !== !!d.off[m.key]);
+          if (changed.length) {
+            s.methodOff = { ...d.off };
+            App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...s.methodOff }; });
+            changed.forEach((m) => App.addLog(s, '수정', `${m.name} 결제수단을 ${d.off[m.key] ? '미사용' : '사용'}으로 바꿨어요. 사유: ${d.reason.trim()}`));
           }
         }
         resetEdit();

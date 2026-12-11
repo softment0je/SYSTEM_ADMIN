@@ -185,3 +185,7 @@ tr.is-selected td { background: var(--brand-100); }
 .gp-cat { display: flex; gap: var(--sp-16); padding: var(--sp-16) var(--sp-16) 0; border-bottom: 1px solid var(--line-100); }
 .gp-cat b { padding-bottom: var(--sp-8); font-size: 14px; color: var(--text-900); border-bottom: 2px solid var(--text-900); }
 .gp-cat b.is-off { color: var(--text-400); border-bottom-color: transparent; font-weight: 500; }
+
+/* 결제수단 사용 여부 칸 */
+.use-cell { display: inline-flex; align-items: center; gap: var(--sp-12); }
+.use-why { margin-left: var(--sp-8); }
