@@ -353,9 +353,7 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 /* 사장님사이트 읽기 쉽게: 주 사용층(40~60대)에 맞춰 글자를 한 단계 키우고, 보조 글자를 진하게, 묶음을 흰 면으로 띄운다.
    이 파일은 owner.html만 읽으므로 관리자사이트 토큰은 그대로다 */
 :root {
-  --text-600: #4A515A;
-  --text-500: #5F6670;
-  --canvas: #F0F2F5;
+  /* 색은 owner-tone.css (가입 화면과 같이 씀) */
   --fs-stat: 26px;
   --fs-title: 24px;
   --fs-panel: 18px;

@@ -7,6 +7,7 @@
   <title>QR오더 가입하기</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="src/styles/tokens.css">
+  <link rel="stylesheet" href="src/styles/owner-tone.css">
   <style>
     /* 사장님 가입 화면 프로토타입. 관리자사이트와 같은 디자인 토큰을 쓴다
        사장님은 주로 휴대폰으로 가입한다. 한 화면에 한 가지만 묻고, 제목 아래에 왜 필요한지 한 줄로 알려 주고, 큰 버튼 하나를 아래에 둔다 */
@@ -19,7 +20,7 @@
     .head img { height: 20px; width: auto; display: block; margin-left: 8px; }
     .back { width: 44px; height: 44px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-900); cursor: pointer; border-radius: 50%; }
     .back:hover { background: var(--canvas); }
-    .count { font-size: 14px; color: var(--text-400); font-variant-numeric: tabular-nums; padding-right: 12px; }
+    .count { font-size: 14px; color: var(--text-600); font-variant-numeric: tabular-nums; padding-right: 12px; }
     .bar { height: 3px; background: var(--line-100); flex: none; }
     .bar i { display: block; height: 100%; background: var(--brand-600); transition: width .25s ease; }
     .body { flex: 1; padding: 28px 24px 24px; }
@@ -43,7 +44,7 @@
     .f:focus-within label { color: var(--brand-600); }
     .f.bad input { border-bottom-color: var(--bad-600); }
     .err { color: var(--bad-600); font-size: 14px; margin-top: 6px; }
-    .hint { display: flex; align-items: center; gap: 6px; color: var(--text-400); font-size: 14px; margin-top: 12px; }
+    .hint { display: flex; align-items: center; gap: 6px; color: var(--text-600); font-size: 14px; margin-top: 12px; }
     .hint svg { flex: none; }
     .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
     .checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; color: var(--text-900); word-break: keep-all; }
@@ -69,9 +70,9 @@
     .agree { display: flex; align-items: center; gap: 12px; min-height: 52px; cursor: pointer; font-size: 16px; }
     .agree input { width: 22px; height: 22px; accent-color: var(--brand-600); margin: 0; flex: none; }
     .agree.all { font-weight: 700; font-size: 17px; background: var(--canvas); border-radius: 14px; padding: 0 16px; margin-bottom: 8px; }
-    .agree span em { font-style: normal; color: var(--text-400); font-size: 14px; margin-left: 6px; }
+    .agree span em { font-style: normal; color: var(--text-600); font-size: 14px; margin-left: 6px; }
     .agree:not(.all) { padding: 0 16px; }
-    .plan { padding: 20px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--line-200, #e5e8eb); margin-bottom: 24px; }
+    .plan { padding: 20px; border-radius: 14px; background: var(--brand-050); margin-bottom: 24px; }
     .plan b { display: block; font-size: 18px; }
     .plan .price { font-size: 26px; font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
     .plan .price small { font-size: 16px; font-weight: 500; color: var(--text-600); margin-left: 2px; }
