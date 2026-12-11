@@ -97,7 +97,7 @@
   }
   byStatus('작성 중').slice(0, 2).forEach((a, i) => {
     a.status = '반려';
-    a.rejectReason = i === 0 ? '사업자등록증의 업종이 음식점이 아니에요' : '같은 사업자등록번호로 이미 운영 중인 매장이 있어요';
+    a.rejectReason = i === 0 ? '사업자등록증의 업종이 음식점이 아니에요' : '같은 매장으로 이미 신청한 건이 있어요';
     App.appLog(a, '반려', a.rejectReason, '이서영', `${App.addDays(a.appliedAt, 1)} 11:20`);
     App.appLog(a, '알림톡', '반려 사유를 알림톡으로 보냈어요', '자동 발송', `${App.addDays(a.appliedAt, 1)} 11:20`);
     if (i === 1) {

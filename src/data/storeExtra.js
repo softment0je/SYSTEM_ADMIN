@@ -16,6 +16,20 @@
   };
 
   /* 지자체 사업 무료 기간: 종료 30일 전부터 안내, 종료일이 지나도 서비스 계약서 및 카드가 없으면 결제 실패처럼 새 주문을 막는다 */
+  /* 같은 사업자등록번호 매장 (2026-12-11 결정): 종사업장, 샵인샵처럼 한 사업자가 매장을 여러 개 둘 수 있어 막지 않는다.
+     운영팀이 보고 새 매장 추가, 해지 뒤 다시 가입, 중복 신청을 가린다 */
+  App.sameBiz = (bizNo, except) => {
+    const n = String(bizNo || '').replace(/\D/g, '');
+    if (n.length !== 10) return [];
+    return D.stores.filter((s) => s.code !== except && s.bizNo.replace(/\D/g, '') === n);
+  };
+  App.sameBizMsg = (list, tail) => {
+    if (!list.length) return '';
+    const names = list.slice(0, 3).map((s) => `${s.name}(${s.serviceStatus || '이용 중'})`).join(', ') + (list.length > 3 ? ` 외 ${list.length - 3}곳` : '');
+    const churned = list.some((s) => s.serviceStatus === '해지');
+    return App.ui.msg(`같은 사업자등록번호로 등록한 매장이 ${list.length}곳 있어요: ${names}. ${tail}${churned ? ' 해지한 매장을 다시 여는 경우라면 무료 기간을 주지 않아요' : ''}`, 'info');
+  };
+
   App.govState = (s) => {
     if (!s.gov) return null;
     const ready = !!s.gov.signedAt && s.payMethod !== '결제수단 등록 전';

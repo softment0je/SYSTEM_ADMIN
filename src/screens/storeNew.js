@@ -29,6 +29,7 @@
       body: html`<div class="form-grid">
         ${row('매장명', ui.input({ id: 'sn-name', value: d.name, w: 'l', max: 30, on: 'snF', bad: !!e.name }), e.name, null, 'sn-name')}
         ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
+        ${App.sameBizMsg(App.sameBiz(d.bizNo), '종사업장이나 샵인샵이면 그대로 등록하고, 같은 매장을 두 번 넣는 중이면 기존 매장을 써 주세요.')}
         ${row('대표자', ui.input({ id: 'sn-owner', value: d.owner, w: 'm', max: 20, on: 'snF', bad: !!e.owner }), e.owner, null, 'sn-owner')}
         ${row('연락처', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
         ${row('세금계산서 이메일', ui.input({ id: 'sn-taxEmail', value: d.taxEmail, w: 'l', max: 60, on: 'snF', bad: !!e.taxEmail }), e.taxEmail, null, 'sn-taxEmail')}
@@ -89,7 +90,6 @@
         if (!d.name.trim()) e.name = '매장명을 넣어 주세요';
         const biz = d.bizNo.replace(/\D/g, '');
         if (biz.length !== 10) e.bizNo = '사업자등록번호 10자리를 넣어 주세요';
-        else if (D.stores.some((s) => s.bizNo.replace(/\D/g, '') === biz && s.name === d.name.trim())) e.bizNo = '같은 사업자등록번호 및 매장명으로 등록한 매장이 있어요';
         if (!d.owner.trim()) e.owner = '대표자 이름을 넣어 주세요';
         if (d.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 넣어 주세요';
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.taxEmail.trim())) e.taxEmail = '세금계산서를 받을 이메일을 넣어 주세요';

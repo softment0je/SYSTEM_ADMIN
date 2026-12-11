@@ -339,7 +339,8 @@
         ...(a.loginId ? [['사장님 아이디', a.loginId]] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       if (a.consult) return html`<div class="page">${head}${summary}<div class="stack">${consultBody(a)}${historyPanel(a)}</div></div>`;
-      return html`<div class="page">${head}${summary}<div class="stack">${assignPanel(a, a.status === '반려')}${docsPanel(a)}${approvePanel(a)}${historyPanel(a)}</div></div>`;
+      const same = a.status === '승인' ? '' : App.sameBizMsg(App.sameBiz(a.bizNo), '새 매장 추가인지, 중복 신청인지 확인하고 승인 또는 반려해 주세요.');
+      return html`<div class="page">${head}${summary}${same}<div class="stack">${assignPanel(a, a.status === '반려')}${docsPanel(a)}${approvePanel(a)}${historyPanel(a)}</div></div>`;
     },
     actions: {
       d: (el, v) => {
