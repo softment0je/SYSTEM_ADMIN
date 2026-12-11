@@ -121,6 +121,16 @@
   App.canFeeAdmin = () => !!App.roleOf(App.me()).feeAdmin;
   /* PG Key는 관리자사이트 관리자 역할만 넣고 고친다 (2026-12-09 결정) */
   App.canPgAdmin = () => ['admin', 'ops'].includes(App.me().role);
+  /* 손님 로그인 종류: 외부 연동이라 관리자사이트가 정한다. 서비스 기본값을 쓰고, 특별한 매장만 사유를 적고 예외로 둔다 (2026-12-11 결정)
+     사장님은 사장님사이트 주문 시작 화면에서 손님에게 로그인을 물을지만 정한다. 한 번 로그인하면 그룹관 안 다른 매장에서 다시 묻지 않는다 */
+  /* 로그인 수단은 이 넷뿐이다. 네이버와 FC서울은 연동 전이라 고를 수 없다 */
+  App.LOGIN_KINDS = [
+    { key: 'phone', label: '휴대폰 번호 입력' }, { key: 'kakao', label: '카카오' },
+    { key: 'naver', label: '네이버', soon: '예정' }, { key: 'fcseoul', label: 'FC서울 계정', soon: '추후 예정' },
+  ];
+  App.LOGIN_DEFAULT = ['phone', 'kakao'];
+  App.loginKindsOf = (s) => (s && s.loginOwn ? s.loginOwn.list : App.LOGIN_DEFAULT);
+  App.loginLabel = (list) => list.map((k) => (App.LOGIN_KINDS.find((x) => x.key === k) || {}).label).join(', ');
 
   /* 영업 지급 수수료: 소프트먼트 몫이 아니라 내줘야 하는 비용이다. 상한은 두지 않는다 (2026-12-08 결정)
      대리점이 모집한 매장은 모집한 대리점에 rate를, 그 위 상위 대리점마다 subRate(하위 모집 지급률)를 따로 지급한다

@@ -4,7 +4,7 @@
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
-  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, feeDraft: null, pg: null };
+  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, feeDraft: null, pg: null, login: null };
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
@@ -140,7 +140,39 @@
     return html`<div class="stack">
       ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
       ${ui.panel({ title: '기본 정보', tip: ['간판명과 주소는 사장님사이트 보기에서 수정할 수 있어요'], actions: html`${editButtons('basic')}`, body: basic })}
+      ${loginPanel(s)}
     </div>`;
+  }
+
+  /* 손님 로그인 종류: 서비스 기본값을 따르고, 특별한 매장만 사유를 적고 예외로 둔다. 로그인을 물을지는 사장님이 정한다 (2026-12-11 결정) */
+  function loginPanel(s) {
+    const own = s.loginOwn;
+    const list = App.loginKindsOf(s);
+    const can = App.canPgAdmin();
+    const L = S.login;
+    let body;
+    if (L) {
+      const e = S.errors;
+      body = html`<div class="inline-edit">
+        <div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'lg-' + k.key, checked: L.list.includes(k.key), label: k.soon ? `${k.label}(${k.soon})` : k.label, on: 'lgKind', value: k.key, disabled: !!k.soon }))}</div>${ui.fieldMsg(e.lgList)}
+        <div style="margin-top:var(--sp-12)">${ui.field({ label: '예외로 두는 사유', forId: 'lg-reason', control: ui.input({ id: 'lg-reason', value: L.reason, w: 'xl', max: 100, on: 'lgReason', bad: !!e.lgReason }), error: e.lgReason })}</div>
+      </div>`;
+    } else {
+      const entry = (s.settings && s.settings.entry && s.settings.entry.mode) || 'none';
+      body = ui.kv([
+        { label: '로그인 종류', value: html`${App.loginLabel(list)} ${own ? ui.badge('매장 예외', 'brand') : html`<span class="sub">서비스 기본값</span>`}` },
+        { label: '손님에게 묻기', value: entry === 'login' ? '로그인을 받아요' : entry === 'phone' ? '휴대폰 번호만 받아요' : '받지 않아요', tip: ['사장님이 사장님사이트 주문 시작 화면에서 정해요'] },
+        ...(own ? [{ label: '예외 사유', value: own.reason }] : []),
+      ], 2);
+    }
+    return ui.panel({
+      title: '손님 로그인',
+      tip: ['로그인 종류는 외부 연동이라 운영팀이 정해요', '한 번 로그인한 손님은 그룹관 안 다른 매장에서 다시 로그인하지 않아요'],
+      actions: L
+        ? html`${ui.button({ label: '취소', action: 'lgCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'lgSave' })}`
+        : html`${own ? ui.button({ label: '기본값으로 되돌리기', action: 'lgReset', disabled: !can }) : ''}${ui.button({ label: '매장 예외로 수정', action: 'lgOpen', disabled: !can, title: can ? null : '관리자 및 서비스운영 역할만 수정할 수 있어요' })}`,
+      body,
+    });
   }
 
   /* ---------- 운영 단계 ---------- */
@@ -516,6 +548,33 @@
       return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
     actions: {
+      lgOpen: () => { const s = App.storeBy(S.code); S.login = { list: App.loginKindsOf(s).slice(), reason: '' }; S.errors = {}; App.render(); },
+      lgCancel: () => { S.login = null; S.errors = {}; App.render(); },
+      lgKind: (el, checked) => { const k = el.dataset.value; const l = S.login.list.filter((x) => x !== k); S.login.list = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; delete S.errors.lgList; App.render(); },
+      lgReason: (el, v) => { S.login.reason = v; delete S.errors.lgReason; },
+      lgSave: () => {
+        const s = App.storeBy(S.code);
+        const L = S.login;
+        const e = {};
+        if (!L.list.length) e.lgList = '로그인 종류를 하나 이상 골라 주세요';
+        if (!L.reason.trim()) e.lgReason = '사유를 적어 주세요';
+        S.errors = e;
+        if (Object.keys(e).length) { App.render(); return; }
+        const loginOwn = { list: L.list.slice(), reason: L.reason.trim(), at: App.TODAY, by: App.me().name };
+        App.syncPatch(s.code, (p) => { p.fields.loginOwn = loginOwn; });
+        App.addLog(s, '수정', `손님 로그인 종류를 ${App.ro(App.loginLabel(loginOwn.list))} 바꿨어요. 사유: ${loginOwn.reason}`);
+        S.login = null;
+        App.toast('손님 로그인 종류를 수정했어요');
+        App.render();
+      },
+      lgReset: async () => {
+        const s = App.storeBy(S.code);
+        if (!(await App.modal({ title: '서비스 기본값으로 되돌릴까요?', body: `손님 로그인 종류가 ${App.ro(App.loginLabel(App.LOGIN_DEFAULT))} 바뀌어요`, ok: '되돌리기' }))) return;
+        App.syncPatch(s.code, (p) => { p.fields.loginOwn = null; });
+        App.addLog(s, '수정', `손님 로그인 종류를 서비스 기본값(${App.loginLabel(App.LOGIN_DEFAULT)})으로 되돌렸어요`);
+        App.toast('서비스 기본값으로 되돌렸어요');
+        App.render();
+      },
       edit: (el, key) => {
         const s = store();
         if (key === 'org') {

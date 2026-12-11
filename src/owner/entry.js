@@ -6,20 +6,20 @@
   const { html, ui, attrs } = App;
   const O = App.owner;
 
-  const DEF = { mode: 'none', providers: ['kakao', 'naver'], guest: true, guestPhone: false, phoneSkip: false };
-  const PROVIDERS = [
-    { key: 'kakao', label: '카카오', mark: 'K', color: '#fee500', ink: '#191919' },
-    { key: 'naver', label: '네이버', mark: 'N', color: '#03c75a', ink: '#fff' },
-    { key: 'apple', label: '애플', mark: 'A', color: '#111', ink: '#fff' },
-    { key: 'google', label: '구글', mark: 'G', color: '#fff', ink: '#3c4043' },
-    { key: 'phone', label: '휴대폰 번호 인증', mark: '', color: 'var(--brand-600)', ink: '#fff' },
-  ];
+  const DEF = { mode: 'none', guest: true, guestPhone: false, phoneSkip: false };
+  /* 로그인 수단은 운영팀이 관리자사이트에서 정한다. 사장님은 손님에게 로그인을 물을지만 정한다 (2026-12-11 결정) */
+  const MARK = {
+    kakao: { mark: 'K', color: '#fee500', ink: '#191919' },
+    naver: { mark: 'N', color: '#03c75a', ink: '#fff' },
+    fcseoul: { mark: 'FC', color: '#b5121b', ink: '#fff' },
+    phone: { mark: '', color: 'var(--brand-600)', ink: '#fff' },
+  };
+  const provs = () => App.loginKindsOf(O.store()).map((k) => ({ key: k, label: (App.LOGIN_KINDS.find((x) => x.key === k) || {}).label, ...MARK[k] }));
   const MODES = [
     { value: 'none', label: '받지 않아요', sub: '아무것도 묻지 않고 메뉴판이 바로 열려요' },
-    { value: 'login', label: '로그인을 받아요', sub: '카카오, 네이버 같은 로그인으로 들어와요' },
+    { value: 'login', label: '로그인을 받아요', sub: '운영팀이 정한 로그인 방법으로 들어와요' },
     { value: 'phone', label: '휴대폰 번호만 받아요', sub: '로그인 없이 번호만 적고 주문해요' },
   ];
-  const MAX = 4;
 
   const saved = () => ({ ...DEF, ...((O.st.settings && O.st.settings.entry) || {}) });
   const E = { d: null };
@@ -35,7 +35,7 @@
     if (d.mode === 'none') {
       body = html`<div class="o-en-pv-menu"><b>${name}</b><span>메뉴를 골라 주세요</span>${['아메리카노', '카페라떼', '치즈케이크'].map((m, i) => html`<div class="o-en-pv-item"><i></i><span>${m}</span><em>${['4,000', '4,500', '6,500'][i]}원</em></div>`)}</div>`;
     } else if (d.mode === 'login') {
-      const list = PROVIDERS.filter((p) => d.providers.includes(p.key));
+      const list = provs();
       body = html`<div class="o-en-pv-top"><span class="o-en-pv-store">${name}</span><b>${d.guest ? '로그인하고 주문할까요?' : '로그인하고 주문해 주세요'}</b><span>로그인하면 주문 내역을 다시 볼 수 있어요</span></div>
         <div class="o-en-pv-btns">${list.map((p) => html`<span class="o-en-pv-btn"><i style="background:${p.color};color:${p.ink}">${p.mark || ui.icon('lock', 12)}</i>${App.ro(p.label)} 시작하기</span>`)}</div>
         ${d.guest ? html`<span class="o-en-pv-ghost">로그인 없이 주문하기</span>` : ''}`;
@@ -55,9 +55,7 @@
       const q1 = html`<div class="o-q"><h3>주문하기 전에 손님에게 로그인이나 휴대폰 번호를 받을까요?</h3><div class="o-radios">${MODES.map((m) => radio(m, d.mode === m.value))}</div></div>`;
       let more = '';
       if (d.mode === 'login') {
-        more = html`<div class="o-q"><h3>손님이 어떤 계정으로 로그인하게 할까요?</h3>
-          <div class="o-en-chips">${PROVIDERS.map((p) => { const on = d.providers.includes(p.key); const full = !on && d.providers.length >= MAX; return html`<button ${attrs({ type: 'button', class: 'o-en-chip' + (on ? ' is-on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-action': 'en.p', 'data-value': p.key, disabled: full })}>${on ? ui.icon('check', 14) : ''}${p.label}</button>`; })}</div>
-          <p class="o-help tnum">${d.providers.length ? `${d.providers.length}개 열었어요. ${MAX}개까지 열 수 있어요` : '하나 이상 골라 주세요'}</p></div>
+        more = html`<div class="o-q"><h3>손님이 로그인할 수 있는 방법</h3><p class="o-en-kinds">${App.loginLabel(App.loginKindsOf(O.store()))}</p><p class="o-help">로그인 방법은 운영팀이 정해요. 바꾸려면 고객센터로 문의할 수 있어요</p></div>
           <div class="o-q"><h3>로그인하지 않은 손님도 주문할 수 있게 할까요?</h3>
             ${row('로그인 없이 주문하기 버튼 두기', d.guest ? '손님이 로그인을 건너뛰고 바로 주문할 수 있어요' : '로그인한 손님만 주문할 수 있어요', 'guest', d.guest)}
             ${d.guest ? row('건너뛴 손님에게 휴대폰 번호 받기', '주문이 준비되면 이 번호로 카카오 알림톡을 보낼 수 있어요', 'guestPhone', d.guestPhone) : ''}
@@ -66,7 +64,7 @@
         more = html`<div class="o-q"><h3>휴대폰 번호를 적지 않은 손님도 주문할 수 있게 할까요?</h3>${row('번호 없이 주문하기 버튼 두기', d.phoneSkip ? '번호를 적지 않아도 주문할 수 있어요' : '번호를 적어야 주문할 수 있어요', 'phoneSkip', d.phoneSkip)}</div>`;
       }
       const isChanged = changed();
-      const bad = d.mode === 'login' && !d.providers.length;
+      const bad = false;
       return O.page({
         title: '주문 시작 화면',
         tip: '저장하면 다음에 QR을 찍는 손님부터 바뀐 화면을 봐요',
@@ -77,18 +75,13 @@
     },
     actions: {
       'en.mode': (el) => { E.d.mode = el.value; App.render(); },
-      'en.p': (el, k) => {
-        const l = E.d.providers;
-        E.d.providers = l.includes(k) ? l.filter((x) => x !== k) : l.length >= MAX ? l : [...l, k];
-        App.render();
-      },
       'en.t': (el, k) => { E.d[k] = !E.d[k]; App.render(); },
       'en.reset': () => { E.d = saved(); App.render(); },
       'en.save': () => {
         const d = E.d;
         O.st.settings = { ...(O.st.settings || {}), entry: JSON.parse(JSON.stringify(d)) };
         O.save();
-        const txt = d.mode === 'none' ? '바로 주문' : d.mode === 'login' ? `간편 로그인(${PROVIDERS.filter((p) => d.providers.includes(p.key)).map((p) => p.label).join(', ')}${d.guest ? ', 로그인 없이 주문 가능' : ', 로그인 필수'})` : `휴대폰 번호${d.phoneSkip ? '(건너뛰기 가능)' : '(필수)'}`;
+        const txt = d.mode === 'none' ? '바로 주문' : d.mode === 'login' ? `간편 로그인(${App.loginLabel(App.loginKindsOf(O.store()))}${d.guest ? ', 로그인 없이 주문 가능' : ', 로그인 필수'})` : `휴대폰 번호${d.phoneSkip ? '(건너뛰기 가능)' : '(필수)'}`;
         O.log('설정 변경', `사장님이 주문 시작 화면을 ${App.ro(txt)} 바꿨어요`);
         App.toast('저장했어요. 다음 손님부터 바뀐 화면을 봐요');
         App.render();
