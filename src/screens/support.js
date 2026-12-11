@@ -228,6 +228,6 @@
         ${ui.panel({ title: c.label, body: html`${c.pending ? html`<div style="margin-bottom:var(--sp-12)">${ui.msg('용도와 유지 여부를 정할 때까지 그대로 옮긴 메뉴예요', 'warn')}</div>` : ''}${ui.table({ rowKey: 'id', rows: c.rows, columns: cols })}` })}
       </div>`;
     },
-    actions: { devRun: async (el, name) => { if (!(await App.modal({ title: `'${name}'을 다시 실행할까요?`, body: '이미 처리한 건이 한 번 더 처리될 수 있어요', ok: '다시 실행', irreversible: true }))) return; App.toast(`'${name}'을 다시 실행했어요`); } },
+    actions: { devRun: async (el, name) => { if (!(await App.modal({ title: `'${name}'${App.jong(name) ? '을' : '를'} 다시 실행할까요?`, body: '이미 처리한 건이 한 번 더 처리될 수 있어요', ok: '다시 실행', irreversible: true }))) return; App.toast(`'${name}'${App.jong(name) ? '을' : '를'} 다시 실행했어요`); } },
   };
 })();

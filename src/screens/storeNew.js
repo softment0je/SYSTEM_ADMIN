@@ -121,7 +121,7 @@
           contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
         };
         D.stores.unshift(s);
-        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 사장님 아이디는 ${code}이고 처음 비밀번호도 같아요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
+        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 사장님 아이디는 ${App.josa(code, '이고', '고')} 처음 비밀번호도 같아요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
         S.d = null;
         App.dirty = false;
         App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);

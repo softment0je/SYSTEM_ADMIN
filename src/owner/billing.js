@@ -107,7 +107,7 @@
       tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '서류를 내고 전자결제 계약을 마치면 쓸 수 있어요'],
       actions: f ? '' : ui.button({ label: '신청하기', size: 'sm', variant: 'primary', action: 'pr.open' }),
       body: f ? html`<div class="o-form">
-        ${['통장 사본', '대표자 신분증'].map((k) => { const d = O.preDocs()[k]; return ui.field({ label: k, tip: k === '대표자 신분증' ? '주민등록번호 뒷자리는 저장할 때 저절로 가려요' : null, control: html`<div class="o-doc">${d ? html`<span class="o-doc-text">${ui.icon('file', 16)}${d.name}</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${d ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="pr.doc" data-value="${k}"></label></div>`, error: f.err && !d ? `${k}을 올려 주세요` : null }); })}
+        ${['통장 사본', '대표자 신분증'].map((k) => { const d = O.preDocs()[k]; return ui.field({ label: k, tip: k === '대표자 신분증' ? '주민등록번호 뒷자리는 저장할 때 저절로 가려요' : null, control: html`<div class="o-doc">${d ? html`<span class="o-doc-text">${ui.icon('file', 16)}${d.name}</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${d ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="pr.doc" data-value="${k}"></label></div>`, error: f.err && !d ? `${App.josa(k, '을', '를')} 올려 주세요` : null }); })}
         <p class="o-help">올린 서류는 바로 저장돼요. 닫았다가 서류 화면에서 이어서 올릴 수 있어요</p>
         <div class="btn-group">${ui.button({ label: '닫기', action: 'pr.close' })}${ui.button({ label: '서류 내기', variant: 'primary', action: 'pr.save' })}</div>
       </div>` : ui.kv([{ label: '지금 결제 방식', value: '손님이 매장에서 직접 계산' }, { label: '필요한 서류', value: '통장 사본, 대표자 신분증' }], 1),
@@ -143,7 +143,7 @@
     const price = (s.plan && s.plan.price) || 0;
     const vat = Math.floor(price * 0.1);
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });
-    if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.freeDaysOf(s).label}은 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
+    if (!s.installDate) return O.hero({ lead: '이용료', big: `설치한 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     if (s.payStatus === '결제 실패') return O.hero({ tone: 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: '결제하면 새 주문을 바로 다시 받아요', side: ui.button({ label: '지금 결제하기', variant: 'primary', action: 'bl.repay' }) });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     return O.hero({ lead: `다음 결제는 ${App.josa(dayName(s.nextPay), '이에요', '예요')}`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
