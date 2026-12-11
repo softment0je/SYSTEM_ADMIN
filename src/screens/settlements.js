@@ -212,7 +212,7 @@
     columns: () => [
       ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}`),
       { key: 'no', label: '주문번호', width: 248, tnum: true },
-      { key: 'group', label: '그룹관 ID', width: 104, render: (x) => x.group || html`<span class="muted">-</span>` },
+      { key: 'group', label: '그룹관번호', width: 112, tnum: true, render: (x) => (x.group && App.group(x.group) ? App.orgCode('group', App.group(x.group)) : html`<span class="muted">-</span>`) },
       { key: 'msg', label: '에러 내용', width: 240, title: (x) => x.msg, render: (x) => html`<button type="button" class="cell-link" data-action="oeView" data-value="${x.no}">${x.msg}</button>` },
       { key: 'at', label: '발생 일시', width: 168, tnum: true, render: (x) => fmt.dt(x.at) },
     ],

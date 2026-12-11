@@ -325,7 +325,7 @@
     const keyTable = ui.table({ rows: PG_USE.map((x) => ({ pg: x.pg })), rowKey: 'pg', label: 'PG사별 키', columns: [
       { key: 'pg', label: 'PG사', width: 120 },
       { key: 'st', label: '상태', width: 120, render: (r) => keyState(r.pg) },
-      { key: 'n', label: '쓰는 결제수단', width: 120, num: true, render: (r) => (usedBy(r.pg).length ? `${usedBy(r.pg).length}개` : html`<span class="muted">없음</span>`) },
+      { key: 'n', label: '사용 결제수단 수', width: 120, num: true, render: (r) => (usedBy(r.pg).length ? `${usedBy(r.pg).length}개` : html`<span class="muted">없음</span>`) },
       { key: 'key', label: 'PG Key', width: 240, render: (r) => keyCell(PG_USE.find((x) => x.pg === r.pg)) },
       { key: 'tid', label: 'OffPG TID', width: 200, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && !x.keyin)) },
       { key: 'keyin', label: '수기결제 Key', width: 240, grow: true, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && x.keyin)) },

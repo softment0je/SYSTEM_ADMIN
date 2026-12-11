@@ -209,8 +209,17 @@
     const el = ev.target.closest('[data-input]');
     if (el && !blocked(el.dataset.input)) { const fn = handler(el.dataset.input); if (fn) fn(el, el.value, ev); }
   };
-  document.addEventListener('input', (ev) => { if (ev.isComposing) return; onInput(ev); });
-  document.addEventListener('compositionend', onInput);
+  /* 한글은 다음 글자를 치는 순간 앞 글자 조합이 끝나고 새 조합이 바로 시작된다. 조합이 끝나자마자 다시 그리면 새로 시작한 조합이 끊겨
+     글자가 사라지거나 갈라진다. 조합이 끝나고 잠깐 새 조합이 없을 때만 반영한다 (2026-12-11) */
+  let composeTimer = null;
+  let composing = false;
+  document.addEventListener('compositionstart', () => { composing = true; clearTimeout(composeTimer); });
+  document.addEventListener('compositionend', (ev) => {
+    composing = false;
+    clearTimeout(composeTimer);
+    composeTimer = setTimeout(() => { if (!composing) onInput(ev); }, 250);
+  });
+  document.addEventListener('input', (ev) => { if (ev.isComposing || composing) return; clearTimeout(composeTimer); onInput(ev); });
   document.addEventListener('change', (ev) => {
     const el = ev.target.closest('[data-change]');
     if (el && !blocked(el.dataset.change)) { const fn = handler(el.dataset.change); if (fn) fn(el, el.type === 'checkbox' ? el.checked : el.value, ev); }

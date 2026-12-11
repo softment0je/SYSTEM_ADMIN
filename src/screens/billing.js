@@ -35,7 +35,7 @@
         empty: ui.empty({ text: '이 요금제를 쓰는 매장이 없어요' }),
         columns: [
           ui.seqCol(), ...ui.storeCols((s) => s.code),
-          { key: 'price', label: '지금 월 이용료', width: 128, num: true, render: (s) => fmt.won(s.plan.price) },
+          { key: 'price', label: '월 이용료', width: 128, num: true, render: (s) => fmt.won(s.plan.price) },
           { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
         ],
       })}</div>` : ''}`}
@@ -49,9 +49,9 @@
         rows: D.plans, rowKey: 'id', label: '요금제',
         columns: [
           { key: 'name', label: '요금제', width: 176 },
-          { key: 'price', label: '새 가입 월 이용료', width: 176, num: true, render: (p) => html`${fmt.won(p.price)}${p.pending ? html`<div class="sub">${fmt.date(p.pending.from)}부터 ${fmt.won(p.pending.price)}</div>` : ''}` },
-          { key: 'users', label: '쓰는 매장', width: 112, num: true, render: (p) => `${planUsers(p).length}곳` },
-          { key: 'old', label: '다른 금액 매장', width: 136, num: true, render: (p) => { const n = planUsers(p).filter((s) => s.plan.price !== p.price).length; return n ? `${n}곳` : html`<span class="muted">-</span>`; } },
+          { key: 'price', label: '신규 가입 월 이용료', width: 176, num: true, render: (p) => html`${fmt.won(p.price)}${p.pending ? html`<div class="sub">${fmt.date(p.pending.from)}부터 ${fmt.won(p.pending.price)}</div>` : ''}` },
+          { key: 'users', label: '사용 매장 수', width: 112, num: true, render: (p) => `${planUsers(p).length}곳` },
+          { key: 'old', label: '이전 금액 매장 수', width: 136, num: true, render: (p) => { const n = planUsers(p).filter((s) => s.plan.price !== p.price).length; return n ? `${n}곳` : html`<span class="muted">-</span>`; } },
           { key: 'from', label: '판매 시작일', width: 120, tnum: true, render: (p) => fmt.date(p.from) },
           { key: 'edit', label: '', width: 80, render: (p) => ui.button({ label: '수정', size: 'sm', action: 'plOpen', value: p.id, disabled: !can || !!d, title: tip }) },
         ],
@@ -250,7 +250,7 @@
       </div>
       <div class="inline-fields" style="margin-top:var(--sp-12)">${rateFields}</div>
       <div class="inline-fields" style="margin-top:var(--sp-12)">
-        ${ui.field({ label: '계약방식', forId: 'ce-via', control: ui.select({ id: 'ce-via', value: d.via, w: 's', on: 'ceF', options: D.pgVia }) })}
+        ${ui.field({ label: '계약 방식', forId: 'ce-via', control: ui.select({ id: 'ce-via', value: d.via, w: 's', on: 'ceF', options: D.pgVia }) })}
         ${ui.field({ label: '계약 여부', control: ui.segmented({ items: [{ value: '계약', label: '계약' }, { value: '미계약', label: '미계약' }], value: d.contract ? '계약' : '미계약', action: 'ceContract', label: '계약 여부' }) })}
         ${ui.field({ label: '비고', forId: 'ce-note', control: ui.input({ id: 'ce-note', value: d.note, w: 'l', max: 100, on: 'ceF' }) })}
       </div>
@@ -269,7 +269,7 @@
       columns: [
         { key: 'pg', label: 'PG사', width: 128 },
         { key: 'm', label: '결제수단', width: 152, render: (r) => r.m.name },
-        { key: 'via', label: '계약방식', width: 96, render: (r) => r.e.via },
+        { key: 'via', label: '계약 방식', width: 96, render: (r) => r.e.via },
         { key: 'contract', label: '계약 여부', width: 88, render: (r) => ui.badge(r.e.contract ? '계약' : '미계약', r.e.contract ? 'ok' : 'warn') },
         ...D.tiers.map((t) => ({ key: t, label: t, width: 72, num: true, render: (r) => fmt.pct(typeof r.e.rate === 'number' ? r.e.rate : r.e.rate[t]) })),
         { key: 'note', label: '비고', width: 300, render: (r) => html`${r.e.checked ? '' : html`${ui.badge('PG 담당 확인 전', 'neutral')} `}${r.e.note ? html`<span class="sub">${r.e.note}</span>` : ''}${r.e.pending ? html`<div class="sub">${fmt.date(r.e.pending.from)} 결제분부터 ${rateText(r.e.pending.rate)}</div>` : ''}` },
@@ -327,7 +327,7 @@
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
             title: '정책 목록',
-            tip: ['정책을 누르면 오른쪽에 그 정책의 결제수단별 수수료가 나와요', '오른쪽 숫자는 이 정책을 따르는 매장 수예요', '대리점, 브랜드, 매장에 정책을 걸어요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
+            tip: ['정책을 누르면 오른쪽에 그 정책의 결제수단별 수수료가 나와요', '오른쪽 숫자는 이 정책을 적용한 매장 수예요', '대리점, 브랜드, 매장에 정책을 걸어요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
             body: policyList(),
             flush: true,
           })}
@@ -344,8 +344,8 @@
                 { key: 'kind', label: '구분', width: 72 },
                 { key: 'name', label: '대상', width: 184, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>` },
                 { key: 'policy', label: '적용한 정책', width: 168, render: (r) => r.policy || html`<span class="muted">${r.kind === '매장' ? App.policyOf(App.storeBy(r.id)).policy.name + ' 따름' : '-'}</span>` },
-                { key: 'reach', label: '따르는 매장', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : `${D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === r.name).length}곳`) },
-                { key: 'over', label: '직접 수정', width: 240, render: (r) => html`${r.over ? html`결제수단 ${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
+                { key: 'over', label: '직접 수정한 결제수단', width: 240, render: (r) => html`${r.over ? html`${r.over}개${r.overLog ? ui.tip([`사유: ${r.overLog.reason}`]) : ''}` : '-'}${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
+                { key: 'reach', label: '적용 매장 수', width: 112, num: true, render: (r) => (r.kind === '매장' ? '-' : `${D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === r.name).length}곳`) },
               ],
             })}`,
           }) : ''}
@@ -361,7 +361,7 @@
               columns: [
                 ui.seqCol(), ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}/fee`),
                 { key: 'bizNo', label: '사업자등록번호', width: 144, tnum: true },
-                { key: 'tier', label: '지금 구간', width: 112 },
+                { key: 'tier', label: '현재 구간', width: 112 },
                 { key: 'set', label: '구간 지정', width: 160, render: (s) => ui.select({ id: 'mt-' + s.code, value: s.tier, w: 's', on: 'setTier', options: D.tiers, label: '구간 지정' }) },
               ],
             })}` : html`<p class="sub">2026.07.01에 상반기 파일을 대조했어요. 다음 파일은 2027년 1월에 들어와요</p>`,
