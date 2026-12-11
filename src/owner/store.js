@@ -203,7 +203,8 @@
         if (!f.name.trim()) T.err.name = '이름을 넣어 주세요';
         if (!App.idOk(f.loginId)) T.err.loginId = '영문 소문자와 숫자로 4~20자를 넣어 주세요';
         else if (O.st.staff.some((x) => x.loginId === f.loginId) || O.loginIds().some((x) => x.id === f.loginId)) T.err.loginId = '이미 쓰고 있는 아이디예요';
-        if (!/^01\d-?\d{3,4}-?\d{4}$/.test(f.phone)) T.err.phone = '휴대폰 번호를 확인해 주세요';
+        if (!f.phone.trim()) T.err.phone = '휴대폰 번호를 넣어 주세요';
+        else if (!/^01\d-?\d{3,4}-?\d{4}$/.test(f.phone)) T.err.phone = '휴대폰 번호를 다시 확인해 주세요';
         if (!App.pwOk(f.pw)) T.err.pw = '영문과 숫자를 섞어 8~20자로 넣어 주세요';
         if (Object.keys(T.err).length) return App.render();
         O.st.staff.push({ id: 'S' + Date.now(), role: f.role, name: f.name.trim(), loginId: f.loginId, phone: f.phone, on: true, at: App.TODAY }); O.save();
@@ -249,7 +250,7 @@
         M.err = {};
         if (!p.now) M.err.now = '지금 비밀번호를 넣어 주세요';
         if (!App.pwOk(p.next)) M.err.next = '영문과 숫자를 섞어 8~20자로 넣어 주세요';
-        if (p.next !== p.again) M.err.again = '새 비밀번호와 같게 넣어 주세요';
+        if (p.next !== p.again) M.err.again = '위 비밀번호와 똑같이 넣어 주세요';
         if (Object.keys(M.err).length) return App.render();
         M.pw = null; App.dirty = false; App.toast('비밀번호를 바꿨어요'); App.render();
       },

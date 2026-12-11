@@ -240,7 +240,7 @@
     F.err = {};
     if (!App.pwOk(F.a)) F.err.a = '영문과 숫자를 섞어 8~20자로 넣어 주세요';
     else if (F.a === s.loginId) F.err.a = '아이디와 다른 비밀번호를 넣어 주세요';
-    else if (F.a !== F.b) F.err.b = '새 비밀번호를 똑같이 한 번 더 넣어 주세요';
+    else if (F.a !== F.b) F.err.b = '위 비밀번호와 똑같이 넣어 주세요';
     if (Object.keys(F.err).length) return App.render();
     O.set({ pwTemp: false });
     F.a = ''; F.b = '';
