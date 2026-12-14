@@ -79,7 +79,7 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-radio { position: relative; display: flex; align-items: flex-start; gap: var(--sp-12); padding: var(--sp-12) var(--sp-16); border: 1px solid var(--line-200); border-radius: var(--r-control); background: var(--surface); cursor: pointer; }
 .o-radio:hover { border-color: var(--line-300); }
 .o-radio.is-on { border-color: var(--brand-600); box-shadow: inset 0 0 0 1px var(--brand-600); }
-.o-radio.is-disabled { cursor: not-allowed; color: var(--text-400); background: var(--canvas); }
+.o-radio.is-disabled { cursor: default; color: var(--text-400); background: var(--canvas); }
 .o-radio input { position: absolute; opacity: 0; pointer-events: none; }
 .o-radio input:focus-visible + .o-radio-mark { outline: 2px solid var(--brand-600); outline-offset: 2px; }
 .o-radio-mark { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; border: 1px solid var(--line-300); background: var(--surface); }
