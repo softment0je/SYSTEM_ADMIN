@@ -398,3 +398,11 @@ body { font-size: var(--fs-body); }
 @container (max-width: 520px) { .o-stat > b { font-size: 21px; } }
 @container (max-width: 640px) { .o-stats.is-4 .o-stat > b { font-size: 19px; } }
 @container (max-width: 440px) { .o-stat > b { font-size: 18px; } }
+
+/* 홈 아래 매출 한눈에 보기: 기간, 합계, 숫자 셋, 그래프를 각각 다른 덩어리로 띄운다 (2026-12-14) */
+.o-home-sales { display: flex; flex-direction: column; gap: var(--sp-16); }
+.o-home-sales > .o-hero { margin-bottom: 0; }
+.o-home-sales > .o-stats { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: var(--sp-20, 20px) var(--sp-24); }
+.o-home-sales > .o-stats .o-stat + .o-stat { border-left: 1px solid var(--line-200); padding-left: var(--sp-24); }
+.o-hero.is-text .o-hero-big { font-size: 18px; font-weight: 700; letter-spacing: 0; animation: none; }
+.o-hero.is-text { padding: var(--sp-20, 20px) var(--sp-32); }

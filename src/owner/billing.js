@@ -112,10 +112,10 @@
     const f = B.pre;
     if (s.payTiming === '주문할 때 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '손님이 주문할 때 결제(선불)', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>신청을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
     if (p) {
-      return ui.panel({ title: '손님이 주문할 때 결제(선불) 신청', body: ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }, { label: '다음 단계', value: '서류를 확인한 뒤 전자계약서를 보내 드려요' }, { label: '문의', value: '계약 진행이 궁금하면 화면 위 고객센터 문의를 눌러 주세요' }], 1) });
+      return ui.panel({ title: '주문할 때 결제(선불) 기능 신청', body: ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }, { label: '다음 단계', value: '서류를 확인한 뒤 전자계약서를 보내 드려요' }, { label: '문의', value: '계약 진행이 궁금하면 화면 위 고객센터 문의를 눌러 주세요' }], 1) });
     }
     return ui.panel({
-      title: '손님이 주문할 때 결제(선불) 신청',
+      title: '주문할 때 결제(선불) 기능 신청',
       tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '서류를 내고 신청을 마치면 쓸 수 있어요'],
       actions: f ? '' : ui.button({ label: '신청하기', size: 'sm', variant: 'primary', action: 'pr.open' }),
       body: f ? html`<div class="o-form">
@@ -151,7 +151,7 @@
   function billHero(s) {
     if (!subs(s)) return '';
     const corp = corpOf(s);
-    if (corp) return O.hero({ lead: '이용료', big: `${corp.name}에서 내요`, sub: '소속 매장 이용료를 기업이 한꺼번에 결제해요. 결제 카드도 기업이 관리해요' });
+    if (corp) return O.hero({ lead: '이용료', big: `${corp.name}에서 소속 매장 이용료를 한꺼번에 결제해요`, sub: '결제 카드도 기업이 관리해요' });
     const price = (s.plan && s.plan.price) || 0;
     const vat = Math.floor(price * 0.1);
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });

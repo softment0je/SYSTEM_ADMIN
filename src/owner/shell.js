@@ -184,7 +184,8 @@
 
   /* 화면 제목 아래 상태 안내 줄까지 함께 그리는 페이지 틀 */
   /* 화면 맨 위 한 문장 요약: 작은 머리말, 큰 숫자 문장, 비교나 다음 일을 알려 주는 한 줄 */
-  O.hero = ({ lead, big, sub, tone, side }) => html`<div class="o-hero${tone ? ' is-' + tone : ''}"><div class="o-hero-main"><p class="o-hero-lead">${lead}</p><p class="o-hero-big tnum">${big}</p>${sub ? html`<p class="o-hero-sub">${sub}</p>` : ''}</div>${side ? html`<div class="o-hero-side">${side}</div>` : ''}</div>`;
+  /* 크게 보이는 줄은 숫자일 때만 강조한다. 문장이면 본문 크기로 둔다 (2026-12-14) */
+  O.hero = ({ lead, big, sub, tone, side }) => html`<div class="o-hero${tone ? ' is-' + tone : ''}${/^\d/.test(String(big).trim()) ? '' : ' is-text'}"><div class="o-hero-main"><p class="o-hero-lead">${lead}</p><p class="o-hero-big tnum">${big}</p>${sub ? html`<p class="o-hero-sub">${sub}</p>` : ''}</div>${side ? html`<div class="o-hero-side">${side}</div>` : ''}</div>`;
   /* 주문 설정: 주문 방식, 주문 시작 화면, 주문 처리 단계를 메뉴 하나에 순서대로 둔다 (2026-12-14) */
   O.ORDER_TABS = [['orderSetup', '주문 방식', '#/store/order'], ['entry', '주문 시작 화면', '#/store/entry'], ['flow', '주문 처리 단계', '#/store/flow']];
   O.orderTabs = (active) => ui.tabs(O.ORDER_TABS.map(([key, label, href], i) => ({ key, label: `${i + 1}. ${label}`, href })), active);
