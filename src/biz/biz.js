@@ -271,7 +271,6 @@
         actions: BI.edit === 'set' ? html`${ui.button({ label: '취소', action: 'bi.cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bi.save' })}` : ui.button({ label: '수정', action: 'bi.edit', value: 'set', disabled: !!BI.edit }),
         body: html`<div class="inline-fields">
           ${App.BRAND_CFG.map(([k, l, def]) => ui.field({ label: l, control: ui.toggle({ checked: BI.edit === 'set' ? BI.d[k] : cfg(k, def), action: 'bi.t', value: k, label: l, disabled: BI.edit !== 'set' }) }))}
-          ${ui.field({ label: '알림톡 유형', forId: 'bi-talkType', control: ui.select({ id: 'bi-talkType', value: BI.edit === 'set' ? BI.d.talkType : cfg('talkType', '일반'), w: 's', on: 'bi.f', options: ['일반', '야외형', '체험형'], disabled: BI.edit !== 'set' }) })}
         </div>`,
       });
       return html`<div class="page">
@@ -299,7 +298,7 @@
     App.bizPatch((x) => {
       const p = (x.brands[b.id] = x.brands[b.id] || {});
       if (BI.edit === 'intro') p.intro = BI.d.intro.trim();
-      else p.settings = { ...(b.settings || {}), talkType: BI.d.talkType, ...Object.fromEntries(App.BRAND_CFG.map(([k]) => [k, !!BI.d[k]])) };
+      else p.settings = { ...(b.settings || {}), ...Object.fromEntries(App.BRAND_CFG.map(([k]) => [k, !!BI.d[k]])) };
     });
     BI.edit = null; App.dirty = false;
     App.toast('저장했어요');

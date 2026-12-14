@@ -11,7 +11,7 @@
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 관리', '#/sales'], ['orderErrors', '주문 에러 로그', '#/order-errors']] },
     { group: '정산 및 이용료', icon: 'card', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements'], ['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
     { group: '손님 및 공지', icon: 'megaphone', items: [['members', '회원 정보', '#/members'], ['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
-    { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['dev', '개발 전용 메뉴', '#/dev']] },
+    { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['alimtalk', '알림톡 세트', '#/alimtalk'], ['dev', '개발 전용 메뉴', '#/dev']] },
   ];
   /* QR오더 로고: 받은 PNG(assets/qrorder_logo.png, 332x122)를 그대로 쓴다. 높이만 정하고 비율은 원본 그대로 둔다 */
   App.logo = (h = 24) => App.raw(`<img class="brand-logo" src="assets/qrorder_logo.png" alt="" height="${h}" width="${Math.round((h * 332) / 122)}">`);

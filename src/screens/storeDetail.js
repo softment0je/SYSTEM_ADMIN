@@ -102,6 +102,8 @@
         ${ui.formRow({ label: '관리 소속', forId: 'sd-manageOrg', control: ui.select({ id: 'sd-manageOrg', value: d.manageOrg, on: 'draft', options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성' || x.name === d.manageOrg).map((x) => x.name)] }) })}
         ${ui.formRow({ label: '영업 귀속', tip: ['영업 지급 수수료를 받는 대상이에요'], forId: 'sd-attr', control: ui.select({ id: 'sd-attr', value: d.attr, on: 'draft', options: attrOptions(d.brandId, d.attr) }) })}
         ${ui.formRow({ label: '매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'draftCls', label: '매장 분류' }) })}
+        ${ui.formRow({ label: '알림톡 세트', tip: ['따로 정하지 않으면 브랜드에 지정한 세트, 없으면 매장 분류의 기본 세트를 따라요', '다르게 정하면 사유를 남겨요'], forId: 'sd-talkSet', control: ui.select({ id: 'sd-talkSet', value: d.talkSet, w: 'l', on: 'draft', options: D.talkSets.map((t) => ({ value: t.id, label: App.talkLabel(t) })) }) })}
+        ${d.talkSet !== App.talkInherit(s, d.cls, d.brandId).id ? ui.formRow({ label: '세트 사유', forId: 'sd-talkReason', control: ui.input({ id: 'sd-talkReason', value: d.talkReason, w: 'l', max: 60, on: 'draft', bad: !!e.talkReason }), error: e.talkReason }) : ''}
         ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'] }) })}
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
@@ -111,7 +113,7 @@
       org = ui.kv([
         { label: '기업', value: App.company(b.companyId).name }, { label: '소속 브랜드', value: b.name },
         { label: '관리 소속', value: s.manageOrg }, { label: '영업 귀속', value: App.attrName(s) },
-        { label: '매장 분류', value: s.cls }, { label: '과금 유형', value: s.billingType },
+        { label: '매장 분류', value: s.cls }, { label: '알림톡 세트', value: html`${App.talkSetOf(s).name}<div class="sub">${App.talkSetOf(s).channel}, ${App.talkFrom(s)}</div>` }, { label: '과금 유형', value: s.billingType },
         { label: '운영 형태', value: opText }, { label: '그룹관', value: s.groupIds.map((g) => App.group(g).name).join(', ') || '-' },
       ], 4);
     }
@@ -644,7 +646,7 @@
         const s = store();
         if (key === 'org') {
           const orig = { brandId: s.brandId, billingType: s.billingType, cls: s.cls, payTiming: s.payTiming || '', attr: attrKey(s), manageOrg: s.manageOrg };
-          startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
+          startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, talkSet: App.talkSetOf(s).id, talkReason: '', from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
         }
         if (key === 'basic') startEdit('basic', { bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
         if (key === 'fee') {
@@ -667,7 +669,7 @@
         const s = store();
         if ((k === 'payTiming' || k === 'opForm') && S.draft.payTiming === '주문할 때 결제' && S.draft.orig.payTiming !== '주문할 때 결제' && s.stages[5] !== 'done' && !S.draft.csShown) { S.draft.csShown = true; App.csGuide(); }
       },
-      draftCls: (el, v) => { S.draft.cls = v; App.dirty = true; App.render(); },
+      draftCls: (el, v) => { const s0 = store(); if (S.draft.talkSet === App.talkInherit(s0, S.draft.cls, S.draft.brandId).id) S.draft.talkSet = App.talkInherit(s0, v, S.draft.brandId).id; S.draft.cls = v; App.dirty = true; App.render(); },
       pendCancel: async () => {
         const st = store();
         const ok = await App.modal({ title: '예약한 변경을 취소할까요?', body: '지금 값을 그대로 둬요', ok: '예약 취소', danger: true });
@@ -741,7 +743,15 @@
             if (d.billingType !== '구독형' && d.billingType !== s.billingType && (!d.end || d.end <= d.from)) S.errors.end = '적용 시작일보다 뒤 날짜로 골라 주세요';
             if (App.prepaidErr(d.prepaid)) S.errors.prepaid = App.prepaidErr(d.prepaid);
           }
+          const talkOwn = d.talkSet !== App.talkInherit(s, d.cls, d.brandId).id;
+          if (talkOwn && d.talkSet !== App.talkSetOf(s).id && !d.talkReason.trim()) S.errors.talkReason = '따로 정하는 사유를 넣어 주세요';
           if (Object.keys(S.errors).length) return App.render();
+          if (d.talkSet !== App.talkSetOf(s).id || (!talkOwn && s.talkSetId)) {
+            const before = App.talkSetOf(s).name;
+            s.talkSetId = talkOwn ? d.talkSet : null;
+            const after = App.talkSetById(d.talkSet).name;
+            if (before !== after) App.addLog(s, '수정', `알림톡 세트를 ${before}에서 ${roOf(after)} 바꿨어요${talkOwn ? `. 사유: ${d.talkReason.trim()}` : ''}`);
+          }
           if (cKeys.length && !(await App.confirmOverwrite(s.pendingChange))) return;
           if (cKeys.length) {
             const text = cKeys.map((k) => `${josa(CONTRACT_LABEL[k], '을', '를')} ${valueText(k, d.orig[k])}에서 ${roOf(valueText(k, d[k]))}`).join(', ');

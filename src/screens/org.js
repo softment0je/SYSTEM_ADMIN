@@ -460,7 +460,6 @@
       actions: html`${ui.button({ label: '닫기', action: 'bsCancel' })}${bizBtn(undefined, b.id, '#/brand')}`,
       body: html`<div class="inline-fields">
         ${BCFG.map(([k, l]) => ui.field({ label: l, control: ui.toggle({ checked: d[k], action: 'bsT', value: k, label: l, disabled: true }) }))}
-        ${ui.field({ label: '알림톡 유형', forId: 'bs-talkType', control: ui.select({ id: 'bs-talkType', value: d.talkType, w: 's', on: 'bsV', options: ['일반', '야외형', '체험형'], disabled: true }) })}
       </div>`,
     });
   }
@@ -570,6 +569,7 @@
       { key: 'cls', label: '기본 매장 분류', width: 128, render: (b) => b.defaultClass },
       { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
+      { key: 'talk', label: '알림톡 세트', width: 176, render: (b) => (b.talkSetId ? App.talkSetById(b.talkSetId).name : html`<span class="muted">매장 분류 기본</span>`) },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
     ],
     /* 행마다 같은 버튼을 달지 않고, 행을 고른 뒤 표 위 버튼으로 바꾼다 (2026-12-14) */
@@ -577,9 +577,21 @@
       { label: '결제 PG사 바꾸기', action: 'bpgOpen', disabled: () => !App.canPgAdmin() || !!BPG.id, why: () => (App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요') },
       { label: '기본 설정 보기', action: 'bsOpen', disabled: () => !!BS.id || !!BFD.id },
       { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
+      { label: '알림톡 세트 지정', action: 'btalkOpen', disabled: () => !App.canEdit('brands'), why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '지급률 수정', action: 'brtOpen', disabled: () => !App.canFeeAdmin() || !!BRT.id || NB.on, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
     ],
     actions: {
+      btalkOpen: async (el, id) => {
+        const b = App.brand(id);
+        const opts = [`<option value="">매장 분류 기본 세트를 따름</option>`, ...App.data.talkSets.map((t) => `<option value="${t.id}"${b.talkSetId === t.id ? ' selected' : ''}>${App.esc ? App.esc(App.talkLabel(t)) : App.talkLabel(t)}</option>`)].join('');
+        const v = await App.modal({ title: `${b.name} 알림톡 세트를 바꿀까요?`, body: '따로 지정하지 않은 소속 매장은 새 주문부터 이 세트로 보내요', content: `<label class="field-label" for="bt-set">알림톡 세트</label><select id="bt-set" class="select" style="width:100%">${opts}</select>`, ok: '저장', onOk: (root) => root.querySelector('#bt-set').value || '' });
+        if (v === false) return;
+        const before = b.talkSetId ? App.talkSetById(b.talkSetId).name : '매장 분류 기본';
+        b.talkSetId = v || null;
+        const after = v ? App.talkSetById(v).name : '매장 분류 기본';
+        if (before !== after) App.toast(`${b.name} 알림톡 세트를 ${App.ro(after)} 바꿨어요`);
+        App.render();
+      },
       bpgOpen: (el, id) => { Object.assign(BPG, { id, to: 'KICC', reason: '', errors: {}, result: null }); App.render(); },
       bpgCancel: () => { BPG.id = null; BPG.result = null; App.dirty = false; App.render(); },
       bpgTo: (el, v) => { BPG.to = v; App.render(); },

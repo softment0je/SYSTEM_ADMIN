@@ -22,8 +22,8 @@
     { id: 'b5', salesRate: 0.15, name: '봄날치킨', companyId: 'c3', defaultClass: '매장용' },
     { id: 'b6', salesRate: 0, name: '모아김밥', companyId: 'c4', defaultClass: '매장용' },
     { id: 'b7', salesRate: 0, name: '해든버거', companyId: 'c5', defaultClass: '매장용' },
-    { id: 'b8', salesRate: 0.1, name: '청춘야시장', companyId: 'c6', defaultClass: '행사용' },
-    { id: 'b9', salesRate: 0, name: '바다마켓', companyId: 'c7', defaultClass: '행사용' },
+    { id: 'b8', salesRate: 0.1, name: '청춘야시장', companyId: 'c6', defaultClass: '행사용', talkSetId: 't4' },
+    { id: 'b9', salesRate: 0, name: '바다마켓', companyId: 'c7', defaultClass: '행사용', talkSetId: 't5' },
     { id: 'b0', salesRate: 0, name: 'QR오더', companyId: 'c0', defaultClass: '매장용' },
   ];
 

@@ -28,6 +28,7 @@
   R('/members/:id', 'memberDetail');
   R('/benefits/:tab?', 'benefits');
   R('/dev/:tab?', 'dev');
+  R('/alimtalk', 'alimtalk');
   R('/notices', 'notices');
   R('/notices/new', 'noticeEdit');
   R('/notices/:id', 'noticeEdit');

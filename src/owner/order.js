@@ -288,7 +288,7 @@
             { label: '주문 받는 거리', value: c.distance },
             { label: '손님 위치 확인', value: onOff(c.locCheck) },
             { label: '외국어 손님 영문 문자', value: onOff(c.enSms) },
-            { label: '알림톡 유형', value: c.talkType },
+            { label: '알림톡 세트', value: `${App.talkSetOf(s).name} (${App.talkSetOf(s).channel})` },
             { label: '손님 주문서 항목', value: formItems.length ? formItems.join(', ') : '없음' },
           ], 1),
         });
