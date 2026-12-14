@@ -198,11 +198,17 @@
       ['운영팀이 QR카드 배송을 등록하고, 설치를 마치면 오른쪽 설치 완료 처리를 눌러요', html`${go(`#/deliveries?q=${encodeURIComponent(s.name)}`, '배송 관리')}`],
       ['손님 주문이 처음 들어오면 저절로 완료돼요', html`${go(`#/orders?store=${code}`, '주문 내역 보기')}`],
     ];
-    const guide = (i) => { const g = GUIDE[i]; return g ? html`<div class="step-guide"><div class="step-guide-text">${g[0].split('. ').map((t) => html`<p>${t}</p>`)}</div><div class="btn-group">${g[1]}</div></div>` : ''; };
-    const steps = html`<ol class="steps">${App.stageList(s.stages).map(({ v: st, i, no }) => html`<li class="step${i === info.now ? ' is-now' : ''}${st === 'na' ? ' is-na' : ''}"><span class="step-no">${no}</span><span class="step-name">${App.STAGES[i]}</span>${ui.badge(label(st, i))}${i === info.now ? guide(i) : ''}</li>`)}</ol>`;
+    const guide = (i) => { const g = GUIDE[i]; return g ? html`<div class="step-guide btn-group">${g[1]}</div>` : ''; };
+    /* 운영 단계는 순서대로만 가지 않는다. 운영팀이 개입하면 뒤 단계를 먼저 처리할 수 있어 대기 단계도 눌러 열고 바로 처리한다 (2026-12-14 결정) */
+    const open = S.stageOpen != null && s.stages[S.stageOpen] === 'wait' ? S.stageOpen : info.now;
+    const steps = html`<ol class="steps">${App.stageList(s.stages).map(({ v: st, i, no }) => {
+      const isOpen = i === open && st === 'wait';
+      const can = st === 'wait' && !isOpen;
+      return html`<li ${App.attrs({ class: `step${i === info.now ? ' is-now' : ''}${isOpen ? ' is-open' : ''}${st === 'na' ? ' is-na' : ''}${can ? ' is-openable' : ''}`, 'data-action': can ? 'stageOpen' : null, 'data-value': can ? i : null })}><span class="step-no">${no}</span><span class="step-name">${App.STAGES[i]}${isOpen && GUIDE[i] ? ui.tip(GUIDE[i][0].split('. ')) : ''}</span>${ui.badge(label(st, i))}${isOpen ? guide(i) : ''}</li>`;
+    })}</ol>`;
     const progress = ui.panel({
       title: '운영 단계',
-      tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '해당 없는 단계는 진행률에서 제외해요'],
+      tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '단계는 순서대로만 가지 않아요. 대기 단계를 누르면 먼저 처리할 수 있어요', '해당 없는 단계는 진행률에서 제외해요'],
       body: html`<div class="progress-head"><span><b>${pct}%</b> <span class="sub tnum">${info.done}/${info.total}단계</span></span></div><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${steps}`,
     });
     const installed = !!s.installDate;
@@ -1003,6 +1009,7 @@
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
       /* 사장님사이트(owner.html)를 새 탭으로 연다. 가입 화면에서 만든 매장은 그 가입으로, 나머지는 매장 정보를 넘겨 연다 */
       /* 간판명, 주소처럼 매장이 운영하는 정보는 사장님사이트 매장 정보에서 고친다 (기준서 0. 정보별 수정 위치) */
+      stageOpen: (el, v) => { S.stageOpen = Number(v); App.render(); },
       ownerAt: (el, hash) => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#${hash}`, '_blank', 'noopener'); },
       ownerSite: () => {
         /* 사장님사이트도 같은 매장 데이터를 읽어 매장식별코드만 넘긴다 */

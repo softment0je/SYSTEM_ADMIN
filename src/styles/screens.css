@@ -20,12 +20,15 @@
 .step { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--sp-12); min-height: 48px; padding: 0 var(--sp-12); border-bottom: 1px solid var(--line-100); }
 .step:last-child { border-bottom: 0; }
 .step-no { font-size: var(--fs-caption); color: var(--text-600); font-variant-numeric: tabular-nums; }
-.step.is-now { background: var(--brand-050); border-radius: var(--r-control); border-bottom-color: transparent; }
+
 .step.is-now .step-name { font-weight: 700; color: var(--brand-600); }
 .step.is-na .step-name { color: var(--text-400); }
-.step.is-now { padding-bottom: var(--sp-12); }
-.step-guide-text p { margin: 0; line-height: 1.6; }
-.step-guide { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); flex-wrap: wrap; color: var(--text-900); font-size: var(--fs-body); }
+.step.is-open { background: var(--brand-050); border-radius: var(--r-control); border-bottom-color: transparent; }
+.step.is-openable { cursor: pointer; }
+.step.is-openable:hover { background: var(--brand-050); }
+.step-name { display: inline-flex; align-items: center; gap: var(--sp-4, 4px); }
+.step.is-open:has(.step-guide) { padding-top: var(--sp-12); padding-bottom: var(--sp-12); row-gap: var(--sp-8); }
+.step-guide { grid-column: 2 / -1; }
 
 .now-todo { display: flex; align-items: center; gap: var(--sp-8); margin-top: var(--sp-12); }
 
