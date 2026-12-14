@@ -57,6 +57,10 @@
     if (s.payMethod === '결제수단 등록 전') s.payMethod = null;
     /* 관리자사이트에서 PG Key를 넣으면 주문할 때 결제 신청 완료로 따라온다 */
     if (s.pgKeys && O.st.prepay && O.st.prepay.status !== '계약 완료') { O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: s.pgKeys.at }; O.save(); }
+    /* 테이블은 관리자사이트와 같은 목록을 쓴다 (QR-107) */
+    if (s.tables) O.st.tables = s.tables.map((t) => ({ ...t }));
+    else if (O.st.tables.length) s.tables = O.st.tables.map((t, i) => ({ no: i + 1, on: true, ...t }));
+    App.onTablesSaved = (x, tables) => { if (x.code === s.code) { O.st.tables = tables.map((t) => ({ ...t })); O.save(); } };
     O.orders = makeOrders(s);
   };
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */

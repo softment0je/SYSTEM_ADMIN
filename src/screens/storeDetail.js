@@ -148,6 +148,7 @@
       ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
       ${ui.panel({ title: '기본 정보', tip: ['간판명과 주소는 사장님사이트 보기에서 수정할 수 있어요'], actions: html`${editButtons('basic')}`, body: basic })}
       ${loginPanel(s)}
+      ${App.tablePanel(s, { qrOf: (t) => { const q = App.data.qrs.find((x) => x.store === s.code && x.status === '연결됨' && x.target === t.name); return q ? q.code : ''; } })}
     </div>`;
   }
 

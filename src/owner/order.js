@@ -335,7 +335,7 @@
       const cards = myQrs();
       const linked = (t) => cards.find((q) => q.target === t && q.status === '연결됨');
       const rows = [];
-      if (kinds.includes('테이블 QR')) st.tables.forEach((t) => rows.push({ id: t.id, target: t.name, area: t.area, kind: '테이블 QR' }));
+      if (kinds.includes('테이블 QR')) st.tables.filter((t) => t.on !== false).forEach((t) => rows.push({ id: t.id, target: t.name, area: t.area, kind: '테이블 QR' }));
       const sk = kinds.find((k) => k !== '테이블 QR');
       if (sk) rows.push({ id: 'store', target: '매장', area: '-', kind: sk });
       const linkTable = ui.table({
@@ -399,12 +399,13 @@
         big: !rows.length ? '연결할 자리를 기다려요' : linkedN === rows.length ? (rows.length > 1 ? `${rows.length}곳 모두 연결했어요` : '연결을 마쳤어요') : `${rows.length - linkedN}곳이 연결을 기다려요`,
         sub: cards.length ? `받은 QR카드 ${cards.length}장 중 ${usedN}장을 연결했어요` : 'QR카드를 받으면 여기서 연결할 수 있어요',
       });
-      const TABS = [['link', '테이블 및 QR 연결'], ['cards', `받은 QR카드 ${cards.length}`], ['ship', '배송'], ['more', '추가 제작']];
+      const TABS = [['link', '테이블 및 QR 연결'], ['tables', `테이블 ${App.tablesOf(s).length}`], ['cards', `받은 QR카드 ${cards.length}`], ['ship', '배송'], ['more', '추가 제작']];
       const body = { link: linkTable, cards: cardTable, ship: shipTable, more: html`${req}${reqTable}` }[Q.tab];
+      const tablesView = Q.tab === 'tables' ? App.tablePanel(s, { by: 'owner' }) : '';
       return O.page({
         title: '테이블 및 QR',
-        tip: ['테이블은 주문접수프로그램에서 만들고 배치해요', '여기서는 받은 QR카드를 테이블이나 매장에 연결해요', `지금 주문 방식에 맞는 QR만 보여요 (${kinds.join(', ')})`],
-        body: html`${hero}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'qr.tab' })), Q.tab)}<div class="table-card"><div class="table-scroll">${body}</div></div>`,
+        tip: ['테이블은 테이블 탭에서 추가하고 고칠 수 있어요', '받은 QR카드를 테이블이나 매장에 연결해요', `지금 주문 방식에 맞는 QR만 보여요 (${kinds.join(', ')})`],
+        body: html`${hero}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'qr.tab' })), Q.tab)}${tablesView || html`<div class="table-card"><div class="table-scroll">${body}</div></div>`}`,
       });
     },
     actions: {
