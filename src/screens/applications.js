@@ -141,7 +141,7 @@
 
     return ui.panel({
       title: '1. 소속 및 유형 지정',
-      tip: ['사장님이 고르지 않아요. 승인하면서 운영팀이 지정해요', '매장 분류, 과금 유형, 결제 시점은 서로 독립이에요'],
+      tip: ['사장님이 고르시지 않아요. 승인하면서 운영팀이 지정해요', '매장 분류, 과금 유형, 결제 시점은 서로 독립이에요'],
       body: html`<div class="form-grid">
         ${row('기업', ui.select({ id: 'as-companyId', value: d.companyId, on: 'd', disabled: dis, options: D.companies.map((c) => ({ value: c.id, label: c.name })) }), null, null, 'as-companyId')}
         ${row('소속 브랜드', ui.select({ id: 'as-brandId', value: d.brandId, on: 'd', disabled: dis, placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: b.name })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요'], 'as-brandId')}
@@ -152,7 +152,7 @@
         ${row('요금제', type === '수수료형'
           ? ui.select({ id: 'as-plan', value: '', w: 'm', disabled: true, placeholder: '수수료형은 요금제가 없어요', options: [] })
           : ui.select({ id: 'as-plan', value: d.plan, w: 'm', on: 'd', disabled: dis, options: D.plans.map((p) => ({ value: p.name, label: `${p.name} 월 ${fmt.won(p.price)}` })) }), null, null, 'as-plan')}
-        ${row('운영 형태', html`<span>${a.opForm} / ${App.payLabel(a.payTiming)}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청할 때 고른 값이에요'])}
+        ${row('운영 형태', html`<span>${a.opForm} / ${App.payLabel(a.payTiming)}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청하실 때 고르신 값이에요'])}
       </div>${fee}${contract}`,
     });
   }
@@ -213,7 +213,7 @@
       ${ui.field({ label: '숨기는 사유', forId: 'hide-text', control: ui.textarea({ id: 'hide-text', value: S.hide.text, rows: 2, w: 'xl', max: 200, on: 'hideText' }), error: S.errors.hide })}</div>` : '';
     return ui.panel({
       title: '반려',
-      tip: ['반려 칩에 보관해요', '사장님이 반려 건을 고쳐 다시 제출하면 같은 신청 번호로 승인 대기에 돌아와요'],
+      tip: ['반려 칩에 보관해요', '사장님이 반려 건을 고쳐 다시 제출하시면 같은 신청 번호로 승인 대기에 돌아와요'],
       actions: a.hidden ? ui.button({ label: '다시 보이기', action: 'unhide' }) : ui.button({ label: '숨기기', action: 'hideOpen', disabled: !!S.hide }),
       body: html`${ui.msg(`반려 사유: ${a.rejectReason}`, 'bad')}${a.hidden ? ui.msg('목록에서 숨긴 신청이에요. 가입 신청 목록에서 숨긴 신청도 보기를 켜면 보여요', 'warn') : ''}${hideBox}`,
     });
@@ -258,7 +258,7 @@
       tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '선불 결제 매장은 신청까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
       actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length, why: !a.docs.length ? '받은 서류가 있어야 보완을 요청할 수 있어요' : null })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
-        ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않았어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
+        ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않으셨어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
         ${!closed && !drafting && blocked ? ui.msg('선불 결제 매장이라 신청이 끝나야 승인할 수 있어요', 'warn') : ''}
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니에요. 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
@@ -304,7 +304,7 @@
     return html`<div class="stack">
       ${ui.panel({
         title: '상담 정보',
-        tip: ['가입할 때 매장 사장님이 아니거나, 행사장에서 쓰거나, 사업자등록 전이라고 답하면 상담 필요로 들어와요', '사업자등록 전인 사장님은 등록을 마치면 운영팀이 이어서 가입을 진행해요'],
+        tip: ['가입할 때 매장 사장님이 아니거나, 행사장에서 쓰거나, 사업자등록 전이라고 답하시면 상담 필요로 들어와요', '사업자등록 전인 사장님은 등록을 마치면 운영팀이 이어서 가입을 진행해요'],
         body: ui.kv([
           { label: '가입 질문 응답', value: a.answer, span: 2 }, { label: '담당자', value: a.owner }, { label: '연락처', value: c.contact, num: true },
           /* 옮겨 다니는 매장 사장님은 매장명과 주로 장사하는 지역만 받는다 */
@@ -393,7 +393,7 @@
         const b = S.cb;
         /* 기본은 QR오더 소속. 기업이나 브랜드 아래로 묶어야 할 때만 새로 등록한다 (2026-12-11) */
         if (b.mode === 'qr') {
-          const okQr = await App.modal({ title: '상담 신청을 승인할까요?', body: 'QR오더 소속으로 승인해요. 매장은 사장님이 가입하면 QR오더 아래로 들어와요', ok: '승인' });
+          const okQr = await App.modal({ title: '상담 신청을 승인할까요?', body: 'QR오더 소속으로 승인해요. 매장은 사장님이 가입하시면 QR오더 아래로 들어와요', ok: '승인' });
           if (!okQr) return;
           D.applications.splice(D.applications.indexOf(a), 1);
           App.dirty = false;

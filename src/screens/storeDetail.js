@@ -134,8 +134,8 @@
     } else {
       basic = ui.kv([
         { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '종사업장번호', value: s.subBizNo || '없음', num: true }, { label: '대표자', value: s.owner },
-        { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
-        { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입할 때 정한 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
+        { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결하셔야 해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
+        { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입하실 때 정하신 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
       ], 4);
     }
     const pend = s.pendingChange && S.edit !== 'org'
@@ -164,7 +164,7 @@
       const entry = (s.settings && s.settings.entry && s.settings.entry.mode) || 'none';
       body = ui.kv([
         { label: '로그인 종류', value: html`${App.loginLabel(list)} ${own ? ui.badge('매장 예외', 'brand') : html`<span class="sub">서비스 기본값</span>`}` },
-        { label: '손님에게 묻기', value: entry === 'login' ? '로그인을 받아요' : entry === 'phone' ? '휴대폰 번호만 받아요' : '받지 않아요', tip: ['사장님이 사장님사이트 주문 시작 화면에서 정해요'] },
+        { label: '손님에게 묻기', value: entry === 'login' ? '로그인을 받아요' : entry === 'phone' ? '휴대폰 번호만 받아요' : '받지 않아요', tip: ['사장님이 사장님사이트 주문 시작 화면에서 정하셔야 해요'] },
         ...(own ? [{ label: '예외 사유', value: own.reason }] : []),
       ], 2);
     }
@@ -183,7 +183,23 @@
     const info = App.stageInfo(s.stages);
     const pct = info.total ? Math.round((info.done / info.total) * 100) : 0;
     const label = (st, i) => (st === 'done' ? '완료' : st === 'na' ? '해당 없음' : i === info.now ? '지금 할 일' : '대기');
-    const steps = html`<ol class="steps">${App.stageList(s.stages).map(({ v: st, i, no }) => html`<li class="step${i === info.now ? ' is-now' : ''}${st === 'na' ? ' is-na' : ''}"><span class="step-no">${no}</span><span class="step-name">${App.STAGES[i]}</span>${ui.badge(label(st, i))}</li>`)}</ol>`;
+    /* 지금 할 일 단계 아래에 누가 무엇을 하면 되는지와 운영팀이 바로 도울 수 있는 버튼을 둔다 (2026-12-14) */
+    const code = encodeURIComponent(s.code);
+    const noCard = (!s.payMethod || s.payMethod === '결제수단 등록 전');
+    const own = (hash, label) => ui.button({ label, size: 'sm', action: 'ownerAt', value: hash, icon: 'external' });
+    const go = (href, label) => ui.button({ label, size: 'sm', href });
+    const GUIDE = [
+      null,
+      ['사장님이 사업자등록증을 올리셔야 해요. 올리시면 운영팀이 매장 정보와 맞는지 확인해요', html`${go(`#/stores/${code}/info`, '매장 정보 보기')}${own('/docs', '사장님사이트 서류')}`],
+      ['사장님이 사장님사이트 홈에서 운영 형태 및 요금제를 고르셔야 해요. 전화로 정하셨다면 운영팀이 매장 정보에서 대신 정할 수 있어요', html`${go(`#/stores/${code}/info`, '운영 형태 정하기')}${own('/home', '사장님사이트 홈')}`],
+      ['사장님이 결제사 인증창에서 이용료 카드를 등록하셔야 해요', html`${noCard ? ui.button({ label: s.cardLink ? '카드 등록 링크 다시 보내기' : '카드 등록 링크 보내기', size: 'sm', action: 'cardLink' }) : ''}${go(`#/stores/${code}/fee`, '이용료 및 결제 보기')}`],
+      ['사장님이 메뉴를 등록하셔야 해요. 등록하시면 운영팀이 손님 주문 화면을 검수해요', html`${own('/menu', '사장님사이트 메뉴판')}`],
+      ['선불 결제를 쓰는 매장만 신청해요. 서류와 계약을 마치면 완료돼요', html`${go(`#/stores/${code}/fee`, '이용료 및 결제 보기')}`],
+      ['운영팀이 QR카드 배송을 등록하고, 설치를 마치면 오른쪽 설치 완료 처리를 눌러요', html`${go(`#/deliveries?q=${encodeURIComponent(s.name)}`, '배송 관리')}`],
+      ['손님 주문이 처음 들어오면 저절로 완료돼요', html`${go(`#/orders?store=${code}`, '주문 내역 보기')}`],
+    ];
+    const guide = (i) => { const g = GUIDE[i]; return g ? html`<div class="step-guide"><div class="step-guide-text">${g[0].split('. ').map((t) => html`<p>${t}</p>`)}</div><div class="btn-group">${g[1]}</div></div>` : ''; };
+    const steps = html`<ol class="steps">${App.stageList(s.stages).map(({ v: st, i, no }) => html`<li class="step${i === info.now ? ' is-now' : ''}${st === 'na' ? ' is-na' : ''}"><span class="step-no">${no}</span><span class="step-name">${App.STAGES[i]}</span>${ui.badge(label(st, i))}${i === info.now ? guide(i) : ''}</li>`)}</ol>`;
     const progress = ui.panel({
       title: '운영 단계',
       tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '해당 없는 단계는 진행률에서 제외해요'],
@@ -846,7 +862,7 @@
       },
       convSign: async () => {
         const s = store();
-        const ok = await App.modal({ title: '이용 계약 완료로 표시할까요?', body: s.payMethod === '결제수단 등록 전' ? '사장님이 카드를 등록하면 첫 이용료를 결제해요' : App.TODAY < s.conv.firstPay ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : '오늘 등록한 카드로 첫 이용료를 결제해요', ok: '완료로 표시', cancel: '닫기' });
+        const ok = await App.modal({ title: '이용 계약 완료로 표시할까요?', body: s.payMethod === '결제수단 등록 전' ? '사장님이 카드를 등록하시면 첫 이용료를 결제해요' : App.TODAY < s.conv.firstPay ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : '오늘 등록한 카드로 첫 이용료를 결제해요', ok: '완료로 표시', cancel: '닫기' });
         if (!ok) return;
         s.conv.signedAt = App.TODAY;
         s.nextPay = App.TODAY < s.conv.firstPay ? s.conv.firstPay : App.TODAY;
@@ -862,7 +878,7 @@
         if (s.payStatus !== '결제 실패') { App.toast('이미 결제한 매장이에요'); return App.render(); }
         const prev = App.payLinkOf(s);
         const ch = App.payChannel(s);
-        const ok = await App.modal({ title: '결제 링크를 다시 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 결제 링크를 알림톡으로 보내요. 사장님이 로그인 없이 결제하면 새 주문 차단이 바로 풀려요` : '사장님 이메일로 결제 링크를 보내요. 로그인 없이 링크에서 결제할 수 있어요', ok: '다시 보내기' });
+        const ok = await App.modal({ title: '결제 링크를 다시 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 결제 링크를 알림톡으로 보내요. 사장님이 로그인 없이 결제하시면 새 주문 차단이 바로 풀려요` : '사장님 이메일로 결제 링크를 보내요. 로그인 없이 링크에서 결제할 수 있어요', ok: '다시 보내기' });
         if (!ok) return;
         s.payLink = { sentOn: App.TODAY, count: (prev ? prev.count : 0) + 1 };
         App.addLog(s, '상태 변경', `결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 다시 보냈어요 (${s.payLink.count}번째)`);
@@ -987,6 +1003,7 @@
       contract: () => App.toast('프로토타입에는 계약서 파일이 없어요', 'info'),
       /* 사장님사이트(owner.html)를 새 탭으로 연다. 가입 화면에서 만든 매장은 그 가입으로, 나머지는 매장 정보를 넘겨 연다 */
       /* 간판명, 주소처럼 매장이 운영하는 정보는 사장님사이트 매장 정보에서 고친다 (기준서 0. 정보별 수정 위치) */
+      ownerAt: (el, hash) => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#${hash}`, '_blank', 'noopener'); },
       ownerSite: () => {
         /* 사장님사이트도 같은 매장 데이터를 읽어 매장식별코드만 넘긴다 */
         window.open(`owner.html?code=${encodeURIComponent(store().code)}#/home`, '_blank', 'noopener');
@@ -994,11 +1011,11 @@
       resetPw: async () => {
         /* 초기화하면 비밀번호가 아이디와 같아지고, 사장님이 다음 로그인 때 새 비밀번호를 정한다 (2026-12-11 결정) */
         const s0 = store();
-        const ok = await App.modal({ title: '비밀번호를 초기화할까요?', body: s0.loginId ? `비밀번호가 아이디(${s0.loginId})와 같아져요. 사장님이 다음 로그인 때 새 비밀번호를 정해요` : '비밀번호가 아이디와 같아져요. 사장님이 다음 로그인 때 새 비밀번호를 정해요', ok: '초기화', danger: true });
+        const ok = await App.modal({ title: '비밀번호를 초기화할까요?', body: s0.loginId ? `비밀번호가 아이디(${s0.loginId})와 같아져요. 사장님이 다음 로그인 때 새 비밀번호로 변경하셔야 해요` : '비밀번호가 아이디와 같아져요. 사장님이 다음 로그인 때 새 비밀번호로 변경하셔야 해요', ok: '초기화', danger: true });
         if (!ok) return;
         s0.pwTemp = true;
         App.syncPatch(s0.code, (p) => { p.fields = { ...(p.fields || {}), pwTemp: true }; });
-        App.addLog(s0, '상태 변경', '사장님사이트 비밀번호를 초기화했어요. 다음 로그인 때 새 비밀번호를 정해요');
+        App.addLog(s0, '상태 변경', '사장님사이트 비밀번호를 초기화했어요. 사장님이 다음 로그인 때 새 비밀번호로 변경하셔야 해요');
         App.toast('비밀번호를 초기화했어요');
         App.render();
       },

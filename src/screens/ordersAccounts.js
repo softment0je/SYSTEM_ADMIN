@@ -10,6 +10,7 @@
     id: 'or', menu: 'orders', title: '주문 내역', rowKey: 'no', rowHref: (o) => `#/orders/${o.no}`,
     tip: ['최근 14일 주문을 보여 줘요'],
     rows: () => D.orders,
+    onEnter(ctx, L) { if (ctx.query.store) { L.f.storeCode = ctx.query.store; L.open = true; } },
     emptyText: '아직 들어온 주문이 없어요',
     chips: { items: ['전체', '주문접수', '준비완료', '완료', '취소'], test: (o, c) => c === '전체' || o.status === c },
     filters: [

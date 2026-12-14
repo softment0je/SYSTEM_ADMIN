@@ -23,6 +23,10 @@
 .step.is-now { background: var(--brand-050); border-radius: var(--r-control); border-bottom-color: transparent; }
 .step.is-now .step-name { font-weight: 700; color: var(--brand-600); }
 .step.is-na .step-name { color: var(--text-400); }
+.step.is-now { padding-bottom: var(--sp-12); }
+.step-guide-text p { margin: 0; line-height: 1.6; }
+.step-guide { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-12); flex-wrap: wrap; color: var(--text-900); font-size: var(--fs-body); }
+
 .now-todo { display: flex; align-items: center; gap: var(--sp-8); margin-top: var(--sp-12); }
 
 /* 화면 안에서 펼치는 작은 편집 영역: 저장/취소는 오른쪽 위 */
