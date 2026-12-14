@@ -6,7 +6,7 @@
   R('/home', 'home');
   R('/orders', 'orders');
   R('/orders/:id', 'orderDetail');
-  R('/sales', 'sales');
+  R('/sales', 'home'); /* 예전 주소. 매출 한눈에 보기는 홈으로 합침 */
   R('/sales/detail', 'salesDetail');
   R('/settle/calendar', 'settleCal');
   R('/settle', 'settleList');
@@ -33,6 +33,7 @@
   R('/notices/:id?', 'notices');
   R('/inquiry', 'notices'); /* 예전 주소. 1:1 문의는 없앰 */
   R('/me', 'me');
+  App.screens.home.actions = { ...(App.screens.home.actions || {}), ...O.salesActions };
   O.resolve();
   if (O.code) O.load();
   /* 첫 주문이 있으면 '첫 주문 확인' 단계를 마친 것으로 맞춘다 */

@@ -109,11 +109,11 @@
     const max = Math.max(1, ...items.map((x) => x.v));
     return html`<div class="o-hbars">${items.map((x) => html`<div class="o-hbar"><span class="o-hbar-k">${x.k}</span><span class="o-hbar-track"><i style="width:${Math.round((x.v / max) * 100)}%"></i></span><span class="o-hbar-v tnum">${valueFmt(x.v)}</span></div>`)}</div>`;
   }
-  App.screens.sales = {
-    title: '매출 한눈에 보기',
-    render() {
+  /* 홈 아래에 붙여 보여 준다. 따로 메뉴를 두지 않는다 (2026-12-14) */
+  O.salesActions = { 'sl.period': (el, v) => { SS.period = v; App.render(); } };
+  O.salesOverview = () => {
       const s = O.store();
-      if (!s.installDate) return O.page({ title: '매출 한눈에 보기', body: html`<div class="panel state-panel">${notInstalled()}</div>` });
+      if (!s.installDate) return '';
       const r = rangeOf(SS.period);
       const all = O.orders.filter((o) => inRange(o, r));
       const ok = all.filter((o) => o.status !== '취소');
@@ -140,18 +140,12 @@
       const label = (PERIODS.find(([v]) => v === SS.period) || [, ''])[1];
       const hero = O.hero({ lead: `${label} 매출`, big: fmt.won(total), sub });
       const stats = [['주문', fmt.num(ok.length) + '건'], ['객단가', fmt.won(ok.length ? Math.round(total / ok.length) : 0)], ['취소 금액', fmt.won(sum(cancel))]];
-      return O.page({
-        title: '매출 한눈에 보기',
-        tip: '매출은 취소한 주문을 제외한 메뉴 금액 합계예요',
-        actions: ui.button({ label: '매출 상세', href: '#/sales/detail' }),
-        body: html`<div class="o-filter">${periodSeg(SS.period, 'sl.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>
+      return html`<section class="o-home-sales" style="margin-top:var(--sp-32)">${ui.pageHead({ title: '매출 한눈에 보기', tip: '매출은 취소한 주문을 제외한 메뉴 금액 합계예요', actions: ui.button({ label: '매출 상세', href: '#/sales/detail' }) })}
+          <div class="o-filter">${periodSeg(SS.period, 'sl.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>
           ${hero}<div class="o-stats">${stats.map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
           ${days.length > 1 ? ui.panel({ title: '날짜별 매출', body: bars(byDay, (v) => (v >= 10000 ? Math.round(v / 10000) + '만' : fmt.num(v))) }) : ''}
           <div class="two-col o-even">${ui.panel({ title: '시간대별 주문', body: bars(byHour, (v) => v + '건') })}${ui.panel({ title: '많이 팔린 메뉴', body: top.length ? hbars(top, fmt.won) : ui.empty({ text: '이 기간에 메뉴가 팔리면 여기에 보여요' }) })}</div>
-          <div class="two-col o-even">${ui.panel({ title: '유형별 매출', body: byType.length ? hbars(byType, fmt.won) : ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }) })}${ui.panel({ title: '결제수단별 매출', body: byPay.length ? hbars(byPay, fmt.won) : ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }) })}</div>`,
-      });
-    },
-    actions: { 'sl.period': (el, v) => { SS.period = v; App.render(); } },
+          <div class="two-col o-even">${ui.panel({ title: '유형별 매출', body: byType.length ? hbars(byType, fmt.won) : ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }) })}${ui.panel({ title: '결제수단별 매출', body: byPay.length ? hbars(byPay, fmt.won) : ui.empty({ text: '이 기간에 주문이 들어오면 여기에 보여요' }) })}</div></section>`;
   };
 
   /* ---------- 매출 상세: 날짜별 ---------- */
@@ -213,7 +207,7 @@
   }
   function noSettle() {
     const s = O.store();
-    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산이 여기에 보여요. 지금은 손님이 매장에서 직접 계산해요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
+    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문 시 결제 이용 시 정산 내역이 표시돼요. 현재는 손님이 매장에서 직접 계산하는 방식을 사용 중이에요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
     if (!s.installDate) return notInstalled();
     return null;
   }

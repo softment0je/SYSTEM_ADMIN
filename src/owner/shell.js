@@ -9,7 +9,7 @@
     { group: '', items: [['home', '홈', '#/home', 'store'], ['notices', '공지사항', '#/notices', 'megaphone']] },
     { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['orderSetup', '주문 설정', '#/store/order'], ['staffCall', '직원 호출', '#/store/call'], ['storeSettings', '매장 설정', '#/store/settings'], ['naver', '네이버 플레이스', '#/store/naver'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
     { group: '메뉴', icon: 'grid', items: [['menu', '메뉴판 관리', '#/menu'], ['prep', '판매량 관리', '#/menu/prep'], ['trans', '언어 번역', '#/menu/translate']] },
-    { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 한눈에 보기', '#/sales'], ['salesDetail', '매출 상세', '#/sales/detail']] },
+    { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['salesDetail', '매출 상세', '#/sales/detail']] },
     { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settle/calendar'], ['settleList', '정산 내역', '#/settle']] },
     { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '청구 이력', '#/billing/history']] },
     { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },

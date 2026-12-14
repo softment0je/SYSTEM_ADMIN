@@ -129,7 +129,7 @@
 
       return O.page({
         title: `${s.owner} 사장님, 안녕하세요`,
-        body: html`<div class="two-col o-home"><div class="stack">${steps}</div><div class="stack">${ui.panel({ title: s.installDate ? '오늘' : '설치 일정', actions: s.installDate ? ui.button({ label: '주문 내역', size: 'sm', href: '#/orders' }) : '', body: todayBody })}${todos.length ? ui.panel({ title: '챙겨 주세요', flush: true, body: html`<div class="o-list">${todos.map(([t, h, l]) => html`<div class="o-list-row"><span class="o-list-title">${t}</span>${ui.button({ label: l, size: 'sm', href: h })}</div>`)}</div>` }) : ''}${fee}${nt}</div></div>`,
+        body: html`<div class="two-col o-home"><div class="stack">${steps}</div><div class="stack">${ui.panel({ title: s.installDate ? '오늘' : '설치 일정', actions: s.installDate ? ui.button({ label: '주문 내역', size: 'sm', href: '#/orders' }) : '', body: todayBody })}${todos.length ? ui.panel({ title: '챙겨 주세요', flush: true, body: html`<div class="o-list">${todos.map(([t, h, l]) => html`<div class="o-list-row"><span class="o-list-title">${t}</span>${ui.button({ label: l, size: 'sm', href: h })}</div>`)}</div>` }) : ''}${fee}${nt}</div></div>${O.salesOverview()}`,
       });
     },
   };

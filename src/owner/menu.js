@@ -54,10 +54,10 @@
       empty: ui.empty({ text: st.menus.length ? '이 카테고리에 메뉴가 없어요' : '메뉴판 사진을 올리면 메뉴를 한 번에 등록할 수 있어요', action: st.menus.length ? '' : html`<div class="btn-group">${ocrBtn('primary')}${ui.button({ label: '메뉴 추가', icon: 'plus', action: 'mn.new' })}</div>` }),
     });
     const chips = html`<div class="chips" role="group" aria-label="카테고리로 거르기">${ui.chip({ label: '전체', count: counts['전체'], active: M.cat === '전체', action: 'mn.cat', value: '전체' })}${st.cats.map((c) => ui.chip({ label: c.name, count: counts[c.id], active: M.cat === c.id, action: 'mn.cat', value: c.id }))}</div>`;
-    const card = ui.tableCard({ toolbar: html`${chips}<div class="btn-group">${ocrBtn()}${ui.button({ label: '메뉴 추가', icon: 'plus', variant: 'primary', size: 'sm', action: 'mn.new' })}</div>`, table, total: list.length, key: 'menu' });
+    const card = ui.tableCard({ toolbar: html`${chips}<div class="btn-group">${ocrBtn()}${ui.button({ label: '메뉴 추가', icon: 'plus', variant: 'primary', action: 'mn.new' })}</div>`, table, total: list.length, key: 'menu' });
     return M.edit ? html`<div class="o-split">${card}${editor()}</div>` : card;
   }
-  const ocrBtn = (variant = 'secondary') => html`<label class="btn btn-${variant}${variant === 'secondary' ? ' btn-sm' : ''} o-file">${ui.icon('upload', 14)}<span>메뉴판 사진으로 만들기</span><input type="file" accept="image/*" data-change="mn.ocr"></label>`;
+  const ocrBtn = (variant = 'secondary') => html`<label class="btn btn-${variant} o-file">${ui.icon('upload', 16)}<span>메뉴판 사진으로 만들기</span><input type="file" accept="image/*" data-change="mn.ocr"></label>`;
 
   function ocrView() {
     const rows = M.ocr;
