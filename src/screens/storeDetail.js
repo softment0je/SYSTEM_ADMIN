@@ -105,7 +105,7 @@
         ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'] }) })}
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
-        ${ui.formRow({ label: '결제 시점', tip: ['먹고가기만 고를 수 있어요. 포장하기 및 픽업은 선불 결제예요'], forId: 'sd-payTiming', control: timingOpts.length ? ui.select({ id: 'sd-payTiming', value: d.payTiming, w: 's', on: 'draft', options: timingOpts.map((v) => ({ value: v, label: App.payLabel(v) })), disabled: timingOpts.length < 2 }) : html`<span class="muted">비주문형은 결제가 없어요</span>` })}
+        ${ui.formRow({ label: '결제 시점', tip: ['포장하기 및 픽업도 매장이 원하면 후불로 바꿀 수 있어요. 가입 때 포장이나 픽업을 고른 매장은 선불이 기본이에요'], forId: 'sd-payTiming', control: timingOpts.length ? ui.select({ id: 'sd-payTiming', value: d.payTiming, w: 's', on: 'draft', options: timingOpts.map((v) => ({ value: v, label: App.payLabel(v) })), disabled: timingOpts.length < 2 }) : html`<span class="muted">비주문형은 결제가 없어요</span>` })}
       </div>${!s.opForm && d.payTiming === '주문할 때 결제' && s.stages[5] !== 'done' ? ui.msg('선불 결제 신청을 마치면 손님이 선불 결제할 수 있어요', 'warn') : ''}${extra}`;
     } else {
       org = ui.kv([

@@ -53,7 +53,7 @@
       const payRow = (key, title, opts) => html`<div class="o-pay"><span class="o-pay-label">${title}</span><div class="o-radios is-row">${opts.map((o) => radioCard({ name: key, value: o.value, checked: d[key] === o.value, label: o.label, disabled: off || o.disabled, tip: o.tip, action: 'os.pay' }))}</div>${key === 'payTake' && d.payTake === 'later' ? html`<span class="o-risk">${ui.icon('alert', 14)}미방문 위험</span>` : ''}</div>`;
       const q3 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>손님은 언제 결제하나요?</h3>
         ${d.eat ? payRow('payEat', '먹고가기', d.mode === 'pickup'
-          ? [{ value: 'now', label: '주문할 때 결제' }, { value: 'later', label: '나중에 결제', disabled: true, tip: '주문하고 직접 받는 매장의 먹고가기 나중에 결제는 정하는 중이에요' }]
+          ? [{ value: 'now', label: '주문할 때 결제' }, { value: 'later', label: '나갈 때 계산' }]
           : [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산' }]) : ''}
         ${d.take ? payRow('payTake', '포장', [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '받아 갈 때 결제' }]) : ''}
       </div>`;
@@ -101,7 +101,7 @@
         const d = S.d;
         d.mode = v;
         if (v === 'table') { d.eat = true; }
-        if (v === 'pickup') { d.payEat = 'now'; if (contracted()) d.payTake = d.payTake || 'now'; if (!d.eat && !d.take) d.take = true; }
+        if (v === 'pickup') { if (contracted()) d.payEat = d.payEat || 'now'; if (contracted()) d.payTake = d.payTake || 'now'; if (!d.eat && !d.take) d.take = true; }
         if (v === 'menu') { d.eat = false; d.take = false; }
         if (v !== 'menu' && !d.eat && !d.take) d.eat = true;
         delete S.err.kind; App.dirty = changed(); App.render();
@@ -109,6 +109,10 @@
       'os.chk': (el, v) => { S.d[el.id === 'os-eat' ? 'eat' : 'take'] = v; delete S.err.kind; App.dirty = changed(); App.render(); },
       'os.pay': async (el, v) => {
         const key = el.name;
+        if (key === 'payEat' && v === 'later' && S.d.mode === 'pickup') {
+          const ok = await App.modal({ title: '먹고가기를 나갈 때 계산으로 바꿀까요?', body: '손님이 계산하지 않고 나가면 그 손해는 매장이 부담해요. 주문 받는 곳에는 미결제 주문으로 보여요', ok: '나갈 때 계산으로 바꾸기', cancel: '그대로 두기' });
+          if (!ok) return App.render();
+        }
         if (key === 'payTake' && v === 'later') {
           const ok = await App.modal({ title: '포장을 받아 갈 때 결제로 바꿀까요?', body: '손님이 오지 않으면 그 손해는 매장이 부담해요. 주문 받는 곳에는 미결제 주문으로 보이고, 주문 완료 알림톡에 받아 갈 때 결제 안내가 들어가요', ok: '받아 갈 때 결제로 바꾸기', cancel: '그대로 두기' });
           if (!ok) return App.render();
