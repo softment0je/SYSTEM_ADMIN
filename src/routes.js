@@ -3,6 +3,7 @@
   const R = App.route;
   R('/dashboard', 'dashboard');
   R('/stores', 'storeList');
+  R('/no-orders', 'noOrders');
   R('/stores/new', 'storeNew');
   R('/stores/:code/:tab?', 'storeDetail');
   R('/applications', 'applications');

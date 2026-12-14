@@ -22,7 +22,7 @@
       ['stores', '결제 링크 보낸 뒤 3일 지나도 미결제 매장', st.filter(App.payTodo['결제 링크 3일 미결제']).length, '#/stores?chip=' + encodeURIComponent('결제 링크 3일 미결제')],
       ['stores', '결제 실패 매장', st.filter((s) => s.payStatus === '결제 실패').length, '#/stores?chip=' + encodeURIComponent('결제 실패')],
       ['stores', '설치 미완료 매장', st.filter((s) => !s.installDate && s.serviceStatus !== '해지').length, '#/stores?chip=' + encodeURIComponent('설치 미완료')],
-      ['stores', '설치 뒤 미주문 매장', st.filter((s) => !!s.installDate && s.stages[7] === 'wait').length, '#/stores?chip=' + encodeURIComponent('미주문')],
+      ['noOrders', '설치 뒤 7일 미주문 매장', st.filter((s) => App.noOrder.d7(s)).length, '#/no-orders'],
       ['stores', '계약 만료 매장', st.filter((s) => App.contractExpired(s)).length, '#/stores?chip=' + encodeURIComponent('계약 만료')],
     /* 지자체 무료 기간 종료 안내는 해당 매장이 있을 때만 보인다 */
     ].filter(([k, label, n]) => App.can(k) && (n || !label.startsWith('지자체')));

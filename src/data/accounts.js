@@ -3,12 +3,12 @@
    메뉴마다 'edit'(고치기), 'view'(보기만), 없음(메뉴 안 보임) 셋 중 하나를 준다
    feeAdmin: 수수료 정책을 걸고 고칠 수 있음. docs: 가입 서류를 열람할 수 있음(보기는 열람 사유를 고른 뒤) */
 (function () {
-  const ALL = ['stores', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'usage', 'billing', 'fees', 'orders', 'orderErrors', 'sales', 'settleCal', 'settlements', 'notices', 'members', 'benefits', 'accounts', 'dev'];
+  const ALL = ['stores', 'noOrders', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'usage', 'billing', 'fees', 'orders', 'orderErrors', 'sales', 'settleCal', 'settlements', 'notices', 'members', 'benefits', 'accounts', 'dev'];
   App.data.menuKeys = ALL;
   const perms = (edit, view) => Object.fromEntries([...edit.map((k) => [k, 'edit']), ...view.map((k) => [k, 'view'])]);
   App.data.roles = [
     { id: 'admin', name: '관리자', menus: perms(ALL, []), feeAdmin: true, docs: true },
-    { id: 'ops', name: '서비스운영', menus: perms(['stores', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'orders', 'orderErrors', 'notices', 'members', 'benefits'], ['usage', 'billing', 'fees', 'sales', 'settleCal', 'settlements']), feeAdmin: false, docs: true },
+    { id: 'ops', name: '서비스운영', menus: perms(['stores', 'noOrders', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'orders', 'orderErrors', 'notices', 'members', 'benefits'], ['usage', 'billing', 'fees', 'sales', 'settleCal', 'settlements']), feeAdmin: false, docs: true },
     { id: 'fin', name: '정산', menus: perms(['usage', 'billing', 'fees', 'sales', 'settleCal', 'settlements'], ['stores', 'applications', 'companies', 'brands', 'agencies', 'orders', 'orderErrors', 'notices']), feeAdmin: false, docs: true },
   ];
   App.data.accounts = [

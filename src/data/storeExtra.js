@@ -126,11 +126,23 @@
     logs.push({ kind: '상담', at: at(created), text: pick(['테이블 수와 운영 형태를 상담했어요', '먹고가기/포장하기를 같이 쓰는 방법을 안내했어요', 'POS 연동 여부를 확인했어요']), by: pick(STAFF) });
     if (s.installDate) logs.push({ kind: '상태 변경', at: at(s.installDate), text: '설치 완료로 처리했어요', by: pick(STAFF) });
     if (r() < 0.5) logs.push({ kind: '연락 기록', at: at(App.addDays(created, int(2, 20))), text: pick(['메뉴 사진 등록 방법을 전화로 안내했어요', '사장님이 부재중이라 문자를 남겼어요', '주문 화면 검수 결과를 공유했어요']), by: pick(STAFF) });
-    if (r() < 0.3) logs.push({ kind: '특이사항', at: at(App.addDays(created, int(5, 30))), text: pick(['주말 저녁에만 통화할 수 있어요', '2층 테이블은 QR카드를 벽에 붙여요', '대표자와 실제 운영자가 달라요']), by: pick(STAFF) });
+    if (r() < 0.3) logs.push({ kind: '특이사항', cat: pick(['일반', '운영', '설치·교육', '요청사항']), at: at(App.addDays(created, int(5, 30))), text: pick(['주말 저녁에만 통화할 수 있어요', '2층 테이블은 QR카드를 벽에 붙여요', '대표자와 실제 운영자가 달라요']), by: pick(STAFF) });
     if (r() < 0.35) logs.push({ kind: '보낸 메시지', at: at(App.addDays(created, int(1, 10))), text: pick(['설치 일정 안내 알림톡을 보냈어요', '결제수단 등록 안내 알림톡을 보냈어요']), by: '자동 발송' });
     if (r() < 0.12) logs.push({ kind: '수정', at: at(App.addDays(created, int(5, 30))), text: '연락 가능 시간을 고쳤어요', by: pick(STAFF) });
     if (s.payStatus === '결제 실패') logs.push({ kind: '상태 변경', at: at(s.failedOn), text: '이용료가 결제되지 않아 새 주문 받기를 멈췄어요', by: '자동 처리' });
     s.logs = logs.map((l) => ({ id: 'L' + logSeq++, ...l })).sort((a, b) => (a.at < b.at ? 1 : -1));
+
+    /* 첫 주문일과 아웃콜 기록 (QR-108 미주문 매장, 2026-12-14 결정) */
+    s.firstOrderAt = s.installDate && s.stages[7] === 'done' ? App.addDays(s.installDate, r() < 0.85 ? int(0, 5) : r() < 0.6 ? int(8, 25) : int(31, 40)) : null;
+    if (s.firstOrderAt && s.firstOrderAt > App.TODAY) s.firstOrderAt = App.TODAY;
+    s.outcalls = [];
+    if (s.installDate && App.diffDays(s.installDate, App.TODAY) >= 7 && (!s.firstOrderAt || App.diffDays(s.installDate, s.firstOrderAt) >= 7) && r() < 0.55) {
+      const n = int(1, 3);
+      for (let i = 0; i < n; i++) {
+        const result = i < n - 1 ? '부재중' : pick(['부재중', '재통화 예정', '안내 완료', '사용 거부']);
+        s.outcalls.push({ at: at(App.addDays(s.installDate, 7 + i * 2)), result, reason: result === '부재중' ? '' : pick(['사용 방법을 모름', '손님 이용 적음', '설치·기기 문제', '매장 사정(휴업 등)']), text: result === '부재중' ? '전화를 받지 않으셨어요' : pick(['메뉴 등록과 QR 사용 방법을 다시 안내했어요', '이번 주 안에 다시 연락드리기로 했어요', '손님이 아직 QR 주문에 익숙하지 않다고 하셨어요']), by: pick(STAFF) });
+      }
+    }
   });
 
   /* 영업 상태는 이용 상태와 무관하다. 이용 중인 매장 일부를 오늘 마감으로 둔다 */

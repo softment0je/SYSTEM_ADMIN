@@ -54,7 +54,7 @@
 
     const installed = stages[6] === 'done';
     let installDate = null;
-    if (installed) installDate = stages[7] === 'wait' ? App.addDays(App.TODAY, -int(1, 25)) : App.addDays('2025-02-03', int(0, 640));
+    if (installed) installDate = stages[7] === 'wait' ? App.addDays(App.TODAY, -int(1, 45)) : App.addDays('2025-02-03', int(0, 640));
     /* 해지 여부와 영업 상태는 따로 본다. 영업 상태는 사장님이 그날 거는 개점/영업 시간 중 잠시 주문을 받지 않음/마감 표시다 (2026-12-08) */
     const life = installed ? weighted([['이용', 86], ['쉼', 6], ['해지', 8]]) : '이용';
     const churned = life === '해지';

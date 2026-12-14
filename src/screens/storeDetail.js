@@ -8,6 +8,8 @@
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
+  /* 특이사항 분류 (QR-108, 2026-12-14 결정). 직접 남긴 기록만 남긴 사람이 지울 수 있고, 시스템 기록은 지우지 않는다 */
+  const NOTE_CATS = ['일반', '운영', '설치·교육', '장애·오류', '요청사항', '기타'];
   const PENDING_TIP = '정해야 할 업무 규칙이라 아직 열지 않았어요';
 
   const store = () => App.storeBy(S.code);
@@ -542,7 +544,7 @@
     const rows = S.logKind === '전체' ? all : all.filter((l) => l.kind === S.logKind);
     const editor = S.logNew
       ? html`<div class="inline-edit" style="margin-top:0;padding-top:0;border-top:0;margin-bottom:var(--sp-16)"><div class="inline-edit-head"><h3>기록 추가</h3><div class="btn-group">${ui.button({ label: '취소', action: 'logCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'logSave' })}</div></div><div class="inline-fields">
-          ${ui.field({ label: '구분', forId: 'log-kind', control: ui.select({ id: 'log-kind', value: S.logNew.kind, w: 's', on: 'logNew', options: MANUAL_KINDS }) })}
+          <div class="inline-fields">${ui.field({ label: '구분', forId: 'log-kind', control: ui.select({ id: 'log-kind', value: S.logNew.kind, w: 's', on: 'logNew', options: MANUAL_KINDS }) })}${S.logNew.kind === '특이사항' ? ui.field({ label: '분류', forId: 'log-cat', control: ui.select({ id: 'log-cat', value: S.logNew.cat, w: 's', on: 'logNew', options: NOTE_CATS }) }) : ''}</div>
           ${ui.field({ label: '내용', forId: 'log-text', control: ui.textarea({ id: 'log-text', value: S.logNew.text, rows: 3, w: 'xl', max: 500, on: 'logNew' }), error: S.errors.logText })}
         </div></div>`
       : '';
@@ -554,7 +556,7 @@
     };
     return ui.panel({
       title: '매장 이력',
-      tip: ['기록은 지우지 않아요', '고칠 때는 고친 사람 및 일시를 남겨요'],
+      tip: ['직접 남긴 기록은 남긴 사람이 고치거나 지울 수 있어요', '고칠 때는 고친 사람 및 일시를 남겨요', '상태 변경처럼 저절로 남은 기록은 지우지 않아요'],
       actions: ui.button({ label: '기록 추가', icon: 'plus', action: 'logOpen', disabled: !!S.logNew }),
       flush: true,
       body: html`<div style="padding:var(--sp-16) var(--sp-24) 0">${editor}${ui.chips({ items: LOG_KINDS, active: S.logKind, action: 'logKind', counts })}</div><div style="margin-top:var(--sp-12)">${ui.table({
@@ -562,10 +564,10 @@
         empty: ui.empty({ text: '이 구분의 기록이 없어요. 다른 구분을 고르거나 기록을 추가해 주세요' }),
         columns: [
           { key: 'at', label: '일시', width: 184, tnum: true, render: (l) => fmt.dt(l.at) },
-          { key: 'kind', label: '구분', width: 112, render: (l) => ui.badge(l.kind) },
+          { key: 'kind', label: '구분', width: 168, render: (l) => html`${ui.badge(l.kind)}${l.cat ? html` <span class="sub">${l.cat}</span>` : ''}` },
           { key: 'text', label: '내용', width: 480, render: textCell },
           { key: 'by', label: '남긴 사람', width: 112 },
-          { key: 'act', label: '', width: 80, render: (l) => (MANUAL_KINDS.includes(l.kind) && !S.logEdit ? ui.button({ label: '수정', size: 'sm', variant: 'ghost', action: 'logEdit', value: l.id }) : '') },
+          { key: 'act', label: '', width: 120, render: (l) => (MANUAL_KINDS.includes(l.kind) && !S.logEdit && l.by === App.me().name ? html`<div class="btn-group">${ui.button({ label: '수정', size: 'sm', variant: 'ghost', action: 'logEdit', value: l.id })}${ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'logDel', value: l.id })}</div>` : '') },
         ],
         rowClass: () => 'wrap-row',
       })}</div>`,
@@ -612,7 +614,7 @@
         ? html`<div class="alert-line">${App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: '링크 다시 보내기', size: 'sm', action: 'repay' })}</div>`
         : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
-      return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
+      return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
     actions: {
       lgOpen: () => { const s = App.storeBy(S.code); S.login = { list: App.loginKindsOf(s).slice(), reason: '' }; S.errors = {}; App.render(); },
@@ -1050,15 +1052,23 @@
         App.render();
       },
       logKind: (el, v) => { S.logKind = v; App.render(); },
-      logOpen: () => { S.logNew = { kind: '상담', text: '' }; App.render(); },
+      logOpen: () => { S.logNew = { kind: '특이사항', cat: '일반', text: '' }; App.render(); },
       logCancel: () => { S.logNew = null; delete S.errors.logText; App.dirty = false; App.render(); },
-      logNew: (el, v) => { S.logNew[el.id === 'log-kind' ? 'kind' : 'text'] = v; delete S.errors.logText; App.dirty = true; if (el.id === 'log-kind') App.render(); },
+      logNew: (el, v) => { S.logNew[{ 'log-kind': 'kind', 'log-cat': 'cat' }[el.id] || 'text'] = v; delete S.errors.logText; App.dirty = true; if (el.id !== 'log-text') App.render(); },
       logSave: () => {
         if (!S.logNew.text.trim()) { S.errors.logText = '내용을 넣어 주세요'; return App.render(); }
         App.addLog(store(), S.logNew.kind, S.logNew.text.trim());
+        if (S.logNew.kind === '특이사항') store().logs[0].cat = S.logNew.cat || '일반';
         S.logNew = null; App.dirty = false;
         App.toast('기록을 남겼어요');
         App.render();
+      },
+      logDel: async (el, id) => {
+        const s = store();
+        const ok = await App.modal({ title: '이 기록을 삭제할까요?', body: '매장 이력에서 사라지고 되돌릴 수 없어요', ok: '삭제', irreversible: true });
+        if (!ok) return;
+        s.logs = s.logs.filter((l) => l.id !== id);
+        App.toast('기록을 삭제했어요'); App.render();
       },
       logEdit: (el, id) => { const l = store().logs.find((x) => x.id === id); S.logEdit = { id, text: l.text }; App.render(); },
       logEditText: (el, v) => { S.logEdit.text = v; App.dirty = true; },
