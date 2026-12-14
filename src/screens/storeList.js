@@ -23,6 +23,8 @@
     '설치 미완료': (s) => !s.installDate,
     미주문: (s) => !!s.installDate && s.stages[7] === 'wait',
     '계약 만료': (s) => App.contractExpired(s),
+    /* 대시보드 결제 할 일에서 들어올 때만 칩 줄에 붙는다 */
+    ...App.payTodo,
   };
 
   /* 매장식별코드, 기업, 브랜드명, 매장명 네 열은 고정해 좌우로 넘겨도 어느 매장인지 보인다. 이 넷은 숨길 수 없다
@@ -153,7 +155,8 @@
     },
     render(ctx) {
       const base = App.viewRows(ctx, filtered());
-      const counts = Object.fromEntries(CHIPS.map((c) => [c, base.filter(CHIP_TEST[c]).length]));
+      const chipItems = CHIPS.includes(S.chip) ? CHIPS : [...CHIPS, S.chip];
+      const counts = Object.fromEntries(chipItems.map((c) => [c, base.filter(CHIP_TEST[c]).length]));
       const rows = base.filter(CHIP_TEST[S.chip]);
       const size = App.pageSize('stores', PAGE);
       const pg = App.paginate(App.presort('매장 목록', rows), S.page, size);
@@ -167,7 +170,7 @@
       return html`<div class="page">
         ${ui.pageHead({ title: '매장 목록', actions: ui.button({ label: '매장 등록', icon: 'plus', variant: 'primary', href: '#/stores/new', disabled: !App.canEdit('stores'), why: '편집 권한이 있는 계정만 쓸 수 있어요' }) })}
         ${searchPanel()}
-        <div class="list-bar">${ui.chips({ items: CHIPS, active: S.chip, action: 'chip', counts })}${columnPicker()}</div>
+        <div class="list-bar">${ui.chips({ items: chipItems, active: S.chip, action: 'chip', counts })}${columnPicker()}</div>
         ${ui.tableCard({
           key: 'stores',
           viewport: true,

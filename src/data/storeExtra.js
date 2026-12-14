@@ -136,8 +136,21 @@
 
   /* 전환 매장 유예: 계약을 마친 전환 매장은 graceEnd(2027-01-31)까지 첫 결제가 안 돼도 새 주문을 막지 않는다 (결정 51) */
   App.convGrace = (s) => !!s.conv && !!s.conv.signedAt && App.TODAY <= s.conv.graceEnd;
-  App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패').reduce((t, b) => t + b.amount, 0);
-  App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패') || null;
+  /* 결제 실패 즉시 차단은 B2C(브랜드 QR오더) 매장만. B2B는 막지 않는다 (2026-12-14 결정) */
+  App.isB2C = (s) => s.brandId === 'b0';
+  App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s);
+  /* 결제 안내 경로: B2C 알림톡, B2B 이메일 */
+  App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : '이메일');
+  /* 결제 링크는 결제 실패 즉시 자동으로 한 번 보낸다. 운영팀은 다시 보내기만 한다 */
+  /* 대시보드 결제 할 일 (2026-12-14 결정) */
+  App.payTodo = {
+    '오늘 결제 실패': (s) => s.payStatus === '결제 실패' && s.failedOn === App.TODAY,
+    '카드 미등록 결제 7일 안': (s) => s.billingType === '구독형' && App.company(App.brand(s.brandId).companyId).billing !== '기업 일괄 청구' && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0 && App.diffDays(App.TODAY, s.nextPay) <= 7,
+    '결제 링크 3일 미결제': (s) => { const l = App.payLinkOf(s); return !!l && App.diffDays(l.sentOn, App.TODAY) >= 3; },
+  };
+  App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));
+  App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패' && b.status !== '면제').reduce((t, b) => t + b.amount, 0);
+  App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패' && b.status !== '면제') || null;
   App.addLog = (s, kind, text) => { s.logs.unshift({ id: 'L' + logSeq++, kind, at: App.nowStamp(), text, by: App.me().name }); };
   App.nextLogId = () => 'L' + logSeq++;
   App.nextBillId = () => 'B' + String(billSeq++).padStart(6, '0');
