@@ -1,4 +1,4 @@
-/* 공지사항(읽기만), 1:1 문의, 혜택 및 리뷰 자리
+/* 공지사항(읽기만), 혜택 및 리뷰 자리. 1:1 문의는 없앰 (2026-12-14)
    공지는 관리자사이트에서 사장님 또는 모두에게 게시한 것만 보인다
    쿠폰, 스탬프 및 포인트, 멤버십, 리뷰는 기준서에서 '세부 기획에서 정함'이라 자리만 둔다 */
 (function () {
@@ -39,68 +39,6 @@
       return O.page({ title: '공지사항', lines: false, body: ui.tableCard({ toolbar: ui.chips({ items: cats, active: N.cat, action: 'nt.cat', counts }), table, total: list.length, page: pg.page, pages: pg.pages, pageAction: 'nt.page', key: 'notices' }) });
     },
     actions: { 'nt.cat': (el, v) => { N.cat = v; N.page = 1; App.render(); }, 'nt.page': (el, v) => { N.page = Number(v); App.render(); } },
-  };
-
-  /* ---------- 1:1 문의 ---------- */
-  const KINDS = ['이용료 및 결제', '주문 및 매출', '정산', '메뉴 및 주문 화면', 'QR카드', '주문접수앱', '해지', '기타'];
-  const Q = { form: null, open: null };
-  App.screens.inquiry = {
-    title: '1:1 문의',
-    onEnter() { Q.form = null; Q.open = null; },
-    render() {
-      const list = O.st.inquiries;
-      const table = ui.table({
-        label: '1:1 문의',
-        columns: [
-          { key: 'at', label: '문의일', width: 144, tnum: true, render: (x) => fmt.dt(x.at) },
-          { key: 'kind', label: '분류', width: 144 },
-          { key: 'title', label: '제목', width: 280, grow: true, render: (x) => html`<button type="button" class="cell-link" data-action="iq.open" data-value="${x.id}">${x.title}</button>` },
-          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, x.status === '답변 완료' ? 'ok' : 'warn') },
-        ],
-        rows: list,
-        empty: ui.empty({ text: '궁금한 점을 남기면 답변을 여기서 볼 수 있어요. 급한 일은 고객센터 카카오톡으로 바로 물어볼 수 있어요' }),
-      });
-      const f = Q.form;
-      const form = !f ? '' : ui.panel({
-        title: '문의 남기기',
-        actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'iq.close' })}${ui.button({ label: '문의 남기기', size: 'sm', variant: 'primary', action: 'iq.save' })}`,
-        body: html`<div class="o-form">
-          ${ui.field({ label: '분류', forId: 'iq-kind', control: ui.select({ id: 'iq-kind', value: f.kind, options: KINDS, placeholder: '분류 선택', w: 'm', on: 'iq.f', bad: !!f.err.kind }), error: f.err.kind })}
-          ${ui.field({ label: '제목', forId: 'iq-title', control: ui.input({ id: 'iq-title', value: f.title, w: 'xl', max: 50, on: 'iq.f', bad: !!f.err.title }), error: f.err.title })}
-          ${ui.field({ label: '내용', forId: 'iq-body', control: ui.textarea({ id: 'iq-body', value: f.body, rows: 6, w: 'xl', max: 1000, on: 'iq.f', label: '내용' }), error: f.err.body })}
-          <p class="o-help">답변은 이 화면/카카오 알림톡으로 받을 수 있어요</p>
-        </div>`,
-      });
-      const o = Q.open && list.find((x) => x.id === Q.open);
-      const view = !o ? '' : ui.panel({
-        title: o.title, actions: ui.button({ label: '닫기', size: 'sm', action: 'iq.hide' }),
-        body: html`${ui.kv([{ label: '분류', value: o.kind }, { label: '문의일', value: fmt.dt(o.at), num: true }, { label: '상태', value: ui.badge(o.status, o.status === '답변 완료' ? 'ok' : 'warn') }], 3)}<p class="o-pre">${o.body}</p>${o.answer ? html`<h3 class="sub-title">답변</h3><p class="o-pre">${o.answer}</p>` : html`<p class="o-help">답변을 준비하고 있어요</p>`}`,
-      });
-      return O.page({
-        title: '1:1 문의',
-        actions: f ? '' : ui.button({ label: '문의 남기기', icon: 'plus', variant: 'primary', action: 'iq.new' }),
-        body: html`${form}${view}${ui.tableCard({ table, total: list.length, key: 'inq' })}`,
-      });
-    },
-    actions: {
-      'iq.new': () => { Q.form = { kind: '', title: '', body: '', err: {} }; Q.open = null; App.dirty = true; App.render(); },
-      'iq.close': () => { Q.form = null; App.dirty = false; App.render(); },
-      'iq.f': (el, v) => { const k = el.id.slice(3); Q.form[k] = v; delete Q.form.err[k]; if (k === 'kind') App.render(); },
-      'iq.save': () => {
-        const f = Q.form;
-        f.err = {};
-        if (!f.kind) f.err.kind = '분류를 골라 주세요';
-        if (!f.title.trim()) f.err.title = '제목을 넣어 주세요';
-        if (!f.body.trim()) f.err.body = '내용을 넣어 주세요';
-        if (Object.keys(f.err).length) return App.render();
-        O.st.inquiries.unshift({ id: 'IQ' + Date.now(), at: App.nowStamp(), kind: f.kind, title: f.title.trim(), body: f.body.trim(), status: '답변 대기', answer: null });
-        O.save();
-        O.log('상담', `사장님이 1:1 문의를 남겼어요 (${f.kind}: ${f.title.trim()})`);
-        Q.form = null; App.dirty = false; App.toast('문의를 남겼어요'); App.render();
-      },
-      'iq.open': (el, id) => { Q.open = id; Q.form = null; App.render(); },
-      'iq.hide': () => { Q.open = null; App.render(); },
-    },
   };
 
   /* ---------- 혜택 및 리뷰: 세부 기획 전 ---------- */

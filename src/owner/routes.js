@@ -31,7 +31,7 @@
   R('/benefit/membership', 'membership');
   R('/benefit/review', 'review');
   R('/notices/:id?', 'notices');
-  R('/inquiry', 'inquiry');
+  R('/inquiry', 'notices'); /* 예전 주소. 1:1 문의는 없앰 */
   R('/me', 'me');
   O.resolve();
   if (O.code) O.load();
