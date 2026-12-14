@@ -123,6 +123,7 @@
       basic = html`<div class="form-grid">
         ${ui.formRow({ label: '매장명', forId: 'sd-name', control: ui.input({ id: 'sd-name', value: d.name, w: 'l', max: 30, on: 'draft', bad: !!e.name }), error: e.name })}
         ${ui.formRow({ label: '사업자등록번호', tip: ['매출구간 파일을 대조하는 번호예요', '고치면 다음 대조부터 새 번호로 맞춰요. 지난 대조 및 수수료는 그대로예요'], forId: 'sd-bizNo', control: ui.input({ id: 'sd-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'draft', bad: !!e.bizNo }), error: e.bizNo })}
+        ${ui.formRow({ label: '종사업장번호', forId: 'sd-subBizNo', control: ui.input({ id: 'sd-subBizNo', value: d.subBizNo, w: 's', max: 4, on: 'draft', bad: !!e.subBizNo }), error: e.subBizNo })}
         ${d.bizNo !== s.bizNo ? ui.formRow({ label: '고치는 사유', forId: 'sd-bizReason', control: ui.input({ id: 'sd-bizReason', value: d.bizReason, w: 'xl', max: 100, on: 'draft', bad: !!e.bizReason }), error: e.bizReason }) : ''}
         ${ui.formRow({ label: '대표자', forId: 'sd-owner', control: ui.input({ id: 'sd-owner', value: d.owner, w: 's', max: 20, on: 'draft', bad: !!e.owner }), error: e.owner })}
         ${ui.formRow({ label: '연락처', forId: 'sd-phone', control: ui.input({ id: 'sd-phone', value: d.phone, w: 's', max: 13, on: 'draft', bad: !!e.phone }), error: e.phone })}
@@ -132,7 +133,7 @@
       </div>`;
     } else {
       basic = ui.kv([
-        { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '대표자', value: s.owner },
+        { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '종사업장번호', value: s.subBizNo || '없음', num: true }, { label: '대표자', value: s.owner },
         { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
         { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입할 때 정한 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
       ], 4);
@@ -192,7 +193,7 @@
     /* 설치 완료는 운영 형태 및 요금제(구독형)를 정한 이용 중 매장만 한다 (2026-12-08 결정) */
     const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
     const fd = App.freeDaysOf(s);
-    const freeText = installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
+    const freeText = fd.days === 0 ? `없음 (${fd.src})` : installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
     const install = ui.panel({
       title: '설치',
       tip: ['설치일은 운영팀이 설치 완료로 처리한 날이에요', '배송 완료만으로는 설치 완료가 되지 않아요', '설치일이 무료 기간 시작일이자 사용 정착 관리 기준일이에요'],
@@ -450,7 +451,7 @@
           { label: '다음 결제일', value: s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: ui.badge(s.payStatus) },
-          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
+          { label: '무료 기간', value: s.conv ? `적용 안 함 (${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : fd.days === 0 ? `없음 (${fd.first ? `같은 사업자로 먼저 연 ${fd.first.name}` : fd.src})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
         ], 3)}${freeEdit}`,
       }));
     } else if (t === '수수료형') {
@@ -567,7 +568,7 @@
           ${ui.button({ label: '해지 접수', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? (App.convGrace(s) ? '밀린 첫 이용료를 결제한 뒤 해지를 접수할 수 있어요' : '결제 실패 매장은 새 주문을 받지 않고 있어요. 재결제하면 다시 주문을 받아요') : s.serviceStatus === '해지 예약' ? '이미 해지를 접수했어요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지를 접수해요' : '계약 종료일이 지난 매장이에요' })}`,
       });
       const summary = html`<div class="summary">${[
-        ['매장식별코드', s.code], ['사업자등록번호', s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
+        ['매장식별코드', s.code], ['사업자등록번호', s.subBizNo ? `${s.bizNo} (종사업장 ${s.subBizNo})` : s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
         ['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-'],
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const alert = s.payStatus === '결제 실패' && tab !== 'fee'
@@ -610,7 +611,7 @@
           const orig = { brandId: s.brandId, billingType: s.billingType, cls: s.cls, payTiming: s.payTiming || '', attr: attrKey(s), manageOrg: s.manageOrg };
           startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
         }
-        if (key === 'basic') startEdit('basic', { bizNo: s.bizNo, bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
+        if (key === 'basic') startEdit('basic', { bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
@@ -741,8 +742,9 @@
           const bizChanged = d.bizNo !== s.bizNo;
           if (bizChanged && !/^\d{3}-\d{2}-\d{5}$/.test(d.bizNo)) S.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
           if (bizChanged && !d.bizReason.trim()) S.errors.bizReason = '고치는 사유를 넣어 주세요';
+          if (d.subBizNo && !/^\d{4}$/.test(d.subBizNo)) S.errors.subBizNo = '4자리 숫자로 넣어 주세요';
           if (Object.keys(S.errors).length) return App.render();
-          const LABEL = { name: '매장명', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
+          const LABEL = { name: '매장명', subBizNo: '종사업장번호', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
           const changed = Object.keys(LABEL).filter((k) => d[k] !== (s[k] ?? ''));
           changed.forEach((k) => { s[k] = d[k]; });
           if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
@@ -797,7 +799,7 @@
       },
       install: async () => {
         const s = store();
-        const ok = await App.modal({ title: '설치 완료로 처리할까요?', body: `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 ${App.freeDaysOf(store()).label} 무료 기간을 시작해요`, ok: '설치 완료 처리', irreversible: true });
+        const ok = await App.modal({ title: '설치 완료로 처리할까요?', body: App.freeDaysOf(store()).days === 0 ? `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 첫 이용료를 결제해요. 같은 사업자등록번호로 먼저 연 매장이 있어 무료 기간이 없어요` : `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 ${App.freeDaysOf(store()).label} 무료 기간을 시작해요`, ok: '설치 완료 처리', irreversible: true });
         if (!ok) return;
         s.installDate = App.TODAY;
         s.stages[6] = 'done';

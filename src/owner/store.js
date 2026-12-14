@@ -49,6 +49,7 @@
         { label: '매장식별코드', value: s.code, num: true },
         { label: '등록한 매장명', value: s.name },
         { label: '사업자등록번호', value: s.bizNo, num: true, tip: '사업자등록번호/대표자는 고객센터에 요청해 바꿀 수 있어요' },
+        ...(s.subBizNo ? [{ label: '종사업장번호', value: s.subBizNo, num: true }] : []),
         { label: '대표자', value: s.owner },
         { label: '소속 브랜드', value: App.brand(s.brandId).name },
         { label: '가입일', value: fmt.date(s.createdAt), num: true },

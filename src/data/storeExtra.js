@@ -23,9 +23,24 @@
     if (n.length !== 10) return [];
     return D.stores.filter((s) => s.code !== except && s.bizNo.replace(/\D/g, '') === n);
   };
+  /* 같은 사업자등록번호로 먼저 연 매장. 설치일이 이른 매장이 먼저, 둘 다 설치 전이면 매장식별코드 순 */
+  App.firstOfBiz = (s) => {
+    const key = (x) => (x.installDate || '9999') + x.code;
+    return App.sameBiz(s.bizNo, s.code).filter((x) => key(x) < key(s)).sort((a, b) => (key(a) < key(b) ? -1 : 1))[0] || null;
+  };
+  /* 화면 확인용: 같은 사업자등록번호로 두 매장을 연 사장님. 두 번째 매장은 종사업장번호가 있고 무료 기간이 없다 (2026-12-14 결정 52, 53) */
+  (() => {
+    const pick = D.stores.filter((s) => s.brandId === 'b0' && s.installDate && s.billingType === '구독형' && !s.conv && !s.gov && !s.churned && s.payStatus !== '결제 실패');
+    const a = pick.find((s) => s.installDate < App.addMonths(App.TODAY, -6));
+    const b = pick.find((s) => s !== a && s.installDate > App.addDays(App.TODAY, -25));
+    if (!a || !b) return;
+    a.name = a.signName = '소담분식 본점'; a.bizNo = '123-45-67890'; a.subBizNo = '';
+    b.name = b.signName = '소담분식 2호점'; b.bizNo = '123-45-67890'; b.subBizNo = '0001'; b.owner = a.owner; b.phone = a.phone;
+  })();
+  App.subLabel = (s) => (s.subBizNo ? `종사업장 ${s.subBizNo}` : '');
   App.sameBizMsg = (list, tail) => {
     if (!list.length) return '';
-    const names = list.slice(0, 3).map((s) => `${s.name}(${s.serviceStatus || '이용 중'})`).join(', ') + (list.length > 3 ? ` 외 ${list.length - 3}곳` : '');
+    const names = list.slice(0, 3).map((s) => `${s.name}(${[App.subLabel(s), s.serviceStatus || '이용 중'].filter(Boolean).join(', ')})`).join(', ') + (list.length > 3 ? ` 외 ${list.length - 3}곳` : '');
     const churned = list.some((s) => s.serviceStatus === '해지');
     return App.ui.msg(`같은 사업자등록번호로 등록한 매장이 ${list.length}곳 있어요: ${names}. ${tail}${churned ? ' 해지한 매장을 다시 여는 경우라면 무료 기간을 주지 않아요' : ''}`, 'info');
   };
@@ -82,7 +97,9 @@
     const bills = [];
     if (s.billingType === '구독형' && s.installDate) {
       const closedAt = s.churned ? App.addDays(s.installDate, Math.max(40, int(40, App.diffDays(s.installDate, App.TODAY)))) : null;
-      let k = 1;
+      const noFree = App.freeDaysOf(s).days === 0;
+      if (noFree && s.payStatus === '무료 기간') s.payStatus = '정상';
+      let k = noFree ? 0 : 1;
       let d = App.addMonths(s.installDate, k);
       s.freeEnd = App.freeEndOf(s, s.installDate);
       while (d <= App.TODAY && (!closedAt || d <= closedAt)) {

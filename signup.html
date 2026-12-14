@@ -54,6 +54,8 @@
     .checks svg { flex: none; margin-top: 2px; color: var(--brand-600); }
     .tipbox { margin-top: 28px; }
     .gap { height: 24px; }
+    .q { font-size: 17px; font-weight: 700; margin: 0 0 12px; }
+    .opts + .f { margin-top: 20px; }
     .pay-notes { margin: 0 0 24px; }
     .gift-photo { display: block; width: 100%; border-radius: 14px; margin: 0 0 24px; }
     .spin { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 3px solid var(--line-100, #e5e8eb); border-top-color: var(--brand-600); animation: spin .8s linear infinite; }
@@ -154,7 +156,7 @@
 
   const fresh = () => ({
     step: 'who', who: '', where: '',
-    store: { storeName: '', bizNo: '', owner: '', phone: '' },
+    store: { storeName: '', bizNo: '', owner: '', phone: '', subNo: '' }, dupAns: [], subHas: [],
     account: { loginId: '', pw: '', pw2: '' },
     plan: '베이직 월 19,500원', card: { wait: false, last4: '' }, ocr: null, sheet: false,
     consult: { name: '', phone: '', org: '', period: '', count: '' },
@@ -169,7 +171,17 @@
   const PLANS = [{ name: '베이직', price: 19500, label: '베이직 월 19,500원' }];
   /* 순서: 가입 유형 → 매장 정보(사업자등록증으로 채움) → 손님 이용 방식 → 로그인 계정 → 요금제 및 카드 (2026-12-10 여섯 단계로 줄임)
      약관은 따로 한 단계로 두지 않고, 개인정보를 받기 직전 '다음'을 누를 때 아래에서 올라오는 창으로 받는다 */
-  const SELF = () => ['who', 'where', 'store', 'op', 'account', 'pay'];
+  /* 이미 등록한 사업자등록번호면 매장 정보 다음에 '매장을 하나 더 여는지'와 종사업장번호를 묻는다 (2026-12-14 결정 52, 53)
+     프로토타입은 정해 둔 번호와 이 브라우저에서 이미 가입한 번호를 등록된 번호로 본다 */
+  const REGISTERED = { '1234567890': '소담분식 본점' };
+  const regOf = (bizNo) => {
+    const n = String(bizNo || '').replace(/\D/g, '');
+    if (n.length !== 10) return null;
+    const prev = load().find((x) => x.kind === 'self' && x.store && x.store.bizNo.replace(/\D/g, '') === n);
+    return prev ? prev.store.storeName : REGISTERED[n] || null;
+  };
+  const dupBiz = () => !!regOf(S.store.bizNo);
+  const SELF = () => ['who', 'where', 'store', ...(dupBiz() ? ['dup'] : []), 'op', 'account', 'pay'];
   const docList = () => (isConsult() ? DOCS : ['사업자등록증']);
   const instant = () => true;
   let timer = null;
@@ -236,6 +248,18 @@
         ok: false, primary: { label: '파일 올리기', forFile: 'file-0' }, secondary: { label: '직접 넣기', action: 'manual' },
       };
     },
+    /* 같은 사업자등록번호로 매장을 하나 더 여는 경우: 맞는지 묻고, 종사업장번호를 받는다 */
+    dup: () => {
+      const yes = S.dupAns[0] === '네, 매장을 하나 더 열어요';
+      const more = yes ? `<div class="gap"></div><p class="q">종사업장번호가 있나요?</p>${one('subHas', [['있어요', '사업자등록증에 적힌 4자리 번호예요'], ['없어요', '같은 사업장 안에서 매장만 따로 열어요']])}${S.subHas[0] === '있어요' ? field('store', 'subNo', '종사업장번호', { mode: 'numeric', max: 4, hint: '홈택스 사업자등록증명에서도 확인할 수 있어요' }) : ''}
+        <div class="pay-notes">${checks(['같은 사업자로 먼저 연 매장이 있어 무료 기간 없이 설치한 날 첫 이용료를 내요'])}</div>` : '';
+      return {
+        title: '이미 가입한 사업자등록번호예요',
+        lead: `${esc(regOf(S.store.bizNo))}에서 쓰고 있는 번호예요. 같은 사업자로 매장을 하나 더 여는 게 맞나요?`,
+        body: one('dupAns', [['네, 매장을 하나 더 열어요', '같은 사업자로 운영하는 다른 매장이에요'], ['아니요, 번호를 다시 넣을게요', '매장 정보로 돌아가요']]) + more,
+        ok: yes && (S.subHas[0] === '없어요' || S.subHas[0] === '있어요'),
+      };
+    },
     op: () => ({ title: 'QR오더로 어떤 주문을 편하게 바꾸고 싶으세요?', lead: '가장 가까운 것 하나를 골라 주세요', body: one('ways', [['자리에서 주문받기', '손님이 테이블에서 주문하고, 나갈 때 계산해요'], ['카운터 줄 줄이기', '손님이 주문하면서 결제하고, 준비되면 불러서 드려요'], ['메뉴만 보여 주기', '주문은 지금처럼 받고, 메뉴판만 QR로 보여 줘요 (QR로는 주문 및 결제를 받지 않아요)']]), ok: S.ways.length > 0 }),
     /* 상담 신청: 누가 신청하는지에 따라 묻는 것이 다르다. 옮겨 다니는 매장 사장님은 매장 한 곳의 정보만 묻는다 */
     consult: () => {
@@ -271,7 +295,7 @@
         /* 받는 것(QR카드)을 먼저, 결제 시점을 다음, 요금제를 마지막에 보여 준다 (2026-12-10) */
         body: `<div class="gift">${GIFT}<div><b>카드를 등록하면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
           <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">
-          <div class="pay-notes">${checks(['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
+          <div class="pay-notes">${checks(dupBiz() ? ['같은 사업자로 먼저 연 매장이 있어 무료 기간이 없어요', '첫 이용료는 설치한 날 결제돼요', '그 뒤로 매달 같은 날짜에 결제돼요'] : ['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
           <div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
           ${cardRow}`,
         ok: !!c.last4,
@@ -325,7 +349,7 @@
     const rows = a.kind === 'consult'
       ? [['신청 번호', a.id], [CK(a.who) === 'store' ? '이름' : '담당자', a.consult.name], ['연락처', a.consult.phone], [ORG[CK(a.who)], a.consult.org]]
       : a.instant
-        ? [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['요금제', `${a.plan.label} (VAT 별도)`], ['결제 카드', `****${a.card}`]]
+        ? [['아이디', a.account.loginId], ['매장명', a.store.storeName], ...(a.store.subNo ? [['종사업장번호', a.store.subNo]] : []), ['요금제', `${a.plan.label} (VAT 별도)`], ['결제 카드', `****${a.card}`]]
         : [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo]];
     /* 가입을 마치면 3초 뒤 가입한 아이디로 사장님사이트에 들어간다(기준서 가입 흐름 1번). 상담 신청은 계정이 없어 관리자사이트의 이 신청으로 넘긴다 */
     const toOwner = a.kind !== 'consult';
@@ -361,6 +385,7 @@
       if (!(c.pw.length >= 8 && c.pw.length <= 20 && /[A-Za-z]/.test(c.pw) && /\d/.test(c.pw))) e.pw = '영문과 숫자를 섞어 8~20자로 넣어 주세요';
       if (c.pw2 !== c.pw) e.pw2 = '위 비밀번호와 똑같이 넣어 주세요';
     }
+    if (S.step === 'dup' && S.dupAns[0] === '네, 매장을 하나 더 열어요' && S.subHas[0] === '있어요' && !/^\d{4}$/.test(S.store.subNo)) e.subNo = '종사업장번호 4자리를 넣어 주세요';
     if (S.step === 'store') {
       const s = S.store;
       if (!s.storeName.trim()) e.storeName = '매장명을 넣어 주세요';
@@ -391,7 +416,8 @@
       id: 'AP' + String(Date.now()).slice(-7),
       kind: consult ? 'consult' : 'self',
       who: S.who, where: S.where, time: hm,
-      store: { ...S.store }, consult: { ...S.consult },
+      store: { ...S.store, subNo: dupBiz() && S.subHas[0] === '있어요' ? S.store.subNo : '' }, consult: { ...S.consult },
+      sameBiz: !consult && dupBiz() ? regOf(S.store.bizNo) : null,
       ways: [...S.ways],
       /* 비밀번호는 저장소에 남기지 않는다. 운영팀은 아이디만 본다 */
       account: consult ? null : { loginId: S.account.loginId },
@@ -415,6 +441,7 @@
     const a = t.dataset.a;
     if (a === 'one') {
       S[t.dataset.k] = [t.dataset.v];
+      if (t.dataset.k === 'dupAns' && t.dataset.v.startsWith('아니요')) { S.dupAns = []; S.subHas = []; S.store.subNo = ''; S.step = 'store'; }
     } else if (a === 'toggle') {
       const arr = S[t.dataset.k]; const v = t.dataset.v; const i = arr.indexOf(v);
       if (i >= 0) arr.splice(i, 1); else arr.push(v);
@@ -462,6 +489,7 @@
     let v = el.value;
     if (el.dataset.k === 'bizNo') v = fmtBiz(v);
     if (el.dataset.k === 'phone') v = fmtPhone(v);
+    if (el.dataset.k === 'subNo') v = v.replace(/\D/g, '').slice(0, 4);
     if (el.dataset.g === 'card' && el.dataset.k === 'no') { const d = v.replace(/\D/g, '').slice(0, 16); v = d.replace(/(\d{4})(?=\d)/g, '$1-'); }
     if (el.dataset.k === 'exp') { const d = v.replace(/\D/g, '').slice(0, 4); v = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; }
     if (el.dataset.k === 'birth') v = v.replace(/\D/g, '').slice(0, 6);
@@ -483,7 +511,7 @@
       S.docs[el.dataset.doc] = el.files[0].name;
       /* 사업자등록증 인식 흉내: 잠시 뒤 정해 둔 값으로 채운다. 휴대폰 번호는 등록증에 없어 그대로 둔다 */
       S.ocr = 'reading'; render();
-      setTimeout(() => { S.store = { ...S.store, storeName: '한결분식', owner: '김민준', bizNo: '123-45-67890' }; S.err = {}; S.ocr = 'done'; render(); }, 1200);
+      setTimeout(() => { S.store = { ...S.store, storeName: '소담분식', owner: '김민준', bizNo: '123-45-67890' }; S.err = {}; S.ocr = 'done'; render(); }, 1200);
       return;
     }
     if (el.dataset.a === 'all') {

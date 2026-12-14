@@ -345,7 +345,7 @@
       }
       const head = ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: a.storeName, badges: html`${ui.badge(a.status)}${a.hidden ? ui.badge('숨김') : ''}` });
       const summary = html`<div class="summary" style="--cols:${a.loginId ? 7 : 6}">${[
-        ['신청 번호', a.id], ['경로', a.route], ['신청일', fmt.date(a.appliedAt)], ['대표자', a.owner], ['연락처', a.phone], ['사업자등록번호', a.bizNo],
+        ['신청 번호', a.id], ['경로', a.route], ['신청일', fmt.date(a.appliedAt)], ['대표자', a.owner], ['연락처', a.phone], ['사업자등록번호', a.bizNo], ...(a.subBizNo ? [['종사업장번호', a.subBizNo]] : []),
         ...(a.loginId ? [['사장님 아이디', a.loginId]] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       if (a.consult) return html`<div class="page">${head}${summary}<div class="stack">${consultBody(a)}${historyPanel(a)}</div></div>`;
@@ -493,7 +493,7 @@
         const plan = D.plans.find((p) => p.name === d.plan);
         const [attrType, attrId] = d.salesAttr.split(':');
         const s = {
-          code, name: a.storeName, signName: a.storeName, bizNo: a.bizNo, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
+          code, name: a.storeName, signName: a.storeName, bizNo: a.bizNo, subBizNo: a.subBizNo || '', brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
           opForm: a.opForm, payTiming: a.payTiming, stages: a.stages.map((x, i) => (i === 4 ? (d.billingType !== '구독형' ? 'na' : 'wait') : x)),
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? '결제수단 등록 전' : null,
           tier: d.tier, policyId: null, overrides: {}, feePending: null,

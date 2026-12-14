@@ -155,7 +155,7 @@
     const code = App.nextStoreCode();
     const at = `${App.TODAY} ${x.time}`;
     const s = {
-      code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
+      code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, subBizNo: st.subNo || '', brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
       /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 후불로 시작하고, 카운터 줄 줄이기를 고른 매장만 선불이 필요한 매장으로 보고 주문할 때 결제 신청을 남긴다 */
       opForm, payTiming: '나중에 결제', needPrepay: opForm === '포장하기', stages: ['done', 'done', 'done', 'wait', 'done', opForm === '포장하기' ? 'wait' : 'na', 'wait', 'wait'], ways,
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,

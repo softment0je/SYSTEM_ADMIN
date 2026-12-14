@@ -38,9 +38,14 @@
   App.freeDaysOf = (s) => {
     if (s.freeDaysOwn) return { days: s.freeDaysOwn.days, label: s.freeDaysOwn.days + '일', src: '매장 직접' };
     const b = App.data.brands.find((x) => x.id === s.brandId);
+    /* 1개월 무료는 사업자등록번호마다 처음 연 매장 하나에만 준다. 두 번째 매장부터(종사업장 포함)는 무료 기간 없음 (2026-12-14 결정 52) */
+    const first = App.firstOfBiz ? App.firstOfBiz(s) : null;
+    if (first) return { days: 0, label: '없음', src: '같은 사업자 매장 있음', first };
     if (b && b.freeDays != null) return { days: b.freeDays, label: b.freeDays + '일', src: '브랜드 값' };
     return { days: null, label: App.FREE_LABEL, src: '기본값' };
   };
+  /* 설치 전 안내 문구: 무료 기간이 없으면 설치일에 첫 결제 */
+  App.freeLine = (s) => { const f = App.freeDaysOf(s); return f.days === 0 ? '무료 기간 없이 설치일에 첫 결제' : `설치일부터 ${f.label} 무료`; };
   /* 무료 기간이 끝나고 첫 결제하는 날 */
   App.freeEndOf = (s, start) => { const f = App.freeDaysOf(s); return f.days == null ? App.addMonths(start, 1) : App.addDays(start, f.days); };
   App.addDays = (d, n) => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return App.iso(t); };
