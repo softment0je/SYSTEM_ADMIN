@@ -49,7 +49,8 @@
   --r-control: 7px; /* 버튼, 입력 칸 */
   --r-card: 10px;
   --r-chip: 20px;
-  --shadow-card: 0 1px 2px rgba(22, 24, 26, .04), 0 2px 8px rgba(22, 24, 26, .045);
+  /* 흰 바탕 위에서도 상자 경계가 보이게 아주 옅은 윤곽을 함께 둔다 (2026-12-14) */
+  --shadow-card: 0 0 0 1px rgba(22, 24, 26, .07), 0 1px 3px rgba(22, 24, 26, .06), 0 4px 12px rgba(22, 24, 26, .05);
   --shadow-press: inset 0 1px 2px rgba(22, 24, 26, .16);
 
   /* 레이아웃 */

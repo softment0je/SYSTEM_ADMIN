@@ -112,7 +112,7 @@
     const f = B.pre;
     if (s.payTiming === '주문할 때 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '손님이 주문할 때 결제(선불)', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>신청을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
     if (p) {
-      return ui.panel({ title: '손님이 주문할 때 결제(선불) 신청', body: html`${ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }], 1)}<p class="o-help">서류를 확인한 뒤 전자계약서를 보내 드려요</p>${ui.button({ label: '계약 진행 문의', size: 'sm', action: 'o.cs' })}` });
+      return ui.panel({ title: '손님이 주문할 때 결제(선불) 신청', body: ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }, { label: '다음 단계', value: '서류를 확인한 뒤 전자계약서를 보내 드려요' }, { label: '문의', value: '계약 진행이 궁금하면 화면 위 고객센터 문의를 눌러 주세요' }], 1) });
     }
     return ui.panel({
       title: '손님이 주문할 때 결제(선불) 신청',
@@ -141,7 +141,7 @@
         ${c.reason === '기타(직접 입력)' ? ui.field({ label: '이유', forId: 'cn-etc', control: ui.textarea({ id: 'cn-etc', value: c.etc, rows: 3, max: 200, on: 'cn.etc', label: '해지 이유' }) }) : ''}
         ${c.err ? ui.msg(c.err) : html`<p class="o-help">${fmt.date(periodEnd(s))}까지 쓰고 끝나요</p>`}
         <div class="btn-group">${ui.button({ label: '해지 신청', variant: 'danger-line', action: 'cn.save' })}${ui.button({ label: '닫기', action: 'cn.close' })}</div>
-      </div>` : html`<p class="o-help">${why || `지금 신청하면 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요`}</p>`,
+      </div>` : ui.kv([{ label: '해지 신청', value: why || `지금 신청하면 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요` }], 1),
     });
   }
 
