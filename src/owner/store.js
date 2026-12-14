@@ -70,8 +70,8 @@
         <div class="o-inline">${ui.input({ id: 'hol-d', type: 'date', value: S.hol, w: 'm', on: 'hol.d', label: '휴무일' })}${ui.button({ label: '휴무일 추가', size: 'sm', icon: 'plus', action: 'hol.add', disabled: !S.hol })}</div>`;
 
       const doc = st.bizDoc;
-      const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${doc ? html`<b>${doc.name}</b><span>등록일 ${fmt.date(doc.at)}</span>` : html`<b>아직 올리지 않았어요</b><span>사업자등록증을 올려 주세요</span>`}</div>
-        <label class="btn btn-${doc ? 'secondary' : 'primary'} o-file">${ui.icon('upload', 16)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="doc.up"></label></div>`;
+      const docBody = html`<div class="o-doc">${ui.icon('file', 20)}<div class="o-doc-text">${O.needFix('사업자등록증') ? html`<b>다시 올려 주세요</b><span>${O.docFix().text || '운영팀이 보완을 요청했어요'}</span>` : doc ? html`<b>올렸어요</b><span>등록일 ${fmt.date(doc.at)}</span>` : html`<b>아직 올리지 않았어요</b><span>올리면 QR카드를 보내 드려요</span>`}</div>
+        <label class="btn btn-${doc && !O.needFix('사업자등록증') ? 'secondary' : 'primary'} o-file">${ui.icon('upload', 16)}<span>${doc ? '다시 올리기' : '올리기'}</span><input type="file" accept="image/*,.pdf" data-change="doc.up"></label></div>`;
 
       return O.page({
         title: '매장 정보',

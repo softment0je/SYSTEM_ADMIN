@@ -11,7 +11,7 @@
     const first = O.orders.length ? O.orders[O.orders.length - 1] : null;
     const info = [
       { sub: `가입일 ${fmt.date(s.createdAt)}` },
-      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올리면 QR카드를 보내 드려요', link: st.bizDoc ? null : { label: '올리기', href: '#/docs' } },
+      { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올리면 QR카드를 보내 드려요', link: st.bizDoc ? null : { label: '올리기', href: '#/store' } },
       { sub: s.payTiming === '주문할 때 결제' ? '주문할 때 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${App.josa(s.payMethod, '을', '를')} 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
@@ -120,8 +120,8 @@
       const todos = [];
       if (s.brandInvite) todos.push([`${s.brandInvite.brandName} 브랜드에서 소속 동의를 요청했어요`, '#/store', '확인하기']);
       const fx = O.docFix();
-      if (fx) todos.push([`${fx.docs.join(', ')} 다시 올려 주세요`, '#/docs', '다시 올리기']);
-      if (!st.bizDoc) todos.push(['사업자등록증을 올리면 QR카드를 보내 드려요', '#/docs', '올리기']);
+      if (fx) todos.push([`${fx.docs.join(', ')} 다시 올려 주세요`, fx.docs.includes('사업자등록증') ? '#/store' : '#/billing?tab=prepay', '다시 올리기']);
+      if (!st.bizDoc) todos.push(['사업자등록증을 올리면 QR카드를 보내 드려요', '#/store', '올리기']);
       if (!st.settleAcc && s.payTiming === '주문할 때 결제') todos.push(['정산 받을 계좌를 등록해 주세요', '#/me', '계좌 등록']);
       if (!s.naver) todos.push(['네이버 플레이스를 연결하면 손님이 영수증 없이 리뷰를 쓸 수 있어요', '#/store/naver', '연결하기']);
       else if (s.naver.status !== '연결 완료') todos.push(['네이버 플레이스를 다시 연결해 주세요', '#/store/naver', '다시 연결']);

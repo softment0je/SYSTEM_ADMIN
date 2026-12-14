@@ -15,7 +15,7 @@
   R('/menu/prep', 'prep');
   R('/menu/translate', 'trans');
   R('/store', 'storeInfo');
-  R('/docs', 'docs');
+  R('/docs', 'storeInfo'); /* 예전 주소. 서류 화면은 없앰 */
   R('/store/order', 'orderSetup');
   R('/store/entry', 'entry');
   R('/store/flow', 'flow');
