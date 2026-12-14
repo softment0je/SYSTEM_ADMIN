@@ -10,7 +10,7 @@
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 한눈에 보기', '#/sales'], ['salesDetail', '매출 상세', '#/sales/detail']] },
     { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settle/calendar'], ['settleList', '정산 내역', '#/settle']] },
     { group: '메뉴', icon: 'grid', items: [['menu', '메뉴판 관리', '#/menu'], ['prep', '판매량 관리', '#/menu/prep'], ['trans', '언어 번역', '#/menu/translate']] },
-    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['orderSetup', '주문 받는 방식', '#/store/order'], ['entry', '주문 시작 화면', '#/store/entry'], ['flow', '주문 처리 단계', '#/store/flow'], ['staffCall', '직원 호출', '#/store/call'], ['storeSettings', '매장 설정', '#/store/settings'], ['naver', '네이버 플레이스', '#/store/naver'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
+    { group: '매장 운영', icon: 'sliders', items: [['storeInfo', '매장 정보', '#/store'], ['orderSetup', '주문 설정', '#/store/order'], ['staffCall', '직원 호출', '#/store/call'], ['storeSettings', '매장 설정', '#/store/settings'], ['naver', '네이버 플레이스', '#/store/naver'], ['qr', '테이블 및 QR', '#/store/qr'], ['staff', '직원 계정', '#/store/staff']] },
     { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '청구 이력', '#/billing/history']] },
     { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },
     { group: '고객 지원', icon: 'people', items: [['notices', '공지사항', '#/notices'], ['inquiry', '1:1 문의', '#/inquiry']] },
@@ -186,6 +186,9 @@
   /* 화면 제목 아래 상태 안내 줄까지 함께 그리는 페이지 틀 */
   /* 화면 맨 위 한 문장 요약: 작은 머리말, 큰 숫자 문장, 비교나 다음 일을 알려 주는 한 줄 */
   O.hero = ({ lead, big, sub, tone, side }) => html`<div class="o-hero${tone ? ' is-' + tone : ''}"><div class="o-hero-main"><p class="o-hero-lead">${lead}</p><p class="o-hero-big tnum">${big}</p>${sub ? html`<p class="o-hero-sub">${sub}</p>` : ''}</div>${side ? html`<div class="o-hero-side">${side}</div>` : ''}</div>`;
+  /* 주문 설정: 주문 방식, 주문 시작 화면, 주문 처리 단계를 메뉴 하나에 순서대로 둔다 (2026-12-14) */
+  O.ORDER_TABS = [['orderSetup', '주문 방식', '#/store/order'], ['entry', '주문 시작 화면', '#/store/entry'], ['flow', '주문 처리 단계', '#/store/flow']];
+  O.orderTabs = (active) => ui.tabs(O.ORDER_TABS.map(([key, label, href], i) => ({ key, label: `${i + 1}. ${label}`, href })), active);
   O.page = ({ title, tip, actions, back, badges, body, lines = true }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${lines ? O.blockLines() : ''}${body}</div>`;
 
   /* 로그인: 가입 때 정한 아이디로 들어온다. 비밀번호는 저장하지 않아 프로토타입에서는 아이디만 맞으면 통과한다 */

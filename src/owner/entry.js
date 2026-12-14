@@ -47,8 +47,8 @@
   }
 
   App.screens.entry = {
-    title: '주문 시작 화면',
-    menu: 'entry',
+    title: '주문 설정',
+    menu: 'orderSetup',
     onEnter() { E.d = saved(); },
     render() {
       const d = E.d;
@@ -66,11 +66,11 @@
       const isChanged = changed();
       const bad = false;
       return O.page({
-        title: '주문 시작 화면',
+        title: '주문 설정',
         tip: '저장하면 다음에 QR을 찍는 손님부터 바뀐 화면을 봐요',
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'en.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'en.save', disabled: !isChanged || bad })}`,
         lines: false,
-        body: html`<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '설정', body: html`${q1}${more}` })}</div>${preview(d)}</div>`,
+        body: html`${O.orderTabs('entry')}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 시작 화면', body: html`${q1}${more}` })}</div>${preview(d)}</div>`,
       });
     },
     actions: {

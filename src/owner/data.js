@@ -175,7 +175,7 @@
   O.blocks = () => {
     const s = O.store();
     const out = [];
-    if (!s.installDate) out.push({ tone: 'brand', text: '설치를 마치면 주문을 받을 수 있어요. 지금은 메뉴와 주문 받는 방식을 미리 준비할 수 있어요' });
+    if (!s.installDate) out.push({ tone: 'brand', text: '설치를 마치면 주문을 받을 수 있어요. 지금은 메뉴와 주문 설정을 미리 준비할 수 있어요' });
     if (s.payStatus === '결제 실패' && !App.convGrace(s) && !App.isB2C(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않았어요. 새 주문은 계속 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
     else if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요. ${App.fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
     else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없어요. 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });

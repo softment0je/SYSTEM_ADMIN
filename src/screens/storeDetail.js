@@ -164,7 +164,7 @@
       const entry = (s.settings && s.settings.entry && s.settings.entry.mode) || 'none';
       body = ui.kv([
         { label: '로그인 종류', value: html`${App.loginLabel(list)} ${own ? ui.badge('매장 예외', 'brand') : html`<span class="sub">서비스 기본값</span>`}` },
-        { label: '손님에게 묻기', value: entry === 'login' ? '로그인을 받아요' : entry === 'phone' ? '휴대폰 번호만 받아요' : '받지 않아요', tip: ['사장님이 사장님사이트 주문 시작 화면에서 정하셔야 해요'] },
+        { label: '손님에게 묻기', value: entry === 'login' ? '로그인을 받아요' : entry === 'phone' ? '휴대폰 번호만 받아요' : '받지 않아요', tip: ['사장님이 사장님사이트 주문 설정의 주문 시작 화면에서 정하셔야 해요'] },
         ...(own ? [{ label: '예외 사유', value: own.reason }] : []),
       ], 2);
     }

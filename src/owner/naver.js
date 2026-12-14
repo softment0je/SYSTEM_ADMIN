@@ -57,7 +57,7 @@
         <span class="o-nv-place-body"><b>${p.name}</b><span>${p.addr}</span></span>
         ${p.name === s.name ? html`<span class="o-nv-match">이 매장과 이름이 같아요</span>` : ''}
       </button>`)}</div>
-      <div class="o-nv-cta is-row">${ui.button({ label: '다른 아이디로 할게요', variant: 'ghost', action: 'nv.start' })}${ui.button({ label: '연결하기', variant: 'primary', action: 'nv.link', disabled: !N.pick })}</div>
+      <div class="o-nv-cta is-row">${ui.button({ label: '다른 아이디로 연결하기', variant: 'ghost', action: 'nv.start' })}${ui.button({ label: '연결하기', variant: 'primary', action: 'nv.link', disabled: !N.pick })}</div>
     </div>`;
   }
 

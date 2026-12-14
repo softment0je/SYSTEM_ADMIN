@@ -34,7 +34,7 @@
   const S = { d: null, err: {}, tab: null };
   const changed = () => JSON.stringify(S.d) !== JSON.stringify(O.st.setup);
   App.screens.orderSetup = {
-    title: '주문 받는 방식',
+    title: '주문 설정',
     onEnter() { S.d = JSON.parse(JSON.stringify(O.st.setup)); S.err = {}; S.tab = null; },
     render() {
       const d = S.d;
@@ -89,10 +89,10 @@
 
       const isChanged = changed();
       return O.page({
-        title: '주문 받는 방식',
+        title: '주문 설정',
         tip: ['바꾼 설정은 저장한 뒤 들어오는 주문부터 적용해요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'os.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'os.save', disabled: !isChanged || off })}`,
-        body: html`${lockLine(lock)}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '설정', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
+        body: html`${O.orderTabs('orderSetup')}${lockLine(lock)}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 방식', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
       });
     },
     actions: {
@@ -176,7 +176,8 @@
     }).concat(call === 'button' ? [{ n: '호출', btn: '직원이 호출 누름', talk: '준비 완료와 같은 문구' }] : []);
   }
   App.screens.flow = {
-    title: '주문 처리 단계',
+    title: '주문 설정',
+    menu: 'orderSetup',
     onEnter() { F.d = JSON.parse(JSON.stringify(O.st.flow)); },
     render() {
       const d = F.d;
@@ -189,7 +190,7 @@
       const tab = types.includes(F.tab) ? F.tab : types[0];
       const left = ui.panel({
         title: '설정', tip: ['주문/수락 단계는 항상 들어가요', '호출 방식 기본값은 먹고가기 부르지 않음, 포장 준비완료 시 자동으로 두었어요'],
-        body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 받는 방식 보기', href: '#/store/order' }) }) : html`
+        body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 방식 보기', href: '#/store/order' }) }) : html`
           <div class="o-q"><h3>처리 단계</h3><div class="o-radios">${STEPS.map((x) => radioCard({ name: 'steps', value: x.value, checked: d.steps === x.value, label: x.label, sub: x.flow.join(' > '), action: 'fl.steps', disabled: off }))}</div></div>
           <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept', disabled: off })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept', disabled: off })}</div></div>
           <div class="o-q"><h3>손님 부르기</h3>${setup.eat ? callSel('callEat', '먹고가기 주문') : ''}${setup.take ? callSel('callTake', '포장 주문') : ''}</div>`,
@@ -201,10 +202,10 @@
       </div></section>`;
       const isChanged = fchanged();
       return O.page({
-        title: '주문 처리 단계',
+        title: '주문 설정',
         tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'fl.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'fl.save', disabled: !isChanged || off })}`,
-        body: html`${lockLine(lock)}<div class="two-col o-setup">${left}${right}</div>`,
+        body: html`${O.orderTabs('flow')}${lockLine(lock)}<div class="two-col o-setup">${left}${right}</div>`,
       });
     },
     actions: {
@@ -232,7 +233,7 @@
       return O.page({
         title: '직원 호출',
         tip: O.st.setup.mode === 'pickup' ? '주문하고 직접 받는 매장에서 직원 호출을 어떻게 쓸지는 정하는 중이에요' : '손님 주문 화면에 직원 호출 버튼이 보여요',
-        body: html`<div class="two-col o-even">${ui.panel({ title: '호출 설정', body: html`${row('on', '직원 호출 쓰기')}${row('voice', '호출하면 소리로 알리기')}${row('print', '호출하면 주문서 출력하기')}` })}
+        body: html`<div class="two-col o-even">${ui.panel({ title: '호출 설정', body: html`${row('on', '직원 호출 기능 사용하기')}${row('voice', '호출하면 소리로 알리기')}${row('print', '호출하면 주문서 출력하기')}` })}
           ${ui.panel({ title: '호출 항목', body: html`<div class="o-tags">${c.items.map((x, i) => html`<span class="o-tag">${x}<button type="button" data-action="sc.del" data-value="${i}" aria-label="${x} 삭제">${ui.icon('close', 12)}</button></span>`)}</div>
             <div class="o-inline">${ui.input({ id: 'sc-item', value: C.item, w: 'm', max: 10, on: 'sc.item', enter: 'sc.add', label: '호출 항목', disabled: !c.on || c.items.length >= 8 })}${ui.button({ label: '항목 추가', icon: 'plus', size: 'sm', action: 'sc.add', disabled: !c.on || !C.item.trim() || c.items.length >= 8 })}</div>${c.items.length >= 8 ? html`<p class="o-help">호출 항목은 8개까지 둘 수 있어요</p>` : ''}` })}</div>`,
       });
