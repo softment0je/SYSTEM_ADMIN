@@ -115,7 +115,7 @@
         return html`<tr ${attrs({ 'data-href': rowHref ? rowHref(r) : null, 'data-pick': pick && !rowHref ? `${pick}|${key}` : null, class: rc })}>${
           hasSel ? html`<td ${attrs({ class: cls({}, 0) })}>${ui.checkbox({ checked: selected, on: select.action, value: key, ariaLabel: '고르기' })}</td>` : ''
         }${cols.map((c, i) => {
-          const v = c.pick ? html`<label class="pick"><input ${attrs({ type: 'radio', name: `pick-${pick}`, checked: !!selected, 'data-change': 'tbl.pick', 'data-value': `${pick}|${key}`, 'aria-label': '이 행 고르기' })}></label>` : c.seq ? seqStart + ri + 1 : c.render ? c.render(r) : r[c.key];
+          const v = c.pick ? html`<label class="pick"><input ${attrs({ type: 'radio', name: `pick-${pick}`, checked: !!selected, 'data-change': 'tbl.pick', 'data-value': `${pick}|${key}`, 'aria-label': '이 행 고르기' })}></label>` : c.seq && !c.render ? seqStart + ri + 1 : c.render ? c.render(r) : r[c.key];
           return html`<td ${attrs({ class: cls(c, i + off), title: c.title ? c.title(r) : null })}>${v == null || v === '' ? '-' : v}</td>`;
         })}${filler ? html`<td class="filler"></td>` : ''}</tr>`;
       })

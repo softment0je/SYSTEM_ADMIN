@@ -32,7 +32,7 @@
   const PINNED = ['no', 'code', 'company', 'brand', 'name'];
   const feeText = (s) => { const f = App.feeOf(s); return f.applies ? fmt.pct(f.total) : '-'; };
   const allColumns = () => [
-    { key: 'no', label: '순번', width: 56, num: true, render: (s) => S.rowNo.get(s.code) },
+    { key: 'no', label: '순번', width: 56, num: true, seq: true, render: (s) => S.rowNo.get(s.code) },
     { key: 'code', label: '매장식별코드', width: 112, tnum: true },
     { key: 'company', label: '기업', width: 128, render: (s) => App.company(App.brand(s.brandId).companyId).name },
     { key: 'brand', label: '브랜드명', width: 112, render: (s) => App.brand(s.brandId).name },
