@@ -279,6 +279,9 @@ td .input, td .select { max-width: 100%; }
   background: var(--surface); border: 1px solid var(--line-200); border-radius: var(--r-card); box-shadow: var(--shadow-card);
 }
 .popover-panel.align-right { right: 0; }
+/* 메뉴 항목은 한 줄로 둔다. 길면 팝오버가 넓어진다 */
+.popover-panel .menu-item, .popover-panel .popover-item { white-space: nowrap; }
+.popover-panel:has(.menu-item) { width: max-content; }
 .popover-panel.align-left { left: 0; }
 .popover-title { padding: var(--sp-8) var(--sp-8) var(--sp-4); font-size: var(--fs-label); color: var(--text-600); }
 .popover-item { display: flex; align-items: center; min-height: 36px; padding: 0 var(--sp-8); border-radius: var(--r-control); }
