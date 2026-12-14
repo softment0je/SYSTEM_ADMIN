@@ -151,15 +151,14 @@
     },
   };
 
-  /* ---------- 직원 계정: 역할은 사장님, 매니저, 직원 셋. 매니저와 직원 계정은 사장님이 발급한다 (기준서 개발 전달 정리) ---------- */
+  /* ---------- 직원 계정: 역할은 사장님과 직원 둘뿐이다. 매니저는 두지 않는다. 직원 계정은 사장님이 발급한다 (2026-12-14 결정) ---------- */
   const T = { form: null, err: {} };
   function staffHero(st) {
     const others = st.staff.filter((r) => r.role !== '사장님');
     const on = others.filter((r) => r.on);
-    const mgr = on.filter((r) => r.role === '매니저').length;
     const off = others.length - on.length;
     if (!others.length) return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: '혼자 쓰고 있어요', sub: '직원 계정을 만들면 직원도 주문을 받을 수 있어요' });
-    return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: `${on.length}명`, sub: `매니저 ${mgr}명, 직원 ${on.length - mgr}명이 쓰고 있어요${off ? `. 사용을 끈 계정이 ${off}개 있어요` : ''}` });
+    return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: `${on.length}명`, sub: `직원 ${on.length}명이 쓰고 있어요${off ? `. 사용을 끈 계정이 ${off}개 있어요` : ''}` });
   }
   App.screens.staff = {
     title: '직원 계정',
@@ -169,7 +168,6 @@
       const f = T.form;
       const form = f ? html`<div class="plan-form"><div class="plan-form-head"><h3>직원 계정 만들기</h3><div class="btn-group">${ui.button({ label: '취소', action: 'sf.cancel' })}${ui.button({ label: '만들기', variant: 'primary', action: 'sf.save' })}</div></div>
         <div class="inline-fields">
-          ${ui.field({ label: '역할', forId: 'sf-role', control: ui.select({ id: 'sf-role', value: f.role, options: ['매니저', '직원'], w: 's', on: 'sf.f' }) })}
           ${ui.field({ label: '이름', forId: 'sf-name', control: ui.input({ id: 'sf-name', value: f.name, w: 's', max: 10, on: 'sf.f', bad: !!T.err.name }), error: T.err.name })}
           ${ui.field({ label: '아이디', forId: 'sf-id', control: ui.input({ id: 'sf-id', value: f.loginId, w: 'm', max: 20, on: 'sf.f', bad: !!T.err.loginId }), error: T.err.loginId })}
           ${ui.field({ label: '휴대폰', forId: 'sf-phone', control: ui.input({ id: 'sf-phone', value: f.phone, w: 'm', max: 13, num: true, on: 'sf.f', bad: !!T.err.phone }), error: T.err.phone })}

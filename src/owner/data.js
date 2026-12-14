@@ -57,6 +57,8 @@
     if (s.payMethod === '결제수단 등록 전') s.payMethod = null;
     /* 관리자사이트에서 PG Key를 넣으면 주문할 때 결제 신청 완료로 따라온다 */
     if (s.pgKeys && O.st.prepay && O.st.prepay.status !== '계약 완료') { O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: s.pgKeys.at }; O.save(); }
+    /* 계정 역할은 사장님과 직원 둘뿐이다. 전에 저장한 매니저 계정은 직원으로 본다 (2026-12-14) */
+    if (O.st.staff && O.st.staff.some((r) => r.role === '매니저')) { O.st.staff.forEach((r) => { if (r.role === '매니저') r.role = '직원'; }); O.save(); }
     /* 테이블은 관리자사이트와 같은 목록을 쓴다 (QR-107) */
     if (s.tables) O.st.tables = s.tables.map((t) => ({ ...t }));
     else if (O.st.tables.length) s.tables = O.st.tables.map((t, i) => ({ no: i + 1, on: true, ...t }));
@@ -89,7 +91,7 @@
       flow: { steps: 'ready', accept: 'manual', callEat: 'none', callTake: 'auto' },
       staffCall: { on: true, voice: true, print: false, items: ['물', '앞접시', '수저', '물티슈'] },
       staff: [{ id: 'S1', role: '사장님', loginId: s.loginId || '-', name: s.owner, phone: s.phone, on: true, at: s.createdAt || App.TODAY }]
-        .concat(sample ? [{ id: 'S2', role: '매니저', loginId: s.code.toLowerCase() + 'mgr', name: '김매니저', phone: '010-2345-6789', on: true, at: s.createdAt || App.TODAY }, { id: 'S3', role: '직원', loginId: s.code.toLowerCase() + 'st01', name: '이직원', phone: '010-3456-7890', on: true, at: s.createdAt || App.TODAY }] : []),
+        .concat(sample ? [{ id: 'S2', role: '직원', loginId: s.code.toLowerCase() + 'st02', name: '김직원', phone: '010-2345-6789', on: true, at: s.createdAt || App.TODAY }, { id: 'S3', role: '직원', loginId: s.code.toLowerCase() + 'st01', name: '이직원', phone: '010-3456-7890', on: true, at: s.createdAt || App.TODAY }] : []),
       cats: sample ? SAMPLE_CATS.map((c) => ({ ...c })) : [],
       menus: sample ? SAMPLE_MENUS.map((m) => ({ ...m, at: '2026-11-02 10:00' })) : [],
       optGroups: sample ? SAMPLE_OPTS.map((g) => ({ ...g, items: g.items.map((i) => ({ ...i })) })) : [],
