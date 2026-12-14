@@ -324,7 +324,7 @@
         body: html`<div class="table-scroll">${ui.table({
           label: '정산 계좌 변경 이력',
           columns: [
-            { key: 'at', label: '일시', width: 152, tnum: true, render: (x) => fmt.dt(x.at) },
+            { key: 'at', label: '일시', width: 184, tnum: true, render: (x) => fmt.dt(x.at) },
             { key: 'from', label: '이전 계좌', width: 200, render: (x) => x.from || '-' },
             { key: 'to', label: '새 계좌', width: 200 },
             { key: 'by', label: '바꾼 사람', width: 120 },

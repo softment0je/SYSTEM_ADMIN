@@ -69,12 +69,12 @@
       { key: 'joinedAt', label: '가입일', width: 112, tnum: true, render: (m) => fmt.date(m.joinedAt) },
       { key: 'orders', label: '주문 수', width: 88, num: true, render: (m) => `${m.orders.length}건` },
       { key: 'spent', label: '주문 금액', width: 120, num: true, render: (m) => fmt.won(m.spent) },
-      { key: 'lastAt', label: '최근 주문', width: 144, tnum: true, render: (m) => (m.lastAt ? fmt.dt(m.lastAt) : '-') },
+      { key: 'lastAt', label: '최근 주문', width: 184, tnum: true, render: (m) => (m.lastAt ? fmt.dt(m.lastAt) : '-') },
       { key: 'marketing', label: '마케팅 수신', width: 104, render: (m) => (m.marketing ? '동의' : '안 함') },
     ],
     below: () => {
       const l = downloads();
-      return ui.panel({ title: '내려받기 기록', body: l.length ? ui.table({ rowKey: 'at', rows: l, columns: [{ key: 'at', label: '일시', width: 144, tnum: true, render: (x) => fmt.dt(x.at) }, { key: 'by', label: '내려받은 사람', width: 112 }, { key: 'what', label: '내용', width: 200 }, { key: 'n', label: '건수', width: 80, num: true, render: (x) => `${x.n}건` }, { key: 'reason', label: '사유', width: 240 }] }) : ui.msg('아직 내려받은 기록이 없어요', 'ok') });
+      return ui.panel({ title: '내려받기 기록', body: l.length ? ui.table({ rowKey: 'at', rows: l, columns: [{ key: 'at', label: '일시', width: 184, tnum: true, render: (x) => fmt.dt(x.at) }, { key: 'by', label: '내려받은 사람', width: 112 }, { key: 'what', label: '내용', width: 200 }, { key: 'n', label: '건수', width: 80, num: true, render: (x) => `${x.n}건` }, { key: 'reason', label: '사유', width: 240 }] }) : ui.msg('아직 내려받은 기록이 없어요', 'ok') });
     },
     actions: {
       mbExcel: async () => {
@@ -100,7 +100,7 @@
           { label: '가입 방법', value: m.via }, { label: '가입일', value: fmt.date(m.joinedAt), num: true }, { label: '마케팅 수신', value: m.marketing ? '동의' : '안 함' },
         ], 3) })}
         ${ui.panel({ title: '주문 이력', body: ui.table({ rowKey: 'no', rows: os, rowHref: (o) => `#/orders/${o.no}`, empty: ui.empty({ text: '주문한 기록이 없어요' }), columns: [
-          { key: 'at', label: '주문일시', width: 144, tnum: true, render: (o) => fmt.dt(o.at) },
+          { key: 'at', label: '주문일시', width: 184, tnum: true, render: (o) => fmt.dt(o.at) },
           { key: 'no', label: '주문번호', width: 128, tnum: true },
           { key: 'store', label: '매장', width: 180, render: (o) => storeCell(o.store) },
           { key: 'method', label: '주문 방식', width: 104 },

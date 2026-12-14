@@ -559,7 +559,7 @@
         rows, label: '매장 이력',
         empty: ui.empty({ text: '이 구분의 기록이 없어요. 다른 구분을 고르거나 기록을 추가해 주세요' }),
         columns: [
-          { key: 'at', label: '일시', width: 152, tnum: true, render: (l) => fmt.dt(l.at) },
+          { key: 'at', label: '일시', width: 184, tnum: true, render: (l) => fmt.dt(l.at) },
           { key: 'kind', label: '구분', width: 112, render: (l) => ui.badge(l.kind) },
           { key: 'text', label: '내용', width: 480, render: textCell },
           { key: 'by', label: '남긴 사람', width: 112 },

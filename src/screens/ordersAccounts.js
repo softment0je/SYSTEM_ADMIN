@@ -29,7 +29,7 @@
       { key: 'timing', label: '결제 시점', width: 112 },
       { key: 'amount', label: '금액', width: 112, num: true, render: (o) => fmt.won(o.amount) },
       { key: 'status', label: '상태', width: 104, render: (o) => ui.badge(o.status) },
-      { key: 'at', label: '주문일시', width: 152, tnum: true, render: (o) => fmt.dt(o.at) },
+      { key: 'at', label: '주문일시', width: 184, tnum: true, render: (o) => fmt.dt(o.at) },
     ],
     footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건, 금액 <b class="tnum">${fmt.won(rows.filter((o) => o.status !== '취소').reduce((t, o) => t + o.amount, 0))}</b> <span class="sub">취소 제외</span>`,
   });
@@ -172,7 +172,7 @@
       { key: 'name', label: '이름', width: 104 },
       { key: 'org', label: '소속', width: 136 },
       { key: 'role', label: '역할', width: 152, render: (a) => { const sel = ui.select({ id: 'ar-' + a.id, value: a.role, w: 's', on: 'roleSet', label: `${a.name} 역할`, options: D.roles.map((r) => ({ value: r.id, label: r.name })), disabled: a.id === App.state.accountId }); return a.id === App.state.accountId ? html`<span class="btn-why" title="내 계정의 역할은 다른 관리자가 바꿀 수 있어요">${sel}</span>` : sel; } },
-      { key: 'last', label: '최근 접속', width: 152, tnum: true, render: (a) => (a.last ? fmt.dt(a.last) : '접속 전') },
+      { key: 'last', label: '최근 접속', width: 184, tnum: true, render: (a) => (a.last ? fmt.dt(a.last) : '접속 전') },
     ],
     rowActions: () => [{ label: '비밀번호 초기화', action: 'resetPw' }],
     actions: {

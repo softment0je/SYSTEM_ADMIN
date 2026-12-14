@@ -191,7 +191,7 @@
         rows: (a.docLog || []).map((x, i) => ({ ...x, key: i })), rowKey: 'key', label: '열람 기록',
         empty: ui.empty({ text: '아직 서류를 열람한 사람이 없어요' }),
         columns: [
-          { key: 'at', label: '일시', width: 152, tnum: true },
+          { key: 'at', label: '일시', width: 184, tnum: true },
           { key: 'by', label: '열람한 사람', width: 112 },
           { key: 'doc', label: '서류', width: 176 },
           { key: 'kind', label: '구분', width: 88 },
@@ -230,7 +230,7 @@
       body: html`${add ? html`<div style="padding:var(--sp-16) var(--sp-24)">${add}</div>` : ''}${ui.table({
         rows: a.history, rowKey: 'id', label: '처리 이력',
         columns: [
-          { key: 'at', label: '일시', width: 152, tnum: true, render: (h) => fmt.dt(h.at) },
+          { key: 'at', label: '일시', width: 184, tnum: true, render: (h) => fmt.dt(h.at) },
           { key: 'kind', label: '구분', width: 112, render: (h) => ui.badge(h.kind) },
           { key: 'text', label: '내용', width: 480, render: (h) => html`<div class="log-text">${h.text}</div>` },
           { key: 'by', label: '남긴 사람', width: 112 },
