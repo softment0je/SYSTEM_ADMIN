@@ -260,7 +260,7 @@
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않으셨어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
         ${!closed && !drafting && blocked ? ui.msg('선불 결제 매장이라 신청이 끝나야 승인할 수 있어요', 'warn') : ''}
-        ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니에요. 확인한 뒤 승인해 주세요`, 'warn') : ''}
+        ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니니 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
           { label: '선불 결제 신청', value: ui.badge(a.contract) },
