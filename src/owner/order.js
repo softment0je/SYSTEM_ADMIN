@@ -249,7 +249,7 @@
   /* ---------- 매장 설정: 레거시 매장 설정 항목을 사장님사이트 한 곳에 모은다.
      운영팀은 관리자사이트 '사장님사이트 보기'로 같은 화면을 열어 대신 고친다. 값은 하나라 양쪽이 같은 값을 본다 ---------- */
   const SET_DEF = { autoAccept: false, autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, callNo: '주문번호', distance: '제한 없음', locCheck: false, guest: false, enSms: false, talkType: '일반', fReq: true, fCoupon: true, fVisit: false, fPhone: false };
-  const SET_LABEL = { autoAccept: '자동 수락', autoDone: '자동 조리 완료', autoDoneMin: '조리 완료까지 걸리는 시간', sound: '주문 알림음', soundRepeat: '알림음 반복', autoPrint: '주문서 출력', receipt: '영수증 출력', copies: '주문서 출력 매수', multiLang: '외국어 메뉴판', review: '리뷰 받기', webPush: '웹 알림', callNo: '손님을 부를 때 쓰는 번호', distance: '주문 받는 거리', locCheck: '손님 위치 확인', guest: '회원 가입 없이 주문하기', enSms: '영문 문자', talkType: '알림톡 유형', fReq: '요청사항 칸', fCoupon: '쿠폰 쓰기', fVisit: '방문 인원 칸', fPhone: '휴대폰 번호 칸' };
+  const SET_LABEL = { autoAccept: '자동 수락', autoDone: '자동 준비 완료', autoDoneMin: '준비 완료까지 걸리는 시간', sound: '주문 알림음', soundRepeat: '알림음 반복', autoPrint: '주문서 출력', receipt: '영수증 출력', copies: '주문서 출력 매수', multiLang: '외국어 메뉴판', review: '리뷰 받기', webPush: '웹 알림', callNo: '손님을 부를 때 쓰는 번호', distance: '주문 받는 거리', locCheck: '손님 위치 확인', guest: '회원 가입 없이 주문하기', enSms: '영문 문자', talkType: '알림톡 유형', fReq: '요청사항 칸', fCoupon: '쿠폰 쓰기', fVisit: '방문 인원 칸', fPhone: '휴대폰 번호 칸' };
   App.SET_DEF = SET_DEF; App.SET_LABEL = SET_LABEL;
   const setOf = () => { const b = App.brand(O.store().brandId); return { ...SET_DEF, ...((b && b.settings) || {}), ...(O.st.settings || {}) }; };
   const show = (v) => (v === true ? '켬' : v === false ? '끔' : v);
@@ -274,17 +274,33 @@
       const sl = (k, label, options, opt = {}) => html`<div class="o-toggle-row">${name(k, label)}${ui.select({ id: 'ss-' + k, value: c[k], w: 's', on: 'ss.v', options, label, disabled: opt.dis || !!locks[k] })}</div>`;
       const lockBy = [...new Set(Object.values(locks).map((l) => l.by))];
       const lockLine = lockBy.length ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${lockBy.join(', ')}에서 정한 설정 ${Object.keys(locks).length}개는 바꿀 수 없어요. 바꾸려면 ${lockBy.join(', ')}에 문의해 주세요</span></div>` : '';
-      const opsTip = ops ? null : '바꾸려면 고객센터로 문의할 수 있어요';
+      /* 사장님이 바꿀 수 없는 값은 켜고 끄는 칸 대신 적용 중인 값으로만 보여 준다 (2026-12-14). 관리자사이트에서 열면 바꿀 수 있다 */
+      const onOff = (v) => (v ? '사용' : '사용 안 함');
+      const formItems = [['fReq', '요청사항'], ['fCoupon', '쿠폰'], ['fVisit', '방문 인원'], ['fPhone', '휴대폰 번호']].filter(([k]) => c[k]).map(([, l]) => l);
+      const fixedPanel = ops
+        ? html`${ui.panel({ title: '주문 범위 및 알림', body: html`${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'])}${tg('locCheck', '주문할 때 손님 위치 확인')}${tg('enSms', '외국어 손님에게 영문 문자 보내기')}${sl('talkType', '알림톡 유형', ['일반', '야외형', '체험형'])}` })}
+            ${ui.panel({ title: '손님 주문서 항목', body: html`${tg('fReq', '요청사항 칸')}${tg('fCoupon', '쿠폰 사용 칸')}${tg('fVisit', '방문 인원 칸')}${tg('fPhone', '휴대폰 번호 칸')}` })}`
+        : ui.panel({
+          title: '적용 중인 값',
+          tip: '바꾸려면 고객센터로 문의할 수 있어요',
+          body: ui.kv([
+            { label: '결제 PG사', value: s.pgKeys ? App.pgSummary(s.pgKeys) : '주문할 때 결제 신청 전' },
+            { label: '주문 받는 거리', value: c.distance },
+            { label: '손님 위치 확인', value: onOff(c.locCheck) },
+            { label: '외국어 손님 영문 문자', value: onOff(c.enSms) },
+            { label: '알림톡 유형', value: c.talkType },
+            { label: '손님 주문서 항목', value: formItems.length ? formItems.join(', ') : '없음' },
+          ], 1),
+        });
       return O.page({
         title: '매장 설정',
-        tip: '바꾼 값은 바로 주문접수앱/손님 주문 화면에 적용해요',
+        tip: '바꾼 값은 주문접수앱 및 손님 주문 화면에 바로 적용해요',
         body: html`${lockLine}<div class="two-col o-even"><div class="stack">
-          ${ui.panel({ title: '주문 접수', body: html`${tg('autoAccept', '들어온 주문 자동으로 수락하기')}${tg('autoDone', '수락 후 정한 시간이 지나면 조리 완료로 바꾸기')}${sl('autoDoneMin', '조리 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
-          ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
+          ${ui.panel({ title: '주문 접수', body: html`${tg('autoAccept', '들어온 주문 자동으로 수락하기')}${tg('autoDone', '수락 후 정한 시간이 지나면 준비 완료로 바꾸기')}${sl('autoDoneMin', '준비 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
+          ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문이 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
         </div><div class="stack">
           ${ui.panel({ title: '손님 주문 화면', body: html`${tg('multiLang', '외국어 메뉴판 보여 주기')}${tg('review', '주문 후 리뷰 받기')}${tg('webPush', '주문 상태를 웹 알림으로 보내기')}${sl('callNo', '손님을 부를 때 쓰는 번호', ['주문번호', '진동벨 번호'])}` })}
-          ${ui.panel({ title: '고객센터에서 바꾸는 값', tip: ops ? ['관리자사이트에서 열어 바꿀 수 있어요'] : ['바꾸려면 고객센터로 문의할 수 있어요'], body: html`<div class="o-toggle-row"><span>결제에 쓰는 PG사</span><span>${s.pgKeys ? App.pgSummary(s.pgKeys) : '주문할 때 결제 신청 전'}</span></div>${sl('distance', '주문 받는 거리', ['제한 없음', '100m', '300m', '500m', '1km'], { dis: !ops })}${tg('locCheck', '주문할 때 손님 위치 확인하기', { dis: !ops })}<div class="o-toggle-row"><span>손님 로그인 및 번호 받기</span>${ui.button({ label: '주문 시작 화면에서 정하기', size: 'sm', href: '#/store/entry' })}</div>${tg('enSms', '외국어 손님에게 영문 문자 보내기', { dis: !ops })}${sl('talkType', '알림톡 유형', ['일반', '야외형', '체험형'], { dis: !ops })}${ops ? '' : html`<p class="o-help">${opsTip}</p>`}` })}
-          ${ui.panel({ title: '손님 주문서 항목', tip: ops ? ['관리자사이트에서 열어 바꿀 수 있어요'] : ['바꾸려면 고객센터로 문의할 수 있어요'], body: html`${tg('fReq', '요청사항 칸 보여 주기', { dis: !ops })}${tg('fCoupon', '쿠폰 쓰기 보여 주기', { dis: !ops })}${tg('fVisit', '방문 인원 칸 보여 주기', { dis: !ops })}${tg('fPhone', '휴대폰 번호 칸 보여 주기', { dis: !ops })}` })}
+          ${fixedPanel}
         </div></div>`,
       });
     },
