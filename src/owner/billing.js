@@ -32,8 +32,8 @@
     const failed = s.bills.filter((b) => b.status === '결제 실패');
     failed.forEach((b) => O.bill({ ...b, status: '재결제 완료', method }));
     const next = App.addMonths(s.failedOn || App.TODAY, 1);
-    O.set({ payStatus: '정상', failedOn: null, nextPay: next, payMethod: method });
-    O.log('상태 변경', `사장님이 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method})`);
+    O.set({ payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
+    O.log('상태 변경', `사장님이 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method}). 남은 재시도와 보낸 결제 링크는 닫았어요`);
     return failed.length;
   }
 
@@ -192,6 +192,8 @@
         /* 결제 카드가 없으면 카드 등록 칸을 연다. 등록하면서 바로 결제한다 */
         if (!s.payMethod) { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); requestAnimationFrame(() => document.querySelector('.o-form.o-gap')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
         const amt = s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
+        /* 같은 청구 건은 한 번만 결제한다 (이중 결제 방지) */
+        if (!amt || s.payStatus !== '결제 실패') { App.toast('이미 결제했어요'); return App.render(); }
         const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: App.failOpen(s) ? `${App.ro(s.payMethod)} 결제해요` : `${App.ro(s.payMethod)} 결제하고 바로 새 주문을 다시 받아요`, ok: '결제하기', cancel: '닫기' });
         if (!ok) return;
         const grace = App.failOpen(s); repay(s, s.payMethod); App.toast(grace ? '결제했어요' : '결제했어요. 새 주문을 다시 받아요'); App.render();

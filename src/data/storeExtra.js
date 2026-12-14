@@ -110,6 +110,8 @@
       s.nextPay = closedAt ? null : d;
       if (s.payStatus === '결제 실패' && bills.length) {
         bills[bills.length - 1].status = '결제 실패';
+        /* 결제일 당일 자동 재시도까지 한 기록: 시도 횟수, 마지막 시도 시각, 실패 사유 (2026-12-14 결정) */
+        Object.assign(bills[bills.length - 1], { tries: 3, triedAt: '18:00', failReason: ['한도 초과', '카드 정지', '잔액 부족'][s.code.charCodeAt(s.code.length - 1) % 3] });
         s.failedOn = bills[bills.length - 1].date;
         s.nextPay = s.failedOn;
       }
