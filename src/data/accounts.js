@@ -1,6 +1,7 @@
 /* 목 데이터: 관리자사이트 계정과 역할
    역할은 관리자, 서비스운영, 정산 셋이다 (2026-12-08 결정. 고객지원 부서는 따로 없고 서비스운영팀이 맡는다)
    메뉴마다 'edit'(고치기), 'view'(보기만), 없음(메뉴 안 보임) 셋 중 하나를 준다
+   정산 달력, 정산 내역, 주문 에러 로그는 이번 개발 범위에서 역할을 나누지 않아 세 역할 모두 고친다 (2026-12-14 결정)
    feeAdmin: 수수료 정책을 걸고 고칠 수 있음. docs: 가입 서류를 열람할 수 있음(보기는 열람 사유를 고른 뒤) */
 (function () {
   const ALL = ['stores', 'noOrders', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'usage', 'billing', 'fees', 'orders', 'orderErrors', 'sales', 'settleCal', 'settlements', 'notices', 'members', 'benefits', 'accounts', 'dev'];
@@ -8,8 +9,8 @@
   const perms = (edit, view) => Object.fromEntries([...edit.map((k) => [k, 'edit']), ...view.map((k) => [k, 'view'])]);
   App.data.roles = [
     { id: 'admin', name: '관리자', menus: perms(ALL, []), feeAdmin: true, docs: true },
-    { id: 'ops', name: '서비스운영', menus: perms(['stores', 'noOrders', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'orders', 'orderErrors', 'notices', 'members', 'benefits'], ['usage', 'billing', 'fees', 'sales', 'settleCal', 'settlements']), feeAdmin: false, docs: true },
-    { id: 'fin', name: '정산', menus: perms(['usage', 'billing', 'fees', 'sales', 'settleCal', 'settlements'], ['stores', 'applications', 'companies', 'brands', 'agencies', 'orders', 'orderErrors', 'notices']), feeAdmin: false, docs: true },
+    { id: 'ops', name: '서비스운영', menus: perms(['stores', 'noOrders', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'orders', 'orderErrors', 'notices', 'members', 'benefits', 'settleCal', 'settlements'], ['usage', 'billing', 'fees', 'sales']), feeAdmin: false, docs: true },
+    { id: 'fin', name: '정산', menus: perms(['usage', 'billing', 'fees', 'sales', 'settleCal', 'settlements', 'orderErrors'], ['stores', 'applications', 'companies', 'brands', 'agencies', 'orders', 'notices']), feeAdmin: false, docs: true },
   ];
   App.data.accounts = [
     { id: 'u1', email: 'ops01', name: '정하늘', org: '서비스운영팀', role: 'admin', last: '2026-12-07 09:12' },

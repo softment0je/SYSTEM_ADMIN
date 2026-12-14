@@ -4,7 +4,7 @@
   const D = App.data;
   /* PG 연결이 없는 매장(수수료형 나중에 결제)은 매장 상세와 같이 소프트페이 매출만 보인다. 1차 원가 기준은 아직 정하지 않았다 */
   const feeText = (s) => { const f = App.feeOf(s); if (!f.applies) return '-'; return App.needPg(s) ? fmt.pct(f.total) : html`${fmt.pct(f.softpay)}<div class="sub">소프트페이 매출</div>`; };
-  const payDay = (s) => (s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.billingType === '구독형' && s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-');
+  const payDay = (s) => (s.payDay ? `매월 ${s.payDay}일` : s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.billingType === '구독형' && s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-');
 
   /* ---------- 10. 이용 현황 ---------- */
   /* 요금제: 관리자가 만들고 금액을 고친다 (2026-12-08 결정)

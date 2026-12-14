@@ -493,7 +493,7 @@
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
           ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
-          { label: '결제일', value: s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
+          { label: '결제일', value: s.payDay ? `매월 ${s.payDay}일` : s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
           { label: '다음 결제일', value: s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: ui.badge(s.payStatus) },
@@ -975,8 +975,10 @@
         if (!S.free.reason.trim()) S.errors.freeReason = '사유를 넣어 주세요';
         if (S.errors.days || S.errors.freeReason) return App.render();
         const before = s.nextPay;
+        /* 그다음 결제일부터는 무료 기간이 끝난 다음 날(새 다음 결제일)을 기준으로 한 달씩 돈다 (2026-12-14 결정) */
         s.nextPay = App.addDays(s.nextPay, n);
-        App.addLog(s, '무료 기간', `${n}일 추가했어요. 다음 결제일을 ${fmt.date(before)}에서 ${roOf(fmt.date(s.nextPay))} 미뤘어요. 사유: ${S.free.reason.trim()}`);
+        s.payDay = Number(s.nextPay.slice(8));
+        App.addLog(s, '무료 기간', `${n}일 추가했어요. 다음 결제일을 ${fmt.date(before)}에서 ${roOf(fmt.date(s.nextPay))} 미뤘어요. 그다음부터 매월 ${s.payDay}일에 결제해요. 사유: ${S.free.reason.trim()}`);
         S.free = null; App.dirty = false;
         App.toast(`다음 결제일을 ${roOf(fmt.date(s.nextPay))} 미뤘어요`);
         App.render();
