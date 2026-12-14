@@ -222,9 +222,11 @@ td .input, td .select { max-width: 100%; }
   text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line-200);
 }
 .table td {
-  height: 44px; padding: 0 var(--sp-12); background: var(--surface);
+  height: 44px; padding: var(--sp-8) var(--sp-12); background: var(--surface);
   border-bottom: 1px solid var(--line-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* 두 줄 칸(배지 아래 설명 등)은 줄 사이와 위아래 선에서 띄운다 (2026-12-14) */
+.table td .sub { margin-top: var(--sp-4); }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
 /* 오른쪽 정렬 숫자 열 바로 뒤의 왼쪽 정렬 열은 붙어 보이지 않게 띄운다 (2026-12-11) */
 .table .num + :not(.num) { padding-left: var(--sp-32); }

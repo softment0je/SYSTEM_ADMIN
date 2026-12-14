@@ -65,11 +65,13 @@
     emptyText: '이용 중인 매장이 없어요',
     above: () => usageTabs('stores'),
     chips: {
-      items: ['전체', '구독형', '수수료형', '단기 계약', '무상', '결제 실패', '1월 첫 결제', '1월 첫 결제 카드 등록 전', '1월 첫 결제 계약 전', '지자체 사업', '지자체 종료 30일 전 미준비'],
-      test: (s, c) => c === '전체' || (c === '지자체 사업' ? !!s.gov : c === '지자체 종료 30일 전 미준비' ? !!s.gov && App.govState(s).soon && !App.govState(s).ready : c === '결제 실패' ? s.payStatus === '결제 실패' : c === '1월 첫 결제' ? !!s.conv : c === '1월 첫 결제 카드 등록 전' ? !!s.conv && s.payMethod === '결제수단 등록 전' : c === '1월 첫 결제 계약 전' ? !!s.conv && !s.conv.signedAt : s.billingType === c),
+      /* 칩은 할 일만 둔다. 과금 유형은 상세 검색으로 거른다 (2026-12-14) */
+      items: ['전체', '결제 실패', '계약 전', '카드 등록 전', '지자체 종료 30일 전 미준비'],
+      test: (s, c) => c === '전체' || (c === '지자체 사업' ? !!s.gov : c === '지자체 종료 30일 전 미준비' ? !!s.gov && App.govState(s).soon && !App.govState(s).ready : c === '결제 실패' ? s.payStatus === '결제 실패' : c === '카드 등록 전' ? !!s.conv && s.payMethod === '결제수단 등록 전' : c === '계약 전' ? !!s.conv && !s.conv.signedAt : false),
     },
     filters: [
       { key: 'name', label: '매장명', type: 'text', get: (s) => s.name + s.code },
+      { key: 'kind', label: '구분', type: 'select', options: ['전환 매장', '지자체 사업'], test: (s, v) => (v === '전환 매장' ? !!s.conv : !!s.gov), w: 's' },
       { key: 'billing', label: '과금 유형', type: 'select', options: ['구독형', '단기 계약', '무상', '수수료형'], get: (s) => s.billingType, w: 's' },
       { key: 'plan', label: '요금제', type: 'select', options: () => D.plans.map((p) => p.name), get: (s) => (s.plan ? s.plan.name : ''), w: 's' },
       { key: 'pay', label: '결제 상태', type: 'select', options: ['정상', '결제 실패', '무료 기간', '첫 결제 전', '해당 없음'], test: (s, v) => (v === '해당 없음' ? s.payStatus === '-' : s.payStatus === v), w: 's' },
