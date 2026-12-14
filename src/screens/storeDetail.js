@@ -8,7 +8,7 @@
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
-  /* 특이사항 분류 (QR-108, 2026-12-14 결정). 직접 남긴 기록만 남긴 사람이 지울 수 있고, 시스템 기록은 지우지 않는다 */
+  /* 특이사항 분류 (QR-108, 2026-12-14 결정). 매장 이력은 지우지 않는다 */
   const NOTE_CATS = ['일반', '운영', '설치·교육', '장애·오류', '요청사항', '기타'];
   const PENDING_TIP = '정해야 할 업무 규칙이라 아직 열지 않았어요';
 
@@ -129,16 +129,20 @@
         ${ui.formRow({ label: '사업자등록번호', tip: ['매출구간 파일을 대조하는 번호예요', '고치면 다음 대조부터 새 번호로 맞춰요. 지난 대조 및 수수료는 그대로예요'], forId: 'sd-bizNo', control: ui.input({ id: 'sd-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'draft', bad: !!e.bizNo }), error: e.bizNo })}
         ${ui.formRow({ label: '종사업장번호', forId: 'sd-subBizNo', control: ui.input({ id: 'sd-subBizNo', value: d.subBizNo, w: 's', max: 4, on: 'draft', bad: !!e.subBizNo }), error: e.subBizNo })}
         ${d.bizNo !== s.bizNo ? ui.formRow({ label: '고치는 사유', forId: 'sd-bizReason', control: ui.input({ id: 'sd-bizReason', value: d.bizReason, w: 'xl', max: 100, on: 'draft', bad: !!e.bizReason }), error: e.bizReason }) : ''}
+        ${ui.formRow({ label: '상호명', tip: ['사업자등록증에 적힌 상호예요'], forId: 'sd-tradeName', control: ui.input({ id: 'sd-tradeName', value: d.tradeName, w: 'l', max: 30, on: 'draft' }) })}
         ${ui.formRow({ label: '대표자', forId: 'sd-owner', control: ui.input({ id: 'sd-owner', value: d.owner, w: 's', max: 20, on: 'draft', bad: !!e.owner }), error: e.owner })}
-        ${ui.formRow({ label: '연락처', forId: 'sd-phone', control: ui.input({ id: 'sd-phone', value: d.phone, w: 's', max: 13, on: 'draft', bad: !!e.phone }), error: e.phone })}
+        ${ui.formRow({ label: '휴대폰', forId: 'sd-phone', control: ui.input({ id: 'sd-phone', value: d.phone, w: 's', max: 13, on: 'draft', bad: !!e.phone }), error: e.phone })}
+        ${ui.formRow({ label: '일반전화', forId: 'sd-tel', control: ui.input({ id: 'sd-tel', value: d.tel, w: 's', max: 13, on: 'draft', bad: !!e.tel }), error: e.tel })}
+        ${ui.formRow({ label: '실운영자', tip: ['대표자와 실제로 매장을 운영하는 분이 다를 때 넣어요'], forId: 'sd-operator', control: ui.input({ id: 'sd-operator', value: d.operator, w: 's', max: 20, on: 'draft' }) })}
+        ${ui.formRow({ label: '실운영자 휴대폰', forId: 'sd-opPhone', control: ui.input({ id: 'sd-opPhone', value: d.opPhone, w: 's', max: 13, on: 'draft', bad: !!e.opPhone }), error: e.opPhone })}
         ${ui.formRow({ label: '세금계산서 이메일', forId: 'sd-taxEmail', control: ui.input({ id: 'sd-taxEmail', value: d.taxEmail || '', w: 'l', max: 60, on: 'draft' }) })}
         ${ui.formRow({ label: '연락 가능 시간', forId: 'sd-contactHours', control: ui.input({ id: 'sd-contactHours', value: d.contactHours, w: 's', max: 15, on: 'draft' }) })}
         ${ui.formRow({ label: 'POS 연동', control: ui.segmented({ items: [{ value: '사용', label: '사용' }, { value: '사용 안 함', label: '사용 안 함' }], value: d.pos, action: 'pos', label: 'POS 연동' }) })}
       </div>`;
     } else {
       basic = ui.kv([
-        { label: '매장명', value: s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '종사업장번호', value: s.subBizNo || '없음', num: true }, { label: '대표자', value: s.owner },
-        { label: '연락처', value: s.phone, num: true }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결하셔야 해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
+        { label: '매장명', value: s.name }, { label: '상호명', value: s.tradeName || s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '종사업장번호', value: s.subBizNo || '없음', num: true }, { label: '대표자', value: s.owner },
+        { label: '휴대폰', value: s.phone, num: true }, { label: '일반전화', value: s.tel || '-', num: true }, { label: '실운영자', value: s.operator ? `${s.operator}${s.opPhone ? ` ${s.opPhone}` : ''}` : '대표자와 같음' }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결하셔야 해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
         { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입하실 때 정하신 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
       ], 4);
     }
@@ -247,6 +251,9 @@
     /* 수기결제(Key in)는 결제 키를 따로 받는다. 쓰는 매장만 넣는다 */
     { key: 'kiccKeyin', label: 'KICC 수기결제 Key', of: 'KICC', keyin: true },
     { key: 'niceKeyin', label: 'NICE 수기결제 Key', of: 'NICE', keyin: true },
+    /* 단말(OffPG) 결제에 찍히는 가맹점 정보. 매장 사업자와 다를 수 있다 (시스템관리자 결제관리, 2026-12-14) */
+    { key: 'termBiz', label: '단말 사업자번호', term: true },
+    { key: 'termTel', label: '가맹점 전화번호', term: true },
   ];
   const PG_USE = PG_FIELDS.filter((f) => f.pg);
   App.PG_FIELDS = PG_FIELDS;
@@ -380,6 +387,7 @@
         ${fdHead}
         <h3 class="pg-sec">결제수단별 PG사${f.applies ? ' 및 수수료' : ''}</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}${!d && !fd && off > 0 && cur ? html`<p class="sub" style="margin-top:var(--sp-8)">받지 않는 결제수단 ${off}개</p>` : ''}
         <h3 class="pg-sec">PG사별 키</h3><div class="table-scroll" style="max-height:none">${keyTable}</div>
+        <h3 class="pg-sec">단말 정보</h3>${d ? html`<div class="inline-fields">${PG_FIELDS.filter((x) => x.term).map((x) => ui.field({ label: x.label, forId: 'pg-' + x.key, control: ui.input({ id: 'pg-' + x.key, value: d[x.key], w: 'm', max: 13, on: 'pg', bad: !!e['pg-' + x.key] }), error: e['pg-' + x.key] }))}</div>` : ui.kv(PG_FIELDS.filter((x) => x.term).map((x) => ({ label: x.label, value: val(k && k[x.key]) })), 2)}
         ${upBlock(s, d)}
         ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단별로 PG사를 지정하는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
@@ -557,7 +565,7 @@
     };
     return ui.panel({
       title: '매장 이력',
-      tip: ['직접 남긴 기록은 남긴 사람이 고치거나 지울 수 있어요', '고칠 때는 고친 사람 및 일시를 남겨요', '상태 변경처럼 저절로 남은 기록은 지우지 않아요'],
+      tip: ['기록은 지우지 않아요', '고칠 때는 고친 사람 및 일시를 남겨요'],
       actions: ui.button({ label: '기록 추가', icon: 'plus', action: 'logOpen', disabled: !!S.logNew }),
       flush: true,
       body: html`<div style="padding:var(--sp-16) var(--sp-24) 0">${editor}${ui.chips({ items: LOG_KINDS, active: S.logKind, action: 'logKind', counts })}</div><div style="margin-top:var(--sp-12)">${ui.table({
@@ -568,7 +576,7 @@
           { key: 'kind', label: '구분', width: 168, render: (l) => html`${ui.badge(l.kind)}${l.cat ? html` <span class="sub">${l.cat}</span>` : ''}` },
           { key: 'text', label: '내용', width: 480, render: textCell },
           { key: 'by', label: '남긴 사람', width: 112 },
-          { key: 'act', label: '', width: 120, render: (l) => (MANUAL_KINDS.includes(l.kind) && !S.logEdit && l.by === App.me().name ? html`<div class="btn-group">${ui.button({ label: '수정', size: 'sm', variant: 'ghost', action: 'logEdit', value: l.id })}${ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'logDel', value: l.id })}</div>` : '') },
+          { key: 'act', label: '', width: 80, render: (l) => (MANUAL_KINDS.includes(l.kind) && !S.logEdit ? ui.button({ label: '수정', size: 'sm', variant: 'ghost', action: 'logEdit', value: l.id }) : '') },
         ],
         rowClass: () => 'wrap-row',
       })}</div>`,
@@ -651,7 +659,7 @@
           const orig = { brandId: s.brandId, billingType: s.billingType, cls: s.cls, payTiming: s.payTiming || '', attr: attrKey(s), manageOrg: s.manageOrg };
           startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, talkSet: App.talkSetOf(s).id, talkReason: '', from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
         }
-        if (key === 'basic') startEdit('basic', { bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
+        if (key === 'basic') startEdit('basic', { tradeName: s.tradeName || s.name, tel: s.tel || '', operator: s.operator || '', opPhone: s.opPhone || '', bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
@@ -791,9 +799,11 @@
           if (bizChanged && !/^\d{3}-\d{2}-\d{5}$/.test(d.bizNo)) S.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
           if (bizChanged && !d.bizReason.trim()) S.errors.bizReason = '고치는 사유를 넣어 주세요';
           if (d.subBizNo && !/^\d{4}$/.test(d.subBizNo)) S.errors.subBizNo = '4자리 숫자로 넣어 주세요';
+          if (d.tel && !/^0\d{1,2}-\d{3,4}-\d{4}$/.test(d.tel)) S.errors.tel = '02-000-0000 형식으로 넣어 주세요';
+          if (d.opPhone && !/^01\d-\d{3,4}-\d{4}$/.test(d.opPhone)) S.errors.opPhone = '010-0000-0000 형식으로 넣어 주세요';
           if (Object.keys(S.errors).length) return App.render();
-          const LABEL = { name: '매장명', subBizNo: '종사업장번호', owner: '대표자', phone: '연락처', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
-          const changed = Object.keys(LABEL).filter((k) => d[k] !== (s[k] ?? ''));
+          const LABEL = { name: '매장명', tradeName: '상호명', subBizNo: '종사업장번호', owner: '대표자', phone: '휴대폰', tel: '일반전화', operator: '실운영자', opPhone: '실운영자 휴대폰', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
+          const changed = Object.keys(LABEL).filter((k) => d[k] !== (k === 'tradeName' ? (s.tradeName || s.name) : (s[k] ?? '')));
           changed.forEach((k) => { s[k] = d[k]; });
           if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
           if (bizChanged) {
@@ -997,6 +1007,8 @@
         const map = Object.fromEntries(PAY_KEYS.map((m) => [m, d.split ? d.methods[m] || null : (App.keyPgMethods(d.use).includes(m) ? d.use : null)]));
         const used = [...new Set(Object.values(map).filter(Boolean))];
         if (!used.length) S.errors['pg-methods'] = '결제를 받을 결제수단을 하나 이상 골라 주세요';
+        if (next.termBiz && !/^\d{3}-?\d{2}-?\d{5}$/.test(next.termBiz)) S.errors['pg-termBiz'] = '000-00-00000 형식으로 넣어 주세요';
+        if (next.termTel && !/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(next.termTel)) S.errors['pg-termTel'] = '02-000-0000 형식으로 넣어 주세요';
         used.forEach((pg) => { const f = PG_USE.find((x) => x.pg === pg); if (!next[f.key]) S.errors['pg-' + f.key] = `${App.ro(pg)} 받는 결제수단이 있어 ${App.josa(f.label, '을', '를')} 넣어야 해요`; });
         const oldMap = k ? Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(k, m)])) : null;
         const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];
@@ -1063,13 +1075,6 @@
         S.logNew = null; App.dirty = false;
         App.toast('기록을 남겼어요');
         App.render();
-      },
-      logDel: async (el, id) => {
-        const s = store();
-        const ok = await App.modal({ title: '이 기록을 삭제할까요?', body: '매장 이력에서 사라지고 되돌릴 수 없어요', ok: '삭제', irreversible: true });
-        if (!ok) return;
-        s.logs = s.logs.filter((l) => l.id !== id);
-        App.toast('기록을 삭제했어요'); App.render();
       },
       logEdit: (el, id) => { const l = store().logs.find((x) => x.id === id); S.logEdit = { id, text: l.text }; App.render(); },
       logEditText: (el, v) => { S.logEdit.text = v; App.dirty = true; },

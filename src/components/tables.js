@@ -1,8 +1,6 @@
 /* 테이블 목록 (QR-107, 2026-12-14 결정)
-   관리자사이트 매장 상세와 사장님사이트 '테이블 및 QR'이 같은 목록을 보고 고친다. 어느 쪽에서 바꿔도 양쪽에 같게 보인다
-   항목: 번호, 테이블명, 층, 사용 여부. 사용 안 함 테이블은 손님이 QR로 주문할 수 없다
-   POS 연동 매장도 여기서 테이블을 추가할 수 있다. POS의 테이블 번호와 같은 번호로 넣는다
-   [변경]을 누르면 표가 입력 칸으로 바뀌고, [+ 테이블 추가]로 줄을 더한 뒤 [저장] 또는 [취소] */
+   테이블은 주문접수프로그램에서 만들고 배치한다. 관리자사이트 매장 상세는 보기만 한다(같은 기능을 두 곳에 만들지 않음, 기준서 39)
+   항목: 번호, 테이블명, 층, 사용 여부, 연결한 QR카드. 편집 칸 코드는 이후 쓸 때를 위해 남겨 두고 버튼은 두지 않는다 */
 (function () {
   const { html, ui } = App;
   const T = { code: null, d: null, err: '' };
@@ -24,7 +22,7 @@
         <div style="padding:var(--sp-12) var(--sp-24) var(--sp-16)">${ui.button({ label: '테이블 추가', icon: 'plus', size: 'sm', action: 'tb.add' })}${T.err ? ui.msg(T.err) : ''}</div>`
       : ui.table({
         label: '테이블', rows: list, rowKey: 'id',
-        empty: ui.empty({ text: '등록한 테이블이 없어요. 변경을 눌러 테이블을 추가할 수 있어요' }),
+        empty: ui.empty({ text: '주문접수프로그램에서 만든 테이블이 여기에 보여요' }),
         columns: [
           { key: 'no', label: '번호', width: 72, num: true },
           { key: 'name', label: '테이블명', width: 160, grow: true },
@@ -35,8 +33,8 @@
       });
     return ui.panel({
       title: '테이블',
-      tip: ['사장님사이트 테이블 및 QR과 같은 목록이에요', '사용 안 함 테이블은 손님이 QR로 주문할 수 없어요', ...(pos ? ['POS 연동 매장이라 POS의 테이블 번호와 같은 번호로 넣어 주세요'] : [])],
-      actions: html`${pos ? ui.badge('POS 연동', 'brand') : ''}${edit ? html`${ui.button({ label: '취소', size: 'sm', action: 'tb.cancel' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'tb.save', value: by || '' })}` : ui.button({ label: '변경', size: 'sm', action: 'tb.open', value: s.code })}`,
+      tip: ['테이블은 주문접수프로그램에서 만들고 배치해요', '사용 안 함 테이블은 손님이 QR로 주문할 수 없어요'],
+      actions: pos ? ui.badge('POS 연동', 'brand') : '',
       flush: true,
       body,
     });

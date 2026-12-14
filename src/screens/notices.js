@@ -5,7 +5,7 @@
    상단 배너는 한 번에 하나만 띄운다. 새로 켜면 이전 배너는 내려간다
    QR-108 (2026-12-14 결정)
    노출 기간: 기본은 계속 보이고, 기간을 정하면 그 기간에만 보인다. 시작일이 오늘보다 뒤면 예약, 끝난 날이 지나면 종료
-   사장님 대상: 전체 매장, 조건(결제 시점, POS 연동), 매장 직접 고르기. 보일 곳은 사장님사이트와 주문접수앱
+   사장님 대상은 해지하지 않은 전체 매장. 조건 고르기, 매장 직접 고르기, 주문접수앱 노출은 정하지 않은 것으로 둔다
    서비스 장애 공지만 점검 일시, 점검 대상, 점검 내용, 이용 제한 네 칸으로 쓰고, 매장 대표자 휴대폰으로 알림톡을 보낼 수 있다(실패하면 문자로 다시 보냄) */
 (function () {
   const { html, ui, fmt } = App;
@@ -94,10 +94,6 @@
         ${row('분류', ui.segmented({ items: D.noticeCats.map((c) => ({ value: c, label: c })), value: d.cat, action: 'ntCat', label: '분류' }))}
         ${row('공지 대상', ui.segmented({ items: TO, value: d.to, action: 'ntTo', label: '공지 대상' }))}
         ${agency ? row('대리점 등급', html`<div class="check-row">${GRADES.map((g) => ui.checkbox({ id: 'nt-g-' + g, checked: d.grades.includes(g), label: g, on: 'ntGrade', value: g }))}</div>`, e.grades, ['세 등급을 모두 고르면 대리점 전체에 보내요']) : ''}
-        ${d.to !== '대리점' ? row('사장님 범위', html`<div class="stack" style="gap:var(--sp-8)">${ui.segmented({ items: [{ value: 'all', label: '전체 매장' }, { value: 'cond', label: '조건으로 고르기' }, { value: 'pick', label: '매장 직접 고르기' }], value: d.scope, action: 'ntScope', label: '사장님 범위' })}
-          ${d.scope === 'cond' ? html`<div class="inline-fields">${ui.select({ id: 'nt-condPay', value: d.condPay, w: 's', on: 'ntSel', options: [{ value: '', label: '결제 시점 모두' }, ...PAYS.map((v) => ({ value: v, label: v }))] })}${ui.select({ id: 'nt-condPos', value: d.condPos, w: 's', on: 'ntSel', options: [{ value: '', label: 'POS 연동 모두' }, { value: '사용', label: 'POS 연동 매장' }, { value: '사용 안 함', label: 'POS 연동 안 한 매장' }] })}</div>` : ''}
-          ${d.scope === 'pick' ? html`${ui.textarea({ id: 'nt-pickCodes', value: d.pickCodes, rows: 2, w: 'xl', on: 'ntPick', label: '매장식별코드' })}` : ''}</div>`, e.scope, ['매장 직접 고르기는 매장식별코드를 쉼표나 줄바꿈으로 구분해 넣어요']) : ''}
-        ${d.to !== '대리점' ? row('보일 곳', html`<div class="check-row">${['사장님사이트', '주문접수앱'].map((c) => ui.checkbox({ id: 'nt-ch-' + c, checked: d.channels.includes(c), label: c, on: 'ntCh', value: c }))}</div>`, e.channels) : ''}
         ${row('받는 수', html`<span>${reachOf(d)}</span>`, null, ['활성 대리점 및 해지하지 않은 매장 기준이에요'])}
         ${row('노출 기간', html`<div class="inline-fields">${ui.segmented({ items: [{ value: 'always', label: '계속 보이기' }, { value: 'range', label: '기간 정하기' }], value: d.period, action: 'ntPeriod', label: '노출 기간' })}${d.period === 'range' ? html`${ui.input({ id: 'nt-showFrom', type: 'date', value: d.showFrom, w: 's', on: 'ntF', label: '시작일', bad: !!e.period })}<span>~</span>${ui.input({ id: 'nt-showTo', type: 'date', value: d.showTo, w: 's', on: 'ntF', label: '끝나는 날', bad: !!e.period })}` : ''}</div>`, e.period, ['시작일이 오늘보다 뒤면 그날부터 보여요'])}
         ${row('상단 배너', html`<div class="inline-fields">${ui.toggle({ id: 'nt-banner', checked: d.banner, action: 'ntBanner', label: '상단 배너' })}${d.banner ? ui.input({ id: 'nt-bannerText', value: d.bannerText, w: 'l', max: 60, on: 'ntF', bad: !!e.bannerText, label: '배너 문구' }) : ''}</div>`, e.bannerText, ['받는 화면 맨 위에 한 줄로 띄워요', '배너는 하나만 떠요. 새로 켜면 이전 배너는 내려가요'])}
@@ -221,8 +217,6 @@
         }
         if (d.period === 'range' && (!d.showFrom || !d.showTo)) e.period = '시작일 및 끝나는 날을 넣어 주세요';
         else if (d.period === 'range' && d.showTo < d.showFrom) e.period = '끝나는 날을 시작일보다 뒤로 넣어 주세요';
-        if (d.to !== '대리점' && d.scope === 'pick' && !targets(d).length) e.scope = '찾은 매장이 없어요. 매장식별코드를 확인해 주세요';
-        if (d.to !== '대리점' && !d.channels.length) e.channels = '보일 곳을 하나 이상 골라 주세요';
         if (d.to !== '사장님' && !d.grades.length) e.grades = '받을 등급을 하나 이상 골라 주세요';
         if (d.banner && !d.bannerText.trim()) e.bannerText = '배너 문구를 넣어 주세요';
         S.errors = e;
