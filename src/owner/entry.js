@@ -17,7 +17,7 @@
   const provs = () => App.loginKindsOf(O.store()).map((k) => ({ key: k, label: (App.LOGIN_KINDS.find((x) => x.key === k) || {}).label, ...MARK[k] }));
   const MODES = [
     { value: 'none', label: '받지 않아요', sub: '아무것도 묻지 않고 메뉴판이 바로 열려요' },
-    { value: 'login', label: '로그인을 받아요', sub: '운영팀이 정한 로그인 방법으로 들어와요' },
+    { value: 'login', label: '로그인을 받아요', sub: '카카오 같은 로그인을 마친 손님이 주문해요' },
     { value: 'phone', label: '휴대폰 번호만 받아요', sub: '로그인 없이 번호만 적고 주문해요' },
   ];
 
@@ -55,10 +55,10 @@
       const q1 = html`<div class="o-q"><h3>주문하기 전에 손님에게 로그인이나 휴대폰 번호를 받을까요?</h3><div class="o-radios">${MODES.map((m) => radio(m, d.mode === m.value))}</div></div>`;
       let more = '';
       if (d.mode === 'login') {
-        more = html`<div class="o-q"><h3>손님이 로그인할 수 있는 방법</h3><p class="o-en-kinds">${App.loginLabel(App.loginKindsOf(O.store()))}</p><p class="o-help">로그인 방법은 운영팀이 정해요. 바꾸려면 고객센터로 문의할 수 있어요</p></div>
+        more = html`<div class="o-q"><h3>손님이 로그인할 수 있는 방법</h3><p class="o-en-kinds">${App.loginLabel(App.loginKindsOf(O.store()))}</p><p class="o-help">바꾸려면 고객센터로 문의할 수 있어요</p></div>
           <div class="o-q"><h3>로그인하지 않은 손님도 주문할 수 있게 할까요?</h3>
             ${row('로그인 없이 주문하기 버튼 두기', d.guest ? '손님이 로그인을 건너뛰고 바로 주문할 수 있어요' : '로그인한 손님만 주문할 수 있어요', 'guest', d.guest)}
-            ${d.guest ? row('건너뛴 손님에게 휴대폰 번호 받기', '주문이 준비되면 이 번호로 카카오 알림톡을 보낼 수 있어요', 'guestPhone', d.guestPhone) : ''}
+            ${d.guest ? row('로그인 없이 주문하는 손님에게 휴대폰 번호 받기', '로그인하지 않은 손님에게도 번호를 받아, 주문이 준비되면 카카오 알림톡으로 알려요', 'guestPhone', d.guestPhone) : ''}
           </div>`;
       } else if (d.mode === 'phone') {
         more = html`<div class="o-q"><h3>휴대폰 번호를 적지 않은 손님도 주문할 수 있게 할까요?</h3>${row('번호 없이 주문하기 버튼 두기', d.phoneSkip ? '번호를 적지 않아도 주문할 수 있어요' : '번호를 적어야 주문할 수 있어요', 'phoneSkip', d.phoneSkip)}</div>`;

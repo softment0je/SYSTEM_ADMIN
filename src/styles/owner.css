@@ -87,7 +87,7 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 .o-radio-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .o-radio-text b { display: flex; align-items: center; gap: var(--sp-4); font-weight: 600; }
 .o-radio-text > span { font-size: var(--fs-table); color: var(--text-600); }
-.o-radio.is-disabled .o-radio-text > span { color: var(--text-400); }
+.o-radio.is-disabled .o-radio-text > span:not(.tip) { color: var(--text-400); }
 .o-pay { display: flex; align-items: center; gap: var(--sp-16); flex-wrap: wrap; }
 .o-pay + .o-pay { margin-top: var(--sp-12); }
 .o-pay-label { width: 72px; flex: none; font-weight: 600; }

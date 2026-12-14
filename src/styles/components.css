@@ -104,6 +104,9 @@ td .input, td .select { max-width: 100%; }
 /* 툴팁: 물음표에 올리면 손가락 커서, 문장마다 줄을 바꾼다 */
 .tip { position: relative; display: inline-flex; align-items: center; color: var(--text-600); cursor: pointer; border-radius: 50%; }
 .tip:hover, .tip:focus-visible { color: var(--text-900); }
+/* 고를 수 없는 항목 안에 있어도 물음표는 평소 색으로 둔다. 왜 막혔는지 읽어야 하기 때문 */
+.is-disabled .tip, .is-locked .tip, .is-off .tip, .is-off-area .tip, :disabled .tip, [aria-disabled="true"] .tip { color: var(--text-600); opacity: 1; cursor: pointer; pointer-events: auto; }
+.is-disabled .tip:hover, .is-locked .tip:hover, .is-off .tip:hover, .is-off-area .tip:hover { color: var(--text-900); }
 .tip:focus-visible { outline: 2px solid var(--brand-600); outline-offset: 2px; }
 .tip-bubble {
   position: fixed; top: 0; left: 0; /* 화면 기준으로 띄워 스크롤 영역이나 패널에 잘리지 않게 한다. 위치는 app.js 가 잡는다 */
