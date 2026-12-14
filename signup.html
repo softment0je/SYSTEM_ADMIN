@@ -193,6 +193,7 @@
     return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" type="${opt.type || 'text'}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="${opt.ac || 'off'}"${opt.mode ? '' : ' lang="ko" autocapitalize="off"'}>${e ? `<div class="err">${e}</div>` : opt.hint ? `<div class="hint">${INFO}<span>${opt.hint}</span></div>` : ''}</div>`;
   };
   /* 여러 개 고르기: 다시 누르면 빠진다 */
+  const one = (key, list) => `<div class="opts">${list.map(([o, d]) => `<button type="button" class="opt${S[key][0] === o ? ' on' : ''}" data-a="one" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key][0] === o}"><span>${o}<small>${d}</small></span>${CHECK}</button>`).join('')}</div>`;
   const multi = (key, list) => `<div class="opts">${list.map((o) => `<button type="button" class="opt${S[key].includes(o) ? ' on' : ''}" data-a="toggle" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key].includes(o)}"><span>${o}</span>${CHECK}</button>`).join('')}</div>`;
   const opts = (key, list) => `<div class="opts">${list.map((o) => `<button type="button" class="opt${S[key] === o ? ' on' : ''}" data-a="pick" data-k="${key}" data-v="${esc(o)}"><span>${o}</span>${CHECK}</button>`).join('')}</div>`;
 
@@ -235,7 +236,7 @@
         ok: false, primary: { label: '파일 올리기', forFile: 'file-0' }, secondary: { label: '직접 넣기', action: 'manual' },
       };
     },
-    op: () => ({ title: '손님은 매장을 어떻게 이용하나요?', lead: '해당하는 것을 모두 골라 주세요', body: multi('ways', ['매장에서 먹고 가요', '포장해 가요']), ok: S.ways.length > 0 }),
+    op: () => ({ title: 'QR오더로 어떤 주문을 편하게 바꾸고 싶으세요?', lead: '가장 가까운 것 하나를 골라 주세요', body: one('ways', [['자리에서 주문받기', '손님이 테이블에서 주문하고, 나갈 때 계산해요'], ['카운터 줄 줄이기', '손님이 주문하면서 결제하고, 준비되면 불러서 드려요'], ['메뉴만 보여 주기', '주문은 지금처럼 받고, 메뉴판만 QR로 보여 줘요']]), ok: S.ways.length > 0 }),
     /* 상담 신청: 누가 신청하는지에 따라 묻는 것이 다르다. 옮겨 다니는 매장 사장님은 매장 한 곳의 정보만 묻는다 */
     consult: () => {
       const k = CK();
@@ -412,7 +413,9 @@
     const t = ev.target.closest('[data-a]');
     if (!t) return;
     const a = t.dataset.a;
-    if (a === 'toggle') {
+    if (a === 'one') {
+      S[t.dataset.k] = [t.dataset.v];
+    } else if (a === 'toggle') {
       const arr = S[t.dataset.k]; const v = t.dataset.v; const i = arr.indexOf(v);
       if (i >= 0) arr.splice(i, 1); else arr.push(v);
     } else if (a === 'term-view') {

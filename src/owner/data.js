@@ -63,7 +63,7 @@
   O.corp = (s = O.store()) => { const b = App.brand(s.brandId); const c = b && App.company(b.companyId); return c && c.billing === '기업 일괄 청구' ? c : null; };
   O.reset = () => { localStorage.removeItem(KEY()); App.syncClear(O.code); location.reload(); };
 
-  const ways = (s) => s.ways || (s.opForm === '포장하기' ? ['포장해 가요'] : s.opForm === '먹고가기' ? ['매장에서 먹고 가요'] : ['매장에서 먹고 가요', '포장해 가요']);
+  const ways = (s) => (s.ways && App.legacyWays(s.ways)) || (s.opForm === '포장하기' ? ['포장해 가요'] : s.opForm === '먹고가기' ? ['매장에서 먹고 가요'] : ['매장에서 먹고 가요', '포장해 가요']);
   function seed(s) {
     const w = ways(s);
     const mode = s.opForm === '픽업' || s.opForm === '포장하기' ? 'pickup' : s.opForm === '비주문형' ? 'menu' : 'table';

@@ -128,9 +128,9 @@
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [] };
     } else {
       const st = x.store;
-      /* 사장님 답(여러 개)은 초깃값으로만 쓴다. 먹고 가요가 있으면 먹고가기, 아니면 포장하기. 운영 형태는 운영팀이 정한다 */
+      /* 사장님이 고른 바꾸고 싶은 주문은 운영 형태 초깃값으로만 쓴다. 운영 형태는 운영팀이 정한다 */
       const ways = x.ways || [];
-      const opForm = ways.includes('매장에서 먹고 가요') || !ways.length ? '먹고가기' : '포장하기';
+      const opForm = App.goalOpForm(ways);
       const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
       a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
         owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 매장이에요',
@@ -143,17 +143,21 @@
     App.appLog(a, '신청', '홈페이지 가입으로 신청했어요', '사장님', at);
     return a;
   }
+  /* 가입 답(바꾸고 싶은 주문)을 운영 형태로 바꾼다. 예전 답(먹고 가요/포장해 가요)도 읽는다 */
+  App.goalOpForm = (w) => w.includes('카운터 줄 줄이기') ? '포장하기' : w.includes('메뉴만 보여 주기') ? '비주문형' : w.includes('자리에서 주문받기') || w.includes('매장에서 먹고 가요') || !w.length ? '먹고가기' : '포장하기';
+  /* 사장님사이트 초기 설정은 먹고가기/포장 여부로 읽으므로 새 답을 그 형태로 옮긴다 */
+  App.legacyWays = (w) => w.includes('자리에서 주문받기') ? ['매장에서 먹고 가요'] : w.includes('카운터 줄 줄이기') ? ['포장해 가요'] : w.includes('메뉴만 보여 주기') ? [] : w;
   function instantStore(x) {
     const st = x.store;
     const ways = x.ways || [];
-    const opForm = ways.includes('매장에서 먹고 가요') || !ways.length ? '먹고가기' : '포장하기';
+    const opForm = App.goalOpForm(ways);
     const plan = D.plans.find((p) => p.name === x.plan.name) || D.plans[0];
     const code = App.nextStoreCode();
     const at = `${App.TODAY} ${x.time}`;
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
-      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났고, 나중에 결제만 쓰므로 주문할 때 결제 신청은 해당 없음 */
-      opForm, payTiming: '나중에 결제', stages: ['done', 'done', 'done', 'wait', 'done', 'na', 'wait', 'wait'], ways,
+      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 후불로 시작하고, 카운터 줄 줄이기를 고른 매장만 선불이 필요한 매장으로 보고 주문할 때 결제 신청을 남긴다 */
+      opForm, payTiming: '나중에 결제', needPrepay: opForm === '포장하기', stages: ['done', 'done', 'done', 'wait', 'done', opForm === '포장하기' ? 'wait' : 'na', 'wait', 'wait'], ways,
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,
