@@ -7,25 +7,35 @@
 
   const month = () => App.TODAY.slice(0, 7);
 
-  /* 확인할 일: [메뉴 키, 이름, 건수, 갈 주소] */
-  function todos() {
+  /* 확인할 일: 급한 정도로 세 묶음으로 나눈다 (2026-12-14)
+     오늘 처리할 일: 돈이 걸렸거나 기한이 가까운 일. 진행 단계별 할 일: 가입부터 첫 주문까지 순서대로. 참고 현황: 지금 손댈 일은 아니고 지켜보는 숫자
+     항목: [메뉴 키, 이름, 건수, 갈 주소, 할 일] */
+  const chip = (base, c) => `${base}?chip=${encodeURIComponent(c)}`;
+  function todoGroups() {
     const st = D.stores;
     const apps = D.applications || [];
-    return [
-      ['applications', '승인 대기 가입 신청', apps.filter((a) => a.status === '승인 대기').length, '#/applications?chip=' + encodeURIComponent('승인 대기')],
-      ['applications', '서류 보완 중', apps.filter((a) => a.status === '서류 보완').length, '#/applications?chip=' + encodeURIComponent('서류 보완')],
-      ['usage', '1월 첫 결제 카드 등록 전 매장', st.filter((s) => s.conv && s.payMethod === '결제수단 등록 전').length, '#/usage?chip=' + encodeURIComponent('1월 첫 결제 카드 등록 전')],
-      ['usage', '1월 첫 결제 이용 계약 전 매장', st.filter((s) => s.conv && !s.conv.signedAt).length, '#/usage?chip=' + encodeURIComponent('1월 첫 결제 계약 전')],
-      ['usage', '지자체 무료 기간 종료 30일 전 계약서 및 카드 미준비 매장', st.filter((s) => s.gov && App.govState(s).soon && !App.govState(s).ready).length, '#/usage?chip=' + encodeURIComponent('지자체 종료 30일 전 미준비')],
-      ['stores', '오늘 결제 실패 매장', st.filter(App.payTodo['오늘 결제 실패']).length, '#/stores?chip=' + encodeURIComponent('오늘 결제 실패')],
-      ['stores', '카드 미등록이고 7일 안에 결제일인 매장', st.filter(App.payTodo['카드 미등록 결제 7일 안']).length, '#/stores?chip=' + encodeURIComponent('카드 미등록 결제 7일 안')],
-      ['stores', '결제 링크 보낸 뒤 3일 지나도 미결제 매장', st.filter(App.payTodo['결제 링크 3일 미결제']).length, '#/stores?chip=' + encodeURIComponent('결제 링크 3일 미결제')],
-      ['stores', '결제 실패 매장', st.filter((s) => s.payStatus === '결제 실패').length, '#/stores?chip=' + encodeURIComponent('결제 실패')],
-      ['stores', '설치 미완료 매장', st.filter((s) => !s.installDate && s.serviceStatus !== '해지').length, '#/stores?chip=' + encodeURIComponent('설치 미완료')],
-      ['noOrders', '설치 뒤 7일 미주문 매장', st.filter((s) => App.noOrder.d7(s)).length, '#/no-orders'],
-      ['stores', '계약 만료 매장', st.filter((s) => App.contractExpired(s)).length, '#/stores?chip=' + encodeURIComponent('계약 만료')],
-    /* 지자체 무료 기간 종료 안내는 해당 매장이 있을 때만 보인다 */
-    ].filter(([k, label, n]) => App.can(k) && (n || !label.startsWith('지자체')));
+    const gov = st.filter((s) => s.gov && App.govState(s).soon && !App.govState(s).ready).length;
+    const groups = [
+      { title: '오늘 처리할 일', urgent: true, items: [
+        ['stores', '오늘 결제 실패 매장', st.filter(App.payTodo['오늘 결제 실패']).length, chip('#/stores', '오늘 결제 실패'), '사장님께 카드 확인 연락'],
+        ['stores', '결제 링크 보낸 뒤 3일 지나도 미결제 매장', st.filter(App.payTodo['결제 링크 3일 미결제']).length, chip('#/stores', '결제 링크 3일 미결제'), '다시 연락'],
+        ['stores', '7일 안에 결제일인데 카드 미등록 매장', st.filter(App.payTodo['카드 미등록 결제 7일 안']).length, chip('#/stores', '카드 미등록 결제 7일 안'), '카드 등록 안내'],
+        ['usage', '1월 첫 결제 이용 계약 전 매장', st.filter((s) => s.conv && !s.conv.signedAt).length, chip('#/usage', '1월 첫 결제 계약 전'), '1월 1일 전에 계약 마치기'],
+        ['usage', '1월 첫 결제 카드 등록 전 매장', st.filter((s) => s.conv && s.payMethod === '결제수단 등록 전').length, chip('#/usage', '1월 첫 결제 카드 등록 전'), '1월 1일 전에 카드 등록 안내'],
+        ...(gov ? [['usage', '지자체 무료 기간 종료 30일 전 미준비 매장', gov, chip('#/usage', '지자체 종료 30일 전 미준비'), '계약서 및 카드 등록 안내']] : []),
+      ] },
+      { title: '진행 단계별 할 일', items: [
+        ['applications', '승인 대기 가입 신청', apps.filter((a) => a.status === '승인 대기').length, chip('#/applications', '승인 대기'), '1단계: 서류 확인 후 승인'],
+        ['stores', '설치 미완료 매장', st.filter((s) => !s.installDate && s.serviceStatus !== '해지').length, chip('#/stores', '설치 미완료'), '2단계: 설치 일정 잡기'],
+        ['noOrders', '설치 뒤 7일 미주문 매장', st.filter((s) => App.noOrder.d7(s)).length, '#/no-orders', '3단계: 아웃콜'],
+      ] },
+      { title: '참고 현황', items: [
+        ['applications', '서류 보완 기다리는 가입 신청', apps.filter((a) => a.status === '서류 보완').length, chip('#/applications', '서류 보완'), '사장님이 다시 내면 승인 대기로 와요'],
+        ['stores', '결제 실패 상태 매장 전체', st.filter((s) => s.payStatus === '결제 실패').length, chip('#/stores', '결제 실패'), '오늘 실패한 매장도 포함해요'],
+        ['stores', '계약 만료 매장', st.filter((s) => App.contractExpired(s)).length, chip('#/stores', '계약 만료'), '재계약 때 확인'],
+      ] },
+    ];
+    return groups.map((g) => ({ ...g, items: g.items.filter(([k]) => App.can(k)) })).filter((g) => g.items.length);
   }
 
   /* 오늘 및 이번 달 숫자 */
@@ -108,11 +118,15 @@
       LIVE.timer = setInterval(refresh, 30000);
     },
     render() {
-      const t = todos();
+      const g = todoGroups();
       const n = numbers();
-      const todo = t.length ? ui.panel({
+      const todo = g.length ? ui.panel({
         title: '확인할 일', tip: '숫자를 누르면 그 조건으로 거른 목록으로 가요',
-        body: html`<div class="dash-todo">${t.map(([, label, count, href]) => html`<a class="dash-todo-item${count ? '' : ' is-zero'}" href="${href}"><span class="dash-todo-label">${label}</span><b class="tnum">${fmt.num(count)}</b></a>`)}</div>`,
+        body: html`<div class="dash-todo">${g.map((grp) => {
+          const left = grp.items.filter(([, , c]) => c).length;
+          return html`<section class="dash-todo-group${grp.urgent ? ' is-urgent' : ''}"><h3 class="dash-todo-head">${grp.title}${grp.urgent ? (left ? ui.badge(`${left}가지 남음`, 'bad') : ui.badge('모두 처리함', 'ok')) : ''}</h3>
+            ${grp.items.map(([, label, count, href, act]) => html`<a class="dash-todo-item${count ? '' : ' is-zero'}" href="${href}"><span class="dash-todo-text"><span class="dash-todo-label">${label}</span><span class="dash-todo-act">${act}</span></span><b class="tnum">${fmt.num(count)}</b></a>`)}</section>`;
+        })}</div>`,
       }) : '';
       const nums = n.length ? ui.panel({
         title: '매장 및 이용료',
