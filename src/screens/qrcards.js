@@ -128,8 +128,8 @@
       { key: 'shipDate', label: '발송 예정일', width: 112, tnum: true, render: (x) => fmt.date(x.shipDate) },
       { key: 'address', label: '배송지', width: 240, title: (x) => x.address },
       { key: 'status', label: '상태', width: 128, render: (x) => (x.status === '배송완료' ? ui.badge(x.status) : ui.select({ id: 'ds-' + x.id, value: x.status, w: 'xs', on: 'status', options: ['배송준비', '배송중', '배송완료'], label: '배송 상태' })) },
-      { key: 'act', label: '', width: 80, render: (x) => (x.status === '배송준비' ? ui.button({ label: '삭제', size: 'sm', variant: 'ghost', action: 'del', value: x.id }) : '') },
     ],
+    rowActions: () => [{ label: '삭제', action: 'del', disabled: (x) => x.status !== '배송준비', why: (x) => (x.status !== '배송준비' ? '배송준비 상태만 지울 수 있어요' : null) }],
     actions: {
       newOpen: () => { Object.assign(N, { on: true, errors: {}, warn: null, d: { store: '', courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 1), address: '', status: '배송준비' } }); App.render(); },
       newCancel: () => { N.on = false; App.dirty = false; App.render(); },

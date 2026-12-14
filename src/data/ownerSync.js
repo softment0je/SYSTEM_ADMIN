@@ -52,8 +52,9 @@
     Object.entries(a.agencies || {}).forEach(([id, v]) => { const x = D.agencies.find((g) => g.id === id); if (x) Object.assign(x, v); else D.agencies.push({ id, ...v }); });
     Object.entries(a.orders || {}).forEach(([no, v]) => { const o = (D.orders || []).find((x) => x.no === no); if (o) Object.assign(o, v); });
     Object.entries(a.brands || {}).forEach(([id, v]) => { const b = D.brands.find((x) => x.id === id); if (b) Object.assign(b, v); });
+    Object.entries(a.companies || {}).forEach(([id, v]) => { const c = D.companies.find((x) => x.id === id); if (c) Object.assign(c, v); });
   };
-  App.adminPatch = (fn) => { const a = aread(); a.agencies = a.agencies || {}; a.orders = a.orders || {}; a.brands = a.brands || {}; fn(a); localStorage.setItem(AKEY, JSON.stringify(a)); aapply(); };
+  App.adminPatch = (fn) => { const a = aread(); a.agencies = a.agencies || {}; a.orders = a.orders || {}; a.brands = a.brands || {}; a.companies = a.companies || {}; fn(a); localStorage.setItem(AKEY, JSON.stringify(a)); aapply(); };
   aapply();
 
   /* 비즈사이트에서 바꾼 브랜드 정보와 그룹관(이름, 설명, 이미지, 그룹관 매장 및 노출 순서, 새 그룹관). 관리자사이트도 같은 값을 읽는다 (2026-12-11) */

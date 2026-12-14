@@ -179,17 +179,17 @@
           })}
           ${ui.panel({
             title: '그룹관 매장 및 노출 순서',
+            actions: ui.pickBar({ id: 'gd-members', rows: members, rowKey: 'code', actions: [{ label: '빼기', action: 'gd.out', disabled: () => lock, why: () => (lock ? '통합결제 중에는 뺄 수 없어요' : null) }] }),
             flush: true,
             body: html`<div class="flush-msg">${addBar}</div>${ui.table({
-              rows: members, rowKey: 'code', label: '그룹관 매장',
+              rows: members, rowKey: 'code', label: '그룹관 매장', pick: 'gd-members',
               empty: ui.empty({ text: '넣은 매장이 없어요. 위에서 매장을 골라 넣어 주세요' }),
               columns: [
-                { key: 'order', label: '순서', width: 64, num: true, render: (s) => members.indexOf(s) + 1 },
+                { key: 'order', label: '순서', width: 64, num: true, seq: true },
                 { key: 'code', label: '매장식별코드', width: 120, tnum: true },
                 { key: 'name', label: '매장명', width: 220, grow: true },
                 { key: 'bizStatus', label: '영업 상태', width: 104, render: (s) => ui.badge(s.bizStatus) },
                 { key: 'move', label: '순서 바꾸기', width: 128, render: (s) => { const i = members.indexOf(s); return html`<div class="btn-group">${ui.button({ title: '위로', icon: 'chevronUp', size: 'sm', variant: 'ghost', action: 'gd.up', value: s.code, disabled: i === 0 })}${ui.button({ title: '아래로', icon: 'chevronDown', size: 'sm', variant: 'ghost', action: 'gd.down', value: s.code, disabled: i === members.length - 1 })}</div>`; } },
-                { key: 'out', label: '', width: 96, render: (s) => ui.button({ label: '빼기', size: 'sm', action: 'gd.out', value: s.code, disabled: lock, why: '통합결제 중에는 뺄 수 없어요' }) },
               ],
             })}`,
           })}

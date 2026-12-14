@@ -184,13 +184,12 @@
           { key: 'phone', label: '휴대폰', width: 140, tnum: true },
           { key: 'at', label: '만든 날', width: 112, tnum: true, render: (r) => fmt.date(r.at) },
           { key: 'on', label: '사용', width: 80, render: (r) => (r.role === '사장님' ? '-' : ui.toggle({ checked: r.on, action: 'sf.on', value: r.id, label: `${r.name} 계정 사용` })) },
-          { key: 'act', label: '', width: 96, render: (r) => (r.role === '사장님' ? '' : ui.button({ label: '지우기', size: 'sm', variant: 'ghost', action: 'sf.del', value: r.id })) },
         ],
-        rows: st.staff,
+        rows: st.staff, pick: 'staff',
       });
       return O.page({
         title: '직원 계정', tip: ['사용을 끄면 그 계정으로 로그인할 수 없어요'],
-        actions: ui.button({ label: '직원 계정 만들기', icon: 'plus', variant: 'primary', action: 'sf.open', disabled: !!f }),
+        actions: html`${ui.pickBar({ id: 'staff', rows: st.staff, actions: [{ label: '지우기', action: 'sf.del', disabled: (r) => r.role === '사장님', why: (r) => (r.role === '사장님' ? '사장님 계정은 지울 수 없어요' : null) }] })}${ui.button({ label: '직원 계정 만들기', icon: 'plus', variant: 'primary', action: 'sf.open', disabled: !!f })}`,
         body: html`${staffHero(st)}<div class="table-card">${form}<div class="table-scroll">${table}</div><div class="table-foot"><div>총 <b class="tnum">${st.staff.length}</b>명</div></div></div>`,
       });
     },

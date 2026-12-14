@@ -43,19 +43,18 @@
     return ui.panel({
       title: '공휴일 관리',
       tip: ['공휴일은 영업일에서 제외해요', '주말은 자동으로 영업일에서 제외해요'],
-      actions: ui.button({ label: '닫기', action: 'holClose' }),
+      actions: html`${can ? ui.pickBar({ id: 'hol', rows: list, rowKey: 'date', actions: [{ label: '삭제', variant: 'danger-line', action: 'holDel' }] }) : ''}${ui.button({ label: '닫기', action: 'holClose' })}`,
       flush: true,
       body: html`${can ? html`<div class="inline-edit" style="margin:var(--sp-16) var(--sp-24)"><div class="form-grid">
           ${ui.formRow({ label: '날짜', forId: 'hd-date', control: ui.input({ id: 'hd-date', type: 'date', value: C.hd.date, w: 's', on: 'hd', bad: !!e.date }), error: e.date })}
           ${ui.formRow({ label: '이름', forId: 'hd-name', control: ui.input({ id: 'hd-name', value: C.hd.name, w: 'm', max: 20, on: 'hd', bad: !!e.name }), error: e.name })}
         </div><div class="btn-group" style="justify-content:flex-end">${ui.button({ label: '공휴일 추가', variant: 'primary', action: 'holAdd' })}</div></div>` : ''}
         ${ui.table({
-          rows: list, rowKey: 'date', label: '공휴일',
+          rows: list, rowKey: 'date', label: '공휴일', pick: can ? 'hol' : null,
           empty: ui.empty({ text: '넣어 둔 공휴일이 없어요' }),
           columns: [
             { key: 'date', label: '날짜', width: 128, tnum: true, render: (h) => fmt.date(h.date) },
             { key: 'name', label: '이름', width: 200 },
-            { key: 'act', label: '', width: 96, render: (h) => (can ? ui.button({ label: '삭제', size: 'sm', variant: 'danger-line', action: 'holDel', value: h.date }) : '') },
           ],
         })}`,
     });

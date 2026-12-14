@@ -140,6 +140,8 @@
   App.convGrace = (s) => !!s.conv && !!s.conv.signedAt && App.TODAY <= s.conv.graceEnd;
   /* 결제 실패 즉시 차단은 B2C(브랜드 QR오더) 매장만. B2B는 막지 않는다 (2026-12-14 결정) */
   App.isB2C = (s) => s.brandId === 'b0';
+  /* 기업 일괄 청구가 결제되지 않으면 자동 차단은 하지 않고, 관리자가 기업 소속 매장 전체를 사용 중지할 수 있다 (2026-12-14 결정) */
+  App.coStopped = (s) => { const c = App.company(App.brand(s.brandId).companyId); return c && c.stopped ? c : null; };
   App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s);
   /* 결제 안내 경로: B2C 알림톡, B2B 이메일 */
   App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : '이메일');

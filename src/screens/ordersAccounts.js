@@ -172,8 +172,8 @@
       { key: 'org', label: '소속', width: 136 },
       { key: 'role', label: '역할', width: 152, render: (a) => { const sel = ui.select({ id: 'ar-' + a.id, value: a.role, w: 's', on: 'roleSet', label: `${a.name} 역할`, options: D.roles.map((r) => ({ value: r.id, label: r.name })), disabled: a.id === App.state.accountId }); return a.id === App.state.accountId ? html`<span class="btn-why" title="내 계정의 역할은 다른 관리자가 바꿀 수 있어요">${sel}</span>` : sel; } },
       { key: 'last', label: '최근 접속', width: 152, tnum: true, render: (a) => (a.last ? fmt.dt(a.last) : '접속 전') },
-      { key: 'act', label: '', width: 144, render: (a) => ui.button({ label: '비밀번호 초기화', size: 'sm', variant: 'ghost', action: 'resetPw', value: a.id }) },
     ],
+    rowActions: () => [{ label: '비밀번호 초기화', action: 'resetPw' }],
     actions: {
       newOpen: () => { NA.on = true; NA.d = { email: '', name: '', org: ORGS[0], role: 'ops' }; NA.errors = {}; App.render(); },
       newCancel: () => { NA.on = false; App.dirty = false; App.render(); },

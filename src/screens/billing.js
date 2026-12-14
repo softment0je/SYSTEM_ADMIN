@@ -43,17 +43,16 @@
     return ui.panel({
       title: '요금제',
       tip: ['매장은 가입할 때의 금액을 그대로 써요', '금액을 바꾸면 적용 시작 결제일자 이후 가입하는 매장부터 새 금액이에요'],
-      actions: ui.button({ label: '요금제 추가', icon: 'plus', action: 'plNew', disabled: !can || !!d, title: tip }),
+      actions: html`${ui.pickBar({ id: 'plans', rows: D.plans, actions: [{ label: '수정', action: 'plOpen', disabled: () => !can || !!d, why: () => tip }] })}${ui.button({ label: '요금제 추가', icon: 'plus', action: 'plNew', disabled: !can || !!d, title: tip })}`,
       flush: true,
       body: html`${box}${ui.table({
-        rows: D.plans, rowKey: 'id', label: '요금제',
+        rows: D.plans, rowKey: 'id', label: '요금제', pick: 'plans',
         columns: [
           { key: 'name', label: '요금제', width: 176 },
           { key: 'price', label: '신규 가입 월 이용료', width: 176, num: true, render: (p) => html`${fmt.won(p.price)}${p.pending ? html`<div class="sub">${fmt.date(p.pending.from)}부터 ${fmt.won(p.pending.price)}</div>` : ''}` },
           { key: 'users', label: '사용 매장 수', width: 112, num: true, render: (p) => `${planUsers(p).length}곳` },
           { key: 'old', label: '이전 금액 매장 수', width: 136, num: true, render: (p) => { const n = planUsers(p).filter((s) => s.plan.price !== p.price).length; return n ? `${n}곳` : html`<span class="muted">-</span>`; } },
           { key: 'from', label: '판매 시작일', width: 120, tnum: true, render: (p) => fmt.date(p.from) },
-          { key: 'edit', label: '', width: 80, render: (p) => ui.button({ label: '수정', size: 'sm', action: 'plOpen', value: p.id, disabled: !can || !!d, title: tip }) },
         ],
       })}`,
     });
@@ -267,7 +266,7 @@
     const d = F.cEdit;
     const busy = !!F.pEdit || !!F.assign || !!d;
     const table = ui.table({
-      rows: costRows(), rowKey: 'id', label: 'PG사 원가표',
+      rows: costRows(), rowKey: 'id', label: 'PG사 원가표', pick: 'cost',
       columns: [
         { key: 'pg', label: 'PG사', width: 128 },
         { key: 'm', label: '결제수단', width: 152, render: (r) => r.m.name },
@@ -275,13 +274,12 @@
         { key: 'contract', label: '계약 여부', width: 88, render: (r) => ui.badge(r.e.contract ? '계약' : '미계약', r.e.contract ? 'ok' : 'warn') },
         ...D.tiers.map((t) => ({ key: t, label: t, width: 72, num: true, render: (r) => fmt.pct(typeof r.e.rate === 'number' ? r.e.rate : r.e.rate[t]) })),
         { key: 'note', label: '비고', width: 300, render: (r) => html`${r.e.checked ? '' : html`${ui.badge('PG 담당 확인 전', 'neutral')} `}${r.e.note ? html`<span class="sub">${r.e.note}</span>` : ''}${r.e.pending ? html`<div class="sub">${fmt.date(r.e.pending.from)} 결제분부터 ${rateText(r.e.pending.rate)}</div>` : ''}` },
-        { key: 'edit', label: '', width: 72, render: (r) => ui.button({ label: '수정', size: 'sm', action: 'ceOpen', value: r.id, disabled: !can || busy, title: can ? null : ADMIN_TIP }) },
       ],
     });
     return ui.panel({
       title: 'PG사 원가표',
       tip: ['PG사와 맺은 계약의 1차 원가예요. 이 표가 원가의 기준이에요', '비어 있는 결제수단은 그 PG사에서 받을 수 없어요', '미계약 항목도 정책에 고를 수 있지만 정책 및 매장 화면에 미계약으로 보여요'],
-      actions: d ? html`${ui.button({ label: '취소', action: 'ceCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'ceSave' })}` : html`${ui.select({ id: 'c-pg', value: F.cPg || '', w: 's', on: 'cePg', placeholder: '모든 PG사', options: D.pgs, label: 'PG사로 거르기' })}${ui.button({ label: '원가 추가', icon: 'plus', action: 'ceNew', disabled: !can || busy, title: can ? null : ADMIN_TIP })}`,
+      actions: d ? html`${ui.button({ label: '취소', action: 'ceCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'ceSave' })}` : html`${ui.pickBar({ id: 'cost', rows: costRows(), actions: [{ label: '수정', action: 'ceOpen', disabled: () => !can || busy, why: () => (can ? null : ADMIN_TIP) }] })}${ui.select({ id: 'c-pg', value: F.cPg || '', w: 's', on: 'cePg', placeholder: '모든 PG사', options: D.pgs, label: 'PG사로 거르기' })}${ui.button({ label: '원가 추가', icon: 'plus', action: 'ceNew', disabled: !can || busy, title: can ? null : ADMIN_TIP })}`,
       flush: true,
       body: html`${d ? costEditBox() : ''}<div class="table-scroll" style="max-height:480px">${table}</div>${F.history.length ? html`<div style="padding:var(--sp-12) var(--sp-24)">${F.history.map((h) => html`<p class="sub">${h}</p>`)}</div>` : ''}`,
     });

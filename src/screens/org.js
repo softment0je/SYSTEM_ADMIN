@@ -183,7 +183,7 @@
               rows: members, rowKey: 'code', label: '그룹관 매장',
               empty: ui.empty({ text: '넣은 매장이 없어요. 비즈사이트에서 소속 브랜드 매장을 넣을 수 있어요' }),
               columns: [
-                { key: 'order', label: '순서', width: 64, num: true, render: (s) => members.indexOf(s) + 1 },
+                { key: 'order', label: '순서', width: 64, num: true, seq: true },
                 ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}`),
                 { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
               ],
@@ -395,8 +395,36 @@
       { key: 'brands', label: '소속 브랜드 수', width: 128, num: true, render: (c) => `${D.brands.filter((b) => b.companyId === c.id).length}개` },
       { key: 'stores', label: '소속 매장 수', width: 120, num: true, render: (c) => `${D.stores.filter((s) => App.brand(s.brandId).companyId === c.id).length}곳` },
       { key: 'billing', label: '청구 방식', width: 136 },
+      { key: 'stopped', label: '사용 상태', width: 128, render: (c) => (c.stopped ? ui.badge('사용 중지') : ui.badge('사용')) },
     ],
+    /* 기업 일괄 청구가 결제되지 않을 때 관리자가 소속 매장 전체를 사용 중지한다 (2026-12-14 결정) */
+    rowActions: () => {
+      const admin = App.me().role === 'admin';
+      return [{ label: '소속 매장 전체 사용 중지', action: 'coStop', disabled: (c) => !admin || c.billing !== '기업 일괄 청구' || !!c.stopped,
+        why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : c.billing !== '기업 일괄 청구' ? '기업 일괄 청구 기업만 사용 중지할 수 있어요' : c.stopped ? '이미 사용 중지한 기업이에요' : null) },
+      { label: '사용 중지 해제', action: 'coResume', disabled: (c) => !admin || !c.stopped, why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : !c.stopped ? '사용 중지한 기업이 아니에요' : null) }];
+    },
     actions: {
+      coStop: async (el, id) => {
+        const c = App.company(id);
+        const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
+        const content = ui.field({ label: '사유', forId: 'co-reason', control: ui.input({ id: 'co-reason', w: 'xl', max: 40 }) });
+        const reason = await App.modal({ title: `${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, body: '소속 매장 모두 새 주문을 받지 않아요', content: content.s || content, ok: '사용 중지', danger: true, onOk: (root) => { const v = root.querySelector('#co-reason').value.trim(); if (!v) { root.querySelector('#co-reason').classList.add('is-bad'); return false; } return v; } });
+        if (!reason) return;
+        const stopped = { at: App.TODAY, reason, by: App.me().name };
+        App.adminPatch((a) => { a.companies[id] = { stopped }; });
+        list.forEach((s) => App.addLog(s, '상태 변경', `기업 일괄 청구 미결제로 ${c.name} 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
+        App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
+      },
+      coResume: async (el, id) => {
+        const c = App.company(id);
+        const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
+        const ok = await App.modal({ title: `${c.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받아요`, ok: '해제' });
+        if (!ok) return;
+        App.adminPatch((a) => { a.companies[id] = { stopped: null }; });
+        list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 소속 매장 사용 중지를 풀었어요`));
+        App.toast('사용 중지를 풀었어요'); App.render();
+      },
       newOpen: () => { Object.assign(NC, { on: true, name: '', bizNo: '', billing: '매장별 청구', errors: {} }); App.render(); },
       newCancel: () => { NC.on = false; App.dirty = false; App.render(); },
       newF: (el, v) => { NC[el.id.slice(3)] = v; delete NC.errors[el.id.slice(3)]; App.dirty = true; },
@@ -543,10 +571,13 @@
       { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
-      { key: 'bpg', label: '', width: 120, render: (b) => ui.button({ label: '결제 PG사 바꾸기', size: 'sm', action: 'bpgOpen', value: b.id, disabled: !App.canPgAdmin() || !!BPG.id, title: App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요' }) },
-      { key: 'bsEdit', label: '', width: 128, render: (b) => ui.button({ label: '기본 설정 보기', size: 'sm', action: 'bsOpen', value: b.id, disabled: !!BS.id || !!BFD.id }) },
-      { key: 'bfdEdit', label: '', width: 128, render: (b) => ui.button({ label: '무료 기간 수정', size: 'sm', action: 'bfdOpen', value: b.id, disabled: !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, title: App.canEdit('brands') ? null : '보기만 할 수 있어요' }) },
-      { key: 'brtEdit', label: '', width: 112, render: (b) => ui.button({ label: '지급률 수정', size: 'sm', action: 'brtOpen', value: b.id, disabled: !App.canFeeAdmin() || !!BRT.id || NB.on, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
+    ],
+    /* 행마다 같은 버튼을 달지 않고, 행을 고른 뒤 표 위 버튼으로 바꾼다 (2026-12-14) */
+    rowActions: () => [
+      { label: '결제 PG사 바꾸기', action: 'bpgOpen', disabled: () => !App.canPgAdmin() || !!BPG.id, why: () => (App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요') },
+      { label: '기본 설정 보기', action: 'bsOpen', disabled: () => !!BS.id || !!BFD.id },
+      { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
+      { label: '지급률 수정', action: 'brtOpen', disabled: () => !App.canFeeAdmin() || !!BRT.id || NB.on, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
     ],
     actions: {
       bpgOpen: (el, id) => { Object.assign(BPG, { id, to: 'KICC', reason: '', errors: {}, result: null }); App.render(); },
@@ -731,13 +762,15 @@
       { key: 'count', label: '모집 매장 수', width: 112, num: true, render: (a) => html`<a class="cell-link" href="#/stores">${recruited(a)}곳</a>` },
       { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html` ${ui.badge('개별', 'brand')}` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
       { key: 'subRate', label: '하위 모집 지급률', width: 136, num: true, render: (a) => (a.grade === '딜러' ? html`<span class="muted">-</span>` : html`${fmt.pct(App.agSub(a))}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.subRate)}</div>` : ''}`) },
-      { key: 'agEdit', label: '', width: 96, render: (a) => ui.button({ label: '정보 수정', size: 'sm', action: 'agOpen', value: a.id, disabled: !!AG.d || !!RT.id }) },
-      { key: 'rtEdit', label: '', width: 112, render: (a) => ui.button({ label: '지급률 수정', size: 'sm', action: 'rtOpen', value: a.id, disabled: !App.canFeeAdmin() || !!RT.id, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' }) },
       { key: 'policy', label: '수수료 정책', width: 160, render: (a) => (a.policyId ? App.policy(a.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'status', label: '상태', width: 80, render: (a) => ui.badge(a.status) },
       { key: 'link', label: '전용 가입 링크', width: 304, render: (a) => (a.link
         ? html`<div class="btn-group"><span class="tnum" title="${a.link}">${a.link}</span>${ui.button({ label: '복사', size: 'sm', variant: 'ghost', action: 'copy', value: a.id })}</div>`
         : ui.button({ label: '링크 만들기', size: 'sm', action: 'makeLink', value: a.id, disabled: a.status !== '활성', title: a.status !== '활성' ? '중지한 대리점은 링크를 만들 수 없어요' : null })) },
+    ],
+    rowActions: () => [
+      { label: '정보 수정', action: 'agOpen', disabled: () => !!AG.d || !!RT.id },
+      { label: '지급률 수정', action: 'rtOpen', disabled: () => !App.canFeeAdmin() || !!RT.id, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
     ],
     actions: {
       agNew: () => { AG.d = { id: null, name: '', grade: '대리점', parent: '', bizNo: '', manager: '', phone: '', status: '활성' }; AG.errors = {}; App.render(); },

@@ -169,7 +169,6 @@
       const cols = [
         ...c.cols.map(([key, label, width, render]) => ({ key, label, width, sortVal: key === 'period' ? (x) => x.from : undefined, render: render || (key === 'period' ? (x) => `${fmt.date(x.from)} ~ ${fmt.date(x.to)}` : undefined) })),
         { key: 'st', label: '상태', width: 96, render: (x) => ui.badge(statusOf(x), statusOf(x) === '진행 중' || statusOf(x) === '노출' ? 'ok' : 'neutral') },
-        ...(tab === 'review' ? [{ key: 'act', label: '', width: 112, render: (x) => ui.button({ label: x.hidden ? '다시 보이기' : '숨기기', size: 'sm', action: 'bnHide', value: x.id, disabled: !can, why: '편집 권한이 있는 계정만 쓸 수 있어요' }) }] : []),
       ];
       const f = B.form;
       const form = f ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>${c.add}</h3><div class="btn-group">${ui.button({ label: '취소', action: 'bnCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bnSave' })}</div></div><div class="inline-fields">
@@ -177,7 +176,7 @@
       </div></div>` : '';
       return html`<div class="page">${ui.pageHead({ title: '혜택 및 콘텐츠', tip: ['내부관리자 혜택 관리 및 콘텐츠 관리를 옮긴 화면이에요', '사장님사이트로 옮길 기능은 세부 기획에서 정해요'] })}
         ${ui.tabs(Object.entries(BEN).map(([k, x]) => ({ key: k, label: x.label, href: `#/benefits/${k}` })), tab)}
-        ${ui.panel({ title: c.label, tip: c.tip, actions: c.add && !f ? ui.button({ label: c.add, icon: 'plus', variant: 'primary', action: 'bnNew', disabled: !can, why: '편집 권한이 있는 계정만 쓸 수 있어요' }) : '', body: html`${form}${ui.table({ rowKey: 'id', rows, columns: cols, empty: ui.empty({ text: `${App.josa(c.label, '이', '가')} 아직 없어요` }) })}` })}
+        ${ui.panel({ title: c.label, tip: c.tip, actions: html`${tab === 'review' ? ui.pickBar({ id: 'review', rows, actions: [{ label: '숨기기', action: 'bnHide', disabled: (x) => !can || x.hidden, why: (x) => (!can ? '편집 권한이 있는 계정만 쓸 수 있어요' : x.hidden ? '이미 숨긴 리뷰예요' : null) }, { label: '다시 보이기', action: 'bnHide', disabled: (x) => !can || !x.hidden, why: (x) => (!can ? '편집 권한이 있는 계정만 쓸 수 있어요' : !x.hidden ? '보이고 있는 리뷰예요' : null) }] }) : ''}${c.add && !f ? ui.button({ label: c.add, icon: 'plus', variant: 'primary', action: 'bnNew', disabled: !can, why: '편집 권한이 있는 계정만 쓸 수 있어요' }) : ''}`, body: html`${form}${ui.table({ rowKey: 'id', rows, columns: cols, pick: tab === 'review' ? 'review' : null, empty: ui.empty({ text: `${App.josa(c.label, '이', '가')} 아직 없어요` }) })}` })}
       </div>`;
     },
     actions: {
@@ -221,11 +220,10 @@
     render(ctx) {
       const tab = DEV[ctx.params.tab] ? ctx.params.tab : 'batch';
       const c = DEV[tab];
-      const cols = [...c.cols.map(([key, label, width]) => ({ key, label, width, render: ['since', 'linked', 'date'].includes(key) ? (x) => fmt.date(x[key]) : key === 'at' || key === 'last' ? (x) => (String(x[key]).includes(':') ? fmt.dt(x[key]) : x[key]) : key === 'result' || key === 'level' ? (x) => ui.badge(x[key], x[key] === '실패' || x[key] === '오류' ? 'bad' : x[key] === '실행 중' ? 'warn' : 'ok') : undefined })),
-        ...(c.run ? [{ key: 'run', label: '', width: 104, render: (x) => ui.button({ label: '다시 실행', size: 'sm', action: 'devRun', value: x.name }) }] : [])];
+      const cols = [...c.cols.map(([key, label, width]) => ({ key, label, width, render: ['since', 'linked', 'date'].includes(key) ? (x) => fmt.date(x[key]) : key === 'at' || key === 'last' ? (x) => (String(x[key]).includes(':') ? fmt.dt(x[key]) : x[key]) : key === 'result' || key === 'level' ? (x) => ui.badge(x[key], x[key] === '실패' || x[key] === '오류' ? 'bad' : x[key] === '실행 중' ? 'warn' : 'ok') : undefined }))];
       return html`<div class="page">${ui.pageHead({ title: '개발 전용 메뉴', tip: ['내부관리자 서버 관리 메뉴를 옮긴 화면이에요', '관리자 역할만 들어와요'] })}
         ${ui.tabs(Object.entries(DEV).map(([k, x]) => ({ key: k, label: x.pending ? `${x.label}(결정 전)` : x.label, href: `#/dev/${k}` })), tab)}
-        ${ui.panel({ title: c.label, body: html`${c.pending ? html`<div style="margin-bottom:var(--sp-12)">${ui.msg('용도와 유지 여부를 정할 때까지 그대로 옮긴 메뉴예요', 'warn')}</div>` : ''}${ui.table({ rowKey: 'id', rows: c.rows, columns: cols })}` })}
+        ${ui.panel({ title: c.label, actions: c.run ? ui.pickBar({ id: 'dev-' + tab, rows: c.rows, rowKey: 'name', actions: [{ label: '다시 실행', action: 'devRun' }] }) : '', body: html`${c.pending ? html`<div style="margin-bottom:var(--sp-12)">${ui.msg('용도와 유지 여부를 정할 때까지 그대로 옮긴 메뉴예요', 'warn')}</div>` : ''}${ui.table({ rowKey: c.run ? 'name' : 'id', rows: c.rows, columns: cols, pick: c.run ? 'dev-' + tab : null })}` })}
       </div>`;
     },
     actions: { devRun: async (el, name) => { if (!(await App.modal({ title: `'${name}'${App.jong(name) ? '을' : '를'} 다시 실행할까요?`, body: '이미 처리한 건이 한 번 더 처리될 수 있어요', ok: '다시 실행', irreversible: true }))) return; App.toast(`'${name}'${App.jong(name) ? '을' : '를'} 다시 실행했어요`); } },

@@ -53,8 +53,29 @@
     App.render();
   };
 
-  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label, seqStart = 0, sort }) => {
-    const cols = columns.filter(Boolean);
+  /* 행 고르기 (2026-12-14): 모든 행에 같은 버튼을 반복해 달지 않는다. 행을 하나 고르고 표 위 버튼으로 그 행을 바꾼다.
+     ui.table({ pick: '표 이름' }) 으로 고르는 칸을 켜고, ui.pickBar 로 표 위 버튼을 그린다. 버튼 값은 고른 행의 키 */
+  App.state.pick = App.state.pick || {};
+  App.actions['tbl.pick'] = (el) => { const v = el.dataset.pick || el.dataset.value; const i = v.indexOf('|'); App.state.pick[v.slice(0, i)] = v.slice(i + 1); App.render(); };
+  ui.picked = (id, rows, rowKey = 'id') => { const k = App.state.pick[id]; return k == null ? null : rows.find((r) => String(r[rowKey]) === String(k)) || null; };
+  ui.pickBar = ({ id, rows, rowKey = 'id', actions }) => {
+    const r = ui.picked(id, rows, rowKey);
+    return html`<div class="btn-group pick-bar">${actions.filter(Boolean).map((a) => {
+      const off = !r || (a.disabled ? a.disabled(r) : false);
+      const why = !r ? '표에서 행을 먼저 골라 주세요' : a.why ? a.why(r) : null;
+      return ui.button({ label: a.label, variant: a.variant, icon: a.icon, action: a.action, value: r ? String(r[rowKey]) : null, disabled: off, why });
+    })}</div>`;
+  };
+
+  ui.table = ({ columns, rows, rowHref, rowKey = 'id', sticky = 0, empty, select, foot, rowClass, label, seqStart = 0, sort, pick, noSeq }) => {
+    let cols = columns.filter(Boolean);
+    /* 조회한 결과 안 순번은 모든 표의 맨 앞에 둔다 (2026-12-14). 식별 열 고정은 순번까지 함께 */
+    let lead = 0;
+    if (!noSeq && !cols.some((c) => c.seq)) { cols = [ui.seqCol(), ...cols]; if (sticky) sticky += 1; lead += 1; }
+    if (pick) { cols = [{ key: '_pick', label: '', width: 44, pick: true, sortable: false }, ...cols]; if (sticky) sticky += 1; lead += 1; }
+    /* 합계 줄은 앞에 더한 칸만큼 빈 칸을 채워 열을 맞춘다 */
+    if (foot && lead) foot = App.raw(String(foot.s != null ? foot.s : foot).replace(/<tr([^>]*)>/g, `<tr$1>${'<td></td>'.repeat(lead)}`));
+    const pickKey = pick ? App.state.pick[pick] : null;
     /* 정렬: 목록 화면은 페이지를 나누기 전에 정렬해서 sort를 넘기고, 나머지 표는 여기서 바로 정렬한다 */
     const sortCols = new Set(ui.sortableCols(cols, rows).map((c) => c.key));
     const own = !sort && label && sortCols.size;
@@ -89,12 +110,12 @@
     const body = rows.length
       ? rows.map((r, ri) => {
         const key = r[rowKey];
-        const selected = hasSel && select.selected.has(key);
+        const selected = (hasSel && select.selected.has(key)) || (pick && pickKey != null && String(pickKey) === String(key));
         const rc = [selected ? 'is-selected' : '', rowClass ? rowClass(r) : ''].filter(Boolean).join(' ') || null;
-        return html`<tr ${attrs({ 'data-href': rowHref ? rowHref(r) : null, class: rc })}>${
+        return html`<tr ${attrs({ 'data-href': rowHref ? rowHref(r) : null, 'data-pick': pick && !rowHref ? `${pick}|${key}` : null, class: rc })}>${
           hasSel ? html`<td ${attrs({ class: cls({}, 0) })}>${ui.checkbox({ checked: selected, on: select.action, value: key, ariaLabel: '고르기' })}</td>` : ''
         }${cols.map((c, i) => {
-          const v = c.seq ? seqStart + ri + 1 : c.render ? c.render(r) : r[c.key];
+          const v = c.pick ? html`<label class="pick"><input ${attrs({ type: 'radio', name: `pick-${pick}`, checked: !!selected, 'data-change': 'tbl.pick', 'data-value': `${pick}|${key}`, 'aria-label': '이 행 고르기' })}></label>` : c.seq ? seqStart + ri + 1 : c.render ? c.render(r) : r[c.key];
           return html`<td ${attrs({ class: cls(c, i + off), title: c.title ? c.title(r) : null })}>${v == null || v === '' ? '-' : v}</td>`;
         })}${filler ? html`<td class="filler"></td>` : ''}</tr>`;
       })

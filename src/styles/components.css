@@ -234,6 +234,11 @@ td .input, td .select { max-width: 100%; }
 .table .sticky-last { box-shadow: inset -1px 0 0 var(--line-200); }
 .table tbody tr[data-href] { cursor: pointer; }
 .table tbody tr[data-href]:hover td { background: var(--brand-050); }
+.table tbody tr[data-pick] { cursor: pointer; }
+.table tbody tr[data-pick]:hover td { background: var(--brand-050); }
+.pick { display: inline-flex; align-items: center; justify-content: center; width: 100%; cursor: pointer; }
+.pick input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand-600); cursor: pointer; }
+.pick-bar { flex-wrap: wrap; }
 .table tbody tr.is-selected td { background: var(--brand-100); }
 .table tbody tr.is-dim td { color: var(--text-400); }
 .table tfoot td { background: var(--canvas); font-weight: 700; border-top: 1px solid var(--line-200); border-bottom: 0; }

@@ -74,10 +74,10 @@
           ${ui.pageHead({ title: cfg.title, tip: cfg.tip, actions: cfg.headActions ? cfg.headActions(ctx) : null })}
           ${cfg.above ? cfg.above(ctx) : ''}
           ${cfg.filters.length ? ui.searchPanel({ open: L.open, count: count(), dirty: dirty(), toggle: 'list.toggle', reset: 'list.reset', search: 'list.search', items: cfg.filters.map((f) => ({ field: field(f), span: f.span || (f.type === 'date' ? 2 : null) })) }) : ''}
-          ${cfg.chips || cfg.listBarRight ? html`<div class="list-bar">${cfg.chips ? ui.chips({ items: cfg.chips.items, active: L.chip, action: 'list.chip', counts }) : html`<span></span>`}${cfg.listBarRight ? cfg.listBarRight(rows) : ''}</div>` : ''}
+          ${cfg.chips || cfg.listBarRight || cfg.rowActions ? html`<div class="list-bar">${cfg.chips ? ui.chips({ items: cfg.chips.items, active: L.chip, action: 'list.chip', counts }) : html`<span></span>`}<div class="btn-group">${cfg.listBarRight ? cfg.listBarRight(rows) : ''}${cfg.rowActions ? ui.pickBar({ id, rows, rowKey: cfg.rowKey, actions: cfg.rowActions(ctx) }) : ''}</div></div>` : ''}
           ${ui.tableCard({
             key: id, viewport: cfg.viewport !== false,
-            table: ui.table({ columns: cols, sort: { key: L.sort && L.sort.key, dir: L.sort && L.sort.dir, action: 'list.sort' }, rows: pg.rows, rowKey: cfg.rowKey, sticky: cfg.sticky || 1, rowHref: cfg.rowHref, seqStart: (pg.page - 1) * (cfg.pageSize || 50), empty: emptyState, label: cfg.title, select: cfg.select ? cfg.select(pg.rows) : null, foot: cfg.foot ? cfg.foot(rows) : null }),
+            table: ui.table({ columns: cols, sort: { key: L.sort && L.sort.key, dir: L.sort && L.sort.dir, action: 'list.sort' }, rows: pg.rows, rowKey: cfg.rowKey, sticky: cfg.sticky || 1, rowHref: cfg.rowHref, pick: cfg.rowActions ? id : null, seqStart: (pg.page - 1) * (cfg.pageSize || 50), empty: emptyState, label: cfg.title, select: cfg.select ? cfg.select(pg.rows) : null, foot: cfg.foot ? cfg.foot(rows) : null }),
             total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'list.page', size, sizeAction: 'list.size', footLeft: cfg.footLeft ? cfg.footLeft(rows) : null,
           })}
           ${cfg.below ? cfg.below(ctx) : ''}

@@ -227,6 +227,8 @@
       if (fn) { ev.preventDefault(); fn(a, a.dataset.value, ev); }
       return;
     }
+    const pr = ev.target.closest('tr[data-pick]');
+    if (pr && !ev.target.closest('a,button,input,select,label,textarea')) { App.actions['tbl.pick'](pr, pr.dataset.pick); return; }
     const row = ev.target.closest('tr[data-href]');
     if (row && !ev.target.closest('a,button,input,select,label,textarea')) location.hash = row.dataset.href;
   });
