@@ -326,7 +326,7 @@
       tip: ['이 정책을 건 대리점, 브랜드, 매장이에요', '여럿이 걸리면 대리점 > 브랜드 > 매장 순서로 따르고, 아무것도 없으면 기본 정책을 따라요', '특정 매장만 다르게 받으려면 매장 상세에서 결제수단 행을 따로 정해요'],
       actions: ui.button({ label: '정책 적용', icon: 'plus', action: 'asOpen', disabled: !can || !!F.assign || !!F.pEdit || !!F.cEdit, why: can ? '수정 중인 내용을 먼저 저장하거나 취소해 주세요' : ADMIN_TIP }),
       flush: true,
-      body: html`${assignBox()}${F.pol === 'p0' ? html`<div class="flush-msg">${ui.msg('대리점, 브랜드, 매장 어디에도 정책을 걸지 않은 매장은 모두 기본 정책을 따라요. 아래는 그중 일부 값을 따로 정한 매장이에요', 'info')}</div>` : ''}${ui.table({
+      body: html`${assignBox()}${F.pol === 'p0' ? html`<div class="flush-msg">${ui.msg('대리점, 브랜드, 매장 어디에도 정책을 걸지 않은 매장은 모두 기본 정책을 따르고, 아래는 그중 일부 값을 따로 정한 매장이에요', 'info')}</div>` : ''}${ui.table({
         rows, rowKey: 'key', label: '이 정책을 쓰는 대상',
         empty: ui.empty({ text: F.pol === 'p0' ? '따로 값을 정한 매장이 없어요' : '이 정책을 건 대상이 없어요. 정책 적용으로 대리점, 브랜드, 매장에 걸 수 있어요' }),
         columns: [

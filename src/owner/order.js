@@ -26,7 +26,7 @@
   function lockLine(lock) {
     if (!lock) return '';
     const s = O.store();
-    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason}. 지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건</span>${s.bizStatus !== '일시중지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
+    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason} (지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건)</span>${s.bizStatus !== '일시중지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
   }
   const radioCard = ({ name, value, checked, label, sub, disabled, tip, action }) => html`<label class="o-radio${checked ? ' is-on' : ''}${disabled ? ' is-disabled' : ''}"><input ${attrs({ type: 'radio', name, value, checked: !!checked, disabled: !!disabled, 'data-change': action })}><span class="o-radio-mark"></span><span class="o-radio-text"><b>${label}${tip ? ui.tip(tip) : ''}</b>${sub ? html`<span>${sub}</span>` : ''}</span></label>`;
 
