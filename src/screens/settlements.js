@@ -143,7 +143,7 @@
     },
     listBarRight: () => {
       const can = App.canEdit ? App.canEdit('settlements') : true;
-      return html`<div class="btn-group">${T.sel.size ? html`<span class="sub">${T.sel.size}건 골랐어요</span>` : ''}
+      return html`<div class="btn-group">${T.sel.size ? (() => { const sel = D.settlements.filter((x) => T.sel.has(x.id)); return html`<span class="sub">${T.sel.size}건 골랐어요. 거래 금액 ${fmt.won(sum(sel, (x) => x.amount))}, 결제대금 지급 ${fmt.won(sum(sel, (x) => x.store_.payout))}</span>`; })() : ''}
         ${ui.button({ label: '정산 완료로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 완료', disabled: !can || !T.sel.size, why: !can ? '편집 권한이 있는 계정만 쓸 수 있어요' : '바꿀 정산을 골라 주세요' })}
         ${ui.button({ label: '정산 대기로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 대기', disabled: !can || !T.sel.size, why: !can ? '편집 권한이 있는 계정만 쓸 수 있어요' : '바꿀 정산을 골라 주세요' })}
         ${ui.button({ label: '엑셀 내려받기', icon: 'download', size: 'sm', action: 'stExcel' })}</div>`;
@@ -154,7 +154,8 @@
       ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
       { key: 'settleOn', label: '정산일', width: 104, tnum: true, render: (x) => fmt.date(x.settleOn) },
       { key: 'paidOn', label: '결제일자', width: 104, tnum: true, render: (x) => fmt.date(x.paidOn) },
-      { key: 'count', label: '건수', width: 72, num: true, render: (x) => `${x.count}건` },
+      /* 건수를 누르면 그날 그 매장의 건별 거래를 본다 (시스템관리자 정산달력 날짜 상세, 2026-12-14) */
+      { key: 'count', label: '건수', width: 72, num: true, render: (x) => html`<button type="button" class="link-btn tnum" data-action="stTx" data-value="${x.id}" title="건별 거래 보기">${x.count}건</button>` },
       { key: 'amount', label: '거래 금액', width: 120, num: true, render: (x) => fmt.won(x.amount) },
       { key: 'pgFee', label: 'PG사 수수료', width: 112, num: true, render: (x) => amt(x.pg.total, x.pg.vat, x.pgRate) },
       { key: 'pgIn', label: 'PG사 입금액', width: 120, num: true, render: (x) => fmt.won(x.pg.deposit) },
@@ -162,7 +163,8 @@
       { key: 'payout', label: '결제대금 지급', width: 120, num: true, render: (x) => fmt.won(x.store_.payout) },
       { key: 'soft', label: '소프트먼트 매출', width: 128, num: true, render: (x) => amt(x.soft.total, x.soft.vat) },
       { key: 'status', label: '정산 상태', width: 96, render: (x) => ui.badge(x.status, x.status === '정산 완료' ? 'ok' : 'warn') },
-      { key: 'retry', label: '정산 데이터', width: 112, render: (x) => (x.retried ? html`<span class="sub">${x.retried} 재요청</span>` : ui.button({ label: '재요청', size: 'sm', action: 'stRetry', value: x.id })) },
+      /* 정산을 마친 건은 금액이 바뀌면 안 되므로 다시 받지 않는다 */
+      { key: 'retry', label: '정산 데이터', width: 112, render: (x) => (x.retried ? html`<span class="sub">${x.retried} 재요청</span>` : ui.button({ label: '재요청', size: 'sm', action: 'stRetry', value: x.id, disabled: x.status === '정산 완료', why: '정산을 마친 건은 다시 받지 않아요' })) },
     ],
     footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건`,
     actions: {
@@ -182,8 +184,26 @@
         App.toast(`${n}건을 ${App.ro(to)} 바꿨어요`);
         App.render();
       },
+      stTx: async (el, id) => {
+        const x = D.settlements.find((y) => y.id === id);
+        const PAY = ['국내카드', '카카오페이', '네이버페이', '토스페이', '국내카드'];
+        const tx = D.orders.filter((o) => o.store === x.store && o.at.slice(0, 10) === x.paidOn && o.timing === '주문할 때 결제');
+        const table = ui.table({
+          rows: tx, rowKey: 'no', label: '건별 거래',
+          empty: ui.empty({ text: '건별 거래가 없어요' }),
+          columns: [
+            { key: 'at', label: '거래일시', width: 184, tnum: true, render: (o) => o.at.replace(/-/g, '.') },
+            { key: 'no', label: '주문번호', width: 120, tnum: true, render: (o) => html`<a href="#/orders/${o.no}">${o.no}</a>` },
+            { key: 'pay', label: '결제수단', width: 104, render: (o) => PAY[Number(o.no.slice(-1)) % PAY.length] },
+            { key: 'amount', label: '금액', width: 104, num: true, render: (o) => fmt.won(o.amount) },
+            { key: 'cancel', label: '취소일', width: 104, tnum: true, render: (o) => (o.status === '취소' ? fmt.date(o.at.slice(0, 10)) : html`<span class="muted">-</span>`) },
+          ],
+        });
+        await App.modal({ title: `${nameOf(x.store)} ${fmt.date(x.paidOn)} 건별 거래`, content: `<div class="table-scroll" style="max-height:420px">${table}</div>` });
+      },
       stRetry: async (el, id) => {
         const x = D.settlements.find((y) => y.id === id);
+        if (x.status === '정산 완료') return App.toast('정산을 마친 건은 다시 받지 않아요');
         const ok = await App.modal({ title: '정산 데이터를 다시 받을까요?', body: `${nameOf(x.store)} ${fmt.date(x.paidOn)} 결제 건을 PG사에서 다시 받아 금액을 맞춰요`, ok: '재요청' });
         if (!ok) return;
         x.retried = fmt.date(App.TODAY);

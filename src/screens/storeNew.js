@@ -7,7 +7,7 @@
   const D = App.data;
   const S = { d: null, errors: {} };
   const blank = () => ({
-    name: '', bizNo: '', owner: '', phone: '', taxEmail: '',
+    name: '', tradeName: '', bizNo: '', owner: '', phone: '', tel: '', operator: '', opPhone: '', loginId: '', taxEmail: '',
     companyId: 'c0', brandId: 'b0', manageOrg: '서비스운영팀', salesAttr: 'direct',
     cls: '매장용', billingType: '구독형',
     start: App.TODAY, end: '', reason: '', prepaid: '',
@@ -30,8 +30,13 @@
         ${row('매장명', ui.input({ id: 'sn-name', value: d.name, w: 'l', max: 30, on: 'snF', bad: !!e.name }), e.name, null, 'sn-name')}
         ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
         ${App.sameBizMsg(App.sameBiz(d.bizNo), '종사업장이나 샵인샵이면 그대로 등록하고, 같은 매장을 두 번 넣는 중이면 기존 매장을 써 주세요.')}
+        ${row('상호명', ui.input({ id: 'sn-tradeName', value: d.tradeName, w: 'l', max: 30, on: 'snF' }), null, ['사업자등록증에 적힌 상호예요', '비워 두면 매장명과 같게 넣어요'], 'sn-tradeName')}
         ${row('대표자', ui.input({ id: 'sn-owner', value: d.owner, w: 'm', max: 20, on: 'snF', bad: !!e.owner }), e.owner, null, 'sn-owner')}
-        ${row('연락처', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
+        ${row('휴대폰', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
+        ${row('일반전화', ui.input({ id: 'sn-tel', value: d.tel, w: 'm', max: 13, on: 'snF', bad: !!e.tel }), e.tel, null, 'sn-tel')}
+        ${row('실운영자', ui.input({ id: 'sn-operator', value: d.operator, w: 'm', max: 20, on: 'snF' }), null, ['대표자와 실제로 매장을 운영하는 분이 다를 때 넣어요'], 'sn-operator')}
+        ${row('실운영자 휴대폰', ui.input({ id: 'sn-opPhone', value: d.opPhone, w: 'm', max: 13, on: 'snF', bad: !!e.opPhone }), e.opPhone, null, 'sn-opPhone')}
+        ${row('사장님 아이디', ui.input({ id: 'sn-loginId', value: d.loginId, w: 'm', max: 20, on: 'snF', bad: !!e.loginId }), e.loginId, ['비워 두면 매장식별코드로 만들어요', '첫 로그인 때 비밀번호를 바꾸셔야 해요'], 'sn-loginId')}
         ${row('세금계산서 이메일', ui.input({ id: 'sn-taxEmail', value: d.taxEmail, w: 'l', max: 60, on: 'snF', bad: !!e.taxEmail }), e.taxEmail, null, 'sn-taxEmail')}
       </div>`,
     });
@@ -91,7 +96,11 @@
         const biz = d.bizNo.replace(/\D/g, '');
         if (biz.length !== 10) e.bizNo = '사업자등록번호 10자리를 넣어 주세요';
         if (!d.owner.trim()) e.owner = '대표자 이름을 넣어 주세요';
-        if (d.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 넣어 주세요';
+        if (!/^01\d-\d{3,4}-\d{4}$/.test(d.phone.trim())) e.phone = '010-0000-0000 형식으로 넣어 주세요';
+        if (d.tel.trim() && !/^0\d{1,2}-\d{3,4}-\d{4}$/.test(d.tel.trim())) e.tel = '02-000-0000 형식으로 넣어 주세요';
+        if (d.opPhone.trim() && !/^01\d-\d{3,4}-\d{4}$/.test(d.opPhone.trim())) e.opPhone = '010-0000-0000 형식으로 넣어 주세요';
+        if (d.loginId.trim() && !App.idOk(d.loginId.trim())) e.loginId = '영문 소문자와 숫자로 4~20자를 넣어 주세요';
+        else if (d.loginId.trim() && D.stores.some((x) => x.loginId === d.loginId.trim())) e.loginId = '이미 쓰는 아이디예요';
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.taxEmail.trim())) e.taxEmail = '세금계산서를 받을 이메일을 넣어 주세요';
         if (!d.brandId) e.brandId = '소속 브랜드를 골라 주세요';
         if (d.billingType !== '구독형') {
@@ -112,7 +121,7 @@
         if (!sub) stages[4] = 'na';
         const s = {
           code, name: d.name.trim(), signName: d.name.trim(), bizNo: `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
-          opForm: null, payTiming: null, stages, direct: true, loginId: code.toLowerCase(), pwTemp: true,
+          opForm: null, payTiming: null, stages, direct: true, loginId: d.loginId.trim() || code.toLowerCase(), pwTemp: true, tradeName: d.tradeName.trim() || d.name.trim(), tel: d.tel.trim(), operator: d.operator.trim(), opPhone: d.opPhone.trim(),
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
           tier: '일반', policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,

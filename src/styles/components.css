@@ -428,3 +428,8 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .foot-range { color: var(--text-600); }
 .table-foot .select { height: 32px; }
 .pager button svg + svg { margin-left: -10px; }
+
+/* 표 안에서 숫자를 눌러 자세히 보는 버튼 (2026-12-14) */
+.link-btn { padding: 0; border: 0; background: none; font: inherit; color: var(--brand-600); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* 표를 담은 팝업은 넓게 쓰고 왼쪽 정렬 */
+.modal:has(.modal-content .table) { width: 760px; text-align: left; }
