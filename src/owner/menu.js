@@ -20,7 +20,7 @@
     const st = O.st;
     return ui.panel({
       title: d.id ? '메뉴 수정' : '메뉴 추가',
-      actions: html`${ui.button({ label: '닫기', size: 'sm', action: 'mn.close' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'mn.save' })}`,
+      actions: html`${d.id ? ui.button({ label: '삭제', size: 'sm', variant: 'danger-line', action: 'mn.del' }) : ''}${ui.button({ label: '닫기', size: 'sm', action: 'mn.close' })}${ui.button({ label: '저장', size: 'sm', variant: 'primary', action: 'mn.save' })}`,
       body: html`<div class="o-form">
         ${ui.field({ label: '카테고리', forId: 'mn-cat', control: st.cats.length ? ui.select({ id: 'mn-cat', value: d.cat, options: st.cats.map((c) => ({ value: c.id, label: c.name })), w: 'l', on: 'mn.f' }) : html`<p class="o-help">카테고리 탭에서 먼저 카테고리를 만들어 주세요</p>`, error: M.err.cat })}
         ${ui.field({ label: '메뉴 이름', forId: 'mn-name', control: ui.input({ id: 'mn-name', value: d.name, w: 'l', max: 30, on: 'mn.f', bad: !!M.err.name }), error: M.err.name })}
@@ -42,7 +42,7 @@
     const table = ui.table({
       label: '메뉴',
       columns: [
-        { key: 'name', label: '메뉴 이름', width: 200, grow: true, render: (m) => html`<button type="button" class="cell-link" data-action="mn.edit" data-value="${m.id}">${m.name}</button>` },
+        { key: 'name', label: '메뉴 이름', width: 200, grow: true, render: (m) => html`<span class="cell-link">${m.name}</span>` },
         { key: 'cat', label: '카테고리', width: 112, render: (m) => catName(m.cat) },
         { key: 'price', label: '가격', width: 104, num: true, render: (m) => fmt.won(m.price) },
         { key: 'cook', label: '조리시간 1개/10개', width: 144, num: true, render: (m) => (m.cook ? `${m.cook}분 / ${m.ten}분` : '-') },
@@ -51,6 +51,9 @@
         { key: 'hidden', label: '숨기기', width: 80, align: 'center', render: (m) => ui.toggle({ checked: m.hidden, action: 'mn.hide', value: m.id, label: `${m.name} 숨기기` }) },
       ],
       rows: list,
+      /* 줄 어디를 눌러도 메뉴 수정이 열린다. 품절/숨기기 토글은 줄 클릭과 따로 동작한다 */
+      rowHref: (m) => `#/menu?m=${m.id}`,
+      rowClass: (m) => (M.edit && M.edit.id === m.id ? 'is-selected' : ''),
       empty: ui.empty({ text: st.menus.length ? '이 카테고리에 메뉴가 없어요' : '메뉴판 사진을 올리면 메뉴를 한 번에 등록할 수 있어요', action: st.menus.length ? '' : html`<div class="btn-group">${ocrBtn('primary')}${ui.button({ label: '메뉴 추가', icon: 'plus', action: 'mn.new' })}</div>` }),
     });
     const chips = html`<div class="chips" role="group" aria-label="카테고리로 거르기">${ui.chip({ label: '전체', count: counts['전체'], active: M.cat === '전체', action: 'mn.cat', value: '전체' })}${st.cats.map((c) => ui.chip({ label: c.name, count: counts[c.id], active: M.cat === c.id, action: 'mn.cat', value: c.id }))}</div>`;
@@ -121,11 +124,16 @@
     return O.hero({ lead: '손님이 주문할 수 있는 메뉴', big: `${shown.length - sold}개`, sub: parts.length ? `${App.josa(parts.join(', '), '은', '는')} 지금 손님이 주문할 수 없어요` : '모든 메뉴를 주문할 수 있어요' });
   }
 
+  M.closeTo = () => { if (App.ctx && App.ctx.query) delete App.ctx.query.m; if (M.q) { M.q = null; history.replaceState(null, '', '#/menu'); } };
   App.screens.menu = {
     title: '메뉴판 관리',
-    onEnter() { M.edit = null; M.err = {}; M.ocr = null; M.opt = null; },
-    render() {
+    onEnter() { M.edit = null; M.err = {}; M.ocr = null; M.opt = null; M.q = null; },
+    render(ctx) {
       const st = O.st;
+      /* 주소의 ?m= 로 고른 메뉴의 수정 칸을 연다 */
+      const qm = ctx && ctx.query && ctx.query.m;
+      if (qm && M.q !== qm) { const m = st.menus.find((x) => x.id === qm); if (m) { M.edit = JSON.parse(JSON.stringify(m)); M.err = {}; M.tab = 'menu'; } }
+      M.q = qm || null;
       const TABS = [['menu', `메뉴 ${st.menus.length}`], ['cat', `카테고리 ${st.cats.length}`], ['opt', `옵션 ${st.optGroups.length}`]];
       const sold = st.menus.filter((m) => m.sold).length;
       return O.page({
@@ -137,9 +145,20 @@
     actions: {
       'mn.tab': (el, v) => { M.tab = v; App.render(); },
       'mn.cat': (el, v) => { M.cat = v; App.render(); },
-      'mn.new': () => { M.edit = blank(); M.err = {}; App.dirty = true; App.render(); },
+      'mn.new': () => { M.closeTo(); M.edit = blank(); M.err = {}; App.dirty = true; App.render(); },
       'mn.edit': (el, id) => { M.edit = JSON.parse(JSON.stringify(O.st.menus.find((m) => m.id === id))); M.err = {}; App.dirty = true; App.render(); },
-      'mn.close': () => { M.edit = null; App.dirty = false; App.render(); },
+      'mn.close': () => { M.edit = null; M.closeTo(); App.dirty = false; App.render(); },
+      'mn.del': async () => {
+        const d = M.edit;
+        const ok = await App.modal({ title: `${App.josa(d.name, '을', '를')} 삭제할까요?`, body: '메뉴판과 손님 화면에서 사라져요. 지난 주문 내역은 그대로 남아요', ok: '삭제', irreversible: true });
+        if (!ok) return;
+        const st = O.st;
+        st.menus = st.menus.filter((m) => m.id !== d.id);
+        if (st.prep) delete st.prep[d.id];
+        O.save(); O.log('수정', `사장님이 메뉴 ${App.josa(d.name, '을', '를')} 삭제했어요`);
+        M.edit = null; M.closeTo(); App.dirty = false;
+        App.toast(`${App.josa(d.name, '을', '를')} 삭제했어요`); App.render();
+      },
       'mn.f': (el, v) => {
         const k = el.id.slice(3);
         M.edit[k] = ['price', 'cook', 'ten'].includes(k) ? (v.replace(/\D/g, '') === '' ? '' : Number(v.replace(/\D/g, ''))) : v;
@@ -161,7 +180,7 @@
         d.at = App.nowStamp();
         const st = O.st;
         if (d.id) { const i = st.menus.findIndex((m) => m.id === d.id); st.menus[i] = d; } else { d.id = nextId('M', st.menus); st.menus.push(d); }
-        O.save(); O.remakeOrders(); M.edit = null; App.dirty = false;
+        O.save(); O.remakeOrders(); M.edit = null; M.closeTo(); App.dirty = false;
         App.toast('저장했어요. 손님 화면에 바로 보여요'); App.render();
       },
       'mn.sold': (el, id) => { const m = O.st.menus.find((x) => x.id === id); m.sold = !m.sold; O.save(); App.toast(m.sold ? `${App.josa(m.name, '을', '를')} 품절로 바꿨어요` : `${App.josa(m.name, '을', '를')} 다시 팔아요`); App.render(); },
