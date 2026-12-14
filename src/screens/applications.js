@@ -488,7 +488,7 @@
         S.errors = e;
         if (Object.keys(e).length) { App.render(); App.toast('빠진 칸을 채워 주세요', 'bad'); return; }
         const code = App.nextStoreCode();
-        const ok = await App.modal({ title: '이 신청을 승인할까요?', body: `매장식별코드 ${App.josa(code, '을', '를')} 발급하고 매장 목록에 올려요`, ok: '승인', irreversible: true });
+        const ok = await App.modal({ title: '이 신청을 승인할까요?', body: a.loginId ? `매장식별코드 ${App.josa(code, '을', '를')} 발급하고 매장 목록에 올려요` : `매장식별코드 ${App.josa(code, '을', '를')} 발급하고 사장님 계정 ${App.josa(code.toLowerCase(), "을", "를")} 만들어요. 사장님 휴대폰으로 접속 안내 알림톡을 보내요`, ok: '승인', irreversible: true });
         if (!ok) return;
         const plan = D.plans.find((p) => p.name === d.plan);
         const [attrType, attrId] = d.salesAttr.split(':');
@@ -498,12 +498,14 @@
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? '결제수단 등록 전' : null,
           tier: d.tier, policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
-          owner: a.owner, phone: a.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: a.loginId || null,
+          owner: a.owner, phone: a.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: a.loginId || code.toLowerCase(), pwTemp: !a.loginId,
           createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
           contract: d.billingType !== '구독형' ? { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null } : undefined,
         };
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
+        /* 대리점 신청과 브랜드 요청은 승인할 때 사장님 계정을 만든다. 직접 등록과 같은 규칙 (2026-12-14 결정) */
+        if (s.pwTemp) App.addLog(s, '보낸 메시지', `사장님 계정 ${App.josa(s.loginId, "을", "를")} 만들고 접속 안내 알림톡을 보냈어요`);
         if (a.fromSignup) App.saveSignupStore(a.id, s);
         D.applications.splice(D.applications.indexOf(a), 1);
         App.dirty = false;
