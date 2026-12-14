@@ -18,8 +18,8 @@
     const groups = [
       { title: '오늘 처리할 일', urgent: true, items: [
         ['stores', '오늘 결제 실패 매장', st.filter(App.payTodo['오늘 결제 실패']).length, chip('#/stores', '오늘 결제 실패'), '사장님께 카드 확인 연락'],
-        ['stores', '결제 링크 보낸 뒤 3일 지나도 미결제 매장', st.filter(App.payTodo['결제 링크 3일 미결제']).length, chip('#/stores', '결제 링크 3일 미결제'), '다시 연락'],
-        ['stores', '7일 안에 결제일인데 카드 미등록 매장', st.filter(App.payTodo['카드 미등록 결제 7일 안']).length, chip('#/stores', '카드 미등록 결제 7일 안'), '카드 등록 안내'],
+        ['stores', '결제 링크를 보냈는데 미결제인 매장', st.filter(App.payTodo['결제 링크 미결제']).length, chip('#/stores', '결제 링크 미결제'), '다시 연락'],
+        ['stores', '결제일 전인데 카드 미등록 매장', st.filter(App.payTodo['결제일 전 카드 미등록']).length, chip('#/stores', '결제일 전 카드 미등록'), '카드 등록 안내'],
         ['usage', '1월 첫 결제 이용 계약 전 매장', st.filter((s) => s.conv && !s.conv.signedAt).length, chip('#/usage', '계약 전'), '1월 1일 전에 계약 마치기'],
         ['usage', '1월 첫 결제 카드 등록 전 매장', st.filter((s) => s.conv && s.payMethod === '결제수단 등록 전').length, chip('#/usage', '카드 등록 전'), '1월 1일 전에 카드 등록 안내'],
         ...(gov ? [['usage', '지자체 무료 기간 종료 30일 전 미준비 매장', gov, chip('#/usage', '지자체 종료 30일 전 미준비'), '계약서 및 카드 등록 안내']] : []),

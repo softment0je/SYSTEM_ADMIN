@@ -52,7 +52,13 @@
     { key: 'payStatus', label: '이용료 상태', width: 104, render: (s) => ui.badge(s.payStatus) },
     { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
   ];
-  const columns = () => allColumns().filter((c) => !S.hidden.has(c.key));
+  /* 결제 할 일 칩에서는 며칠 지났는지 보는 열을 매장명 뒤에 붙이고, 급한 매장부터 줄 세운다 (2026-12-14) */
+  const ago = (d) => App.diffDays(d, App.TODAY);
+  const TODO_COL = {
+    '결제 링크 미결제': { key: 'linkOn', label: '결제 링크 보낸 날', width: 152, tnum: true, render: (s) => { const l = App.payLinkOf(s); return html`${fmt.date(l.sentOn)} <span class="sub">${ago(l.sentOn) ? `${ago(l.sentOn)}일 지남` : '오늘'}</span>`; }, sortBy: (s) => App.payLinkOf(s).sentOn, sortVal: (s) => App.payLinkOf(s).sentOn },
+    '결제일 전 카드 미등록': { key: 'nextPayOn', label: '다음 결제일', width: 152, tnum: true, render: (s) => html`${fmt.date(s.nextPay)} <span class="sub">${ago(s.nextPay) ? `${-ago(s.nextPay)}일 남음` : '오늘'}</span>`, sortBy: (s) => s.nextPay, sortVal: (s) => s.nextPay },
+  };
+  const columns = () => { const c = allColumns().filter((x) => !S.hidden.has(x.key)); const t = TODO_COL[S.chip]; if (t) c.splice(c.findIndex((x) => x.key === 'name') + 1, 0, t); return c; };
 
   const activeCount = () => Object.keys(EMPTY_F).filter((k) => S.f[k] !== '').length;
   const num = (v) => (v === '' || isNaN(Number(v)) ? null : Number(v));
@@ -171,6 +177,7 @@
       const chipItems = CHIPS.includes(S.chip) ? CHIPS : [...CHIPS, S.chip];
       const counts = Object.fromEntries(chipItems.map((c) => [c, base.filter(CHIP_TEST[c]).length]));
       const rows = base.filter(CHIP_TEST[S.chip]);
+      if (TODO_COL[S.chip]) { const by = TODO_COL[S.chip].sortBy; rows.sort((a, b) => (by(a) < by(b) ? -1 : by(a) > by(b) ? 1 : 0)); }
       const size = App.pageSize('stores', PAGE);
       const pg = App.paginate(App.presort('매장 목록', rows), S.page, size);
       S.rowNo = new Map(rows.map((x, i) => [x.code, i + 1]));
