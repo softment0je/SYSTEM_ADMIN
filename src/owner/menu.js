@@ -283,6 +283,8 @@
   };
   const edits = () => (O.st.trans.edit = O.st.trans.edit || {});
   const tname = (m, l) => { const e = (edits()[m.id] || {})[l]; if (e) return e; const d = DICT[m.name]; return d ? d[LANGS.indexOf(l)] : m.name; };
+  /* 고른 메뉴만 번역하기 (2026-12-14). 고르지 않으면 번역이 필요한 메뉴를 모두 번역한다 */
+  const TS = new Set();
   App.screens.trans = {
     title: '언어 번역',
     render(ctx) {
@@ -294,6 +296,7 @@
         label: '메뉴 번역 상태',
         columns: [{ key: 'name', label: '메뉴', width: 160, grow: true }].concat(langs.map((l) => ({ key: l, label: l, width: 124, render: (m) => ui.badge(tstate(m, l), TT[tstate(m, l)]) }))),
         rows: st.menus,
+        select: { selected: TS, action: 'tr.sel', allAction: 'tr.selAll' },
         rowHref: (m) => `#/menu/translate?m=${m.id}`,
         rowClass: (m) => (sel && m.id === sel.id ? 'is-selected' : ''),
         empty: ui.empty({ text: '메뉴를 등록하면 번역할 수 있어요', action: ui.button({ label: '메뉴판 관리', href: '#/menu' }) }),
@@ -316,7 +319,7 @@
       return O.page({
         title: '언어 번역',
         tip: ['손님 휴대폰 언어에 맞춰 메뉴 이름과 설명을 보여 줘요', '메뉴를 고치면 그 메뉴는 다시 번역해야 해요', '메뉴를 누르면 언어별 번역 결과를 볼 수 있어요'],
-        actions: ui.button({ label: need ? `메뉴 ${need}개 번역하기` : '모두 번역했어요', variant: 'primary', action: 'tr.run', disabled: !need }),
+        actions: TS.size ? html`${ui.button({ label: '선택 해제', action: 'tr.clear' })}${ui.button({ label: `고른 메뉴 ${TS.size}개 번역하기`, variant: 'primary', action: 'tr.run' })}` : ui.button({ label: need ? `메뉴 ${need}개 번역하기` : '모두 번역했어요', variant: 'primary', action: 'tr.run', disabled: !need }),
         body: html`${ui.panel({ title: '보여 줄 언어', body: html`<div class="check-row">${LANGS.map((l) => ui.checkbox({ id: 'tr-' + l, checked: langs.includes(l), label: l, on: 'tr.lang', value: l }))}</div>` })}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,40%);gap:var(--sp-16);align-items:start">${ui.tableCard({ table, total: st.menus.length, key: 'trans' })}${result}</div>`,
       });
     },
@@ -327,9 +330,14 @@
         const st = O.st;
         const at = App.nowStamp();
         let n = 0;
-        st.menus.forEach((m) => { const s = (st.trans.saved[m.id] = st.trans.saved[m.id] || {}); let hit = false; st.trans.langs.forEach((l) => { if (tstate(m, l) !== '번역됨') { s[l] = at; hit = true; } }); if (hit) n += 1; });
-        O.save(); App.toast(`메뉴 ${n}개를 번역했어요`); App.render();
+        /* 고른 메뉴는 이미 번역됐어도 다시 번역한다. 직접 고친 이름은 그대로 둔다 */
+        const picked = TS.size > 0;
+        st.menus.forEach((m) => { if (picked && !TS.has(m.id)) return; const s = (st.trans.saved[m.id] = st.trans.saved[m.id] || {}); let hit = false; st.trans.langs.forEach((l) => { if (picked || tstate(m, l) !== '번역됨') { s[l] = at; hit = true; } }); if (hit) n += 1; });
+        TS.clear(); O.save(); App.toast(`메뉴 ${n}개를 번역했어요`); App.render();
       },
+      'tr.sel': (el, on) => { const id = el.dataset.value; if (on) TS.add(id); else TS.delete(id); App.render(); },
+      'tr.selAll': (el, on) => { O.st.menus.forEach((m) => (on ? TS.add(m.id) : TS.delete(m.id))); App.render(); },
+      'tr.clear': () => { TS.clear(); App.render(); },
     },
   };
 })();
