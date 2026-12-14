@@ -224,7 +224,7 @@
   const M = { pw: null, err: {} };
   App.screens.me = {
     title: '내 정보',
-    onEnter() { M.pw = null; M.err = {}; },
+    onEnter() { M.pw = null; M.err = {}; O.settleAccReset(); },
     render() {
       const s = O.store();
       const pw = M.pw;
@@ -238,10 +238,12 @@
               ${ui.field({ label: '새 비밀번호', forId: 'pw-new', control: ui.input({ id: 'pw-new', type: 'password', value: pw.next, w: 'm', on: 'pw.f', bad: !!M.err.next }), error: M.err.next })}
               ${ui.field({ label: '새 비밀번호 한 번 더', forId: 'pw-again', control: ui.input({ id: 'pw-again', type: 'password', value: pw.again, w: 'm', on: 'pw.f', bad: !!M.err.again }), error: M.err.again })}
             </div>` : ui.kv([{ label: '비밀번호', value: '********' }], 1) })}
+          ${O.settleAccPanels()}
         </div>`,
       });
     },
     actions: {
+      ...O.settleAccActions,
       'pw.open': () => { M.pw = { now: '', next: '', again: '' }; M.err = {}; App.render(); },
       'pw.cancel': () => { M.pw = null; App.dirty = false; App.render(); },
       'pw.f': (el, v) => { const k = { 'pw-now': 'now', 'pw-new': 'next', 'pw-again': 'again' }[el.id]; M.pw[k] = v; delete M.err[k]; App.dirty = true; },

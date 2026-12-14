@@ -10,7 +10,7 @@
   R('/sales/detail', 'salesDetail');
   R('/settle/calendar', 'settleCal');
   R('/settle', 'settleList');
-  R('/settle/account', 'settleAcc');
+  R('/settle/account', 'me'); /* 예전 주소. 정산 계좌는 내 정보로 옮김 */
   R('/menu', 'menu');
   R('/menu/prep', 'prep');
   R('/menu/translate', 'trans');

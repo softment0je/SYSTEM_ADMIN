@@ -122,7 +122,7 @@
       const fx = O.docFix();
       if (fx) todos.push([`${fx.docs.join(', ')} 다시 올려 주세요`, '#/docs', '다시 올리기']);
       if (!st.bizDoc) todos.push(['사업자등록증을 올리면 QR카드를 보내 드려요', '#/docs', '올리기']);
-      if (!st.settleAcc && s.payTiming === '주문할 때 결제') todos.push(['정산 받을 계좌를 등록해 주세요', '#/settle/account', '계좌 등록']);
+      if (!st.settleAcc && s.payTiming === '주문할 때 결제') todos.push(['정산 받을 계좌를 등록해 주세요', '#/me', '계좌 등록']);
       if (!s.naver) todos.push(['네이버 플레이스를 연결하면 손님이 영수증 없이 리뷰를 쓸 수 있어요', '#/store/naver', '연결하기']);
       else if (s.naver.status !== '연결 완료') todos.push(['네이버 플레이스를 다시 연결해 주세요', '#/store/naver', '다시 연결']);
       if (s.installDate && !D.qrs.some((q) => q.store === s.code && q.status === '연결됨')) todos.push(['받은 QR카드를 테이블이나 매장에 연결해 주세요', '#/store/qr', '연결하기']);

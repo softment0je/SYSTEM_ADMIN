@@ -1,4 +1,4 @@
-/* 메뉴판 관리, 오늘의 준비량, 언어 번역
+/* 메뉴판 관리, 판매량 관리, 언어 번역
    메뉴판 사진을 올리면 메뉴를 읽어 만들어 준다 (기준서 사장님이 보는 흐름 4). 조리시간은 1개 기준과 10개 기준을 넣는다 */
 (function () {
   const { html, ui, fmt, attrs } = App;
@@ -231,15 +231,15 @@
     },
   };
 
-  /* ---------- 오늘의 준비량: 정한 수량이 다 팔리면 저절로 품절 ---------- */
+  /* ---------- 판매량 관리: 정한 수량이 다 팔리면 저절로 품절 ---------- */
   const soldToday = (name) => O.orders.filter((o) => o.date === App.TODAY && o.status !== '취소').reduce((t, o) => t + o.items.filter((x) => x.name === name).reduce((a, x) => a + x.qty, 0), 0);
   App.screens.prep = {
-    title: '오늘의 준비량',
+    title: '판매량 관리',
     render() {
       const st = O.st;
       const rows = st.menus.filter((m) => !m.hidden);
       const table = ui.table({
-        label: '오늘의 준비량',
+        label: '판매량 관리',
         columns: [
           { key: 'name', label: '메뉴', width: 200, grow: true },
           { key: 'cat', label: '카테고리', width: 112, render: (m) => catName(m.cat) },
@@ -253,7 +253,7 @@
         empty: ui.empty({ text: '메뉴를 등록하면 메뉴별로 오늘 준비할 수량을 정할 수 있어요', action: ui.button({ label: '메뉴판 관리', href: '#/menu' }) }),
       });
       return O.page({
-        title: '오늘의 준비량',
+        title: '판매량 관리',
         tip: ['정한 수량이 다 팔리면 자동으로 품절이 돼요', '준비량은 매일 영업을 시작할 때 다시 채워요'],
         body: ui.tableCard({ table, total: rows.length, key: 'prep' }),
       });

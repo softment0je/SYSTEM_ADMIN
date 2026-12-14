@@ -1,4 +1,4 @@
-/* 주문 내역, 매출 한눈에 보기, 매출 상세, 정산 달력, 정산 내역, 정산 계좌
+/* 주문 내역, 매출 한눈에 보기, 매출 상세, 정산 달력, 정산 내역
    정산은 주문할 때 결제 주문만 대상이다. 결제일에서 영업일 3일 뒤 입금(D+3). 수수료는 결제수단별 합산 한 줄로 보여 준다 */
 (function () {
   const { html, ui, fmt } = App;
@@ -304,14 +304,13 @@
   /* ---------- 정산 계좌: 뒤 4자리만 보여 주고 바꾼 이력을 남긴다 ---------- */
   const BANKS = ['KB국민은행', '신한은행', '우리은행', '하나은행', 'NH농협은행', 'IBK기업은행', '카카오뱅크', '토스뱅크', '케이뱅크', '새마을금고', '우체국'];
   const A = { open: false, bank: '', no: '', holder: '', doc: null, err: {} };
-  App.screens.settleAcc = {
-    title: '정산 계좌',
-    onEnter() { A.open = false; A.err = {}; },
-    render() {
+  /* 내 정보 화면에서 쓴다 (2026-12-14 정산 메뉴에서 옮김) */
+  O.settleAccReset = () => { A.open = false; A.err = {}; };
+  O.settleAccPanels = () => {
       const s = O.store();
       const a = O.st.settleAcc;
       const cur = ui.panel({
-        title: '지금 정산 계좌',
+        title: '정산 계좌', tip: ['계좌번호는 뒤 4자리만 보여 드려요', '바꾼 계좌는 다음 입금부터 써요'],
         actions: A.open ? '' : ui.button({ label: a ? '계좌 바꾸기' : '계좌 등록', size: 'sm', variant: a ? 'secondary' : 'primary', action: 'ac.open' }),
         body: a ? ui.kv([{ label: '은행', value: a.bank }, { label: '계좌번호', value: `****${a.last4}`, num: true }, { label: '예금주', value: a.holder }, { label: '등록일', value: fmt.date(a.at), num: true }, { label: '확인', value: ui.badge(a.verified ? '예금주 확인 완료' : '확인 중', a.verified ? 'ok' : 'warn') }], 1)
           : ui.empty({ icon: 'card', text: s.payTiming === '주문할 때 결제' ? '정산 받을 계좌를 등록해 주세요' : '주문할 때 결제를 쓰면 정산 받을 계좌가 필요해요. 미리 등록해 둘 수 있어요' }),
@@ -327,7 +326,7 @@
         </div>`,
       });
       const log = ui.panel({
-        title: '바꾼 이력', flush: true,
+        title: '정산 계좌 바꾼 이력', flush: true,
         body: html`<div class="table-scroll">${ui.table({
           label: '정산 계좌 변경 이력',
           columns: [
@@ -340,13 +339,9 @@
           empty: ui.empty({ text: '계좌를 등록하거나 바꾸면 여기에 남아요' }),
         })}</div>`,
       });
-      return O.page({
-        title: '정산 계좌',
-        tip: ['계좌번호는 뒤 4자리만 보여 드려요', '바꾼 계좌는 다음 입금부터 써요'],
-        body: html`<div class="two-col o-even">${cur}${form}</div>${log}`,
-      });
-    },
-    actions: {
+      return html`${cur}${form}${log}`;
+  };
+  O.settleAccActions = {
       'ac.open': () => { Object.assign(A, { open: true, bank: '', no: '', holder: O.store().owner, doc: null, err: {} }); App.dirty = true; App.render(); },
       'ac.close': () => { A.open = false; App.dirty = false; App.render(); },
       'ac.f': (el, v) => { const k = el.id.slice(3); A[k] = k === 'no' ? v.replace(/[^\d-]/g, '') : v; delete A.err[k]; if (k === 'bank') App.render(); },
@@ -371,6 +366,5 @@
         O.log('상태 변경', `사장님이 정산 계좌를 ${prev ? '바꿨어요' : '등록했어요'} (${next.bank} ****${next.last4})`);
         A.open = false; App.dirty = false; App.toast(prev ? '정산 계좌를 바꿨어요' : '정산 계좌를 등록했어요'); App.render();
       },
-    },
   };
 })();
