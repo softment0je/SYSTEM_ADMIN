@@ -110,11 +110,11 @@
       'os.pay': async (el, v) => {
         const key = el.name;
         if (key === 'payEat' && v === 'later' && S.d.mode === 'pickup') {
-          const ok = await App.modal({ title: '먹고가기를 나갈 때 계산으로 바꿀까요?', body: '계산 전인 주문은 주문 받는 곳에 미결제로 따로 보여 드려요. 손님이 나가기 전에 계산을 챙길 수 있어요', ok: '나갈 때 계산으로 바꾸기', cancel: '그대로 두기' });
+          const ok = await App.modal({ title: '먹고가기를 나갈 때 계산으로 바꿀까요?', body: '주문하고 직접 받는 매장은 보통 주문할 때 바로 결제해요. 나갈 때 계산으로 바꾸면 손님이 계산하지 않고 나갔을 때 결제를 받지 못할 수 있어요', ok: '나갈 때 계산으로 바꾸기', cancel: '그대로 두기' });
           if (!ok) return App.render();
         }
         if (key === 'payTake' && v === 'later') {
-          const ok = await App.modal({ title: '포장을 받아 갈 때 결제로 바꿀까요?', body: '손님이 받으러 오지 않으면 결제되지 않아요. 그래서 주문 완료 알림톡에 받아 갈 때 결제 안내를 넣고, 주문 받는 곳에는 미결제로 따로 보여 드려요', ok: '받아 갈 때 결제로 바꾸기', cancel: '그대로 두기' });
+          const ok = await App.modal({ title: '포장을 받아 갈 때 결제로 바꿀까요?', body: '포장은 보통 주문할 때 바로 결제해요. 받아 갈 때 결제로 바꾸면 손님이 오지 않았을 때 결제를 받지 못할 수 있어요', ok: '받아 갈 때 결제로 바꾸기', cancel: '그대로 두기' });
           if (!ok) return App.render();
         }
         S.d[key] = v; App.dirty = changed(); App.render();
