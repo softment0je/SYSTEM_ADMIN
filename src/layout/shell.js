@@ -78,7 +78,7 @@
     return html`<div class="review"><span class="review-label">화면 상태</span>${ui.segmented({
       label: '검토용 화면 상태', value: ctx.view, action: 'app.view',
       items: [{ value: 'normal', label: '실제' }, { value: 'loading', label: '로딩' }, { value: 'empty', label: '빈 상태' }, { value: 'denied', label: '권한 없음' }],
-    })}<span class="review-label">로그인</span>${ui.select({ id: 'review-account', value: App.state.accountId, w: 's', on: 'app.account', label: '검토용 로그인 계정', options: App.data.accounts.map((a) => ({ value: a.id, label: `${a.name} (${App.roleOf(a).name})` })) })}</div>`;
+    })}</div>`;
   }
   App.actions['app.skip'] = () => { const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); };
   App.actions['app.account'] = (el, v) => { App.state.accountId = v; App.toast(`${App.me().name}(${App.roleOf(App.me()).name})로 보고 있어요`, 'info'); App.render(); };

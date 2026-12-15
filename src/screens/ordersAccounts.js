@@ -119,7 +119,8 @@
   const NA = { on: false, d: null, errors: {} };
   const ORGS = ['서비스운영팀', '정산팀', '영업팀'];
   /* 계정 목록과 역할별 메뉴를 탭으로 나눈다 (2026-12-08) */
-  const accTabs = (k) => ui.tabs([{ key: 'list', label: '계정', href: '#/accounts' }, { key: 'roles', label: '역할별 메뉴', href: '#/accounts/roles' }], k);
+  /* 1차는 관리자사이트 권한을 하나로 둔다. 역할 구분과 역할별 메뉴는 2차 이후 (2026-12-15 결정) */
+  const accTabs = () => '';
   /* 역할별 메뉴: 메뉴를 행으로, 역할 셋을 열로 둔다. 메뉴가 많아 좌우 스크롤 없이 읽히게 */
   const permCell = (v) => (v === 'edit' ? '고치기' : v === 'view' ? html`<span class="sub">보기만</span>` : html`<span class="muted">-</span>`);
   const rolePanel = () => {
@@ -145,7 +146,7 @@
   };
   const accScreen = App.listScreen({
     id: 'ac', menu: 'accounts', title: '계정 및 권한', rowKey: 'id',
-    tip: ['역할에 허용된 메뉴만 보여요'],
+    tip: ['운영팀 계정은 모두 같은 권한이에요. 돈이나 계약에 닿는 동작은 사유와 함께 이력에 남아요'],
     rows: () => D.accounts,
     emptyText: '등록한 계정이 없어요',
     headActions: () => ui.button({ label: '계정 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NA.on }),
@@ -156,14 +157,12 @@
         ${ui.field({ label: '계정', forId: 'na-email', control: ui.input({ id: 'na-email', value: NA.d.email, w: 's', max: 20, on: 'newF', bad: !!NA.errors.email }), error: NA.errors.email })}
         ${ui.field({ label: '이름', forId: 'na-name', control: ui.input({ id: 'na-name', value: NA.d.name, w: 's', max: 20, on: 'newF', bad: !!NA.errors.name }), error: NA.errors.name })}
         ${ui.field({ label: '소속', forId: 'na-org', control: ui.select({ id: 'na-org', value: NA.d.org, w: 's', on: 'newF', options: ORGS }) })}
-        ${ui.field({ label: '역할', forId: 'na-role', control: ui.select({ id: 'na-role', value: NA.d.role, w: 's', on: 'newF', options: D.roles.map((r) => ({ value: r.id, label: r.name })) }) })}
       </div>`,
     }) : ''}`,
     filters: [
       { key: 'email', label: '계정', type: 'text', get: (a) => a.email, w: 's' },
       { key: 'name', label: '이름', type: 'text', get: (a) => a.name, w: 's' },
       { key: 'org', label: '소속', type: 'select', options: ORGS, get: (a) => a.org, w: 's' },
-      { key: 'role', label: '역할', type: 'select', options: () => D.roles.map((r) => ({ value: r.id, label: r.name })), get: (a) => a.role, w: 's' },
       { key: 'last', label: '최근 접속', type: 'date', get: (a) => a.last },
     ],
     viewport: false,
@@ -171,12 +170,11 @@
       { key: 'email', label: '계정', width: 120 },
       { key: 'name', label: '이름', width: 104 },
       { key: 'org', label: '소속', width: 136 },
-      { key: 'role', label: '역할', width: 152, render: (a) => { const sel = ui.select({ id: 'ar-' + a.id, value: a.role, w: 's', on: 'roleSet', label: `${a.name} 역할`, options: D.roles.map((r) => ({ value: r.id, label: r.name })), disabled: a.id === App.state.accountId }); return a.id === App.state.accountId ? html`<span class="btn-why" title="내 계정의 역할은 다른 관리자가 바꿀 수 있어요">${sel}</span>` : sel; } },
-      { key: 'last', label: '최근 접속', width: 184, tnum: true, render: (a) => (a.last ? fmt.dt(a.last) : '접속 전') },
+      { key: 'last', label: '최근 접속', width: 184, tnum: true, render: (a) => (a.stopped ? '사용 중지' : a.last ? fmt.dt(a.last) : '접속 전') },
     ],
-    rowActions: () => [{ label: '비밀번호 초기화', action: 'resetPw' }],
+    rowActions: () => [{ label: '비밀번호 초기화', action: 'resetPw' }, { label: '사용 중지', action: 'accStop', disabled: (a) => a.id === App.state.accountId || !!a.stopped, why: (a) => (a.id === App.state.accountId ? '내 계정은 사용 중지할 수 없어요' : '이미 사용 중지한 계정이에요') }],
     actions: {
-      newOpen: () => { NA.on = true; NA.d = { email: '', name: '', org: ORGS[0], role: 'ops' }; NA.errors = {}; App.render(); },
+      newOpen: () => { NA.on = true; NA.d = { email: '', name: '', org: ORGS[0], role: 'admin' }; NA.errors = {}; App.render(); },
       newCancel: () => { NA.on = false; App.dirty = false; App.render(); },
       newF: (el, v) => { NA.d[el.id.slice(3)] = v; delete NA.errors[el.id.slice(3)]; App.dirty = true; },
       newSave: () => {
@@ -197,6 +195,11 @@
         const ok = await App.modal({ title: `${a.name}의 역할을 ${to.name}${to.id === 'admin' ? '로' : '으로'} 바꿀까요?`, body: '다음 화면 이동부터 바뀐 메뉴만 보여요', ok: '역할 바꾸기' });
         if (ok) { a.role = v; App.toast('역할을 바꿨어요'); }
         App.render();
+      },
+      accStop: async (el, id) => {
+        const a = D.accounts.find((x) => x.id === id);
+        const ok = await App.modal({ title: `${a.name}의 계정을 사용 중지할까요?`, body: '이 계정으로는 로그인할 수 없게 돼요', ok: '사용 중지', danger: true });
+        if (ok) { a.stopped = true; App.toast('계정을 사용 중지했어요'); App.render(); }
       },
       resetPw: async (el, id) => {
         const a = D.accounts.find((x) => x.id === id);
