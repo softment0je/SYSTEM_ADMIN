@@ -272,3 +272,20 @@
     render() { return O.page({ title: '없는 주소', lines: false, body: html`<div class="panel state-panel">${ui.empty({ icon: 'search', text: '왼쪽 메뉴에서 보려는 화면을 골라 주세요', action: ui.button({ label: '홈으로', href: '#/home' }) })}</div>` }); },
   };
 })();
+
+/* 해지한 매장은 전 화면을 조회만 한다. 바꾸거나 신청하는 동작은 끄고 이유를 보여 준다. 비밀번호 바꾸기와 고객센터 문의는 둔다 (2026-12-15 결정 82) */
+(function () {
+  const O = App.owner;
+  const VIEW = /^(app\.|lg\.|pw\.|pf\.[ab]$|o\.|tbl\.sort)|\.(period|page|tab|xls|cat|q|st|type|rcpt|go|move|today)$/;
+  O.VIEW_ACTIONS = VIEW;
+  O.closedNow = () => { const s = O.code && O.store(); return !!s && s.serviceStatus === '해지'; };
+  const render0 = App.render;
+  App.render = (opts) => {
+    render0(opts);
+    if (!O.closedNow()) return;
+    document.querySelectorAll('#main [data-action], #main [data-input], #main [data-change]').forEach((el) => {
+      const name = el.dataset.action || el.dataset.input || el.dataset.change;
+      if (!VIEW.test(name)) { el.disabled = true; el.setAttribute('aria-disabled', 'true'); el.title = '해지한 매장이라 볼 수만 있어요'; }
+    });
+  };
+})();
