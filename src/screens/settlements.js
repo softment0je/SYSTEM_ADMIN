@@ -6,6 +6,9 @@
   const { html, ui, fmt } = App;
   const D = App.data;
   const nameOf = (code) => (App.storeBy(code) || {}).name || code;
+  /* 통합결제 줄은 대표 정산처 이름으로 부른다 (2026-12-15 결정 88) */
+  const payeeName = (x) => { const g = App.group(x.group); const u = g && App.payeeOf(g); return u ? u.name : ''; };
+  const rowName = (x) => (x.store ? nameOf(x.store) : `${payeeName(x)} (${App.group(x.group).name} 통합결제)`);
   const sum = (rows, f) => rows.reduce((t, x) => t + f(x), 0);
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -101,9 +104,12 @@
         ${ui.button({ label: '엑셀 내려받기', icon: 'download', size: 'sm', action: 'stExcel' })}</div>`;
     },
     select: () => ({ selected: T.sel, action: 'stSel', allAction: 'stSelAll' }),
-    sticky: 5,
+    sticky: 6,
     columns: () => [
-      ui.seqCol(), ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
+      ui.seqCol(),
+      /* 정산처: 매장 정산은 '매장', 통합결제 정산은 대표 정산처 이름 및 구분 (2026-12-15 결정 88) */
+      { key: 'payee', label: '정산처', width: 184, render: (x) => { if (!x.group) return '매장'; const g = App.group(x.group); const u = App.payeeOf(g); return html`<a class="cell-link" href="#/groups/${g.id}" title="${g.name} 통합결제">${u ? u.name : '-'}</a><div class="sub">${u ? u.kind : ''} 대표 정산처</div>`; } },
+      ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
       { key: 'settleOn', label: '정산일', width: 104, tnum: true, render: (x) => fmt.date(x.settleOn) },
       { key: 'paidOn', label: '결제일자', width: 104, tnum: true, render: (x) => fmt.date(x.paidOn) },
       /* 건수를 누르면 그날 그 매장의 건별 거래를 본다 (시스템관리자 정산달력 날짜 상세, 2026-12-14) */
@@ -139,24 +145,26 @@
       stTx: async (el, id) => {
         const x = D.settlements.find((y) => y.id === id);
         const PAY = ['국내카드', '카카오페이', '네이버페이', '토스페이', '국내카드'];
-        const tx = D.orders.filter((o) => o.store === x.store && o.at.slice(0, 10) === x.paidOn && o.timing === '주문할 때 결제');
+        const codes = x.parts ? x.parts.map((p) => p.store) : [x.store];
+        const tx = D.orders.filter((o) => codes.includes(o.store) && o.at.slice(0, 10) === x.paidOn && o.timing === '주문할 때 결제');
         const table = ui.table({
           rows: tx, rowKey: 'no', label: '건별 거래',
           empty: ui.empty({ text: '건별 거래가 없어요' }),
           columns: [
             { key: 'at', label: '거래일시', width: 184, tnum: true, render: (o) => o.at.replace(/-/g, '.') },
             { key: 'no', label: '주문번호', width: 120, tnum: true, render: (o) => html`<a href="#/orders/${o.no}">${o.no}</a>` },
+            ...(x.parts ? [{ key: 'store', label: '매장', width: 160, render: (o) => nameOf(o.store) }] : []),
             { key: 'pay', label: '결제수단', width: 104, render: (o) => PAY[Number(o.no.slice(-1)) % PAY.length] },
             { key: 'amount', label: '금액', width: 104, num: true, render: (o) => fmt.won(o.amount) },
             { key: 'cancel', label: '취소일', width: 104, tnum: true, render: (o) => (o.status === '취소' ? fmt.date(o.at.slice(0, 10)) : html`<span class="muted">-</span>`) },
           ],
         });
-        await App.modal({ title: `${nameOf(x.store)} ${fmt.date(x.paidOn)} 건별 거래`, content: `<div class="table-scroll" style="max-height:420px">${table}</div>` });
+        await App.modal({ title: `${rowName(x)} ${fmt.date(x.paidOn)} 건별 거래`, content: `<div class="table-scroll" style="max-height:420px">${table}</div>` });
       },
       stRetry: async (el, id) => {
         const x = D.settlements.find((y) => y.id === id);
         if (x.status === '정산 완료') return App.toast('정산을 마친 건은 다시 받지 않아요');
-        const ok = await App.modal({ title: '정산 데이터를 다시 받을까요?', body: `${nameOf(x.store)} ${fmt.date(x.paidOn)} 결제 건을 PG사에서 다시 받아 금액을 맞춰요`, ok: '재요청' });
+        const ok = await App.modal({ title: '정산 데이터를 다시 받을까요?', body: `${rowName(x)} ${fmt.date(x.paidOn)} 결제 건을 PG사에서 다시 받아 금액을 맞춰요`, ok: '재요청' });
         if (!ok) return;
         x.retried = fmt.date(App.TODAY);
         App.toast('정산 데이터를 다시 요청했어요');

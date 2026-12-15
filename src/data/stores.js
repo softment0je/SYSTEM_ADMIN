@@ -162,7 +162,9 @@
   const inUnified = (s) => s.groupIds.some((id) => (D.groups.find((x) => x.id === id) || {}).unified);
   D.groups.forEach((g) => {
     const mine = list.filter((s) => s.brandId === g.brandId);
-    const pool = g.unified ? mine.filter((s) => !s.groupIds.length) : mine.filter((s) => !inUnified(s));
+    /* 통합결제 예시 그룹관은 켜는 조건을 채운 매장만 넣는다: 해지하지 않았고 매장 결제 연동을 마친 매장 (2026-12-15) */
+    const pgDone = (s) => { const k = App.pgOf(s); return !!(k && String(k[k.use === 'NICE' ? 'nice' : 'kicc'] || '').trim()); };
+    const pool = g.unified ? mine.filter((s) => !s.groupIds.length && !s.churned && pgDone(s)) : mine.filter((s) => !inUnified(s));
     const n = g.unified ? Math.max(2, Math.ceil(mine.length * 0.4)) : Math.max(2, Math.ceil(mine.length * 0.6));
     pool.slice(0, n).forEach((s) => s.groupIds.push(g.id));
   });

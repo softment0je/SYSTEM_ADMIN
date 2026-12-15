@@ -345,7 +345,8 @@
      지급 대상은 모집한 대리점(직접 모집 지급률), 그 위 상위 대리점(하위 모집 지급률), 영업 귀속 브랜드(브랜드 지급률) */
   function payoutRows(month) {
     const by = {};
-    D.settlements.filter((x) => (x.paidOn || '').slice(0, 7) === month).forEach((x) => {
+    /* 통합결제 정산은 매장별 금액(parts)으로 나눠 영업 지급을 계산한다 (2026-12-15 결정 88) */
+    D.settlements.filter((x) => (x.paidOn || '').slice(0, 7) === month).flatMap((x) => x.parts || [x]).forEach((x) => {
       const st = App.storeBy(x.store);
       if (!st) return;
       App.salesSplit(st.salesAttr).forEach((sp) => {

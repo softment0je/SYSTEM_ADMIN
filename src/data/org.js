@@ -22,18 +22,20 @@
     { id: 'b5', salesRate: 0.15, name: '봄날치킨', companyId: 'c3', defaultClass: '매장용' },
     { id: 'b6', salesRate: 0, name: '모아김밥', companyId: 'c4', defaultClass: '매장용' },
     { id: 'b7', salesRate: 0, name: '해든버거', companyId: 'c5', defaultClass: '매장용' },
-    { id: 'b8', salesRate: 0.1, name: '청춘야시장', companyId: 'c6', defaultClass: '행사용', talkSetId: 't4' },
+    /* 대표 정산처 결제 연동 (2026-12-15 결정 88): 통합결제 대표 정산처로 지정한 브랜드 및 기업만 갖는다. 모양은 매장 결제 연동과 같다 */
+    { id: 'b8', salesRate: 0.1, name: '청춘야시장', companyId: 'c6', defaultClass: '행사용', talkSetId: 't4', pay: { use: 'KICC', kicc: 'KC7Y2M41B008', nice: '', bizNo: '214-86-55021', bank: '국민은행', acct: '****-**-**4410', holder: '청춘축제조합' } },
     { id: 'b9', salesRate: 0, name: '바다마켓', companyId: 'c7', defaultClass: '행사용', talkSetId: 't5' },
     { id: 'b0', salesRate: 0, name: 'QR오더', companyId: 'c0', defaultClass: '매장용' },
   ];
 
   /* 그룹관은 매장 동작을 바꾸지 않는다. 이름, 설명, 배너, 그룹관 매장과 노출 순서, 그룹관 전용 표시 정보만 갖는다 */
-  const G = (id, name, brandId, period, alimtalk, unified, desc, display) => ({ id, name, brandId, period, alimtalk, unified, desc, display, banner: null });
+  /* payee: 통합결제 대표 정산처. type은 store(그룹관 매장), brand, company (2026-12-15 결정 88) */
+  const G = (id, name, brandId, period, alimtalk, unified, desc, display, payee) => ({ id, name, brandId, period, alimtalk, unified, desc, display, banner: null, payee: payee || null });
   D.groups = [
     G('g1', '성수 한결 푸드코트', 'b1', '상시', '기본 세트', false, '성수동 한결 매장을 한 화면에서 고를 수 있어요', '2층 푸드코트 안'),
     G('g2', '다온 판교 테라스', 'b3', '상시', '기본 세트', false, '판교 테라스 층 다온 매장 모음', '테라스 B동'),
-    G('g3', '2026 청춘야시장 여름', 'b8', '2026-07-01 ~ 2026-08-31', '행사 세트', true, '여름 야시장 부스를 한 번에 주문해요', '주문 뒤 부스 번호로 받아 가세요'),
-    G('g4', '2026 청춘야시장 겨울', 'b8', '2026-12-12 ~ 2027-01-31', '행사 세트', true, '겨울 야시장 부스 모음', '주문 뒤 부스 번호로 받아 가세요'),
+    G('g3', '2026 청춘야시장 여름', 'b8', '2026-07-01 ~ 2026-08-31', '행사 세트', true, '여름 야시장 부스를 한 번에 주문해요', '주문 뒤 부스 번호로 받아 가세요', { type: 'brand', id: 'b8' }),
+    G('g4', '2026 청춘야시장 겨울', 'b8', '2026-12-12 ~ 2027-01-31', '행사 세트', true, '겨울 야시장 부스 모음', '주문 뒤 부스 번호로 받아 가세요', { type: 'brand', id: 'b8' }),
     G('g5', '바다마켓 주말장', 'b9', '상시', '행사 세트', false, '주말마다 열리는 바다마켓', '토/일 11:00 ~ 20:00'),
     G('g6', '모아김밥 역사점 묶음', 'b6', '상시', '기본 세트', false, '역사 안 모아김밥 매장', ''),
   ];
@@ -54,6 +56,27 @@
   App.company = (id) => D.companies.find((c) => c.id === id);
   App.agency = (id) => D.agencies.find((a) => a.id === id);
   App.group = (id) => D.groups.find((g) => g.id === id);
+  /* 통합결제 대표 정산처 (2026-12-15 결정 88)
+     그룹관 매장, 브랜드, 기업 중 한 곳. 통합결제 주문은 대표 정산처의 PG Key로 결제하고 대표 정산처가 정산을 받는다
+     그룹관 매장이면 그 매장의 결제 연동 및 정산 계좌를, 브랜드 및 기업이면 그곳에 넣은 결제 연동 및 정산 계좌(pay)를 쓴다 */
+  App.PAYEE_KIND = { store: '그룹관 매장', brand: '브랜드', company: '기업' };
+  const keyDone = (k) => !!(k && String(k[k.use === 'NICE' ? 'nice' : 'kicc'] || '').trim());
+  App.payeeOf = (g) => {
+    const p = g && g.payee;
+    if (!p) return null;
+    if (p.type === 'store') {
+      const s = App.storeBy(p.id);
+      if (!s || !(s.groupIds || []).includes(g.id)) return null;
+      const k = App.pgOf(s);
+      return { type: 'store', id: s.code, ent: s, store: s, name: s.name, kind: '매장', keys: k, pgDone: keyDone(k), accDone: App.settleAccDone(s), bizNo: s.bizNo, href: `#/stores/${s.code}/fee` };
+    }
+    const ent = p.type === 'brand' ? App.brand(p.id) : App.company(p.id);
+    if (!ent) return null;
+    const k = ent.pay || null;
+    return { type: p.type, id: ent.id, ent, store: null, name: ent.name, kind: p.type === 'brand' ? '브랜드' : '기업', keys: k, pgDone: keyDone(k), accDone: !!(k && k.acct), bizNo: k ? k.bizNo : ent.bizNo || '', acct: k ? `${k.bank} ${k.acct} (${k.holder})` : '', href: p.type === 'brand' ? '#/brands' : '#/companies' };
+  };
+  /* 이 브랜드 및 기업을 대표 정산처로 지정한 그룹관 */
+  App.payeeGroups = (type, id) => D.groups.filter((g) => g.payee && g.payee.type === type && g.payee.id === id);
   /* 브랜드 기본 설정 항목: 소속 매장 매장 설정의 기본값. 관리자사이트는 보기만, 비즈사이트에서 고친다 */
   App.BRAND_CFG = [['guest', '회원 가입 없이 주문하기', false], ['enSms', '외국어 손님에게 영문 문자 보내기', false], ['fReq', '요청사항 칸 보여 주기', true], ['fCoupon', '쿠폰 쓰기 보여 주기', true], ['fVisit', '방문 인원 칸 보여 주기', false], ['fPhone', '휴대폰 번호 칸 보여 주기', false]];
   /* 기준서 '식별/소속': 매장, 브랜드, 그룹관, 대리점(및 기업)마다 고유 식별코드. 형식은 기준서에 없어 매장식별코드 모양을 빌린 임시값 (2026-12-11) */

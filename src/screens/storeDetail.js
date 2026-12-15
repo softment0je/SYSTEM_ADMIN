@@ -322,7 +322,7 @@
       : fd ? editButtons('fee')
       : html`${f.applies && s.overrides && Object.keys(s.overrides).length ? ui.button({ label: '직접 수정 되돌리기', action: 'feeReset', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${f.applies ? ui.button({ label: '수수료 직접 수정', action: 'edit', value: 'fee', disabled: !canFee || busy, title: canFee ? null : '관리자 역할만 고칠 수 있어요' }) : ''}${ui.button({ label: k ? '결제 연동 수정' : 'PG 연결하기', variant: k ? undefined : 'primary', action: 'pgOpen', disabled: busy || !canPg, title: canPg ? null : '관리자 및 서비스운영 역할만 넣고 고칠 수 있어요' })}`;
     const modeRow = d ? html`<div class="pg-mode">${ui.segmented({ items: [{ value: 'same', label: 'PG사 하나로 받기' }, { value: 'split', label: '결제수단별로 PG사 지정' }], value: d.split ? 'split' : 'same', action: 'pgMode', label: '받는 방식' })}${d.split ? '' : ui.segmented({ items: PG_USE.map((x) => ({ value: x.pg, label: x.pg })), value: d.use, action: 'pgUse', label: '받는 PG사' })}</div>` : '';
-    const pgOfRow = (m) => (ug ? (ug.up ? methodPg(App.pgOf(ug.up.store), m) : null) : cur ? methodPg(cur, m) : null);
+    const pgOfRow = (m) => (ug ? (ug.up ? methodPg(ug.up.keys, m) : null) : cur ? methodPg(cur, m) : null);
     /* 사용 여부: 매장이 이 결제수단을 손님에게 열지 정한다. 쓸 수 없는 까닭(키, 계약)은 옆에 글로 적는다 (2026-12-11) */
     const isOff = (m) => (fd ? !!(fd.off || {})[m] : !!(s.methodOff || {})[m]);
     const status = (m) => {
@@ -384,7 +384,7 @@
       title: '결제 연동 및 수수료',
       tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : `이 매장 주문 돈도 ${ug.up.name}에서 받아요`}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 선불 결제를 받을 수 있어요', 'warn')}${pend}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up && ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : ug.up ? `결제 및 정산은 대표 정산처 ${ug.up.name}(${ug.up.kind})${App.josa(ug.up.kind, '이', '가').slice(ug.up.kind.length)} 받아요` : ''}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 선불 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
           <span><em>선불 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
@@ -403,7 +403,7 @@
     if (d) return '';
     const mine = D.groups.filter((g) => (s.groupIds || []).includes(g.id) && App.groupUpay(g) && App.groupUpay(g).store === s);
     if (!mine.length) return '';
-    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요` : `${g.name} 그룹관에서 통합결제를 켜면 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요`, g.unified ? 'ok' : 'info'))}`;
+    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관의 대표 정산처라 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요` : `${g.name} 그룹관의 대표 정산처라 통합결제를 켜면 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요`, g.unified ? 'ok' : 'info'))}`;
   }
 
   /* 지자체 사업 무료 기간 (2026-12-11 결정) */
@@ -434,10 +434,10 @@
     const can = App.canPgAdmin();
     const off = s.methodOff || {};
     const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
-    const hasPg = (k) => (ug && ug.up ? !!App.methodPg(App.pgOf(ug.up.store), k) : !!App.methodPg(App.pgOf(s), k));
+    const hasPg = (k) => (ug && ug.up ? !!App.methodPg(ug.up.keys, k) : !!App.methodPg(App.pgOf(s), k));
     /* 카드번호 입력은 카드를 받는 PG사의 수기결제 Key가 있어야 켤 수 있다 (2026-12-11) */
-    const keys = (ug && ug.up ? App.pgOf(ug.up.store) : App.pgOf(s)) || {};
-    const cardPg = hasPg('card') ? App.methodPg(ug && ug.up ? App.pgOf(ug.up.store) : App.pgOf(s), 'card') : null;
+    const keys = (ug && ug.up ? ug.up.keys : App.pgOf(s)) || {};
+    const cardPg = hasPg('card') ? App.methodPg(ug && ug.up ? ug.up.keys : App.pgOf(s), 'card') : null;
     const keyinOk = cardPg === 'KICC' ? !!keys.kiccKeyin : cardPg === 'NICE' ? !!keys.niceKeyin : false;
     /* 타일마다 따로 켜고 끈다. 같은 수수료 키를 쓰는 타일(신용/체크카드, 카드번호 입력)이 서로 꺼지지 않게 한다 (2026-12-11) */
     const tOff = s.checkoutOff || {};

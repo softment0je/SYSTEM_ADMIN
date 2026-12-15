@@ -18,21 +18,40 @@
   App.holidayName = (d) => (D.holidayList.find((h) => h.date === d) || {}).name || '';
 
   /* 정산은 주문할 때 결제 매출만 만든다. 나중에 결제 매출은 빼고, PG 연결이 없는 매장은 정산 내역이 없다 (2026-12-11 결정) */
-  D.settlements = D.sales.filter((x) => x.settle != null).map((x, i) => {
+  const one = (x) => {
     const f = App.feeOf(App.storeBy(x.store));
     const amt = x.prepaid;
     const pg = feeOn(amt, f.pg);
     const m = feeOn(amt, Math.max(f.pg, f.total));
-    const settleOn = App.settleDate(x.date);
     return {
-      id: 'ST' + String(i + 1).padStart(5, '0'), store: x.store, paidOn: x.date, settleOn, count: x.count, amount: amt,
+      store: x.store, paidOn: x.date, count: x.count, amount: amt,
       pgRate: f.pg, mRate: Math.max(f.pg, f.total),
       pg: { ...pg, deposit: amt - pg.total },
       store_: { ...m, payout: amt - m.total },
       soft: { fee: m.fee - pg.fee, vat: m.vat - pg.vat, total: m.total - pg.total },
-      status: settleOn <= App.addDays(App.TODAY, -3) || (settleOn <= App.TODAY && r() < 0.6) ? '정산 완료' : '정산 대기',
-      retried: null,
     };
+  };
+  /* 통합결제 그룹관 매장의 주문은 대표 정산처 한 곳이 받는다. 결제일자마다 대표 정산처 한 줄로 합치고, 매장별 금액은 parts에 참고로 남긴다 (2026-12-15 결정 88)
+     수수료는 매장마다 그 매장 수수료율로 계산해 더한다 */
+  const ugOf = (code) => { const s = App.storeBy(code); return D.groups.find((g) => g.unified && g.payee && s.groupIds.includes(g.id)); };
+  const merged = {};
+  const rows = [];
+  D.sales.filter((x) => x.settle != null).forEach((x) => {
+    const o = one(x);
+    const g = ugOf(x.store);
+    if (!g) { rows.push(o); return; }
+    const k = g.id + x.date;
+    const add = (a, b) => ({ fee: a.fee + b.fee, vat: a.vat + b.vat, total: a.total + b.total });
+    const m = merged[k];
+    if (!m) { merged[k] = { ...o, store: null, group: g.id, payee: { ...g.payee }, parts: [o] }; rows.push(merged[k]); return; }
+    m.count += o.count; m.amount += o.amount; m.parts.push(o);
+    m.pg = { ...add(m.pg, o.pg), deposit: m.pg.deposit + o.pg.deposit };
+    m.store_ = { ...add(m.store_, o.store_), payout: m.store_.payout + o.store_.payout };
+    m.soft = add(m.soft, o.soft);
+  });
+  D.settlements = rows.map((o, i) => {
+    const settleOn = App.settleDate(o.paidOn);
+    return { id: 'ST' + String(i + 1).padStart(5, '0'), ...o, settleOn, status: settleOn <= App.addDays(App.TODAY, -3) || (settleOn <= App.TODAY && r() < 0.6) ? '정산 완료' : '정산 대기', retried: null };
   });
 
   /* 주문 에러 로그: 주문 저장이나 결제 연동 중 실패한 건. 원문(JSON)을 그대로 남긴다 */
