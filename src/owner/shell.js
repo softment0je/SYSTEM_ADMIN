@@ -11,7 +11,7 @@
     { group: '메뉴', icon: 'grid', items: [['menu', '메뉴판 관리', '#/menu'], ['prep', '판매량 관리', '#/menu/prep'], ['trans', '언어 번역', '#/menu/translate']] },
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['salesDetail', '매출 상세', '#/sales/detail']] },
     { group: '정산', icon: 'calendar', items: [['settleCal', '정산 달력', '#/settle/calendar'], ['settleList', '정산 내역', '#/settle']] },
-    { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '청구 이력', '#/billing/history']] },
+    { group: '이용료', icon: 'card', items: [['billing', '이용료 및 결제', '#/billing'], ['bills', '결제 내역', '#/billing/history']] },
     { group: '혜택 및 리뷰', icon: 'megaphone', items: [['coupon', '쿠폰', '#/benefit/coupon'], ['stamp', '스탬프 및 포인트', '#/benefit/stamp'], ['membership', '멤버십', '#/benefit/membership'], ['review', '리뷰', '#/benefit/review']] },
   ];
   /* 기능마다 켜고 끈다. 세부 기획 전인 기능은 '준비 중'으로 보이지 않고 메뉴에서 빠진다 (기준서 개발 순서) */

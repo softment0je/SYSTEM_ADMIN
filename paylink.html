@@ -127,7 +127,7 @@
     const r = S.result;
     shell(`<div class="done-mark">${CHECK}</div><h1>결제했어요</h1><p class="lead">${App.failOpen(s) ? '' : '새 주문을 다시 받아요. '}${r.changed ? '다음 결제부터 바꾼 카드로 결제돼요' : '다음 결제도 이 카드로 결제돼요'}</p>
       <dl class="sum"><dt>결제 금액</dt><dd>${fmt.won(r.amt)}</dd><dt>결제 카드</dt><dd>${esc(r.method)}</dd><dt>다음 결제일</dt><dd>${fmt.date(r.next)}</dd></dl>
-      <p class="note">매출전표는 사장님사이트 청구 이력에서 내려받을 수 있어요</p>`, ownerBtn());
+      <p class="note">매출전표는 사장님사이트 결제 내역에서 내려받을 수 있어요</p>`, ownerBtn());
   }
 
   const log = (p, text) => p.logs.push({ id: `PL-${code}-${Date.now()}-${p.logs.length}`, kind: '상태 변경', at: App.nowStamp(), text, by: '사장님' });
