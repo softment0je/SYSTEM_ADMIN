@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>QR오더 이용료 결제</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="src/styles/tokens.css">
+  <link rel="stylesheet" href="src/styles/owner-tone.css">
+  <style>
+    /* 결제 링크 페이지: 결제 실패 즉시 알림톡(B2B는 이메일)으로 보내는 일회용 페이지. 로그인 없이 연다.
+       KICC에 결제 링크 발급 API가 없어 QR오더가 만든다. 사장님사이트 이용료 및 결제와 같은 두 버튼을 둔다 (2026-12-15 결정)
+       - 다시 결제: 등록한 빌링키로 한 번 더 결제 요청
+       - 카드 바꾸고 결제: KICC 빌링 등록창에서 새 카드 등록, 빌링키 교체 뒤 바로 결제
+       카드가 없는 매장은 같은 페이지에서 카드를 등록하고 바로 결제한다. 이미 결제한 청구 건이면 '이미 결제했어요'로 열린다 */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .shell { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
+    .card { width: 100%; max-width: 440px; min-height: 640px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: clip; }
+    .head { height: 56px; flex: none; display: flex; align-items: center; padding: 0 20px; }
+    .head img { height: 20px; width: auto; display: block; }
+    .body { flex: 1; padding: 20px 24px 24px; }
+    h1 { font-size: 24px; line-height: 1.4; margin: 0; font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
+    .lead { margin: 8px 0 0; font-size: 16px; color: var(--text-600); word-break: keep-all; }
+    .amount { margin: 28px 0 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .amount small { display: block; font-size: 14px; font-weight: 400; color: var(--text-600); letter-spacing: 0; }
+    .sum { margin: 24px 0 0; display: grid; grid-template-columns: 104px 1fr; row-gap: 12px; font-size: 16px; padding: 20px; border-radius: 14px; background: var(--canvas); }
+    .sum dt { color: var(--text-600); }
+    .sum dd { margin: 0; font-weight: 600; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .doc-state { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: var(--canvas); margin-top: 20px; }
+    .doc-state b { display: block; font-size: 16px; }
+    .doc-state small { display: block; font-size: 14px; color: var(--text-600); }
+    .doc-state.bad { background: var(--bad-050, #fdecec); }
+    .doc-state.bad b { color: var(--bad-600, #d92d20); }
+    .spin { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 3px solid var(--line-100, #e5e8eb); border-top-color: var(--brand-600); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .note { margin: 16px 2px 0; font-size: 14px; color: var(--text-600); word-break: keep-all; }
+    .done-mark { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-050); color: var(--ok-600); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+    .done-mark.neutral { background: var(--canvas); color: var(--text-600); }
+    .done-mark svg { width: 32px; height: 32px; }
+    .foot-btns { flex: none; position: sticky; bottom: 0; padding: 12px 20px 20px; background: var(--surface); display: grid; gap: 4px; }
+    .btn { height: 56px; border-radius: 14px; border: 0; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; padding: 0 20px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: transform .1s ease, background .15s ease; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn-p { background: var(--brand-600); color: var(--surface); }
+    .btn-p:hover { background: var(--brand-700); }
+    .btn-p:disabled { background: var(--brand-200); cursor: default; }
+    .btn-s { background: var(--canvas); color: var(--text-900); }
+    .btn-s:hover:not(:disabled) { background: var(--line-100); }
+    .btn-s:disabled { color: var(--text-400); cursor: default; }
+    .btn-t { background: none; color: var(--text-600); font-weight: 500; height: 44px; font-size: 15px; }
+    .demo { margin-top: 16px; font-size: 13px; color: var(--text-400); display: flex; gap: 8px; align-items: center; }
+    .demo select { font: inherit; font-size: 13px; color: var(--text-600); border: 1px solid var(--line-100); border-radius: 8px; padding: 4px 8px; background: var(--surface); }
+    @media (max-width: 480px) { .shell { padding: 0; } .card { border-radius: 0; min-height: 100vh; box-shadow: none; } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .btn { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="shell"><div class="card" id="card"></div>
+    <!-- 검토용: 결과를 골라 볼 수 있다. 실제 페이지에는 없다 -->
+    <label class="demo">검토용 결제 결과 <select id="demo"><option value="ok">승인</option><option value="fail">거절</option></select></label>
+  </main>
+
+  <script src="src/core/app.js"></script>
+  <script src="src/core/overlay.js"></script>
+  <script src="src/components/icons.js"></script>
+  <script src="src/components/controls.js"></script>
+  <script src="src/components/display.js"></script>
+  <script src="src/components/table.js"></script>
+  <script src="src/components/tables.js"></script>
+  <script src="src/components/states.js"></script>
+  <script src="src/data/org.js"></script>
+  <script src="src/data/fees.js"></script>
+  <script src="src/data/accounts.js"></script>
+  <script src="src/data/stores.js"></script>
+  <script src="src/data/storeExtra.js"></script>
+  <script src="src/data/applications.js"></script>
+  <script src="src/data/qr.js"></script>
+  <script src="src/data/orders.js"></script>
+  <script src="src/data/settlements.js"></script>
+  <script src="src/data/notices.js"></script>
+  <script src="src/data/ownerSync.js"></script>
+<script>
+(function () {
+  const fmt = App.fmt;
+  const code = new URLSearchParams(location.search).get('code') || '';
+  const el = document.getElementById('card');
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>';
+  const S = { step: 'pay', wait: null, err: '', result: null };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const store = () => App.storeBy(code);
+  const hasCard = (s) => !!s.payMethod && s.payMethod !== '결제수단 등록 전';
+  const failedBills = (s) => s.bills.filter((b) => b.status === '결제 실패');
+  const corp = (s) => { const b = App.brand(s.brandId); const c = b && App.company(b.companyId); return c && c.billing === '기업 일괄 청구'; };
+  const head = '<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>';
+
+  function shell(body, foot) { el.innerHTML = `${head}<div class="body">${body}</div>${foot ? `<div class="foot-btns">${foot}</div>` : ''}`; }
+  function ownerBtn(label) { return `<a class="btn btn-${label ? 'p' : 's'}" href="owner.html?code=${encodeURIComponent(code)}#/billing">${label || '사장님사이트로 가기'}</a>`; }
+
+  function render() {
+    const s = store();
+    if (!s) return shell(`<div class="done-mark neutral">${INFO}</div><h1>결제 링크를 찾을 수 없어요</h1><p class="lead">받은 알림톡의 링크를 다시 눌러 주세요</p>`);
+    if (S.result) return done(s);
+    if (corp(s)) return shell(`<div class="done-mark neutral">${INFO}</div><h1>기업이 한꺼번에 내는 매장이에요</h1><p class="lead">${esc(s.name)}의 이용료는 소속 기업이 세금계산서로 내요</p>`, ownerBtn());
+    if (s.payStatus !== '결제 실패' || !failedBills(s).length) {
+      return shell(`<div class="done-mark">${CHECK}</div><h1>이미 결제했어요</h1><p class="lead">${esc(s.name)}의 밀린 이용료가 없어요. 이 링크로는 더 결제되지 않아요</p>
+        <dl class="sum"><dt>결제 카드</dt><dd>${esc(hasCard(s) ? s.payMethod : '-')}</dd><dt>다음 결제일</dt><dd>${s.nextPay ? fmt.date(s.nextPay) : '-'}</dd></dl>`, ownerBtn());
+    }
+    const amt = failedBills(s).reduce((t, b) => t + b.amount, 0);
+    const card = hasCard(s);
+    const lead = card ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요. 다음 결제부터 이 카드로 결제돼요';
+    const after = App.failOpen(s) ? '' : '<p class="note">결제하면 새 주문을 바로 다시 받아요</p>';
+    const state = S.wait ? `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b>${S.wait === 'card' ? '결제사 인증창에서 카드를 확인하고 있어요' : '결제하고 있어요'}</b><small>잠시만 기다려 주세요</small></div></div>`
+      : S.err ? `<div class="doc-state bad" role="alert"><div><b>${esc(S.err)}</b><small>카드를 확인한 뒤 다시 결제하거나, 다른 카드로 바꿔 결제할 수 있어요</small></div></div>` : '';
+    shell(`<h1>${fmt.date(s.failedOn)} 이용료가 결제되지 않았어요</h1><p class="lead">${lead}</p>
+      <p class="amount">${fmt.won(amt)}<small>${esc(s.name)} (${esc(s.code)})</small></p>
+      <dl class="sum"><dt>결제할 항목</dt><dd>${failedBills(s).map((b) => esc(b.item)).join(', ')}</dd><dt>등록한 카드</dt><dd>${esc(card ? s.payMethod : '등록 전')}</dd></dl>
+      ${state}${after}`,
+      card ? `<button type="button" class="btn btn-p" data-a="repay" ${S.wait ? 'disabled' : ''}>${esc(App.ro(s.payMethod))} 다시 결제</button><button type="button" class="btn btn-t" data-a="card" ${S.wait ? 'disabled' : ''}>카드 바꾸고 결제</button>`
+        : `<button type="button" class="btn btn-p" data-a="card" ${S.wait ? 'disabled' : ''}>카드 등록하고 결제</button>`);
+  }
+
+  function done(s) {
+    const r = S.result;
+    shell(`<div class="done-mark">${CHECK}</div><h1>결제했어요</h1><p class="lead">${App.failOpen(s) ? '' : '새 주문을 다시 받아요. '}${r.changed ? '다음 결제부터 바꾼 카드로 결제돼요' : '다음 결제도 이 카드로 결제돼요'}</p>
+      <dl class="sum"><dt>결제 금액</dt><dd>${fmt.won(r.amt)}</dd><dt>결제 카드</dt><dd>${esc(r.method)}</dd><dt>다음 결제일</dt><dd>${fmt.date(r.next)}</dd></dl>
+      <p class="note">매출전표는 사장님사이트 청구 이력에서 내려받을 수 있어요</p>`, ownerBtn());
+  }
+
+  const log = (p, text) => p.logs.push({ id: `PL-${code}-${Date.now()}-${p.logs.length}`, kind: '상태 변경', at: App.nowStamp(), text, by: '사장님' });
+
+  /* 결제 요청. 같은 청구 건은 한 번만 결제한다(이중 결제 방지): 요청 직전에 청구 건 상태를 다시 본다 */
+  function pay(method, changed) {
+    const s = store();
+    if (s.payStatus !== '결제 실패' || !failedBills(s).length) { S.wait = null; return render(); }
+    if (document.getElementById('demo').value === 'fail') {
+      /* 거절돼도 새로 등록한 카드는 바뀐 채로 둔다 */
+      App.syncPatch(code, (p) => { if (changed) p.fields.payMethod = method; log(p, `결제 링크에서 ${App.ro(method)} 결제했지만 승인되지 않았어요`); });
+      S.wait = null; S.err = '카드사에서 결제를 승인하지 않았어요'; return render();
+    }
+    const bills = failedBills(s);
+    const amt = bills.reduce((t, b) => t + b.amount, 0);
+    const next = App.addMonths(s.failedOn || App.TODAY, 1);
+    App.syncPatch(code, (p) => {
+      Object.assign(p.fields, { payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
+      bills.forEach((b) => p.bills.push({ ...b, status: '재결제 완료', method }));
+      log(p, `사장님이 결제 링크에서 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method}). 남은 재시도는 닫았어요`);
+    });
+    S.wait = null; S.err = ''; S.result = { amt, method, next, changed };
+    render();
+  }
+
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]');
+    if (!b || S.wait) return;
+    const s = store();
+    if (b.dataset.a === 'repay') {
+      S.wait = 'pay'; S.err = ''; render();
+      setTimeout(() => pay(s.payMethod, false), 1000);
+    } else if (b.dataset.a === 'card') {
+      /* KICC 빌링 등록창 흉내: 카드번호는 결제사 창에만 넣고, 새 빌링키와 카드 뒤 4자리만 받는다 */
+      const had = hasCard(s);
+      S.wait = 'card'; S.err = ''; render();
+      setTimeout(() => {
+        const m = `개인카드 ****${String(1000 + Math.floor(Math.random() * 9000))}`;
+        App.syncPatch(code, (p) => log(p, `사장님이 결제 링크에서 결제 카드를 ${App.ro(m)} ${had ? '바꿨어요' : '등록했어요'}`));
+        S.wait = 'pay'; render();
+        setTimeout(() => pay(m, true), 800);
+      }, 1200);
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
