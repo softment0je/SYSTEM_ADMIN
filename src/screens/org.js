@@ -446,7 +446,8 @@
   });
 
   /* ---------- 6. 브랜드 ---------- */
-  const NB = { on: false, name: '', companyId: '', cls: '매장용', errors: {} };
+  const NB = { on: false, name: '', companyId: '', cls: '매장용', sameV: '', sameFor: '', errors: {} };
+  const nbSame = () => (!NB.companyId && NB.name.trim() ? D.companies.find((c) => c.name === NB.name.trim()) : null);
   /* 브랜드 영업 지급 수수료율: 브랜드마다 따로 둔다. 관리자만, 적용 시작 결제일자 및 사유를 받는다 (2026-12-08 결정) */
   const BRT = { id: null, d: null, errors: {} };
   /* 브랜드 무료 기간 일수: 소속 매장의 기본값. 비우면 기본 1개월, 사유 필수 (2026-12-08 결정) */
@@ -551,9 +552,10 @@
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
         ${ui.field({ label: '브랜드명', forId: 'nb-name', control: ui.input({ id: 'nb-name', value: NB.name, w: 'm', max: 30, on: 'newF', bad: !!NB.errors.name }), error: NB.errors.name })}
-        ${ui.field({ label: '소속 기업 (선택)', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, on: 'newF', options: [{ value: '', label: '정하지 않음' }, ...companyOpts()], bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
+        ${ui.field({ label: '소속 기업 (선택)', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, w: 'ml', on: 'newF', options: [{ value: '', label: '브랜드명과 같은 이름으로 만들기' }, ...companyOpts()], bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
         ${ui.field({ label: '기본 매장 분류', tip: ['이 브랜드로 들어오는 매장의 매장 분류 초깃값이에요'], control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: NB.cls, action: 'newCls', label: '기본 매장 분류' }) })}
-      </div>`,
+        ${nbSame() ? ui.field({ label: '같은 이름의 기업', control: ui.segmented({ items: [{ value: 'use', label: '이 기업 아래에 두기' }, { value: 'new', label: '새 기업으로 만들기' }], value: NB.sameFor === NB.name.trim() ? NB.sameV : '', action: 'newSame', label: '같은 이름의 기업' }), error: NB.errors.same }) : ''}
+      </div>${nbSame() ? ui.msg(`${nbSame().name} 기업이 이미 있어요 (사업자등록번호 ${nbSame().bizNo || '없음'}, 등록된 브랜드 ${D.brands.filter((x) => x.companyId === nbSame().id).map((x) => x.name).join(', ') || '없음'}). 이 기업의 브랜드인가요?`, 'warn') : ''}`,
     }) : ''),
     filters: [
       { key: 'code', label: '브랜드식별코드', type: 'text', get: (b) => App.orgCode('brand', b) },
@@ -667,16 +669,22 @@
         App.toast(d.from === App.TODAY ? '지급률을 바꿨어요' : '지급률 변경을 예약했어요');
         App.render();
       },
-      newOpen: () => { Object.assign(NB, { on: true, name: '', companyId: '', cls: '매장용', errors: {} }); App.render(); },
+      newOpen: () => { Object.assign(NB, { on: true, name: '', companyId: '', cls: '매장용', sameV: '', sameFor: '', errors: {} }); App.render(); },
       newCancel: () => { NB.on = false; App.dirty = false; App.render(); },
       newF: (el, v) => { NB[el.id.slice(3)] = v; delete NB.errors[el.id.slice(3)]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
       newCls: (el, v) => { NB.cls = v; App.render(); },
+      newSame: (el, v) => { NB.sameV = v; NB.sameFor = NB.name.trim(); delete NB.errors.same; App.dirty = true; App.render(); },
       newSave: () => {
         NB.errors = {};
         if (!NB.name.trim()) NB.errors.name = '브랜드명을 넣어 주세요';
-        else if (!NB.companyId && D.companies.some((c) => c.name === NB.name.trim())) NB.errors.name = '같은 이름의 기업이 있어요. 소속 기업을 골라 주세요';
+        /* 같은 이름의 기업이 있으면 막지 않고 묻는다. 같은 기업인지는 운영자가 판단한다 (2026-12-15) */
+        const sameCo = nbSame();
+        const sameV = sameCo && NB.sameFor === NB.name.trim() ? NB.sameV : '';
+        if (sameCo && !sameV) NB.errors.same = '이 기업의 브랜드인지 골라 주세요';
+        else if (sameCo && sameV === 'use' && D.brands.some((x) => x.companyId === sameCo.id && x.name === NB.name.trim())) NB.errors.name = '이 기업에 같은 이름의 브랜드가 있어요';
         if (Object.keys(NB.errors).length) return App.render();
         let companyId = NB.companyId;
+        if (!companyId && sameCo && sameV === 'use') companyId = sameCo.id;
         if (!companyId) {
           /* 기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 만든다 */
           companyId = 'c' + (D.companies.length + 10);

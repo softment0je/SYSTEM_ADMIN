@@ -279,6 +279,8 @@
     const isNew = b.companyId === 'new';
     const brand = b.brandName.trim();
     const coName = isNew ? (b.companyName.trim() || '새 기업') : b.companyId ? App.company(b.companyId).name : brand;
+    const sameCo = !b.companyId && brand ? D.companies.find((c) => c.name === brand) : null;
+    const sameBrands = sameCo ? D.brands.filter((x) => x.companyId === sameCo.id).map((x) => x.name) : [];
     const siblings = !isNew && b.companyId ? D.brands.filter((x) => x.companyId === b.companyId).map((x) => x.name) : [];
     return ui.panel({
       title: '소속 정하기',
@@ -289,13 +291,15 @@
         ${ui.formRow({ label: '기본 매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: b.cls, action: 'cbCls', label: '기본 매장 분류' }) })}
       </div>
       <h3 class="pg-sec">기업 (선택)</h3><div class="form-grid">
-        ${ui.formRow({ label: '기업', forId: 'cb-companyId', tip: ['정하지 않으면 브랜드명과 같은 이름으로 기업을 함께 만들어요', '한 기업 아래에 브랜드를 여러 개 둘 때는 새 기업을 따로 등록하거나 등록된 기업을 고를 수 있어요'], control: ui.select({ id: 'cb-companyId', value: b.companyId, on: 'cb', options: [{ value: '', label: '정하지 않음' }, { value: 'new', label: '새 기업 등록' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }) })}
+        ${ui.formRow({ label: '기업', forId: 'cb-companyId', tip: ['기업을 고르지 않으면 브랜드명과 같은 이름으로 기업을 함께 만들어요', '한 기업 아래에 브랜드를 여러 개 둘 때는 새 기업을 따로 등록하거나 등록된 기업을 고를 수 있어요'], control: ui.select({ id: 'cb-companyId', value: b.companyId, w: 'ml', on: 'cb', options: [{ value: '', label: '브랜드명과 같은 이름으로 만들기' }, { value: 'new', label: '새 기업 등록' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }) })}
         ${isNew ? ui.formRow({ label: '기업명', forId: 'cb-companyName', control: ui.input({ id: 'cb-companyName', value: b.companyName, w: 'm', max: 30, on: 'cb', bad: !!e.companyName }), error: e.companyName }) : ''}
         ${isNew ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
         ${isNew ? ui.formRow({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: b.billing, action: 'cbBilling', label: '청구 방식' }) }) : ''}
         ${siblings.length ? ui.formRow({ label: '등록된 브랜드', control: html`<span class="muted">${siblings.join(', ')}</span>` }) : ''}
+        ${sameCo ? ui.formRow({ label: '같은 이름의 기업', control: ui.segmented({ items: [{ value: 'use', label: '이 기업 아래에 두기' }, { value: 'new', label: '새 기업으로 만들기' }], value: b.sameFor === brand ? b.sameV : '', action: 'cbSame', label: '같은 이름의 기업' }), error: e.same }) : ''}
       </div>
-      ${brand ? html`<p class="up-what" style="margin-top:var(--sp-16)">승인하면 ${coName} 기업 아래에 ${brand} 브랜드를 등록해요. 매장은 이 브랜드 아래로 따로 가입해요</p>` : ''}${rejectBox()}`}`,
+      ${sameCo ? ui.msg(`${sameCo.name} 기업이 이미 있어요 (사업자등록번호 ${sameCo.bizNo || '없음'}, 등록된 브랜드 ${sameBrands.join(', ') || '없음'}). 이 기업의 브랜드인가요?`, 'warn') : ''}
+      ${brand && !(sameCo && !(b.sameFor === brand && b.sameV)) ? html`<p class="up-what" style="margin-top:var(--sp-16)">${sameCo && b.sameV === 'new' ? `승인하면 ${coName} 기업을 새로 만들고 그 아래에 ${brand} 브랜드를 등록해요` : `승인하면 ${coName} 기업 아래에 ${brand} 브랜드를 등록해요`}. 매장은 이 브랜드 아래로 따로 가입해요</p>` : ''}${rejectBox()}`}`,
     });
   }
 
@@ -390,6 +394,7 @@
       cb: (el, v) => { const k = el.id.slice(3); S.cb[k] = v; delete S.errors[k]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
       cbBilling: (el, v) => { S.cb.billing = v; App.render(); },
       cbCls: (el, v) => { S.cb.cls = v; App.render(); },
+      cbSame: (el, v) => { S.cb.sameV = v; S.cb.sameFor = S.cb.brandName.trim(); delete S.errors.same; App.dirty = true; App.render(); },
       cbMode: (el, v) => { S.cb.mode = v; S.errors = {}; App.render(); },
       consultApprove: async () => {
         const a = app();
@@ -412,16 +417,22 @@
         }
         if (!b.brandName.trim()) e.brandName = '브랜드명을 넣어 주세요';
         else if (b.companyId && b.companyId !== 'new' && D.brands.some((x) => x.companyId === b.companyId && x.name === b.brandName.trim())) e.brandName = '이 기업에 같은 이름의 브랜드가 있어요';
-        else if (!b.companyId && D.companies.some((c) => c.name === b.brandName.trim())) e.brandName = '같은 이름의 기업이 있어요. 기업을 골라 주세요';
+        /* 같은 이름의 기업이 있으면 막지 않고 묻는다. 같은 기업인지는 운영자가 판단한다 (2026-12-15) */
+        const sameCo = !b.companyId ? D.companies.find((c) => c.name === b.brandName.trim()) : null;
+        const sameV = sameCo && b.sameFor === b.brandName.trim() ? b.sameV : '';
+        if (sameCo && !sameV) e.same = '이 기업의 브랜드인지 골라 주세요';
+        else if (sameCo && sameV === 'use' && D.brands.some((x) => x.companyId === sameCo.id && x.name === b.brandName.trim())) e.brandName = '이 기업에 같은 이름의 브랜드가 있어요';
         S.errors = e;
         if (Object.keys(e).length) return App.render();
         const companyLabel = b.companyId === 'new' ? b.companyName.trim() : b.companyId ? App.company(b.companyId).name : b.brandName.trim();
-        const ok = await App.modal({ title: '상담 신청을 승인할까요?', body: `${companyLabel} 기업 아래에 ${b.brandName.trim()} 브랜드를 등록해요`, ok: '등록 후 승인', irreversible: true });
+        const ok = await App.modal({ title: '상담 신청을 승인할까요?', body: sameCo && sameV === 'new' ? `${companyLabel} 기업을 새로 만들고 그 아래에 ${b.brandName.trim()} 브랜드를 등록해요` : `${companyLabel} 기업 아래에 ${b.brandName.trim()} 브랜드를 등록해요`, ok: '등록 후 승인', irreversible: true });
         if (!ok) return;
         let companyId = b.companyId;
         if (companyId === 'new') {
           companyId = 'c' + (D.companies.length + 10);
           D.companies.unshift({ id: companyId, name: b.companyName.trim(), bizNo: b.bizNo, billing: b.billing });
+        } else if (!companyId && sameCo && sameV === 'use') {
+          companyId = sameCo.id;
         } else if (!companyId) {
           /* 기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 만든다 */
           companyId = 'c' + (D.companies.length + 10);
