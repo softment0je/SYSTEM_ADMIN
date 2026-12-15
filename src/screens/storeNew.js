@@ -5,7 +5,7 @@
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
-  const S = { d: null, errors: {} };
+  const S = { d: null, errors: {}, from: null };
   const blank = () => ({
     name: '', tradeName: '', bizNo: '', owner: '', phone: '', tel: '', operator: '', opPhone: '', loginId: '', taxEmail: '',
     companyId: 'c0', brandId: 'b0', manageOrg: '서비스운영팀', salesAttr: 'direct',
@@ -64,7 +64,12 @@
   App.screens.storeNew = {
     menu: 'stores',
     title: '매장 등록',
-    onEnter() { S.d = blank(); S.errors = {}; },
+    onEnter() {
+      S.d = blank(); S.errors = {}; S.from = null;
+      /* 매장 사장님 상담에서 넘어오면 상담에서 받은 값을 채워 둔다. 등록을 마쳐야 상담 건이 목록에서 빠진다 (2026-12-15 결정) */
+      const p = App.storePrefill;
+      if (p) { Object.assign(S.d, { name: p.name, owner: p.owner, phone: p.phone }); S.from = p.from; App.storePrefill = null; }
+    },
     render() {
       if (!S.d) S.d = blank();
       const can = App.canEdit('stores');
@@ -75,6 +80,7 @@
           tip: ['가입 신청 없이 매장을 바로 만들어요', '등록하는 순간 매장식별코드를 발급해요'],
           actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: '등록', variant: 'primary', action: 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
         })}
+        ${S.from ? ui.msg(`상담 신청 ${S.from}에서 넘어왔어요. 등록하면 상담 신청은 목록에서 빠져요`, 'info') : ''}
         <div class="stack">${form()}</div>
       </div>`;
     },
@@ -131,6 +137,12 @@
         };
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 사장님 아이디는 ${App.josa(s.loginId, '이고', '고')} 처음 비밀번호도 같아요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
+        if (S.from) {
+          const ap = D.applications.find((x) => x.id === S.from);
+          if (ap) D.applications.splice(D.applications.indexOf(ap), 1);
+          App.addLog(s, '상태 변경', `상담 신청 ${S.from}에서 넘겨 등록했어요`);
+          S.from = null;
+        }
         S.d = null;
         App.dirty = false;
         App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);

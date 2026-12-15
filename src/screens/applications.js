@@ -274,6 +274,14 @@
   /* 상담 신청 승인: 운영팀이 승인하면서 브랜드를 만든다. 매장은 그 브랜드 아래로 따로 들어온다 (2026-12-08 결정)
      브랜드가 먼저이고 기업은 고르지 않아도 된다. 기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 함께 만든다 (2026-12-15) */
   function consultApprove(a) {
+    /* 매장 사장님 상담(옮겨 다니는 매장)은 브랜드를 만들지 않고 매장 등록 화면으로 넘긴다 (2026-12-15 결정) */
+    if (/^매장 사장님/.test(a.answer || '')) {
+      return ui.panel({
+        title: '매장 등록',
+        actions: html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject })}${ui.button({ label: '매장 등록으로 넘기기', variant: 'primary', action: 'consultToStore' })}`,
+        body: html`<p class="up-what">상담을 마치면 매장 등록 화면으로 넘겨 매장을 바로 등록해요. 매장명, 사장님 이름, 연락처는 채워져 있어요</p>${rejectBox()}`,
+      });
+    }
     const b = S.cb;
     const e = S.errors;
     const isNew = b.companyId === 'new';
@@ -397,6 +405,12 @@
       cbCls: (el, v) => { S.cb.cls = v; App.render(); },
       cbSame: (el, v) => { S.cb.sameV = v; S.cb.sameFor = S.cb.brandName.trim(); delete S.errors.same; App.dirty = true; App.render(); },
       cbMode: (el, v) => { S.cb.mode = v; S.errors = {}; App.render(); },
+      consultToStore: () => {
+        const a = app();
+        App.storePrefill = { from: a.id, name: a.consult.org || a.name || '', owner: a.owner || '', phone: a.consult.contact || '' };
+        App.dirty = false;
+        location.hash = '#/stores/new';
+      },
       consultApprove: async () => {
         const a = app();
         const b = S.cb;
