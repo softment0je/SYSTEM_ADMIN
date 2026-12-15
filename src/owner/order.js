@@ -380,14 +380,16 @@
       const amount = Q.qty * 2000;
       const req = html`<div class="plan-form"><div class="plan-form-head"><h3>QR카드 추가 제작 신청</h3>${ui.button({ label: '신청하기', variant: 'primary', action: 'qr.req', disabled: !s.installDate || !s.payMethod })}</div>
         <div class="inline-fields">${ui.field({ label: '장수', forId: 'qr-qty', control: ui.select({ id: 'qr-qty', value: Q.qty, options: [9, 18, 27, 36].map((n) => ({ value: n, label: n + '장' })), w: 's', on: 'qr.qty' }) })}${ui.field({ label: '금액', control: html`<b class="o-amount tnum">${fmt.won(amount)}</b>` })}</div>
-        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제돼요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
+        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제돼요. 확인 전에는 신청을 취소할 수 있어요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
       const reqTable = ui.table({
         label: '추가 제작 신청',
         columns: [
           { key: 'at', label: '신청일', width: 112, tnum: true, render: (x) => fmt.date(x.at) },
           { key: 'qty', label: '장수', width: 80, num: true, render: (x) => x.qty + '장' },
           { key: 'amount', label: '금액', width: 112, num: true, render: (x) => fmt.won(x.amount) },
-          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, 'warn') },
+          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, x.status === '신청 취소' ? 'neutral' : 'warn') },
+          /* 승인 전(결제 전)은 사장님이 직접 취소한다. 승인 뒤 제작 전은 운영팀이 결제를 취소한다 (2026-12-15 결정) */
+          { key: 'act', label: '', width: 112, render: (x) => (x.status === '승인 대기' ? ui.button({ label: '신청 취소', size: 'sm', variant: 'ghost', action: 'qr.cancel', value: st.qrReq.indexOf(x) }) : '') },
         ],
         rows: st.qrReq,
         empty: ui.empty({ text: '추가 제작을 신청하면 진행 상황이 여기에 보여요' }),
@@ -426,6 +428,15 @@
         O.st.qrReq.unshift({ at: App.TODAY, qty: Q.qty, amount: Q.qty * 2000, status: '승인 대기' }); O.save();
         O.log('상태 변경', `사장님이 QR카드 ${Q.qty}장 추가 제작을 신청했어요`);
         App.toast('추가 제작을 신청했어요'); App.render();
+      },
+      'qr.cancel': async (el) => {
+        const x = O.st.qrReq[Number(el.dataset.value)];
+        if (!x || x.status !== '승인 대기') { App.toast('이미 확인한 신청이라 취소할 수 없어요'); return App.render(); }
+        const ok = await App.modal({ title: `QR카드 ${x.qty}장 신청을 취소할까요?`, body: '아직 결제하지 않은 신청이라 바로 취소돼요', ok: '신청 취소', cancel: '닫기' });
+        if (!ok) return;
+        x.status = '신청 취소'; O.save();
+        O.log('상태 변경', `사장님이 QR카드 ${x.qty}장 추가 제작 신청을 취소했어요`);
+        App.toast('신청을 취소했어요'); App.render();
       },
     },
   };

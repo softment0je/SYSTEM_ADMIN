@@ -488,7 +488,7 @@
       const fd = App.freeDaysOf(s);
       parts.push(ui.panel({
         title: '구독',
-        actions: html`${failed ? ui.button({ label: '결제 링크 다시 보내기', action: 'repay' }) : ''}${noCard && !failed ? ui.button({ label: s.cardLink ? '카드 등록 링크 다시 보내기' : '카드 등록 링크 보내기', action: 'cardLink' }) : ''}${failed ? ui.button({ label: '밀린 이용료 면제', action: 'waiveOpen', disabled: !!S.waive || !!S.free || !!S.freeBase }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !!S.waive || !s.nextPay || failed || !admin, why: !admin ? '무료 기간 추가는 관리자만 할 수 있어요' : failed ? '결제 실패 매장은 밀린 이용료 면제로 풀어요' : !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
+        actions: html`${failed && !noCard && s.payMethod ? ui.button({ label: '등록한 카드로 다시 결제', action: 'opsRepay' }) : ''}${failed ? ui.button({ label: '결제 링크 다시 보내기', action: 'repay' }) : ''}${noCard && !failed ? ui.button({ label: s.cardLink ? '카드 등록 링크 다시 보내기' : '카드 등록 링크 보내기', action: 'cardLink' }) : ''}${failed ? ui.button({ label: '밀린 이용료 면제', action: 'waiveOpen', disabled: !!S.waive || !!S.free || !!S.freeBase }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !!S.waive || !s.nextPay || failed || !admin, why: !admin ? '무료 기간 추가는 관리자만 할 수 있어요' : failed ? '결제 실패 매장은 밀린 이용료 면제로 풀어요' : !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
         body: html`${App.msgStack(html`${failed ? (App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')) : ''}${link ? ui.msg(link.auto ? `${fmt.date(link.sentOn)} 결제 실패 즉시 사장님에게 결제 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요` : `${fmt.date(link.sentOn)} 결제 링크를 다시 보냈어요 (${link.count}번째)`, 'info') : ''}${noCard && !failed && s.cardLink ? ui.msg(`${fmt.date(s.cardLink.sentOn)} 카드 등록 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요 (${s.cardLink.count}번째)`, 'info') : ''}${convMsg(s)}${govMsg(s)}`)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
@@ -915,6 +915,23 @@
         App.addLog(s, '상태 변경', `결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 다시 보냈어요 (${s.payLink.count}번째)`);
         App.toast('결제 링크를 보냈어요');
         App.render();
+      },
+      /* 사장님이 한도를 풀었다고 연락하면 운영팀이 등록 빌링키로 한 번 더 결제를 요청한다. 카드번호는 받지 않는다.
+         서비스운영 누구나, 같은 청구 건은 한 번만 결제 (2026-12-15 결정) */
+      opsRepay: async () => {
+        const s = store();
+        if (s.payStatus !== '결제 실패') { App.toast('이미 결제한 매장이에요'); return App.render(); }
+        const failedBills = s.bills.filter((b) => b.status === '결제 실패');
+        const amt = failedBills.reduce((t, b) => t + b.amount, 0);
+        const ok = await App.modal({ title: `${fmt.won(amt)}을 다시 결제할까요?`, body: `${App.ro(s.payMethod)} 결제를 한 번 더 요청해요. 결제되면 보낸 결제 링크는 닫히고 새 주문을 바로 다시 받아요`, ok: '결제하기' });
+        if (!ok) return;
+        const paid = failedBills.map((b) => ({ ...b, status: '재결제 완료', method: s.payMethod }));
+        failedBills.forEach((b) => { b.status = '재결제 완료'; });
+        s.nextPay = App.addMonths(s.failedOn || App.TODAY, 1);
+        s.payStatus = '정상'; s.failedOn = null; s.payLink = null;
+        App.syncPatch(s.code, (p) => { Object.assign(p.fields, { payStatus: '정상', failedOn: null, payLink: null, nextPay: s.nextPay }); paid.forEach((b) => p.bills.push(b)); });
+        App.addLog(s, '상태 변경', `운영팀이 ${App.ro(s.payMethod)} 밀린 이용료 ${fmt.won(amt)}을 다시 결제했어요`);
+        App.toast('결제했어요. 새 주문을 다시 받아요'); App.render();
       },
       cardLink: async () => {
         const s = store();
