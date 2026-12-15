@@ -410,7 +410,7 @@
       coStop: async (el, id) => {
         const c = App.company(id);
         const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
-        const reason = await App.stopAsk(`${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않아요');
+        const reason = await App.stopAsk(`${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않고 이용료를 청구하지 않아요');
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
         App.adminPatch((a) => { a.companies[id] = { stopped }; });
@@ -420,7 +420,7 @@
       coResume: async (el, id) => {
         const c = App.company(id);
         const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
-        const ok = await App.modal({ title: `${c.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받아요`, ok: '해제' });
+        const ok = await App.modal({ title: `${c.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받고 이용료를 다시 청구해요`, ok: '해제' });
         if (!ok) return;
         App.adminPatch((a) => { a.companies[id] = { stopped: null }; });
         list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 소속 매장 사용 중지를 풀었어요`));
@@ -592,7 +592,7 @@
       brStop: async (el, id) => {
         const b = App.brand(id);
         const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
-        const reason = await App.stopAsk(`${b.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않아요');
+        const reason = await App.stopAsk(`${b.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않고 이용료를 청구하지 않아요');
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
         App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), stopped }; });
@@ -602,7 +602,7 @@
       brResume: async (el, id) => {
         const b = App.brand(id);
         const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
-        const ok = await App.modal({ title: `${b.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받아요`, ok: '해제' });
+        const ok = await App.modal({ title: `${b.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받고 이용료를 다시 청구해요`, ok: '해제' });
         if (!ok) return;
         App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), stopped: null }; });
         list.forEach((s) => App.addLog(s, '상태 변경', `${b.name} 브랜드 소속 매장 사용 중지를 풀었어요`));
