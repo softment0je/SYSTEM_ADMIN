@@ -77,7 +77,7 @@
         ${ui.pageHead({
           back: { href: '#/stores', label: '매장 목록' },
           title: '매장 등록',
-          tip: ['가입 신청 없이 매장을 바로 만들어요', '등록하는 순간 매장식별코드를 발급해요'],
+          tip: ['가입 신청 없이 매장을 바로 만들어요', '등록하는 순간 매장식별코드를 발급해요', '사장님 계정은 이용 계약을 마친 뒤에 열려요'],
           actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: '등록', variant: 'primary', action: 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
         })}
         ${S.from ? ui.msg(`상담 신청 ${S.from}에서 넘어왔어요. 등록하면 상담 신청은 목록에서 빠져요`, 'info') : ''}
@@ -132,11 +132,11 @@
           tier: '일반', policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
           owner: d.owner.trim(), phone: d.phone.trim(), taxEmail: d.taxEmail.trim(), contactHours: '-', address: '-', pos: '사용 안 함',
-          createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
+          agree: { sentAt: null, signedAt: null }, createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
           contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
         };
         D.stores.unshift(s);
-        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 사장님 아이디는 ${App.josa(s.loginId, '이고', '고')} 처음 비밀번호도 같아요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
+        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
         if (S.from) {
           const ap = D.applications.find((x) => x.id === S.from);
           if (ap) D.applications.splice(D.applications.indexOf(ap), 1);
@@ -145,7 +145,7 @@
         }
         S.d = null;
         App.dirty = false;
-        App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);
+        App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요. 이용 계약서를 보내 주세요`);
         location.hash = `#/stores/${code}`;
       },
     },

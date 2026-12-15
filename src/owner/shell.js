@@ -217,6 +217,7 @@
     if (!L.id.trim()) { L.err = '아이디를 넣어 주세요'; return App.render(); }
     const hit = O.loginIds().find((x) => x.id === L.id.trim());
     if (hit && App.storeBy(hit.code).pwTemp && L.pw !== L.id.trim()) { L.err = '비밀번호를 다시 확인해 주세요'; return App.render(); }
+    if (hit && App.agreePending(App.storeBy(hit.code))) { L.err = '이용 계약을 마치시면 로그인할 수 있어요'; return App.render(); }
     if (!O.login(L.id)) { L.err = '아이디를 다시 확인해 주세요'; return App.render(); }
     L.id = ''; L.pw = ''; L.err = '';
     App.go('#/home');

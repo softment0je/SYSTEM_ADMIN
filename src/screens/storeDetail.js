@@ -227,7 +227,7 @@
     });
     const installed = !!s.installDate;
     /* 설치 완료는 운영 형태 및 요금제(구독형)를 정한 이용 중 매장만 한다 (2026-12-08 결정) */
-    const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
+    const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : App.agreePending(s) ? '이용 계약을 마치면 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
     const fd = App.freeDaysOf(s);
     const freeText = fd.days === 0 ? `없음 (${fd.src})` : installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
     const install = ui.panel({
@@ -627,8 +627,19 @@
       const alert = coStop ? html`<div class="alert-line">${ui.msg(`${fmt.date(coStop.stopped.at)}에 ${coStop.name} 소속 매장 전체를 사용 중지해 새 주문을 받지 않아요`, 'bad')}</div>` : s.payStatus === '결제 실패' && tab !== 'fee'
         ? html`<div class="alert-line">${App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: '링크 다시 보내기', size: 'sm', action: 'repay' })}</div>`
         : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
+      /* 직접 등록 매장의 이용 계약: 계약서 발송과 완료 표시는 운영팀이 손으로 한다. 완료로 표시해야 사장님 계정이 열린다 (2026-12-15 결정 73) */
+      const agree = App.agreePending(s) && s.serviceStatus !== '해지' ? html`<div style="margin-bottom:var(--sp-24)">${ui.panel({
+        title: '이용 계약',
+        tip: ['직접 등록한 매장은 사장님이 가입 화면에서 약관에 동의하지 않았어요', '모두싸인으로 이용 계약서를 보내고, 사장님이 서명하시면 계약 완료로 표시해 주세요', '계약을 마치기 전에는 사장님사이트 로그인, 카드 등록, 설치 완료 처리를 할 수 없어요'],
+        actions: html`${!s.agree.sentAt ? ui.button({ label: '계약서 보냄으로 표시', action: 'agreeSent' }) : ''}${ui.button({ label: '계약 완료로 표시', variant: 'primary', action: 'agreeSign' })}`,
+        body: ui.kv([
+          { label: '이용 계약서', value: s.agree.sentAt ? `${fmt.date(s.agree.sentAt)} 보냄` : '보내기 전', num: true },
+          { label: '이용 계약', value: '계약 전' },
+          { label: '사장님 계정', value: `계약을 마치면 열려요 (아이디 ${s.loginId})`, span: 2 },
+        ]),
+      })}</div>` : '';
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
-      return html`<div class="page">${head}${summary}${alert}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
+      return html`<div class="page">${head}${summary}${alert}${agree}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
     actions: {
       lgOpen: () => { const s = App.storeBy(S.code); S.login = { list: App.loginKindsOf(s).slice(), reason: '' }; S.errors = {}; App.render(); },
@@ -896,6 +907,21 @@
         App.toast('서비스 계약서 작성 완료로 표시했어요');
         App.render();
       },
+      agreeSent: () => {
+        const s = store();
+        s.agree.sentAt = App.TODAY;
+        App.addLog(s, '상태 변경', '모두싸인으로 이용 계약서를 보냈어요');
+        App.toast('계약서 보냄으로 표시했어요'); App.render();
+      },
+      agreeSign: async () => {
+        const s = store();
+        const ok = await App.modal({ title: '이용 계약 완료로 표시할까요?', body: `사장님 계정이 열려요. 아이디 ${s.loginId}와 처음 비밀번호(아이디와 같음)를 사장님께 알려 주세요`, ok: '계약 완료로 표시' });
+        if (!ok) return;
+        if (!s.agree.sentAt) s.agree.sentAt = App.TODAY;
+        s.agree.signedAt = App.TODAY;
+        App.addLog(s, '상태 변경', `이용 계약 완료로 표시했어요. 사장님 계정(아이디 ${s.loginId})을 열었어요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
+        App.toast('이용 계약 완료로 표시했어요. 사장님께 아이디를 알려 주세요'); App.render();
+      },
       convSign: async () => {
         const s = store();
         const ok = await App.modal({ title: '이용 계약 완료로 표시할까요?', body: s.payMethod === '결제수단 등록 전' ? '사장님이 카드를 등록하시면 첫 이용료를 결제해요' : App.TODAY < s.conv.firstPay ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료를 결제해요` : '오늘 등록한 카드로 첫 이용료를 결제해요', ok: '완료로 표시', cancel: '닫기' });
@@ -940,6 +966,7 @@
       },
       cardLink: async () => {
         const s = store();
+        if (App.agreePending(s)) return App.toast('이용 계약을 마치면 카드 등록 링크를 보낼 수 있어요');
         const ch = App.payChannel(s);
         const again = !!s.cardLink;
         const ok = await App.modal({ title: again ? '카드 등록 링크를 다시 보낼까요?' : '카드 등록 링크를 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 카드 등록 링크를 알림톡으로 보내요` : '사장님 이메일로 카드 등록 링크를 보내요', ok: again ? '다시 보내기' : '보내기' });

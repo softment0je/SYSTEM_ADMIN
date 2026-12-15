@@ -182,7 +182,11 @@
   App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : '이메일');
   /* 결제 링크는 결제 실패 즉시 자동으로 한 번 보낸다. 운영팀은 다시 보내기만 한다 */
   /* 대시보드 결제 할 일 (2026-12-14 결정). 칩 이름에 일수를 넣지 않고 상태로 묶는다. 며칠 지났는지는 목록 열로 본다 (2026-12-14) */
+  /* 직접 등록 매장은 이용 계약(모두싸인)을 마쳐야 사장님 계정이 열린다. 계약서 발송과 완료 표시는 운영팀이 손으로 한다 (2026-12-15 결정 73) */
+  App.agreePending = (s) => !!s.agree && !s.agree.signedAt;
+  { const ds = D.stores.find((s) => !s.installDate && s.serviceStatus === '이용 중' && !s.conv && !s.gov && !s.fromSignup && s.payMethod === '결제수단 등록 전'); if (ds) { ds.direct = true; ds.loginId = ds.loginId || ds.code.toLowerCase(); ds.pwTemp = true; ds.agree = { sentAt: '2026-12-12', signedAt: null }; } }
   App.payTodo = {
+    '이용 계약 전': (s) => App.agreePending(s) && s.serviceStatus !== '해지',
     '오늘 결제 실패': (s) => s.payStatus === '결제 실패' && s.failedOn === App.TODAY,
     '결제일 전 카드 미등록': (s) => s.billingType === '구독형' && App.company(App.brand(s.brandId).companyId).billing !== '기업 일괄 청구' && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0,
     '결제 링크 미결제': (s) => !!App.payLinkOf(s),
