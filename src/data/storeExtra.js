@@ -159,7 +159,10 @@
   /* 기업 일괄 청구 매장이면 그 기업. 매장 화면에는 카드, 결제일, 매장별 청구 이력을 보여 주지 않고 기업명만 보여 준다 (2026-12-15 결정 80) */
   /* QR카드 추가 제작 비용은 매장이 낸다. 일괄 청구 매장은 이용료 카드가 없으므로 추가 제작용 카드를 따로 등록한다 (2026-12-15 결정 84) */
   App.extraCard = (s) => { const m = App.corpBill(s) ? s.qrCard : s.payMethod; return m && m !== '결제수단 등록 전' ? m : null; };
-  App.corpBill = (s) => { const b = App.brand(s.brandId); const c = b && App.company(b.companyId); return c && c.billing === '기업 일괄 청구' ? c : null; };
+  /* 브랜드의 소속 기업을 바꾸면 조직은 바로 옮기고, 이용료 청구는 매장의 다음 결제일부터 새 기업 기준으로 바꾼다. 그 전까지는 coPend.prev 기업 기준 (2026-12-15 결정 87) */
+  App.coPending = (s) => (s.coPend && s.coPend.from && App.TODAY < s.coPend.from ? s.coPend : null);
+  App.billCompany = (s) => { const p = App.coPending(s); if (p) return App.company(p.prev); const b = App.brand(s.brandId); return b && App.company(b.companyId); };
+  App.corpBill = (s) => { const c = App.billCompany(s); return c && c.billing === '기업 일괄 청구' ? c : null; };
   /* 알림톡 세트: 유형(매장용, 행사용, 체험용)마다 여러 세트를 두고, 세트마다 카카오톡 채널과 문구가 다르다
      매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 매장 분류의 기본 세트 순으로 따른다. 체험용은 지정해야만 쓴다 (2026-12-14 결정) */
   App.TALK_TYPES = ['매장용', '행사용', '체험용'];

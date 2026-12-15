@@ -66,7 +66,7 @@
     O.orders = makeOrders(s);
   };
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
-  O.corp = (s = O.store()) => { const b = App.brand(s.brandId); const c = b && App.company(b.companyId); return c && c.billing === '기업 일괄 청구' ? c : null; };
+  O.corp = (s = O.store()) => App.corpBill(s);
   O.reset = () => { localStorage.removeItem(KEY()); App.syncClear(O.code); location.reload(); };
 
   const ways = (s) => (s.ways && App.legacyWays(s.ways)) || (s.opForm === '포장하기' ? ['포장해 가요'] : s.opForm === '먹고가기' ? ['매장에서 먹고 가요'] : ['매장에서 먹고 가요', '포장해 가요']);

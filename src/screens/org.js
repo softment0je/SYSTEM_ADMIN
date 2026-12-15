@@ -404,6 +404,8 @@
       const admin = App.me().role === 'admin';
       return [{ label: '소속 매장 전체 사용 중지', action: 'coStop', disabled: (c) => !admin || !!c.stopped,
         why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : c.stopped ? '이미 사용 중지한 기업이에요' : null) },
+      /* 기업명과 사업자등록번호를 고친다. 브랜드명으로 자동 생성한 기업을 실제 기업명으로 바로잡는 용도 (2026-12-15 결정 86) */
+      { label: '기업 정보 수정', action: 'coEdit', disabled: () => !App.canEdit('companies'), why: () => (App.canEdit('companies') ? null : '보기만 할 수 있어요') },
       { label: '사용 중지 해제', action: 'coResume', disabled: (c) => !admin || !c.stopped, why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : !c.stopped ? '사용 중지한 기업이 아니에요' : null) }];
     },
     actions: {
@@ -413,16 +415,35 @@
         const reason = await App.stopAsk(`${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않고 이용료를 청구하지 않아요');
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
-        App.adminPatch((a) => { a.companies[id] = { stopped }; });
+        App.adminPatch((a) => { a.companies[id] = { ...(a.companies[id] || {}), stopped }; });
         list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 기업 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
         App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
+      },
+      coEdit: async (el, id) => {
+        const c = App.company(id);
+        const f1 = ui.field({ label: '기업명', forId: 'ce-name', control: ui.input({ id: 'ce-name', value: c.name, w: 'xl', max: 30 }) });
+        const f2 = ui.field({ label: '사업자등록번호', forId: 'ce-bizNo', control: ui.input({ id: 'ce-bizNo', value: c.bizNo || '', w: 'm', max: 12 }) });
+        const v = await App.modal({ title: `${c.name} 기업 정보를 고칠까요?`, body: '소속 브랜드 및 매장 화면에 바뀐 기업명이 보여요', content: `${f1.s || f1}<div style="margin-top:var(--sp-12)">${f2.s || f2}</div>`, ok: '저장', onOk: (root) => {
+          const n = root.querySelector('#ce-name'); const bz = root.querySelector('#ce-bizNo');
+          const name = n.value.trim(); const biz = bz.value.trim();
+          n.classList.toggle('is-bad', !name);
+          const bizBad = !!biz && (!/^\d{3}-\d{2}-\d{5}$/.test(biz) || D.companies.some((x) => x.id !== id && x.bizNo === biz));
+          bz.classList.toggle('is-bad', bizBad);
+          if (!name || bizBad) { App.toast(!name ? '기업명을 넣어 주세요' : '사업자등록번호를 000-00-00000 형식으로, 다른 기업과 겹치지 않게 넣어 주세요', 'bad'); return false; }
+          return { name, bizNo: biz };
+        } });
+        if (!v) return;
+        const before = c.name;
+        App.adminPatch((a) => { a.companies[id] = { ...(a.companies[id] || {}), name: v.name, bizNo: v.bizNo }; });
+        if (before !== v.name) D.stores.filter((s) => App.brand(s.brandId).companyId === id).forEach((s) => App.addLog(s, '상태 변경', `소속 기업명을 ${before}에서 ${App.ro(v.name)} 바꿨어요`));
+        App.toast('기업 정보를 고쳤어요'); App.render();
       },
       coResume: async (el, id) => {
         const c = App.company(id);
         const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
         const ok = await App.modal({ title: `${c.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받고 이용료를 다시 청구해요`, ok: '해제' });
         if (!ok) return;
-        App.adminPatch((a) => { a.companies[id] = { stopped: null }; });
+        App.adminPatch((a) => { a.companies[id] = { ...(a.companies[id] || {}), stopped: null }; });
         list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 소속 매장 사용 중지를 풀었어요`));
         App.toast('사용 중지를 풀었어요'); App.render();
       },
@@ -586,6 +607,8 @@
       { label: '지급률 수정', action: 'brtOpen', disabled: () => !App.canFeeAdmin() || !!BRT.id || NB.on, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
       /* 관리자가 브랜드 소속 매장 전체를 사용 중지한다 (2026-12-15 결정 78) */
       { label: '소속 매장 전체 사용 중지', action: 'brStop', disabled: (b) => App.me().role !== 'admin' || !!b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : b.stopped ? '이미 사용 중지한 브랜드예요' : null) },
+      /* 브랜드를 다른 기업 아래로 옮긴다. 조직은 바로 옮기고, 이용료 청구는 매장마다 다음 결제일부터 새 기업 기준으로 바꾼다 (2026-12-15 결정 87) */
+      { label: '소속 기업 바꾸기', action: 'brMove', disabled: (b) => !App.canEdit('brands') || b.id === 'b0', why: (b) => (!App.canEdit('brands') ? '보기만 할 수 있어요' : b.id === 'b0' ? 'QR오더 브랜드는 옮길 수 없어요' : null) },
       { label: '사용 중지 해제', action: 'brResume', disabled: (b) => App.me().role !== 'admin' || !b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : !b.stopped ? '사용 중지한 브랜드가 아니에요' : null) },
     ],
     actions: {
@@ -598,6 +621,37 @@
         App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), stopped }; });
         list.forEach((s) => App.addLog(s, '상태 변경', `${b.name} 브랜드 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
         App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
+      },
+      brMove: async (el, id) => {
+        const b = App.brand(id);
+        const from = App.company(b.companyId);
+        const opts = D.companies.filter((c) => c.id !== b.companyId).map((c) => `<option value="${c.id}">${c.name} (${c.billing})</option>`).join('');
+        const v = await App.modal({ title: `${b.name} 브랜드를 다른 기업 아래로 옮길까요?`, body: `지금은 ${from.name}(${from.billing}) 소속이에요. 이용료 청구 방식이 바뀌는 매장은 매장마다 다음 결제일부터 새 기업 기준으로 청구해요`,
+          content: `<label class="field-label" for="bm-co">옮길 기업</label><select id="bm-co" class="select" style="width:100%"><option value="">기업 선택</option>${opts}</select>`, ok: '옮기기',
+          onOk: (root) => { const s = root.querySelector('#bm-co'); if (!s.value) { s.classList.add('is-bad'); return false; } return s.value; } });
+        if (!v) return;
+        const to = App.company(v);
+        const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
+        const oldCorp = (s) => App.corpBill(s);
+        const before = new Map(list.map((s) => [s.code, oldCorp(s) ? oldCorp(s).id : null]));
+        const prevBill = new Map(list.map((s) => [s.code, App.billCompany(s).id]));
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), companyId: v }; });
+        let changed = 0; let noCard = 0;
+        list.forEach((s) => {
+          const nowCorp = to.billing === '기업 일괄 청구' ? to.id : null;
+          /* 다음 결제일이 오늘 뒤인 매장만 그날까지 지금 기준으로 청구한다. 결제일이 없거나 지난 매장은 바로 바뀐다 */
+          if (s.billingType === '구독형' && before.get(s.code) !== nowCorp && s.nextPay && s.nextPay > App.TODAY) {
+            s.coPend = { prev: prevBill.get(s.code), from: s.nextPay };
+            App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), coPend: s.coPend }; });
+            changed += 1;
+            if (!nowCorp && (!s.payMethod || s.payMethod === '결제수단 등록 전')) noCard += 1;
+            App.addLog(s, '상태 변경', `${b.name} 브랜드의 소속 기업을 ${from.name}에서 ${App.ro(to.name)} 바꿨어요. 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${to.name} 기준(${to.billing})으로 청구해요`);
+          } else {
+            App.addLog(s, '상태 변경', `${b.name} 브랜드의 소속 기업을 ${from.name}에서 ${App.ro(to.name)} 바꿨어요`);
+          }
+        });
+        App.toast(changed ? `옮겼어요. ${changed}곳은 다음 결제일부터 바뀐 기준으로 청구해요${noCard ? `. 카드가 없는 ${noCard}곳은 그 전에 카드 등록이 필요해요` : ''}` : '옮겼어요');
+        App.render();
       },
       brResume: async (el, id) => {
         const b = App.brand(id);

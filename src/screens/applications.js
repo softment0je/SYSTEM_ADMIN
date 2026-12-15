@@ -107,7 +107,8 @@
     const d = S.d;
     const e = S.errors;
     const type = d.billingType;
-    const brands = D.brands.filter((b) => b.companyId === d.companyId);
+    /* 소속은 브랜드 하나만 고른다. 기업은 브랜드에 따라온다 (2026-12-15 결정 85) */
+    const brands = D.brands;
     const attrOpts = [
       { value: 'direct', label: '소프트먼트 직영' },
       ...D.agencies.filter((x) => x.status === '활성' || 'agency:' + x.id === d.salesAttr).map((x) => ({ value: 'agency:' + x.id, label: `${x.name} (${x.grade})${x.status === '활성' ? '' : ' 중지'}` })),
@@ -143,8 +144,8 @@
       title: '1. 소속 및 유형 지정',
       tip: ['사장님이 고르시지 않아요. 승인하면서 운영팀이 지정해요', '매장 분류, 과금 유형, 결제 시점은 서로 독립이에요'],
       body: html`<div class="form-grid">
-        ${row('기업', ui.select({ id: 'as-companyId', value: d.companyId, on: 'd', disabled: dis, options: D.companies.map((c) => ({ value: c.id, label: c.name })) }), null, null, 'as-companyId')}
-        ${row('소속 브랜드', ui.select({ id: 'as-brandId', value: d.brandId, on: 'd', disabled: dis, placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: b.name })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요'], 'as-brandId')}
+        ${row('소속 브랜드', ui.select({ id: 'as-brandId', value: d.brandId, on: 'd', disabled: dis, placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: `${b.name} (${App.company(b.companyId).name})` })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요', '기업은 고른 브랜드에 따라와요'], 'as-brandId')}
+        ${row('기업', html`<span>${d.brandId ? App.company(App.brand(d.brandId).companyId).name : '-'}</span>`)}
         ${row('관리 소속', ui.select({ id: 'as-manageOrg', value: d.manageOrg, on: 'd', disabled: dis, options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성' || x.name === d.manageOrg).map((x) => x.name)] }), null, ['매장을 관리하는 조직이에요'], 'as-manageOrg')}
         ${row('영업 귀속', ui.select({ id: 'as-salesAttr', value: d.salesAttr, on: 'd', disabled: dis || a.route === '대리점 가입 신청', options: attrOpts }), null, a.route === '대리점 가입 신청' ? ['대리점 전용 가입 링크로 들어와 자동으로 지정했어요'] : ['영업 지급 수수료를 받는 대상이에요'], 'as-salesAttr')}
         ${row('매장 분류', ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'cls', label: '매장 분류', disabled: dis }))}
@@ -372,7 +373,7 @@
       d: (el, v) => {
         const k = el.id.slice(3);
         S.d[k] = v;
-        if (k === 'companyId') S.d.brandId = '';
+        if (k === 'brandId' && v) S.d.companyId = App.brand(v).companyId;
         if (k === 'brandId' && S.d.salesAttr.startsWith('brand:')) S.d.salesAttr = 'direct';
         if (k === 'brandId' && v) S.d.cls = App.brand(v).defaultClass;
         delete S.errors[k];

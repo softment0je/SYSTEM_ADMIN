@@ -18,7 +18,8 @@
     const d = S.d;
     const e = S.errors;
     const type = d.billingType;
-    const brands = D.brands.filter((b) => b.companyId === d.companyId);
+    /* 소속은 브랜드 하나만 고른다. 기업은 브랜드에 따라온다 (2026-12-15 결정 85) */
+    const brands = D.brands;
     const attrOpts = [
       { value: 'direct', label: '소프트먼트 직영' },
       ...D.agencies.filter((x) => x.status === '활성').map((x) => ({ value: 'agency:' + x.id, label: `${x.name} (${x.grade})` })),
@@ -44,8 +45,8 @@
       title: '소속 및 유형 지정',
       tip: ['운영 형태, 결제 시점, 요금제는 등록한 뒤 매장 상세에서 정해요', '매장 분류 및 과금 유형도 매장 상세에서 언제든 바꿀 수 있어요'],
       body: html`<div class="form-grid">
-        ${row('기업', ui.select({ id: 'sn-companyId', value: d.companyId, on: 'snF', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }), null, null, 'sn-companyId')}
-        ${row('소속 브랜드', ui.select({ id: 'sn-brandId', value: d.brandId, on: 'snF', placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: b.name })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요'], 'sn-brandId')}
+        ${row('소속 브랜드', ui.select({ id: 'sn-brandId', value: d.brandId, on: 'snF', placeholder: '브랜드 선택', bad: !!e.brandId, options: brands.map((b) => ({ value: b.id, label: `${b.name} (${App.company(b.companyId).name})` })) }), e.brandId, ['어느 브랜드에도 속하지 않으면 QR오더로 둬요', '기업은 고른 브랜드에 따라와요'], 'sn-brandId')}
+        ${row('기업', html`<span>${d.brandId ? App.company(App.brand(d.brandId).companyId).name : '-'}</span>`)}
         ${row('관리 소속', ui.select({ id: 'sn-manageOrg', value: d.manageOrg, on: 'snF', options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성').map((x) => x.name)] }), null, ['매장을 관리하는 조직이에요'], 'sn-manageOrg')}
         ${row('영업 귀속', ui.select({ id: 'sn-salesAttr', value: d.salesAttr, on: 'snF', options: attrOpts }), null, ['영업 지급 수수료를 받는 대상이에요'], 'sn-salesAttr')}
         ${row('매장 분류', ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'snCls', label: '매장 분류' }))}
@@ -88,7 +89,7 @@
       snF: (el, v) => {
         const k = el.id.slice(3);
         S.d[k] = v;
-        if (k === 'companyId') { const b = D.brands.find((x) => x.companyId === v); S.d.brandId = b ? b.id : ''; S.d.salesAttr = 'direct'; }
+        if (k === 'brandId' && v) S.d.companyId = App.brand(v).companyId;
         if (k === 'brandId' && S.d.salesAttr.startsWith('brand:')) S.d.salesAttr = 'direct';
         delete S.errors[k];
         App.dirty = true;

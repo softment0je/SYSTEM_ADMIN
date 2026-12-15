@@ -654,7 +654,8 @@
         ]),
       })}</div>` : '';
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
-      return html`<div class="page">${head}${summary}${alert}${agree}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
+      const pend = App.coPending(s) ? html`<div class="alert-line">${ui.msg(`소속 기업이 ${App.ro(App.company(App.brand(s.brandId).companyId).name)} 바뀌었어요. 이용료는 ${fmt.date(s.coPend.from)} 결제분부터 바뀐 기준으로 청구하고, 그 전까지는 ${App.company(s.coPend.prev).name} 기준이에요`, 'warn')}</div>` : '';
+      return html`<div class="page">${head}${summary}${alert}${pend}${agree}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
     actions: {
       lgOpen: () => { const s = App.storeBy(S.code); S.login = { list: App.loginKindsOf(s).slice(), reason: '' }; S.errors = {}; App.render(); },
