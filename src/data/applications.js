@@ -11,7 +11,7 @@
   const NAMES = ['한솥밥상', '빵굽는언덕', '오롯커피', '담솥', '연희동국시', '바삭치킨', '모퉁이분식', '포근카페', '정갈한식', '청춘우동', '골목초밥', '해들김밥', '달달디저트', '산들식당', '마당쌈밥', '두레국밥', '봄내음베이커리', '숯불한판', '노을카페', '온새미로', '참맛순두부', '정원파스타'];
   const CONSULT = [
     { name: '2027 청춘야시장 봄', who: '행사 주최사예요', org: '2027 청춘야시장 봄', period: '2027-03-20 ~ 2027-05-31', count: 24 },
-    { name: '한빛 프랜차이즈 본사 상담', who: '브랜드 본사예요', org: '한빛만두', period: '2027-01 부터', count: 40 },
+    { name: '한빛 프랜차이즈 본사 상담', who: '브랜드 본사예요', org: '한빛만두', count: 40, memo: '직영 12곳부터 먼저 쓰고, 가맹점은 3월부터 늘릴 계획이에요' },
     { name: '강변 푸드트럭 페스타', who: '매장 사장님이에요 / 푸드트럭이나 행사 부스처럼 옮겨 다녀요', org: '강변 푸드트럭 페스타', period: '2027-04-05 ~ 2027-04-07', count: 1 },
     { name: '망원동 국수집 (개업 준비)', who: '매장 사장님이에요 / 사업자등록 전이에요', org: '망원동 국수집', period: '2027-01 개업 예정', count: 1 },
   ];
@@ -73,7 +73,7 @@
   CONSULT.forEach((c) => mk({
     storeName: c.name, bizNo: '-', route: '홈페이지 가입', status: '상담 필요', appliedAt: App.addDays(App.TODAY, -int(0, 10)),
     owner: person(), phone: `010-${int(2000, 9999)}-${int(1000, 9999)}`, answer: c.who,
-    consult: { contact: `010-${int(2000, 9999)}-${int(1000, 9999)}`, org: c.org, period: c.period, count: c.count },
+    consult: { contact: `010-${int(2000, 9999)}-${int(1000, 9999)}`, org: c.org, period: c.period, count: c.count, memo: c.memo || '' },
     stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [], consents: [],
   }));
 
@@ -124,7 +124,7 @@
       const c = x.consult;
       a = { ...base, storeName: c.org, bizNo: '-', status: '상담 필요', owner: c.name, phone: c.phone,
         answer: x.who === '매장 사장님이에요' ? `${x.who} / ${x.where}` : x.who,
-        consult: { contact: c.phone, org: c.org, period: c.period || '-', count: Number(c.count) || 1 },
+        consult: { contact: c.phone, org: c.org, period: c.period || '-', count: Number(c.count) || 1, memo: c.memo || '' },
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [] };
     } else {
       const st = x.store;

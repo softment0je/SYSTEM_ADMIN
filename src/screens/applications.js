@@ -310,7 +310,9 @@
           /* 옮겨 다니는 매장 사장님은 매장명과 주로 장사하는 지역만 받는다 */
           ...(/옮겨/.test(a.answer || '') && !/브랜드|행사 주최/.test(a.answer || '')
             ? [{ label: '매장명', value: c.org }, { label: '주로 장사하는 지역', value: c.period || '-' }]
-            : [{ label: '행사명/브랜드명', value: c.org }, { label: '운영 기간', value: c.period, num: true }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }]),
+            : /브랜드/.test(a.answer || '')
+              ? [{ label: '브랜드명', value: c.org }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }, { label: '전달할 내용', value: c.memo || '-', span: 3 }]
+              : [{ label: '행사명', value: c.org }, { label: '운영 기간', value: c.period, num: true }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }]),
         ], 4),
       })}
       ${a.status === '반려' ? rejectedBody(a) : consultApprove(a)}

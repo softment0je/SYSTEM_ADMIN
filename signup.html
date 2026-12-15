@@ -41,6 +41,8 @@
     .f label { display: block; font-size: 14px; color: var(--text-600); margin-bottom: 2px; }
     .f input { width: 100%; height: 52px; padding: 0 2px; border: 0; border-bottom: 2px solid var(--line-200); border-radius: 0; font: inherit; font-size: 22px; font-weight: 500; color: var(--text-900); background: transparent; }
     .f input:focus { outline: none; border-bottom-color: var(--brand-600); }
+    .f textarea { width: 100%; min-height: 120px; padding: 12px; border: 2px solid var(--line-200); border-radius: 10px; font: inherit; font-size: 17px; line-height: 1.5; color: var(--text-900); background: transparent; resize: vertical; }
+    .f textarea:focus { outline: none; border-color: var(--brand-600); }
     .f:focus-within label { color: var(--brand-600); }
     .f.bad input { border-bottom-color: var(--bad-600); }
     .err { color: var(--bad-600); font-size: 14px; margin-top: 6px; }
@@ -162,7 +164,7 @@
     store: { storeName: '', bizNo: '', owner: '', phone: '', subNo: '' }, dupAns: [], subHas: [],
     account: { loginId: '', pw: '', pw2: '' },
     plan: '베이직 월 19,500원', card: { wait: false, last4: '' }, ocr: null, sheet: false,
-    consult: { name: '', phone: '', org: '', period: '', count: '' },
+    consult: { name: '', phone: '', org: '', period: '', count: '', memo: '' },
     ways: [], docs: {}, terms: {}, err: {}, sent: null, view: null,
   });
   let S = fresh();
@@ -207,6 +209,8 @@
     const e = S.err[key];
     return `<div class="f${e ? ' bad' : ''}"><label for="i-${key}">${label}</label><input id="i-${key}" type="${opt.type || 'text'}" data-g="${grp}" data-k="${key}" value="${esc(v)}" ${opt.mode ? `inputmode="${opt.mode}"` : ''} maxlength="${opt.max || 40}" autocomplete="${opt.ac || 'off'}"${opt.mode ? '' : ' lang="ko" autocapitalize="off"'}>${e ? `<div class="err">${e}</div>` : opt.hint ? `<div class="hint">${INFO}<span>${opt.hint}</span></div>` : ''}</div>`;
   };
+  /* 여러 줄로 받는 칸 */
+  const area = (grp, key, label, opt = {}) => `<div class="f"><label for="i-${key}">${label}${opt.optional ? ' (선택)' : ''}</label><textarea id="i-${key}" data-g="${grp}" data-k="${key}" maxlength="${opt.max || 500}" lang="ko">${esc(S[grp][key])}</textarea></div>`;
   /* 여러 개 고르기: 다시 누르면 빠진다 */
   const one = (key, list) => `<div class="opts">${list.map(([o, d]) => `<button type="button" class="opt${S[key][0] === o ? ' on' : ''}" data-a="one" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key][0] === o}"><span>${o}<small>${d}</small></span>${CHECK}</button>`).join('')}</div>`;
   const multi = (key, list) => `<div class="opts">${list.map((o) => `<button type="button" class="opt${S[key].includes(o) ? ' on' : ''}" data-a="toggle" data-k="${key}" data-v="${esc(o)}" aria-pressed="${S[key].includes(o)}"><span>${o}</span>${CHECK}</button>`).join('')}</div>`;
@@ -272,7 +276,9 @@
         lead: '남긴 연락처로 담당자가 연락드려요',
         body: field('consult', 'name', k === 'store' ? '사장님 이름' : '담당자 이름', { max: 20 }) + field('consult', 'phone', '연락처', { mode: 'numeric', max: 13 })
           + field('consult', 'org', ORG[k])
-          + (k === 'store' ? field('consult', 'period', '주로 장사하는 지역') : field('consult', 'period', '운영 예정 기간') + field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 })),
+          + (k === 'store' ? field('consult', 'period', '주로 장사하는 지역')
+            : k === 'brand' ? field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 }) + area('consult', 'memo', '전달할 내용', { optional: true })
+            : field('consult', 'period', '운영 예정 기간') + field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 })),
         ok: true,
       };
     },
