@@ -189,7 +189,9 @@
   /* 주문 설정: 주문 방식, 주문 시작 화면, 주문 처리 단계를 메뉴 하나에 순서대로 둔다 (2026-12-14) */
   O.ORDER_TABS = [['orderSetup', '주문 방식', '#/store/order'], ['entry', '주문 시작 화면', '#/store/entry'], ['flow', '주문 처리 단계', '#/store/flow']];
   O.orderTabs = (active) => ui.tabs(O.ORDER_TABS.map(([key, label, href], i) => ({ key, label: `${i + 1}. ${label}`, href })), active);
-  O.page = ({ title, tip, actions, back, badges, body, lines = true }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${lines ? O.blockLines() : ''}${body}</div>`;
+  /* 결제 실패, 해지 같은 매장 상태 안내는 홈, 이용료, 주문 내역에만 둔다. 매출, 메뉴, 설정처럼 관계없는 화면에는 띄우지 않는다 (2026-12-15) */
+  const LINE_SCREENS = new Set(['home', 'billing', 'bills', 'orders']);
+  O.page = ({ title, tip, actions, back, badges, body, lines = LINE_SCREENS.has(App.ctx && App.ctx.screen) }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${lines ? O.blockLines() : ''}${body}</div>`;
 
   /* 로그인: 가입 때 정한 아이디로 들어온다. 비밀번호는 저장하지 않아 프로토타입에서는 아이디만 맞으면 통과한다 */
   const L = { id: '', pw: '', err: '' };
