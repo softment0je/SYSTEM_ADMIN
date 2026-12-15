@@ -327,7 +327,8 @@
       S.id = ctx.params.id; S.errors = {}; S.viewer = null; S.reason = ''; S.etc = ''; S.opened = false; S.fix = null; S.reject = null; S.hide = null; S.note = null;
       const a = app();
       S.d = a && a.assign ? { ...a.assign } : null;
-      S.cb = a && a.consult ? { mode: 'qr', companyId: 'new', companyName: a.consult.org, bizNo: '', billing: '기업 일괄 청구', brandName: a.consult.org, cls: /행사/.test(a.answer) ? '행사용' : '매장용' } : null;
+      /* 기업명은 비워 둔다. 브랜드명은 브랜드 본사가 신청서에 적은 브랜드명만 미리 채운다. 매장명이나 행사명을 브랜드명으로 채우지 않는다 */
+      S.cb = a && a.consult ? { mode: 'qr', companyId: 'new', companyName: '', bizNo: '', billing: '기업 일괄 청구', brandName: /브랜드/.test(a.answer || '') ? a.consult.org : '', cls: /행사/.test(a.answer) ? '행사용' : '매장용' } : null;
       if (S.d && !S.d.plan) S.d.plan = '베이직';
     },
     loading(ctx) {
