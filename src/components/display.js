@@ -48,7 +48,7 @@
 
   ui.pageHead = ({ title, tip, back, badges, actions }) => html`<div class="page-head"><div class="page-head-main">${
     back ? html`<a class="back" href="${back.href}">${ui.icon('chevronLeft', 14)}<span>${back.label}</span></a>` : ''
-  }<div class="page-title"><h1>${title}</h1>${tip ? ui.tip(tip) : ''}${badges || ''}</div></div>${actions ? html`<div class="page-actions">${actions}</div>` : ''}</div>`;
+  }<div class="page-title"><h1 title="${typeof title === 'string' ? title : ''}">${title}</h1>${tip ? ui.tip(tip) : ''}${badges || ''}</div></div>${actions ? html`<div class="page-actions">${actions}</div>` : ''}</div>`;
 
   /* 운영 단계: 점 여덟 개. 채운 점은 완료, 테두리 점은 지금 할 일, 점선은 해당 없음 */
   App.STAGES = ['가입', '매장 정보 및 사업자 확인', '서비스 선택', '메뉴 등록 및 주문 화면 검수', '이용료 결제수단 등록', '선불 결제 신청', 'QR카드 제작/설치', '첫 주문 확인'];

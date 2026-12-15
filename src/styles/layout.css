@@ -42,10 +42,12 @@
 .page { display: flex; flex-direction: column; gap: var(--sp-16); min-height: 100%; }
 .page-fill { height: 100%; min-height: 0; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-16); min-height: 36px; }
-.page-head-main { display: flex; flex-direction: column; gap: var(--sp-4); }
-.page-title { display: flex; align-items: center; gap: var(--sp-8); }
-.page-title h1 { font-size: var(--fs-title); font-weight: 700; line-height: 1.4; }
-.page-actions { display: flex; align-items: center; gap: var(--sp-8); }
+.page-head-main { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; flex: 1; }
+.page-title { display: flex; align-items: center; gap: var(--sp-8); min-width: 0; }
+.page-title > :not(h1) { flex: none; }
+/* 제목이 길면 옆 버튼을 밀어내지 않고 제목만 줄인다 */
+.page-title h1 { font-size: var(--fs-title); font-weight: 700; line-height: 1.4; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page-actions { display: flex; align-items: center; gap: var(--sp-8); flex: none; }
 .back { display: inline-flex; align-items: center; gap: var(--sp-4); color: var(--text-600); font-size: var(--fs-table); }
 .back:hover { color: var(--text-900); text-decoration: none; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); }
