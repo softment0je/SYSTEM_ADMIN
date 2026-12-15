@@ -312,7 +312,7 @@
             ? [{ label: '매장명', value: c.org }, { label: '주로 장사하는 지역', value: c.period || '-' }]
             : /브랜드/.test(a.answer || '')
               ? [{ label: '브랜드명', value: c.org }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }, { label: '전달할 내용', value: c.memo || '-', span: 3 }]
-              : [{ label: '행사명', value: c.org }, { label: '운영 기간', value: c.period, num: true }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }]),
+              : [{ label: '행사명', value: c.org }, { label: '운영 기간', value: c.period, num: true }, { label: '예상 매장 수', value: `${c.count}곳`, num: true }, { label: '전달할 내용', value: c.memo || '-', span: 3 }]),
         ], 4),
       })}
       ${a.status === '반려' ? rejectedBody(a) : consultApprove(a)}
