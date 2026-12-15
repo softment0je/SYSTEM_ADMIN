@@ -84,7 +84,7 @@
       { key: 'billingType', label: '과금 유형', width: 104 },
       { key: 'plan', label: '요금제', width: 208, render: (s) => (s.plan ? html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html`<div class="sub">${fmt.date(s.planPending.from)}부터 ${fmt.won(s.planPending.price)}</div>` : ''}` : '-') },
       { key: 'payDay', label: '결제일', width: 104, render: payDay },
-      { key: 'payStatus', label: '결제 상태', width: 112, render: (s) => html`${ui.badge(s.payStatus)}${s.gov ? html`<div class="sub">지자체 사업 무료 ~${fmt.date(s.gov.to)}</div>` : ''}${s.conv ? html`<div class="sub">${s.conv.label}${s.conv.signedAt ? '' : ', 계약 전'}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
+      { key: 'payStatus', label: '결제 상태', width: 224, render: (s) => html`${ui.badge(s.payStatus)}${s.gov ? html`<div class="sub">지자체 사업 무료 ~${fmt.date(s.gov.to)}</div>` : ''}${s.conv ? html`<div class="sub">${s.conv.label}${s.conv.signedAt ? '' : ', 계약 전'}${s.payMethod === '결제수단 등록 전' ? ', 카드 등록 전' : ''}</div>` : ''}` },
       { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
       { key: 'installDate', label: '설치일', width: 112, tnum: true, render: (s) => fmt.date(s.installDate) },
     ],

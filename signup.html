@@ -13,7 +13,7 @@
        사장님은 주로 휴대폰으로 가입한다. 한 화면에 한 가지만 묻고, 제목 아래에 왜 필요한지 한 줄로 알려 주고, 큰 버튼 하나를 아래에 둔다 */
     * { box-sizing: border-box; }
     html, body { height: 100%; }
-    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
     .shell { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
     .card { width: 100%; max-width: 440px; min-height: 720px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: clip; } /* hidden이면 아래 버튼이 화면 아래에 붙지 않는다 */
     .head { height: 56px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
@@ -73,7 +73,7 @@
     .doc-state { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: var(--canvas); margin-top: 28px; }
     .doc-state .ic { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--surface); color: var(--text-400); flex: none; }
     .doc-state.ok .ic { background: var(--ok-050); color: var(--ok-600); }
-    .doc-state b { display: block; font-size: 16px; }
+    .doc-state b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .doc-state small { display: block; font-size: 14px; color: var(--text-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .doc-state > div { min-width: 0; flex: 1; }
     .file { display: none; }
@@ -239,7 +239,7 @@
       const phone = field('store', 'phone', '휴대폰 번호', { mode: 'numeric', max: 13, hint: '설치 일정/결제 안내를 카카오 알림톡으로 알려드려요' });
       const fields = field('store', 'storeName', '매장명') + field('store', 'owner', '대표자 이름', { max: 20, ac: 'name' }) + field('store', 'bizNo', '사업자등록번호', { mode: 'numeric', max: 12 }) + phone;
       const file = '<input class="file" type="file" id="file-0" data-doc="사업자등록증" accept="image/*,.pdf">';
-      if (S.ocr === 'reading') return { title: '사업자등록증을 읽고 있어요', lead: '매장 정보를 채우는 중이에요', body: `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b>${esc(f)}</b><small>잠시만 기다려 주세요</small></div></div>`, ok: false };
+      if (S.ocr === 'reading') return { title: '사업자등록증을 읽고 있어요', lead: '매장 정보를 채우는 중이에요', body: `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b title="${esc(f)}">${esc(f)}</b><small>잠시만 기다려 주세요</small></div></div>`, ok: false };
       if (S.ocr === 'done') return {
         title: '매장 정보를 확인해 주세요', lead: '사업자등록증에서 읽은 내용이에요. 다른 곳이 있으면 고쳐 주세요',
         body: `<div class="doc-state ok"><span class="ic">${TICK}</span><div><b>사업자등록증을 올렸어요</b><small title="${esc(f)}">${esc(f)}</small></div></div><div class="gap"></div>${fields}${file}`,

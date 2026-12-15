@@ -91,7 +91,9 @@
       return html`<section class="search-panel" aria-label="상세 검색"><div class="search-summary"><p class="search-summary-text">${count ? html`검색 조건 <b class="tnum">${count}</b>개 적용 중` : '전체'}</p><div class="btn-group">${resetBtn}${toggleBtn}</div></div></section>`;
     }
     const used = items.reduce((t, it) => t + (it.span || 1), 0);
-    const rest = 4 - (used % 4);
+    /* 버튼 세 개는 한 칸에 다 들어가지 않아 남은 칸이 하나면 다음 줄을 통째로 쓴다 */
+    const left = 4 - (used % 4);
+    const rest = left === 1 && collapsible ? 4 : left;
     return html`<section class="search-panel" aria-label="상세 검색"><div class="search-grid">${items.map((it) => html`<div class="${it.span ? 'span-' + it.span : ''}">${it.field}</div>`)}<div class="search-actions span-${rest === 4 ? 4 : rest}" style="${rest === 4 ? 'grid-column:1 / -1' : ''}">${resetBtn}${searchBtn}${toggleBtn}</div></div></section>`;
   };
   /* 범위 입력 (기간, 금액, 비율) */

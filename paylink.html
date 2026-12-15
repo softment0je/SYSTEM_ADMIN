@@ -16,7 +16,7 @@
        카드가 없는 매장은 같은 페이지에서 카드를 등록하고 바로 결제한다. 이미 결제한 청구 건이면 '이미 결제했어요'로 열린다 */
     * { box-sizing: border-box; }
     html, body { height: 100%; }
-    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
     .shell { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
     .card { width: 100%; max-width: 440px; min-height: 640px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: clip; }
     .head { height: 56px; flex: none; display: flex; align-items: center; padding: 0 20px; }
@@ -31,6 +31,7 @@
     .sum dd { margin: 0; font-weight: 600; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .doc-state { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: var(--canvas); margin-top: 20px; }
     .doc-state b { display: block; font-size: 16px; }
+    .doc-state > div { min-width: 0; flex: 1; }
     .doc-state small { display: block; font-size: 14px; color: var(--text-600); }
     .doc-state.bad { background: var(--bad-050, #fdecec); }
     .doc-state.bad b { color: var(--bad-600, #d92d20); }

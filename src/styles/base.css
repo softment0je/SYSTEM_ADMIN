@@ -1,6 +1,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
+  /* 띄어쓰기 없는 긴 글자(파일명, 주소, 아이디)는 칸 안에서 줄을 바꾼다 */
+  overflow-wrap: break-word;
   font-family: var(--font);
   font-size: var(--fs-body);
   line-height: 1.5;
