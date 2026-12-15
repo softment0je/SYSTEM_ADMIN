@@ -297,6 +297,7 @@
         ${isNew ? ui.formRow({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: b.billing, action: 'cbBilling', label: '청구 방식' }) }) : ''}
         ${siblings.length ? ui.formRow({ label: '등록된 브랜드', control: html`<span class="muted">${siblings.join(', ')}</span>` }) : ''}
         ${sameCo ? ui.formRow({ label: '같은 이름의 기업', control: ui.segmented({ items: [{ value: 'use', label: '이 기업 아래에 두기' }, { value: 'new', label: '새 기업으로 만들기' }], value: b.sameFor === brand ? b.sameV : '', action: 'cbSame', label: '같은 이름의 기업' }), error: e.same }) : ''}
+        ${sameCo && b.sameFor === brand && b.sameV === 'new' ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
       </div>
       ${sameCo ? ui.msg(`${sameCo.name} 기업이 이미 있어요 (사업자등록번호 ${sameCo.bizNo || '없음'}, 등록된 브랜드 ${sameBrands.join(', ') || '없음'}). 이 기업의 브랜드인가요?`, 'warn') : ''}
       ${brand && !(sameCo && !(b.sameFor === brand && b.sameV)) ? html`<p class="up-what" style="margin-top:var(--sp-16)">${sameCo && b.sameV === 'new' ? `승인하면 ${coName} 기업을 새로 만들고 그 아래에 ${brand} 브랜드를 등록해요` : `승인하면 ${coName} 기업 아래에 ${brand} 브랜드를 등록해요`}. 매장은 이 브랜드 아래로 따로 가입해요</p>` : ''}${rejectBox()}`}`,
@@ -421,6 +422,8 @@
         const sameCo = !b.companyId ? D.companies.find((c) => c.name === b.brandName.trim()) : null;
         const sameV = sameCo && b.sameFor === b.brandName.trim() ? b.sameV : '';
         if (sameCo && !sameV) e.same = '이 기업의 브랜드인지 골라 주세요';
+        else if (sameCo && sameV === 'new' && !/^\d{3}-\d{2}-\d{5}$/.test(b.bizNo)) e.bizNo = '000-00-00000 형식으로 넣어 주세요';
+        else if (sameCo && sameV === 'new' && D.companies.some((c) => c.bizNo === b.bizNo)) e.bizNo = sameCo.bizNo === b.bizNo ? '이미 등록한 기업이에요. 이 기업 아래에 두기를 골라 주세요' : `${D.companies.find((c) => c.bizNo === b.bizNo).name} 기업의 사업자등록번호예요`;
         else if (sameCo && sameV === 'use' && D.brands.some((x) => x.companyId === sameCo.id && x.name === b.brandName.trim())) e.brandName = '이 기업에 같은 이름의 브랜드가 있어요';
         S.errors = e;
         if (Object.keys(e).length) return App.render();
@@ -436,7 +439,7 @@
         } else if (!companyId) {
           /* 기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 만든다 */
           companyId = 'c' + (D.companies.length + 10);
-          D.companies.unshift({ id: companyId, name: b.brandName.trim(), bizNo: '', billing: '매장별 청구' });
+          D.companies.unshift({ id: companyId, name: b.brandName.trim(), bizNo: sameCo && sameV === 'new' ? b.bizNo : '', billing: '매장별 청구' });
         }
         const brandId = 'b' + (D.brands.length + 10);
         D.brands.unshift({ id: brandId, salesRate: 0, name: b.brandName.trim(), companyId, defaultClass: b.cls });
