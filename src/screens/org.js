@@ -540,7 +540,7 @@
 
   App.screens.brands = App.listScreen({
     id: 'br', menu: 'brands', title: '브랜드 목록', rowKey: 'id', rowHref: (b) => `#/stores?brand=${b.id}`,
-    tip: ['브랜드는 기업 없이 만들 수 없어요', '행을 누르면 이 브랜드 매장만 매장 목록에서 봐요'],
+    tip: ['기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 함께 만들어요', '한 기업 아래에 브랜드를 여러 개 둘 때는 소속 기업을 따로 고를 수 있어요', '행을 누르면 이 브랜드 매장만 매장 목록에서 봐요'],
     rows: () => D.brands,
     emptyText: '등록한 브랜드가 없어요',
     headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
@@ -549,7 +549,7 @@
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
         ${ui.field({ label: '브랜드명', forId: 'nb-name', control: ui.input({ id: 'nb-name', value: NB.name, w: 'm', max: 30, on: 'newF', bad: !!NB.errors.name }), error: NB.errors.name })}
-        ${ui.field({ label: '소속 기업', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, on: 'newF', placeholder: '기업 선택', options: companyOpts(), bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
+        ${ui.field({ label: '소속 기업 (선택)', forId: 'nb-companyId', control: ui.select({ id: 'nb-companyId', value: NB.companyId, on: 'newF', options: [{ value: '', label: '정하지 않음' }, ...companyOpts()], bad: !!NB.errors.companyId }), error: NB.errors.companyId })}
         ${ui.field({ label: '기본 매장 분류', tip: ['이 브랜드로 들어오는 매장의 매장 분류 초깃값이에요'], control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: NB.cls, action: 'newCls', label: '기본 매장 분류' }) })}
       </div>`,
     }) : ''),
@@ -672,9 +672,15 @@
       newSave: () => {
         NB.errors = {};
         if (!NB.name.trim()) NB.errors.name = '브랜드명을 넣어 주세요';
-        if (!NB.companyId) NB.errors.companyId = '소속 기업을 골라 주세요';
+        else if (!NB.companyId && D.companies.some((c) => c.name === NB.name.trim())) NB.errors.name = '같은 이름의 기업이 있어요. 소속 기업을 골라 주세요';
         if (Object.keys(NB.errors).length) return App.render();
-        D.brands.unshift({ id: 'b' + (D.brands.length + 10), salesRate: 0, name: NB.name.trim(), companyId: NB.companyId, defaultClass: NB.cls });
+        let companyId = NB.companyId;
+        if (!companyId) {
+          /* 기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 만든다 */
+          companyId = 'c' + (D.companies.length + 10);
+          D.companies.unshift({ id: companyId, name: NB.name.trim(), bizNo: '', billing: '매장별 청구' });
+        }
+        D.brands.unshift({ id: 'b' + (D.brands.length + 10), salesRate: 0, name: NB.name.trim(), companyId, defaultClass: NB.cls });
         NB.on = false; App.dirty = false;
         App.toast('브랜드를 추가했어요');
         App.render();
