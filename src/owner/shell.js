@@ -22,15 +22,25 @@
   App.logo = (h = 24) => App.raw(`<img class="brand-logo" src="assets/qrorder_logo.png" alt="" height="${h}" width="${Math.round((h * 332) / 122)}">`);
 
   /* 영업 상태: 영업중(개점), 일시중지(영업 시간 중 잠시 주문을 받지 않음), 영업종료(그날 마감). 사장님이 바꾼다 (결정 35) */
+  /* 새 주문이 막힌 매장은 영업 상태를 바꿀 수 없다. 이유와 해결 방법을 도움말로 보여 준다 (2026-12-15 결정 81) */
+  const bizOffWhy = (s) => {
+    if (s.serviceStatus === '해지') return '다시 이용하려면 고객센터로 문의해 주세요';
+    if (!s.installDate) return '설치를 마치면 영업을 시작할 수 있어요';
+    const st = App.stopOf(s);
+    if (st) return st.corp ? '본사 이용료가 결제되지 않아 주문을 받을 수 없어요. 본사에 문의해 주세요' : '사용이 중지되어 주문을 받을 수 없어요. 고객센터로 문의해 주세요';
+    if (App.contractExpired(s)) return '계약 기간이 끝나 주문을 받을 수 없어요. 다시 쓰려면 고객센터로 문의해 주세요';
+    if (s.payStatus === '결제 실패' && !App.failOpen(s)) return '이용료를 결제하시면 다시 주문을 받을 수 있어요';
+    return null;
+  };
   function bizSwitch(s) {
-    const off = !s.installDate || s.serviceStatus === '해지';
-    return html`<div class="biz">${ui.segmented({ label: '영업 상태', value: s.bizStatus, action: 'o.biz', disabled: off, items: ['영업중', '일시중지', '영업종료'].map((v) => ({ value: v, label: v })) })}${off ? ui.tip(s.serviceStatus === '해지' ? '다시 이용하려면 고객센터로 문의해 주세요' : '설치를 마치면 영업을 시작할 수 있어요', 'right') : ''}</div>`;
+    const why = bizOffWhy(s);
+    return html`<div class="biz">${ui.segmented({ label: '영업 상태', value: s.bizStatus, action: 'o.biz', disabled: !!why, items: ['영업중', '일시중지', '영업종료'].map((v) => ({ value: v, label: v })) })}${why ? ui.tip(why, 'right') : ''}</div>`;
   }
   App.actions['o.biz'] = async (el, v) => {
     const s = O.store();
     if (v === s.bizStatus) return;
     /* 설치 전이거나 해지한 매장은 영업 상태를 바꾸지 않는다. 상단 스위치가 꺼지는 조건과 같다 */
-    if (!s.installDate || s.serviceStatus === '해지') return;
+    if (bizOffWhy(s)) return;
     if (v !== '영업중') {
       const ok = await App.modal({ title: v === '일시중지' ? '주문을 잠시 멈출까요?' : '오늘 영업을 마칠까요?', body: v === '일시중지' ? '손님 화면에 잠시 주문을 받지 않는다고 보여요. 진행 중 주문은 그대로 처리해요' : '손님 화면에 오늘 영업을 마쳤다고 보여요. 다음 개점 때까지 새 주문을 받지 않아요', ok: v === '일시중지' ? '잠시 멈추기' : '영업 마치기', cancel: '닫기' });
       if (!ok) return;
