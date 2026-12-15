@@ -1107,11 +1107,15 @@
       cancelSvc: async () => {
         const s = store();
         const end = cancelEnd(s);
-        const ok = await App.modal({ title: '해지를 접수할까요?', body: s.billingType === '구독형' ? `이미 결제한 기간 끝인 ${fmt.date(end)}까지 쓰고 종료해요` : `계약 종료일인 ${fmt.date(end)}까지 쓰고 종료해요`, ok: '해지 접수', danger: true });
+        /* 무료 기간 해지: 무료 기간 끝까지 쓰고 결제하지 않으며 등록한 카드는 접수할 때 삭제한다 (2026-12-15 결정 76) */
+        const free = s.billingType === '구독형' && !App.lastPaid(s);
+        const delCard = free && !!s.payMethod && s.payMethod !== '결제수단 등록 전';
+        const ok = await App.modal({ title: '해지를 접수할까요?', body: free ? `무료 기간이 끝나는 ${fmt.date(end)}까지 쓰고 종료해요. 이용료는 결제하지 않아요${delCard ? '. 등록한 카드는 바로 삭제해요' : ''}` : s.billingType === '구독형' ? `이미 결제한 기간 끝인 ${fmt.date(end)}까지 쓰고 종료해요` : `계약 종료일인 ${fmt.date(end)}까지 쓰고 종료해요`, ok: '해지 접수', danger: true });
         if (!ok) return;
         s.serviceStatus = '해지 예약';
         s.cancelAt = end;
-        App.addLog(s, '상태 변경', `해지를 접수했어요. ${fmt.date(end)}에 종료해요`);
+        if (delCard) { s.payMethod = '결제수단 등록 전'; s.cancelCardDel = true; }
+        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지를 접수했어요. ${fmt.date(end)}에 종료해요${delCard ? '. 등록한 카드를 삭제했어요' : ''}`);
         App.toast('해지를 접수했어요');
         App.render();
       },

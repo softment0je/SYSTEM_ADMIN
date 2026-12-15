@@ -13,6 +13,8 @@
   const paidStarted = (s) => s.bills.some((b) => (b.status === '결제완료' || b.status === '재결제 완료') && /이용료/.test(b.item));
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
   const corpOf = (s) => O.corp(s);
+  const inFree = (s) => subs(s) && !paidStarted(s);
+  const endLine = (s) => (inFree(s) ? `무료 기간이 끝나는 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요. 이용료는 결제되지 않고, 등록하신 카드는 신청하실 때 삭제돼요` : `${fmt.date(periodEnd(s))}까지 쓰고 끝나요`);
   const periodEnd = (s) => (s.nextPay ? App.addDays(s.nextPay, -1) : s.contract ? s.contract.end : App.TODAY);
 
   /* 해지를 받을 수 있는지: 매장 상태별 제한 표 */
@@ -24,7 +26,8 @@
     if (App.contractExpired(s)) return '계약 기간이 끝난 매장이에요';
     if (!s.installDate) return '설치를 마친 뒤 신청할 수 있어요';
     if (s.payStatus === '결제 실패') return '밀린 이용료를 결제하면 해지를 신청할 수 있어요';
-    if (subs(s) && !paidStarted(s)) return '첫 이용료 결제가 시작되면 신청할 수 있어요';
+    /* 무료 기간에도 해지를 받는다. 무료 기간 끝까지 쓰고 결제하지 않으며, 등록한 카드는 신청할 때 삭제한다 (2026-12-15 결정 76) */
+    if (subs(s) && !s.nextPay) return '첫 결제일이 정해지면 신청할 수 있어요';
     return null;
   }
 
@@ -132,18 +135,18 @@
     const why = cancelBlock(s);
     const c = B.cancel;
     if (s.serviceStatus === '해지 예약') {
-      return ui.panel({ title: '해지', body: html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>${fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요. 그 뒤로는 이용료가 결제되지 않아요</span>${ui.button({ label: '해지 철회', size: 'sm', action: 'cn.undo' })}</div>${ui.kv([{ label: '신청일', value: fmt.date(s.cancelReq), num: true }, { label: '사유', value: s.cancelReason }], 1)}` });
+      return ui.panel({ title: '해지', body: html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>${fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요. 그 뒤로는 이용료가 결제되지 않아요</span>${ui.button({ label: '해지 철회', size: 'sm', action: 'cn.undo' })}</div>${ui.kv([{ label: '신청일', value: fmt.date(s.cancelReq), num: true }, { label: '사유', value: s.cancelReason }, ...(s.cancelCardDel ? [{ label: '결제 카드', value: '삭제했어요' }] : [])], 1)}` });
     }
     return ui.panel({
       title: '해지',
-      tip: ['위약금 없이 해지할 수 있어요', '이미 결제한 기간 끝까지 쓰고 끝나요. 매장 기록/지난 매출은 남아요'],
+      tip: ['위약금 없이 해지할 수 있어요', '이미 결제한 기간 끝까지 쓰고 끝나요. 매장 기록/지난 매출은 남아요', '무료 기간에 신청하시면 무료 기간 끝까지 쓰고 이용료는 결제되지 않아요'],
       actions: c ? '' : ui.button({ label: '해지 신청', size: 'sm', variant: 'danger-line', action: 'cn.open', disabled: !!why }),
       body: c ? html`<div class="o-form">
         <div class="o-q"><h3>해지 이유를 골라 주세요</h3><div class="o-radios">${REASONS.map((r) => html`<label class="o-radio${c.reason === r ? ' is-on' : ''}"><input type="radio" name="cnReason" value="${r}" ${c.reason === r ? 'checked' : ''} data-change="cn.reason"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${r}</b></span></label>`)}</div></div>
         ${c.reason === '기타(직접 입력)' ? ui.field({ label: '이유', forId: 'cn-etc', control: ui.textarea({ id: 'cn-etc', value: c.etc, rows: 3, max: 200, on: 'cn.etc', label: '해지 이유' }) }) : ''}
-        ${c.err ? ui.msg(c.err) : html`<p class="o-help">${fmt.date(periodEnd(s))}까지 쓰고 끝나요</p>`}
+        ${c.err ? ui.msg(c.err) : html`<p class="o-help">${endLine(s)}</p>`}
         <div class="btn-group">${ui.button({ label: '해지 신청', variant: 'danger-line', action: 'cn.save' })}${ui.button({ label: '닫기', action: 'cn.close' })}</div>
-      </div>` : ui.kv([{ label: '해지 신청', value: why || `지금 신청하면 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요` }], 1),
+      </div>` : ui.kv([{ label: '해지 신청', value: why || (inFree(s) ? `지금 신청하시면 무료 기간이 끝나는 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요. 이용료는 결제되지 않아요` : `지금 신청하면 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요`) }], 1),
     });
   }
 
@@ -242,17 +245,20 @@
         if (c.err) return App.render();
         const s = O.store();
         const end = periodEnd(s);
-        const ok = await App.modal({ title: '해지를 신청할까요?', body: `${fmt.date(end)}까지 쓰고 이용을 마쳐요. 그 전까지 철회할 수 있어요`, ok: '해지 신청', cancel: '닫기', irreversible: true });
+        const free = inFree(s);
+        const delCard = free && !!s.payMethod;
+        const ok = await App.modal({ title: '해지를 신청할까요?', body: free ? `무료 기간이 끝나는 ${fmt.date(end)}까지 쓰고 이용을 마쳐요. 이용료는 결제되지 않아요${delCard ? '. 등록하신 카드는 바로 삭제돼요' : ''}` : `${fmt.date(end)}까지 쓰고 이용을 마쳐요. 그 전까지 철회할 수 있어요`, ok: '해지 신청', cancel: '닫기', irreversible: true });
         if (!ok) return;
         const reason = c.reason === '기타(직접 입력)' ? `기타: ${c.etc.trim()}` : c.reason;
-        O.set({ serviceStatus: '해지 예약', cancelAt: end, cancelReq: App.TODAY, cancelReason: reason });
-        O.log('상태 변경', `사장님이 해지를 신청했어요 (${reason}). ${fmt.date(end)}까지 써요`);
+        O.set({ serviceStatus: '해지 예약', cancelAt: end, cancelReq: App.TODAY, cancelReason: reason, cancelCardDel: delCard, ...(delCard ? { payMethod: null } : {}) });
+        O.log('상태 변경', `사장님이 ${free ? '무료 기간에 ' : ''}해지를 신청했어요 (${reason}). ${fmt.date(end)}까지 써요${delCard ? '. 등록한 카드를 삭제했어요' : ''}`);
         B.cancel = null; App.toast(`해지를 신청했어요. ${fmt.date(end)}까지 쓸 수 있어요`); App.render();
       },
       'cn.undo': async () => {
-        const ok = await App.modal({ title: '해지 신청을 철회할까요?', body: '지금처럼 계속 쓰고 다음 결제일에 이용료가 결제돼요', ok: '철회하기', cancel: '닫기' });
+        const del = O.store().cancelCardDel && !O.store().payMethod;
+        const ok = await App.modal({ title: '해지 신청을 철회할까요?', body: del ? '지금처럼 계속 쓰실 수 있어요. 삭제된 카드는 다시 등록하셔야 해요' : '지금처럼 계속 쓰고 다음 결제일에 이용료가 결제돼요', ok: '철회하기', cancel: '닫기' });
         if (!ok) return;
-        O.set({ serviceStatus: '이용 중', cancelAt: null, cancelReq: null, cancelReason: null });
+        O.set({ serviceStatus: '이용 중', cancelAt: null, cancelReq: null, cancelReason: null, cancelCardDel: false });
         O.log('상태 변경', '사장님이 해지 신청을 철회했어요');
         App.toast('해지 신청을 철회했어요'); App.render();
       },
