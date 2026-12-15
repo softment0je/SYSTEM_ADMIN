@@ -165,7 +165,7 @@
     const call = type === '먹고가기' ? d.callEat : d.callTake;
     const setup = O.st.setup;
     const pickupLike = type === '포장' || setup.mode === 'pickup';
-    return steps.map((n) => {
+    const rows = steps.map((n) => {
       let btn = '';
       let talk = '';
       if (n === '주문') { btn = '손님이 주문'; talk = pickupLike ? '주문 완료 (호출번호, 주문 내역, 금액)' : ''; }
@@ -173,17 +173,27 @@
       if (n === '준비완료') { btn = '직원이 준비완료 누름'; talk = call === 'auto' ? '준비 완료 (호출번호, 받는 곳)' : ''; }
       if (n === '전달완료') { btn = '직원이 전달완료 누름'; talk = ''; }
       return { n, btn, talk };
-    }).concat(call === 'button' ? [{ n: '호출', btn: '직원이 호출 누름', talk: '준비 완료와 같은 문구' }] : []);
+    });
+    /* 호출은 단계가 아니라 고르는 동작이다. 전달완료가 있으면 그 앞, 없으면 맨 뒤에 둔다 (QR-75 4-4) */
+    if (call === 'button') {
+      const at = rows.findIndex((x) => x.n === '전달완료');
+      rows.splice(at < 0 ? rows.length : at, 0, { n: '호출', btn: '직원이 호출 누름 (누르지 않고 넘어갈 수 있어요)', talk: '준비 완료와 같은 문구' });
+    }
+    return rows;
   }
+  /* 주문접수앱이 주문을 받지 못하면 자동취소하는 시간. 비연동은 15분, POS 연동은 1분 (QR-75 4-6) */
+  O.autoCancelMin = (s) => (s.pos === '사용' ? 1 : 15);
   App.screens.flow = {
     title: '주문 설정',
     menu: 'orderSetup',
     onEnter() { F.d = JSON.parse(JSON.stringify(O.st.flow)); },
     render() {
       const d = F.d;
-      const lock = O.flowLock();
-      const off = !!lock;
+      const posLinked = O.store().pos === '사용';
+      const lock = posLinked ? null : O.flowLock();
+      const off = !!lock || posLinked;
       const setup = O.st.setup;
+      const cancelMin = O.autoCancelMin(O.store());
       const hasReady = d.steps !== 'deliver';
       const callSel = (key, title) => ui.formRow({ label: title, forId: key, control: ui.select({ id: key, value: d[key], options: CALLS.map((c) => ({ value: c.value, label: c.value === 'auto' && !hasReady ? '준비완료 시 자동 (준비완료 단계가 있어야 해요)' : c.label })), w: 'l', on: 'fl.call', disabled: off }) });
       const types = setup.mode === 'menu' ? [] : [setup.eat ? '먹고가기' : null, setup.take ? '포장' : null].filter(Boolean);
@@ -193,7 +203,8 @@
         body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 방식 보기', href: '#/store/order' }) }) : html`
           <div class="o-q"><h3>처리 단계</h3><div class="o-radios">${STEPS.map((x) => radioCard({ name: 'steps', value: x.value, checked: d.steps === x.value, label: x.label, sub: x.flow.join(' > '), action: 'fl.steps', disabled: off }))}</div></div>
           <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept', disabled: off })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept', disabled: off })}</div></div>
-          <div class="o-q"><h3>손님 부르기</h3>${setup.eat ? callSel('callEat', '먹고가기 주문') : ''}${setup.take ? callSel('callTake', '포장 주문') : ''}</div>`,
+          <div class="o-q"><h3>손님 부르기</h3>${setup.eat ? callSel('callEat', '먹고가기 주문') : ''}${setup.take ? callSel('callTake', '포장 주문') : ''}</div>
+          <div class="o-q"><h3>받지 못한 주문 자동취소</h3><p class="o-help">주문접수앱이 ${cancelMin}분 안에 주문을 받지 못하면 자동으로 취소돼요</p></div>`,
       });
       const right = !types.length ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2>${ui.tip('알림톡 발송 기준과 문구는 개발팀 확인 뒤 정해요', 'left')}</div></header><div class="block-body">
         ${types.length > 1 ? ui.tabs(types.map((t) => ({ key: t, label: t, action: 'fl.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
@@ -205,7 +216,7 @@
         title: '주문 설정',
         tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'fl.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'fl.save', disabled: !isChanged || off })}`,
-        body: html`${O.orderTabs('flow')}${lockLine(lock)}<div class="two-col o-setup">${left}${right}</div>`,
+        body: html`${O.orderTabs('flow')}${posLinked ? html`<div class="o-line">${ui.icon('lock', 16)}<span>POS 연동 매장은 지금 쓰는 주문 흐름을 그대로 써요</span></div>` : lockLine(lock)}<div class="two-col o-setup">${left}${right}</div>`,
       });
     },
     actions: {
@@ -216,7 +227,9 @@
       'fl.reset': () => { F.d = JSON.parse(JSON.stringify(O.st.flow)); App.dirty = false; App.render(); },
       'fl.save': () => {
         if (O.flowLock()) { App.toast('그사이 주문이 들어와 저장하지 못했어요. 아무것도 바뀌지 않았어요', 'bad'); return App.render(); }
+        if (O.store().pos === '사용') return App.render();
         O.st.flow = JSON.parse(JSON.stringify(F.d)); O.save();
+        O.set({ orderFlow: JSON.parse(JSON.stringify(F.d)) });
         O.log('상태 변경', `사장님이 주문 처리 단계를 바꿨어요 (${STEPS.find((x) => x.value === F.d.steps).label}, ${F.d.accept === 'manual' ? '직접 수락' : '자동 수락'})`);
         App.dirty = false; App.toast('저장했어요. 지금부터 들어오는 주문에 적용해요'); App.render();
       },

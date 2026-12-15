@@ -67,6 +67,10 @@
   /* ---------- 매장 정보 ---------- */
   function infoTab(s) {
     const b = App.brand(s.brandId);
+    /* 주문 처리 단계는 사장님사이트 주문 설정에서 정한다. POS 연동 매장은 지금 흐름을 그대로 쓴다 (QR-75 4-1) */
+    const FLOW_LABEL = { ready: '수락, 준비완료', deliver: '수락, 전달완료', both: '수락, 준비완료, 전달완료' };
+    const fl = s.orderFlow || { steps: 'ready', accept: 'manual' };
+    const flowText = s.opForm === '비주문형' ? '-' : s.pos === '사용' ? '지금 흐름 그대로 (POS 연동)' : `${FLOW_LABEL[fl.steps]}, ${fl.accept === 'auto' ? '자동 수락' : '직접 수락'}`;
     const opText = s.opForm ? `${s.opForm}${s.payTiming ? ' / ' + App.payLabel(s.payTiming) : ''}` : '정하기 전';
     const fixedTip = ['승인할 때 운영팀이 지정한 값이에요'];
     let org;
@@ -117,6 +121,7 @@
         { label: '관리 소속', value: s.manageOrg }, { label: '영업 귀속', value: App.attrName(s) },
         { label: '매장 분류', value: s.cls }, { label: '알림톡 세트', value: html`${App.talkSetOf(s).name}<div class="sub">${App.talkSetOf(s).channel}, ${App.talkFrom(s)}</div>` }, { label: '과금 유형', value: s.billingType },
         { label: '운영 형태', value: opText }, { label: '그룹관', value: s.groupIds.map((g) => App.group(g).name).join(', ') || '-' },
+        { label: '주문 처리 단계', value: flowText }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
       ], 4);
     }
 
