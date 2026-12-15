@@ -82,7 +82,7 @@
       ['o.rvShip', 'QR카드 배정 및 배송 완료', !!D.qrs.find((q) => q.store === s.code)],
       ['o.rvInstall', '설치 완료 처리', !!s.installDate],
       ['o.rvContract', '주문할 때 결제 신청 완료', s.payTiming === '주문할 때 결제' || !O.st.prepay],
-      ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패' || (!!s.conv && !s.conv.signedAt)],
+      ['o.rvFail', '이용료 결제 실패', !s.installDate || s.payStatus === '결제 실패' || (!!s.conv && !s.conv.signedAt) || !!O.corp(s)],
       ['o.rvDone', '진행 중 주문 마치기', !O.inProgress().length],
       ['o.rvNaver', '네이버 로그인 만료', !s.naver || s.naver.status !== '연결 완료'],
       ['o.rvDocFix', '서류 보완 요청', !O.st.bizDoc || !!(s.docFix && s.docFix.docs && s.docFix.docs.length)],
