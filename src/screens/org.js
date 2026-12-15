@@ -399,23 +399,22 @@
       { key: 'billing', label: '청구 방식', width: 136 },
       { key: 'stopped', label: '사용 상태', width: 128, render: (c) => (c.stopped ? ui.badge('사용 중지') : ui.badge('사용')) },
     ],
-    /* 기업 일괄 청구가 결제되지 않을 때 관리자가 소속 매장 전체를 사용 중지한다 (2026-12-14 결정) */
+    /* 관리자가 기업 소속 매장 전체를 사용 중지한다. 청구 방식과 관계없이 걸 수 있다 (2026-12-15 결정 78) */
     rowActions: () => {
       const admin = App.me().role === 'admin';
-      return [{ label: '소속 매장 전체 사용 중지', action: 'coStop', disabled: (c) => !admin || c.billing !== '기업 일괄 청구' || !!c.stopped,
-        why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : c.billing !== '기업 일괄 청구' ? '기업 일괄 청구 기업만 사용 중지할 수 있어요' : c.stopped ? '이미 사용 중지한 기업이에요' : null) },
+      return [{ label: '소속 매장 전체 사용 중지', action: 'coStop', disabled: (c) => !admin || !!c.stopped,
+        why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : c.stopped ? '이미 사용 중지한 기업이에요' : null) },
       { label: '사용 중지 해제', action: 'coResume', disabled: (c) => !admin || !c.stopped, why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : !c.stopped ? '사용 중지한 기업이 아니에요' : null) }];
     },
     actions: {
       coStop: async (el, id) => {
         const c = App.company(id);
         const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
-        const content = ui.field({ label: '사유', forId: 'co-reason', control: ui.input({ id: 'co-reason', w: 'xl', max: 40 }) });
-        const reason = await App.modal({ title: `${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, body: '소속 매장 모두 새 주문을 받지 않아요', content: content.s || content, ok: '사용 중지', danger: true, onOk: (root) => { const v = root.querySelector('#co-reason').value.trim(); if (!v) { root.querySelector('#co-reason').classList.add('is-bad'); return false; } return v; } });
+        const reason = await App.stopAsk(`${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않아요');
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
         App.adminPatch((a) => { a.companies[id] = { stopped }; });
-        list.forEach((s) => App.addLog(s, '상태 변경', `기업 일괄 청구 미결제로 ${c.name} 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
+        list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 기업 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
         App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
       },
       coResume: async (el, id) => {
@@ -576,6 +575,7 @@
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
       { key: 'talk', label: '알림톡 세트', width: 176, render: (b) => (b.talkSetId ? App.talkSetById(b.talkSetId).name : html`<span class="muted">매장 분류 기본</span>`) },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
+      { key: 'stopped', label: '사용 상태', width: 112, render: (b) => (b.stopped ? ui.badge('사용 중지') : ui.badge('사용')) },
     ],
     /* 행마다 같은 버튼을 달지 않고, 행을 고른 뒤 표 위 버튼으로 바꾼다 (2026-12-14) */
     rowActions: () => [
@@ -584,8 +584,30 @@
       { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '알림톡 세트 지정', action: 'btalkOpen', disabled: () => !App.canEdit('brands'), why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '지급률 수정', action: 'brtOpen', disabled: () => !App.canFeeAdmin() || !!BRT.id || NB.on, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
+      /* 관리자가 브랜드 소속 매장 전체를 사용 중지한다 (2026-12-15 결정 78) */
+      { label: '소속 매장 전체 사용 중지', action: 'brStop', disabled: (b) => App.me().role !== 'admin' || !!b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : b.stopped ? '이미 사용 중지한 브랜드예요' : null) },
+      { label: '사용 중지 해제', action: 'brResume', disabled: (b) => App.me().role !== 'admin' || !b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : !b.stopped ? '사용 중지한 브랜드가 아니에요' : null) },
     ],
     actions: {
+      brStop: async (el, id) => {
+        const b = App.brand(id);
+        const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
+        const reason = await App.stopAsk(`${b.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않아요');
+        if (!reason) return;
+        const stopped = { at: App.TODAY, reason, by: App.me().name };
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), stopped }; });
+        list.forEach((s) => App.addLog(s, '상태 변경', `${b.name} 브랜드 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
+        App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
+      },
+      brResume: async (el, id) => {
+        const b = App.brand(id);
+        const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
+        const ok = await App.modal({ title: `${b.name} 소속 매장 사용 중지를 풀까요?`, body: `${list.length}곳이 새 주문을 다시 받아요`, ok: '해제' });
+        if (!ok) return;
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), stopped: null }; });
+        list.forEach((s) => App.addLog(s, '상태 변경', `${b.name} 브랜드 소속 매장 사용 중지를 풀었어요`));
+        App.toast('사용 중지를 풀었어요'); App.render();
+      },
       btalkOpen: async (el, id) => {
         const b = App.brand(id);
         const opts = [`<option value="">매장 분류 기본 세트를 따름</option>`, ...App.data.talkSets.map((t) => `<option value="${t.id}"${b.talkSetId === t.id ? ' selected' : ''}>${App.esc ? App.esc(App.talkLabel(t)) : App.talkLabel(t)}</option>`)].join('');

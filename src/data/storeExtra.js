@@ -172,7 +172,17 @@
   App.talkFrom = (s) => (s.talkSetId ? '매장 지정' : App.brand(s.brandId).talkSetId ? '브랜드 지정' : '매장 분류 기본');
   App.talkLabel = (t) => `${t.name} (${t.type}, ${t.channel})`;
   /* 기업 일괄 청구가 결제되지 않으면 자동 차단은 하지 않고, 관리자가 기업 소속 매장 전체를 사용 중지할 수 있다 (2026-12-14 결정) */
-  App.coStopped = (s) => { const c = App.company(App.brand(s.brandId).companyId); return c && c.stopped ? c : null; };
+  /* 사용 중지는 관리자가 매장, 브랜드, 기업 단위로 건다. 가장 가까운 단위부터 본다 (2026-12-15 결정 78) */
+  App.stopOf = (s) => {
+    const b = App.brand(s.brandId); const c = b && App.company(b.companyId);
+    if (s.stopped) return { level: '매장', name: s.name, stopped: s.stopped };
+    if (b && b.stopped) return { level: '브랜드', name: b.name, stopped: b.stopped };
+    if (c && c.stopped) return { level: '기업', name: c.name, stopped: c.stopped, corp: c.billing === '기업 일괄 청구' };
+    return null;
+  };
+  App.coStopped = App.stopOf;
+  /* 사용 중지 사유를 받는 팝업. 사유를 넣어야 진행한다 */
+  App.stopAsk = (title, body) => { const f = App.ui.field({ label: '사유', forId: 'stop-reason', control: App.ui.input({ id: 'stop-reason', w: 'xl', max: 40 }) }); return App.modal({ title, body, content: f.s || f, ok: '사용 중지', danger: true, onOk: (root) => { const el = root.querySelector('#stop-reason'); const v = el.value.trim(); if (!v) { el.classList.add('is-bad'); return false; } return v; } }); };
   App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s);
   /* 정산 계좌 등록 여부: 예시 매장은 등록해 둔 것으로 보고, 가입 화면으로 들어온 매장은 사장님이 등록해야 생긴다 */
   App.settleAccDone = (s) => !s.fromSignup || !!s.settleAcc;

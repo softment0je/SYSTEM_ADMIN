@@ -613,10 +613,11 @@
       const head = ui.pageHead({
         back: { href: '#/stores', label: '매장 목록' },
         title: s.name,
-        badges: html`${ui.badge(s.bizStatus)}${s.serviceStatus !== '이용 중' ? ui.badge(s.serviceStatus) : ''}${expired ? ui.badge('계약 만료', 'warn') : ''}`,
+        badges: html`${ui.badge(s.bizStatus)}${s.serviceStatus !== '이용 중' ? ui.badge(s.serviceStatus) : ''}${expired ? ui.badge('계약 만료', 'warn') : ''}${App.stopOf(s) ? ui.badge('사용 중지') : ''}`,
         actions: html`
           ${ui.button({ label: '사장님사이트 보기', icon: 'external', variant: 'primary', action: 'ownerSite' })}
           ${ui.button({ label: '비밀번호 초기화', action: 'resetPw' })}
+          ${s.serviceStatus === '해지' ? '' : s.stopped ? ui.button({ label: '사용 중지 해제', action: 'stResume', disabled: App.me().role !== 'admin', title: App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : null }) : ui.button({ label: '사용 중지', variant: 'danger-line', action: 'stStop', disabled: App.me().role !== 'admin', title: App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : null })}
           ${ui.button({ label: '해지 접수', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? (App.failOpen(s) ? '밀린 이용료를 결제한 뒤 해지를 접수할 수 있어요' : '결제 실패 매장은 새 주문을 받지 않고 있어요. 다시 결제하면 주문을 받아요') : s.serviceStatus === '해지 예약' ? '이미 해지를 접수했어요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지를 접수해요' : '계약 종료일이 지난 매장이에요' })}`,
       });
       const summary = html`<div class="summary">${[
@@ -624,7 +625,7 @@
         ['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-'],
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const coStop = App.coStopped(s);
-      const alert = coStop ? html`<div class="alert-line">${ui.msg(`${fmt.date(coStop.stopped.at)}에 ${coStop.name} 소속 매장 전체를 사용 중지해 새 주문을 받지 않아요`, 'bad')}</div>` : s.payStatus === '결제 실패' && tab !== 'fee'
+      const alert = coStop ? html`<div class="alert-line">${ui.msg(`${fmt.date(coStop.stopped.at)}에 ${coStop.level === '매장' ? '이 매장을' : `${coStop.name} ${coStop.level} 소속 매장 전체를`} 사용 중지해 새 주문을 받지 않아요. 사유: ${coStop.stopped.reason}`, 'bad')}</div>` : s.payStatus === '결제 실패' && tab !== 'fee'
         ? html`<div class="alert-line">${App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: '링크 다시 보내기', size: 'sm', action: 'repay' })}</div>`
         : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
       /* 직접 등록 매장의 이용 계약: 계약서 발송과 완료 표시는 운영팀이 손으로 한다. 완료로 표시해야 사장님 계정이 열린다 (2026-12-15 결정 73) */
@@ -906,6 +907,25 @@
         App.addLog(s, '상태 변경', '지자체 사업 무료 기간 뒤 유료 전환을 위한 서비스 계약서를 받았어요');
         App.toast('서비스 계약서 작성 완료로 표시했어요');
         App.render();
+      },
+      /* 매장 단위 사용 중지: 관리자가 사유를 넣고 건다. 새 주문을 받지 않는다 (2026-12-15 결정 78) */
+      stStop: async () => {
+        const s = store();
+        const reason = await App.stopAsk(`${s.name} 매장을 사용 중지할까요?`, '이 매장은 새 주문을 받지 않아요');
+        if (!reason) return;
+        s.stopped = { at: App.TODAY, reason, by: App.me().name };
+        App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), stopped: s.stopped }; });
+        App.addLog(s, '상태 변경', `매장을 사용 중지했어요. 사유: ${reason}`);
+        App.toast('사용 중지했어요'); App.render();
+      },
+      stResume: async () => {
+        const s = store();
+        const ok = await App.modal({ title: `${s.name} 매장 사용 중지를 풀까요?`, body: '새 주문을 다시 받아요', ok: '해제' });
+        if (!ok) return;
+        s.stopped = null;
+        App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), stopped: null }; });
+        App.addLog(s, '상태 변경', '매장 사용 중지를 풀었어요');
+        App.toast('사용 중지를 풀었어요'); App.render();
       },
       agreeSent: () => {
         const s = store();

@@ -187,7 +187,7 @@
     else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없어요. 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
     if (s.serviceStatus === '해지 예약') out.push({ tone: 'warn', text: `${App.fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요` });
     if (s.serviceStatus === '해지') out.push({ tone: 'bad', text: '해지한 매장이에요. 새 주문을 받지 않아요' });
-    if (App.coStopped(s)) out.push({ tone: 'bad', text: '본사 이용료가 결제되지 않아 새 주문을 받지 않아요. 본사에 문의해 주세요' });
+    { const st = App.stopOf(s); if (st) out.push({ tone: 'bad', text: st.corp ? '본사 이용료가 결제되지 않아 새 주문을 받지 않아요. 본사에 문의해 주세요' : '사용이 중지되어 지금은 주문을 받을 수 없어요. 고객센터로 문의해 주세요' }); }
     if (App.contractExpired(s)) out.push({ tone: 'bad', text: '계약 기간이 끝나 지금은 주문을 받을 수 없어요. 다시 쓰려면 고객센터로 문의해 주세요' });
     return out;
   };
