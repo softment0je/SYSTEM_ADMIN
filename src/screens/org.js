@@ -126,6 +126,8 @@
     return [
       { label: '돈을 받을 매장 고르기', ok: !!up, left: '' },
       { label: '돈을 받을 매장의 결제 연동 마치기', ok: !!up && storePgDone(up.store), left: up ? html`<a href="#/stores/${up.store.code}/fee">${up.store.name} 결제 연동으로 가기</a>` : '' },
+      /* 정산 계좌는 사장님이 사장님사이트에서 등록한다. 가입 화면으로 들어온 매장은 등록 전일 수 있다 (부록 3 조건 3) */
+      { label: '돈을 받을 매장의 정산 계좌 등록하기', ok: !!up && App.settleAccDone(up.store), left: up ? `${up.store.name} 사장님이 사장님사이트 내 정보에서 등록할 수 있어요` : '' },
       { label: '그룹관 매장 모두 결제 연동 마치기', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관에 매장이 없어요' : `통합결제를 끄면 매장마다 다시 직접 받아요. 남은 매장 ${noPg.length}곳: ${few(noPg)}` },
       { label: '다른 그룹관에 함께 들어간 매장 빼기', ok: !multi.length, left: `남은 매장 ${multi.length}곳: ${few(multi)}` },
       { label: '그룹관 매장 모두 영업 끝내기', ok: !open.length, left: `영업 중에는 켜고 끌 수 없어요. 영업 중 ${open.length}곳: ${few(open)}` },

@@ -866,7 +866,7 @@
         if (!ok) return;
         s.installDate = App.TODAY;
         s.stages[6] = 'done';
-        if (s.billingType === '구독형') { s.payStatus = '무료 기간'; s.freeEnd = App.freeEndOf(s, App.TODAY); s.nextPay = s.freeEnd; }
+        if (s.billingType === '구독형') { s.payStatus = App.freeDaysOf(s).days === 0 ? '정상' : '무료 기간'; s.freeEnd = App.freeEndOf(s, App.TODAY); s.nextPay = s.freeEnd; }
         s.qrShip = s.qrShip || null;
         App.addLog(s, '상태 변경', '설치 완료로 처리했어요');
         App.toast('설치 완료로 처리했어요');
@@ -927,7 +927,7 @@
         const s = store();
         if (s.payStatus !== '결제 실패') { App.toast('이미 결제한 매장이에요'); return App.render(); }
         const failedBills = s.bills.filter((b) => b.status === '결제 실패');
-        const amt = failedBills.reduce((t, b) => t + b.amount, 0);
+        const amt = failedBills.reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
         const ok = await App.modal({ title: `${fmt.won(amt)}을 다시 결제할까요?`, body: `${App.ro(s.payMethod)} 결제를 한 번 더 요청해요. 결제되면 보낸 결제 링크는 닫히고 새 주문을 바로 다시 받아요`, ok: '결제하기' });
         if (!ok) return;
         const paid = failedBills.map((b) => ({ ...b, status: '재결제 완료', method: s.payMethod }));
@@ -959,7 +959,7 @@
         const reason = S.waive.reason.trim();
         if (!reason) { S.errors.waiveReason = '사유를 넣어 주세요'; return App.render(); }
         const failedBills = s.bills.filter((b) => b.status === '결제 실패');
-        const amt = failedBills.reduce((t, b) => t + b.amount, 0);
+        const amt = failedBills.reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
         failedBills.forEach((b) => { b.status = '면제'; });
         s.nextPay = App.addMonths(s.failedOn || App.TODAY, 1);
         s.payStatus = '정상'; s.failedOn = null; s.payLink = null;

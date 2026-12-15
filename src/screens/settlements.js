@@ -10,7 +10,7 @@
   const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
   /* ---------- 16. 정산 달력 ---------- */
-  const C = { ym: App.TODAY.slice(0, 7), inOn: true, outOn: true, hol: false, hd: { date: '', name: '' }, errors: {} };
+  const C = { ym: App.TODAY.slice(0, 7), inOn: true, outOn: true, errors: {} };
   const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
   function calendar() {
@@ -36,34 +36,10 @@
     return html`<div class="cal" role="grid" aria-label="${y}년 ${m}월 정산 달력">${WEEK.map((x, i) => html`<div class="cal-head${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}">${x}</div>`)}${cells}</div>`;
   }
 
-  function holidayBox(can) {
-    if (!C.hol) return '';
-    const e = C.errors;
-    const list = D.holidayList.slice().sort((a, b) => (a.date < b.date ? -1 : 1));
-    return ui.panel({
-      title: '공휴일 관리',
-      tip: ['공휴일은 영업일에서 제외해요', '주말은 자동으로 영업일에서 제외해요'],
-      actions: html`${can ? ui.pickBar({ id: 'hol', rows: list, rowKey: 'date', actions: [{ label: '삭제', variant: 'danger-line', action: 'holDel' }] }) : ''}${ui.button({ label: '닫기', action: 'holClose' })}`,
-      flush: true,
-      body: html`${can ? html`<div class="inline-edit" style="margin:var(--sp-16) var(--sp-24)"><div class="form-grid">
-          ${ui.formRow({ label: '날짜', forId: 'hd-date', control: ui.input({ id: 'hd-date', type: 'date', value: C.hd.date, w: 's', on: 'hd', bad: !!e.date }), error: e.date })}
-          ${ui.formRow({ label: '이름', forId: 'hd-name', control: ui.input({ id: 'hd-name', value: C.hd.name, w: 'm', max: 20, on: 'hd', bad: !!e.name }), error: e.name })}
-        </div><div class="btn-group" style="justify-content:flex-end">${ui.button({ label: '공휴일 추가', variant: 'primary', action: 'holAdd' })}</div></div>` : ''}
-        ${ui.table({
-          rows: list, rowKey: 'date', label: '공휴일', pick: can ? 'hol' : null,
-          empty: ui.empty({ text: '넣어 둔 공휴일이 없어요' }),
-          columns: [
-            { key: 'date', label: '날짜', width: 128, tnum: true, render: (h) => fmt.date(h.date) },
-            { key: 'name', label: '이름', width: 200 },
-          ],
-        })}`,
-    });
-  }
-
   App.screens.settleCal = {
     menu: 'settleCal',
     title: '정산 달력',
-    onEnter() { Object.assign(C, { hol: false, errors: {}, hd: { date: '', name: '' } }); },
+    onEnter() { Object.assign(C, { errors: {} }); },
     loading: () => html`<div class="page">${ui.pageHead({ title: '정산 달력' })}<div class="panel">${ui.loading({ rows: 6 })}</div></div>`,
     render() {
       const can = App.canEdit ? App.canEdit('settleCal') : true;
@@ -88,30 +64,6 @@
       calMove: (el, n) => { C.ym = shiftMonth(C.ym, Number(n)); App.render(); },
       calToday: () => { C.ym = App.TODAY.slice(0, 7); App.render(); },
       calShow: (el, on) => { if (el.dataset.value === 'in' || el.id === 'cal-in') C.inOn = on; else C.outOn = on; App.render(); },
-      holOpen: () => { C.hol = true; App.render(); },
-      holClose: () => { C.hol = false; C.errors = {}; App.dirty = false; App.render(); },
-      hd: (el, v) => { C.hd[el.id.slice(3)] = v; delete C.errors[el.id.slice(3)]; App.dirty = true; App.render(); },
-      holAdd: () => {
-        const e = {};
-        if (!C.hd.date) e.date = '날짜를 골라 주세요';
-        else if (D.holidayList.some((h) => h.date === C.hd.date)) e.date = '이미 넣은 날짜예요';
-        if (!C.hd.name.trim()) e.name = '이름을 넣어 주세요';
-        C.errors = e;
-        if (Object.keys(e).length) return App.render();
-        D.holidayList.push({ date: C.hd.date, name: C.hd.name.trim() });
-        App.holidays = D.holidayList.map((h) => h.date);
-        App.toast(`${App.josa(fmt.date(C.hd.date), '을', '를')} 공휴일로 등록했어요`);
-        C.hd = { date: '', name: '' }; App.dirty = false;
-        App.render();
-      },
-      holDel: async (el, d) => {
-        const ok = await App.modal({ title: '공휴일을 삭제할까요?', body: `${App.josa(fmt.date(d), '을', '를')} 영업일로 세요`, ok: '삭제', danger: true });
-        if (!ok) return;
-        D.holidayList.splice(D.holidayList.findIndex((h) => h.date === d), 1);
-        App.holidays = D.holidayList.map((h) => h.date);
-        App.toast('공휴일을 삭제했어요');
-        App.render();
-      },
     },
   };
 

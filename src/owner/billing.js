@@ -10,7 +10,7 @@
   const REASONS = ['폐업/휴업', '이용료 부담', '기능 불편', '기타(직접 입력)'];
   const B = { card: null, cancel: null, pre: null };
   const subs = (s) => s.billingType === '구독형';
-  const paidStarted = (s) => s.bills.some((b) => b.status === '결제완료' && /이용료/.test(b.item));
+  const paidStarted = (s) => s.bills.some((b) => (b.status === '결제완료' || b.status === '재결제 완료') && /이용료/.test(b.item));
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
   const corpOf = (s) => O.corp(s);
   const periodEnd = (s) => (s.nextPay ? App.addDays(s.nextPay, -1) : s.contract ? s.contract.end : App.TODAY);
@@ -21,6 +21,7 @@
     /* 기업 일괄 청구 매장: 요금제 변경과 해지는 기업 요청으로 운영팀이 처리한다 (2026-12-11 결정) */
     if (corpOf(s) && s.serviceStatus !== '해지 예약') return `해지는 ${corpOf(s).name} 담당자에게 문의할 수 있어요`;
     if (s.serviceStatus === '해지 예약') return null;
+    if (App.contractExpired(s)) return '계약 기간이 끝난 매장이에요';
     if (!s.installDate) return '설치를 마친 뒤 신청할 수 있어요';
     if (s.payStatus === '결제 실패') return '밀린 이용료를 결제하면 해지를 신청할 수 있어요';
     if (subs(s) && !paidStarted(s)) return '첫 이용료 결제가 시작되면 신청할 수 있어요';
@@ -84,7 +85,7 @@
       ], 1) : ui.kv([{ label: '이용료', value: '계약에 따라 청구해요' }], 1)}
       ${s.conv && !fail && App.TODAY <= s.conv.graceEnd && !App.lastPaid(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제돼요. 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
       ${s.gov && !fail ? html`<div class="o-line${App.govState(s).soon && !App.govState(s).ready ? ' tone-bad' : ''}">${ui.icon('alert', 16)}<span>${App.govState(s).ready ? `${fmt.date(App.addDays(s.gov.to, 1))}부터 이용료가 결제돼요` : `지자체 사업으로 ${fmt.date(s.gov.to)}까지 이용료 없이 쓰고, 계속 쓰려면 그 전에 서비스 계약서 작성 및 카드 등록을 마쳐 주세요`}</span></div>` : ''}
-      ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0))}이 있어요</span><span class="btn-group">${s.payMethod ? ui.button({ label: '카드 바꾸고 결제', size: 'sm', action: 'cd.open' }) : ''}${ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</span></div>` : ''}${form}`,
+      ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0))}이 있어요</span><span class="btn-group">${s.payMethod ? ui.button({ label: '카드 바꾸고 결제', size: 'sm', action: 'cd.open' }) : ''}${ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</span></div>` : ''}${form}`,
     });
   }
 
@@ -157,7 +158,7 @@
     const vat = Math.floor(price * 0.1);
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 청구하지 않아요' });
     if (!s.installDate) return O.hero({ lead: '이용료', big: App.freeDaysOf(s).days === 0 ? '설치한 날 첫 이용료를 내요' : `설치한 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
-    if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0)), sub: App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요` : !App.isB2C(s) ? `새 주문은 계속 받아요. ${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요'}` : `${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요. ' : ''}결제하면 새 주문을 바로 다시 받아요`, side: ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', variant: 'primary', action: 'bl.repay' }) });
+    if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0)), sub: App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요` : !App.isB2C(s) ? `새 주문은 계속 받아요. ${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요'}` : `${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요. ' : ''}결제하면 새 주문을 바로 다시 받아요`, side: ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', variant: 'primary', action: 'bl.repay' }) });
     if (s.conv && !s.conv.signedAt) return O.hero({ lead: '첫 결제는 이용 계약을 마친 날이에요', big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요. 계약 전에는 결제되지 않아요` });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     return O.hero({ lead: `다음 결제는 ${App.josa(dayName(s.nextPay), '이에요', '예요')}`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
@@ -192,7 +193,7 @@
         const s = O.store();
         /* 결제 카드가 없으면 카드 등록 칸을 연다. 등록하면서 바로 결제한다 */
         if (!s.payMethod) { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); requestAnimationFrame(() => document.querySelector('.o-form.o-gap')?.scrollIntoView({ block: 'center', behavior: 'smooth' })); return; }
-        const amt = s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
+        const amt = s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
         /* 같은 청구 건은 한 번만 결제한다 (이중 결제 방지) */
         if (!amt || s.payStatus !== '결제 실패') { App.toast('이미 결제했어요'); return App.render(); }
         const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: App.failOpen(s) ? `${App.ro(s.payMethod)} 결제해요` : `${App.ro(s.payMethod)} 결제하고 바로 새 주문을 다시 받아요`, ok: '결제하기', cancel: '닫기' });

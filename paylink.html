@@ -108,7 +108,7 @@
       return shell(`<div class="done-mark">${CHECK}</div><h1>이미 결제했어요</h1><p class="lead">${esc(s.name)}의 밀린 이용료가 없어요. 이 링크로는 더 결제되지 않아요</p>
         <dl class="sum"><dt>결제 카드</dt><dd>${esc(hasCard(s) ? s.payMethod : '-')}</dd><dt>다음 결제일</dt><dd>${s.nextPay ? fmt.date(s.nextPay) : '-'}</dd></dl>`, ownerBtn());
     }
-    const amt = failedBills(s).reduce((t, b) => t + b.amount, 0);
+    const amt = failedBills(s).reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
     const card = hasCard(s);
     const lead = card ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요. 다음 결제부터 이 카드로 결제돼요';
     const after = App.failOpen(s) ? '' : '<p class="note">결제하면 새 주문을 바로 다시 받아요</p>';
@@ -141,7 +141,7 @@
       S.wait = null; S.err = '카드사에서 결제를 승인하지 않았어요'; return render();
     }
     const bills = failedBills(s);
-    const amt = bills.reduce((t, b) => t + b.amount, 0);
+    const amt = bills.reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
     const next = App.addMonths(s.failedOn || App.TODAY, 1);
     App.syncPatch(code, (p) => {
       Object.assign(p.fields, { payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });

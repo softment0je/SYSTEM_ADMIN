@@ -31,7 +31,7 @@
     { id: 'pl4', name: '브랜드 연동형', price: 24500, from: '2025-06-01', pending: null },
   ];
   D.plans = PLANS;
-  const METHODS = ['법인카드 ****4821', '개인카드 ****1093', '개인카드 ****7710', '법인카드 ****3358', '계좌 자동이체 ****2210'];
+  const METHODS = ['법인카드 ****4821', '개인카드 ****1093', '개인카드 ****7710', '법인카드 ****3358', '개인카드 ****2210'];
 
   function makeStore(name, b, i) {
     const [, addr] = BR[(i * 7 + b.id.charCodeAt(1)) % BR.length];
@@ -80,7 +80,8 @@
       code: '', name, signName: b.id === 'b0' || cls === '행사용' ? name : brandName, bizNo: bizNo(),
       brandId: b.id, groupIds: [], cls, billingType, opForm, payTiming, stages, installDate, bizStatus, churned, payStatus,
       plan: billingType === '구독형' ? { ...weighted([[PLANS[0], 45], [PLANS[1], 25], [PLANS[2], 15], [PLANS[3], 15]]) } : null,
-      payMethod: billingType === '구독형' ? pick(METHODS) : null,
+      /* 이용료 결제수단 등록 단계를 마친 매장만 카드가 있다 */
+      payMethod: billingType === '구독형' ? [pick(METHODS)].map((m) => (stages[4] === 'done' ? m : '결제수단 등록 전'))[0] : null,
       tier, policyId: null, overrides: {}, feePending: null,
       salesAttr: agency ? { type: 'agency', id: agency.id } : attr === 'brand' ? { type: 'brand', id: b.id } : { type: 'direct' },
       manageOrg: agency && r() < 0.5 ? agency.name : '서비스운영팀',

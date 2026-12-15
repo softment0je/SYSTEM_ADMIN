@@ -67,6 +67,7 @@
         { id: 'L' + logSeq++, kind: '보낸 메시지', at: `${App.addDays(s.installDate, 1)} 11:00`, text: '이용료 카드 등록 안내 알림톡을 보냈어요', by: '자동 발송' },
         ...(reg ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: `${App.addDays(s.installDate, 2)} 15:20`, text: '사장님이 이용료 카드를 등록했어요', by: s.owner }] : []),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));
+      s.firstOrderAt = s.stages[7] === 'done' ? s.installDate : null; s.outcalls = [];
       return;
     }
     if (s.gov) {
@@ -78,6 +79,7 @@
         { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.gov.project} 매장으로 등록했어요. 무료 기간 ${s.gov.from} ~ ${s.gov.to} (사유: 지자체 사업)`, by: '정하늘' },
         ...(s.payTiming === '주문할 때 결제' ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: '2026-12-05 14:10', text: '사장님 요청으로 주문할 때 결제(선불)로 바꾸고 주문할 때 결제 신청(PG 계약)을 시작했어요', by: '정하늘' }] : []),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));
+      s.firstOrderAt = s.stages[7] === 'done' ? s.installDate : null; s.outcalls = [];
       return;
     }
     const created = s.installDate ? App.addDays(s.installDate, -int(10, 40)) : App.addDays(App.TODAY, -int(3, 40));
@@ -172,6 +174,10 @@
   /* 기업 일괄 청구가 결제되지 않으면 자동 차단은 하지 않고, 관리자가 기업 소속 매장 전체를 사용 중지할 수 있다 (2026-12-14 결정) */
   App.coStopped = (s) => { const c = App.company(App.brand(s.brandId).companyId); return c && c.stopped ? c : null; };
   App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s);
+  /* 정산 계좌 등록 여부: 예시 매장은 등록해 둔 것으로 보고, 가입 화면으로 들어온 매장은 사장님이 등록해야 생긴다 */
+  App.settleAccDone = (s) => !s.fromSignup || !!s.settleAcc;
+  /* 예시 주문을 만들 수 있는 매장: 계약 만료 매장은 새 주문을 받지 않고(결정 30), 선불 신청을 마치기 전에는 선불 주문을 받지 않는다(결정 24) */
+  App.takesOrders = (s) => s.stages[7] === 'done' && !s.churned && !!s.payTiming && s.payStatus !== '결제 실패' && !App.contractExpired(s) && !(s.payTiming === '주문할 때 결제' && s.stages[5] === 'wait');
   /* 결제 안내 경로: B2C 알림톡, B2B 이메일 */
   App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : '이메일');
   /* 결제 링크는 결제 실패 즉시 자동으로 한 번 보낸다. 운영팀은 다시 보내기만 한다 */

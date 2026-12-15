@@ -207,7 +207,7 @@
   }
   function noSettle() {
     const s = O.store();
-    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문 시 결제 이용 시 정산 내역이 표시돼요. 현재는 손님이 매장에서 직접 계산하는 방식을 사용 중이에요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
+    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산 내역을 볼 수 있어요. 지금은 손님이 매장에서 직접 계산하고 있어요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
     if (!s.installDate) return notInstalled();
     return null;
   }
@@ -357,6 +357,7 @@
         }
         O.st.settleAccLog.unshift({ id: 'AL' + Date.now(), at: App.nowStamp(), from: prev ? `${prev.bank} ****${prev.last4}` : null, to: `${next.bank} ****${next.last4}`, by: `${O.store().owner} 사장님` });
         O.st.settleAcc = next; O.save();
+        O.set({ settleAcc: `${next.bank} ****${next.last4}` });
         O.log('상태 변경', `사장님이 정산 계좌를 ${prev ? '바꿨어요' : '등록했어요'} (${next.bank} ****${next.last4})`);
         A.open = false; App.dirty = false; App.toast(prev ? '정산 계좌를 바꿨어요' : '정산 계좌를 등록했어요'); App.render();
       },

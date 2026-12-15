@@ -21,7 +21,8 @@
     전체: () => true,
     '결제 실패': (s) => s.payStatus === '결제 실패',
     '설치 미완료': (s) => !s.installDate,
-    미주문: (s) => !!s.installDate && s.stages[7] === 'wait',
+    /* 미주문 매장 화면과 같은 기준: 설치했고 첫 주문이 아직 없는 매장 */
+    미주문: (s) => !!s.installDate && s.serviceStatus !== '해지' && s.stages[7] !== 'na' && !s.firstOrderAt,
     '계약 만료': (s) => App.contractExpired(s),
     /* 대시보드 결제 할 일에서 들어올 때만 칩 줄에 붙는다 */
     ...App.payTodo,
@@ -88,7 +89,7 @@
         const info = App.stageInfo(s.stages);
         if (f.stage === 'all-done' ? info.now !== -1 : info.nowName !== f.stage) return false;
       }
-      if (f.tid && (f.tid === '있음') !== !!(s.pgKeys && s.pgKeys.kiccTid)) return false;
+      if (f.tid && (f.tid === '있음') !== !!((App.pgOf(s) || {}).kiccTid)) return false;
       if (f.pay && (f.pay === '해당 없음' ? s.payStatus !== '-' : s.payStatus !== f.pay)) return false;
       if (f.installFrom && (!s.installDate || s.installDate < f.installFrom)) return false;
       if (f.installTo && (!s.installDate || s.installDate > f.installTo)) return false;

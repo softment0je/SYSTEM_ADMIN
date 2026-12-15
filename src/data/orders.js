@@ -6,7 +6,7 @@
   const int = (a, b) => a + Math.floor(r() * (b - a + 1));
   const pad = (n) => String(n).padStart(2, '0');
 
-  const active = D.stores.filter((s) => s.stages[7] === 'done' && !s.churned && s.payTiming && s.payStatus !== '결제 실패').slice(0, 45);
+  const active = D.stores.filter((s) => App.takesOrders(s)).slice(0, 45);
   D.orders = [];
   for (let day = 13; day >= 0; day--) {
     const date = App.addDays(App.TODAY, -day);

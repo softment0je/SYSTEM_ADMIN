@@ -12,7 +12,7 @@
     const info = [
       { sub: `가입일 ${fmt.date(s.createdAt)}` },
       { sub: st.bizDoc ? '사업자등록증을 올렸어요' : '사업자등록증을 올리면 QR카드를 보내 드려요', link: st.bizDoc ? null : { label: '올리기', href: '#/store' } },
-      { sub: s.payTiming === '주문할 때 결제' ? '주문할 때 결제 및 나중에 결제' : 'QR오더 나중에 결제' },
+      { sub: s.payTiming === '주문할 때 결제' ? '주문할 때 결제 및 나중에 결제' : '나중에 결제' },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${App.josa(s.payMethod, '을', '를')} 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
       { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '손님이 주문할 때 결제할 수 있어요' : '신청을 확인하고 있어요', link: s.stages[5] === 'na' ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },

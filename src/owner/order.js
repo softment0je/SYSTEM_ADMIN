@@ -21,12 +21,12 @@
     return s.take ? ['테이블 QR', '포장 QR'] : ['테이블 QR'];
   };
   const storeKind = (setup) => O.qrKinds(setup).find((k) => k !== '테이블 QR') || null;
-  const opFormOf = (s) => (s.mode === 'menu' ? '비주문형' : s.mode === 'pickup' ? '픽업' : '먹고가기');
+  const opFormOf = (s) => (s.mode === 'menu' ? '비주문형' : s.mode === 'pickup' ? (s.take && !s.eat ? '포장하기' : '픽업') : '먹고가기');
 
   function lockLine(lock) {
     if (!lock) return '';
     const s = O.store();
-    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason} (지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건)</span>${s.bizStatus !== '일시중지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
+    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason} (지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건)</span>${s.bizStatus !== '일시중지' && s.installDate && s.serviceStatus !== '해지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
   }
   const radioCard = ({ name, value, checked, label, sub, disabled, tip, action }) => html`<label class="o-radio${checked ? ' is-on' : ''}${disabled ? ' is-disabled' : ''}"><input ${attrs({ type: 'radio', name, value, checked: !!checked, disabled: !!disabled, 'data-change': action })}><span class="o-radio-mark"></span><span class="o-radio-text"><b>${label}${tip ? ui.tip(tip) : ''}</b>${sub ? html`<span>${sub}</span>` : ''}</span></label>`;
 
@@ -206,7 +206,7 @@
           <div class="o-q"><h3>손님 부르기</h3>${setup.eat ? callSel('callEat', '먹고가기 주문') : ''}${setup.take ? callSel('callTake', '포장 주문') : ''}</div>
           <div class="o-q"><h3>받지 못한 주문 자동취소</h3><p class="o-help">주문접수앱이 ${cancelMin}분 안에 주문을 받지 못하면 자동으로 취소돼요</p></div>`,
       });
-      const right = !types.length ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2>${ui.tip('알림톡 발송 기준과 문구는 개발팀 확인 뒤 정해요', 'left')}</div></header><div class="block-body">
+      const right = !types.length ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2></div></header><div class="block-body">
         ${types.length > 1 ? ui.tabs(types.map((t) => ({ key: t, label: t, action: 'fl.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
         <div class="o-flow">${flowSteps(d, tab).map((x, i) => html`<div class="o-flow-row"><span class="o-flow-no tnum">${i + 1}</span><div><b>${x.n}</b><span>${x.btn}</span></div><div class="o-flow-talk">${x.talk ? html`${ui.badge('알림톡', 'brand')}<span>${x.talk}</span>` : html`<span class="muted">알림톡 없음</span>`}</div></div>`)}</div>
         ${flowSteps(d, tab).some((x) => x.talk) ? html`<p class="o-help">알림톡이 나가면 손님 주문 화면에서 휴대폰번호가 필수예요</p>` : ''}
@@ -245,7 +245,7 @@
       const row = (k, label) => html`<div class="o-toggle-row"><span>${label}</span>${ui.toggle({ checked: c[k], action: 'sc.t', value: k, label, disabled: k !== 'on' && !c.on })}</div>`;
       return O.page({
         title: '직원 호출',
-        tip: O.st.setup.mode === 'pickup' ? '주문하고 직접 받는 매장에서 직원 호출을 어떻게 쓸지는 정하는 중이에요' : '손님 주문 화면에 직원 호출 버튼이 보여요',
+        tip: O.st.setup.mode === 'pickup' ? '주문하고 직접 받는 매장의 직원 호출은 준비 중이에요' : '손님 주문 화면에 직원 호출 버튼이 보여요',
         body: html`<div class="two-col o-even">${ui.panel({ title: '호출 설정', body: html`${row('on', '직원 호출 기능 사용하기')}${row('voice', '호출하면 소리로 알리기')}${row('print', '호출하면 주문서 출력하기')}` })}
           ${ui.panel({ title: '호출 항목', body: html`<div class="o-tags">${c.items.map((x, i) => html`<span class="o-tag">${x}<button type="button" data-action="sc.del" data-value="${i}" aria-label="${x} 삭제">${ui.icon('close', 12)}</button></span>`)}</div>
             <div class="o-inline">${ui.input({ id: 'sc-item', value: C.item, w: 'm', max: 10, on: 'sc.item', enter: 'sc.add', label: '호출 항목', disabled: !c.on || c.items.length >= 8 })}${ui.button({ label: '항목 추가', icon: 'plus', size: 'sm', action: 'sc.add', disabled: !c.on || !C.item.trim() || c.items.length >= 8 })}</div>${c.items.length >= 8 ? html`<p class="o-help">호출 항목은 8개까지 둘 수 있어요</p>` : ''}` })}</div>`,
@@ -297,7 +297,7 @@
           title: '적용 중인 값',
           tip: '바꾸려면 고객센터로 문의할 수 있어요',
           body: ui.kv([
-            { label: '결제 PG사', value: s.pgKeys ? App.pgSummary(s.pgKeys) : '주문할 때 결제 신청 전' },
+            { label: '결제 대행사', value: s.pgKeys ? App.pgSummary(s.pgKeys) : '주문할 때 결제 신청 전' },
             { label: '주문 받는 거리', value: c.distance },
             { label: '손님 위치 확인', value: onOff(c.locCheck) },
             { label: '외국어 손님 영문 문자', value: onOff(c.enSms) },

@@ -56,7 +56,7 @@
   const LIVE = { timer: null, n: 0 };
   const pad = (n) => String(n).padStart(2, '0');
   function addMockOrders() {
-    const pool = D.stores.filter((s) => s.stages[7] === 'done' && !s.churned && s.payTiming && s.payStatus !== '결제 실패');
+    const pool = D.stores.filter((s) => App.takesOrders(s));
     const k = Math.floor(Math.random() * 3);
     /* 목 데이터의 오늘은 정해 둔 날짜라 실제 시계 대신 오늘 마지막 주문 바로 뒤 시각을 쓴다 */
     const last = D.orders.find((o) => o.at.slice(0, 10) === App.TODAY);

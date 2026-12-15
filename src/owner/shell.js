@@ -29,6 +29,8 @@
   App.actions['o.biz'] = async (el, v) => {
     const s = O.store();
     if (v === s.bizStatus) return;
+    /* 설치 전이거나 해지한 매장은 영업 상태를 바꾸지 않는다. 상단 스위치가 꺼지는 조건과 같다 */
+    if (!s.installDate || s.serviceStatus === '해지') return;
     if (v !== '영업중') {
       const ok = await App.modal({ title: v === '일시중지' ? '주문을 잠시 멈출까요?' : '오늘 영업을 마칠까요?', body: v === '일시중지' ? '손님 화면에 잠시 주문을 받지 않는다고 보여요. 진행 중 주문은 그대로 처리해요' : '손님 화면에 오늘 영업을 마쳤다고 보여요. 다음 개점 때까지 새 주문을 받지 않아요', ok: v === '일시중지' ? '잠시 멈추기' : '영업 마치기', cancel: '닫기' });
       if (!ok) return;
@@ -54,7 +56,7 @@
       <div class="topbar-right">
         ${ui.button({ label: '고객센터 문의', icon: 'help', variant: 'ghost', action: 'o.cs' })}
         ${ui.popover({ key: 'me', align: 'right', trigger: html`<button ${attrs({ type: 'button', class: 'user-btn', 'data-action': 'app.popover', 'data-value': 'me', 'aria-label': '내 계정' })}><span class="avatar">${(s.owner || '사').slice(0, 1)}</span><span><span class="user-name">${s.owner} 사장님</span><br><span class="user-org">${s.loginId || '아이디 없음'}</span></span></button>`,
-          body: html`<a class="menu-item" href="#/me">내 정보</a><a class="menu-item" href="${App.adminHref()}" target="_blank" rel="noopener">관리자사이트에서 이 매장 보기</a><button type="button" class="menu-item" data-action="o.logout">로그아웃</button>` })}
+          body: html`<a class="menu-item" href="#/me">내 정보</a><button type="button" class="menu-item" data-action="o.logout">로그아웃</button>` })}
       </div>
     </header>`;
   }
@@ -92,7 +94,7 @@
     ];
     if (localStorage.getItem('qro.reviewFold') === '1') return html`<div class="review is-folded">${ui.button({ title: '검토용 운영팀 처리 펼치기', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '0' })}</div>`;
     return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '운영팀 처리 흉내', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),
-      body: html`<p class="popover-title">관리자사이트에서 운영팀이 하는 처리</p>${items.map(([a, l, dis]) => html`<button ${attrs({ type: 'button', class: 'menu-item', 'data-action': a, disabled: dis })}>${l}</button>`)}<button type="button" class="menu-item" data-action="o.rvReset">처음 가입한 상태로 되돌리기</button>` })}${ui.button({ title: '접기', icon: 'chevronDown', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '1' })}</div>`;
+      body: html`<p class="popover-title">관리자사이트에서 운영팀이 하는 처리</p>${items.map(([a, l, dis]) => html`<button ${attrs({ type: 'button', class: 'menu-item', 'data-action': a, disabled: dis })}>${l}</button>`)}<a class="menu-item" href="${App.adminHref()}" target="_blank" rel="noopener">관리자사이트에서 이 매장 보기</a><button type="button" class="menu-item" data-action="o.rvReset">처음 가입한 상태로 되돌리기</button>` })}${ui.button({ title: '접기', icon: 'chevronDown', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '1' })}</div>`;
   }
   /* 검토용 막대는 접어 둘 수 있고, 접은 상태는 이 브라우저에 기억한다 */
   App.actions['o.rvFold'] = (el, v) => { localStorage.setItem('qro.reviewFold', v); App.state.popover = null; App.render(); };
