@@ -95,19 +95,21 @@
       s.contract = { start, end: App.addDays(start, len), reason: pick(CONTRACT_REASON[s.billingType]), approver: pick(STAFF), prepaid: s.billingType === '단기 계약' ? pick([150000, 300000, 450000]) : null };
     }
 
-    /* 구독형 결제 일정: 설치일부터 1개월 무료, 그 뒤 매월 같은 날 결제 */
+    /* 구독형 결제 일정: 첫 결제일의 날짜(기준일)에 매달 결제. 첫 결제일이 말일로 당겨졌으면 당기기 전 날짜가 기준일 (2026-12-15 결정) */
     const bills = [];
     if (s.billingType === '구독형' && s.installDate) {
       const closedAt = s.churned ? App.addDays(s.installDate, Math.max(40, int(40, App.diffDays(s.installDate, App.TODAY)))) : null;
       const noFree = App.freeDaysOf(s).days === 0;
       if (noFree && s.payStatus === '무료 기간') s.payStatus = '정상';
-      let k = noFree ? 0 : 1;
-      let d = App.addMonths(s.installDate, k);
+      const fd = App.freeDaysOf(s).days;
+      const base = fd == null || fd === 0 ? s.installDate : App.addDays(s.installDate, fd);
+      let k = fd == null ? 1 : 0;
+      let d = App.addMonths(base, k);
       s.freeEnd = App.freeEndOf(s, s.installDate);
       while (d <= App.TODAY && (!closedAt || d <= closedAt)) {
         bills.push({ date: d, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제완료' });
         k += 1;
-        d = App.addMonths(s.installDate, k);
+        d = App.addMonths(base, k);
       }
       s.nextPay = closedAt ? null : d;
       if (s.payStatus === '결제 실패' && bills.length) {
