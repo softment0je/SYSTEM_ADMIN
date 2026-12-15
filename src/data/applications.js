@@ -7,7 +7,7 @@
   const weighted = (pairs) => { let x = r() * pairs.reduce((s, p) => s + p[1], 0); for (const [v, w] of pairs) { x -= w; if (x < 0) return v; } return pairs[0][0]; };
 
   D.appRoutes = ['홈페이지 가입', '사장님사이트 신청', '대리점 가입 신청', '비즈사이트 매장 생성 요청'];
-  D.appStatuses = ['작성 중', '승인 대기', '서류 보완', '계약 대기', '상담 필요'];
+  D.appStatuses = ['작성 중', '승인 대기', '서류 보완', '상담 필요'];
   const NAMES = ['한솥밥상', '빵굽는언덕', '오롯커피', '담솥', '연희동국시', '바삭치킨', '모퉁이분식', '포근카페', '정갈한식', '청춘우동', '골목초밥', '해들김밥', '달달디저트', '산들식당', '마당쌈밥', '두레국밥', '봄내음베이커리', '숯불한판', '노을카페', '온새미로', '참맛순두부', '정원파스타'];
   const CONSULT = [
     { name: '2027 청춘야시장 봄', who: '행사 주최사예요', org: '2027 청춘야시장 봄', period: '2027-03-20 ~ 2027-05-31', count: 24, memo: '부스마다 메뉴가 달라 부스별로 주문을 나눠 받고 싶어요' },
@@ -27,18 +27,18 @@
 
   NAMES.forEach((name, i) => {
     const route = weighted([['홈페이지 가입', 4], ['사장님사이트 신청', 3], ['대리점 가입 신청', 3], ['비즈사이트 매장 생성 요청', 2]]);
-    const status = weighted([['작성 중', 3], ['승인 대기', 5], ['서류 보완', 3], ['계약 대기', 3]]);
+    /* 가입 때는 전자결제 계약을 하지 않아 '계약 대기' 상태가 없다. 선불을 원해도 승인 대기로 들어온다 (2026-12-15 결정 75). 난수 순서를 지키려고 뽑은 뒤 바꾼다 */
+    const raw = weighted([['작성 중', 3], ['승인 대기', 5], ['서류 보완', 3], ['계약 대기', 3]]);
+    const status = raw === '계약 대기' ? '승인 대기' : raw;
     const brand = route === '비즈사이트 매장 생성 요청' ? pick(D.brands.filter((b) => b.defaultClass === '매장용' && b.id !== 'b0')) : r() < 0.7 ? App.brand('b0') : pick(D.brands.filter((b) => b.defaultClass === '매장용'));
     const agency = route === '대리점 가입 신청' ? pick(D.agencies) : null;
     const opForm = weighted([['먹고가기', 7], ['포장하기', 2], ['픽업', 1]]);
     const payTiming = opForm === '먹고가기' ? weighted([['나중에 결제', 5], ['주문할 때 결제', 5]]) : '주문할 때 결제';
     const stages = Array(8).fill('wait');
     stages[0] = 'done';
-    const prog = status === '작성 중' ? 1 : status === '서류 보완' ? 1 : status === '계약 대기' ? 5 : int(2, 5);
+    const prog = status === '작성 중' ? 1 : status === '서류 보완' ? 1 : raw === '계약 대기' ? 5 : int(2, 5);
     for (let k = 0; k < prog; k++) stages[k] = 'done';
-    if (status === '계약 대기') stages[5] = 'wait';
-    if (status === '승인 대기' && payTiming === '주문할 때 결제') { stages[5] = 'done'; }
-    const contract = status === '계약 대기' ? '진행 중' : status === '승인 대기' && payTiming === '주문할 때 결제' ? '완료' : stages[5] === 'done' ? '완료' : '미요청';
+    const contract = '미요청';
     const docs = DOCS.map((d, k) => {
       let st = '제출';
       if (status === '작성 중' && k >= 2) st = '미제출';

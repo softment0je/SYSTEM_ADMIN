@@ -10,7 +10,7 @@
   /* ---------- 목록 ---------- */
   const EMPTY_F = { name: '', bizNo: '', route: '', brand: '', from: '', to: '', status: '' };
   const L = { f: { ...EMPTY_F }, d: { ...EMPTY_F }, open: true, chip: '전체', page: 1, showHidden: false };
-  const CHIPS = ['전체', '작성 중', '승인 대기', '서류 보완', '계약 대기', '상담 필요', '반려'];
+  const CHIPS = ['전체', '작성 중', '승인 대기', '서류 보완', '상담 필요', '반려'];
   const activeCount = () => Object.keys(EMPTY_F).filter((k) => L.f[k] !== '').length;
 
   function filtered() {
@@ -242,9 +242,10 @@
   function approvePanel(a) {
     if (a.status === '반려') return rejectedBody(a);
     const info = App.stageInfo(a.stages);
-    /* 승인 조건: 사장님이 신청을 마쳤고(작성 중 아님), 주문할 때 결제 매장은 신청까지 끝남. 서류는 경고만 (2026-12-08 결정) */
+    /* 승인 조건: 사장님이 신청을 마침(작성 중 아님). 서류는 경고만 (2026-12-08 결정). 선불을 원해도 후불로 먼저 승인하고 선불은 승인 뒤 따로 신청받는다 (2026-12-15 결정 75) */
     const drafting = a.status === '작성 중';
-    const blocked = drafting || (a.payTiming === '주문할 때 결제' && a.contract !== '완료');
+    const blocked = drafting;
+    const wantPre = a.payTiming === '주문할 때 결제';
     const missing = a.docs.filter((x) => x.status !== '제출');
     const closed = a.status === '반려';
     const fix = S.fix ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>보완 요청</h3><div class="btn-group">${ui.button({ label: '취소', action: 'fixCancel' })}${ui.button({ label: '보완 요청 보내기', variant: 'primary', action: 'fixSend' })}</div></div>
@@ -255,15 +256,14 @@
     const reject = rejectBox();
     return ui.panel({
       title: '3. 승인',
-      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '선불 결제 매장은 신청까지 끝나야 승인할 수 있어요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
+      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '선불을 원하는 매장도 먼저 승인해요. 선불 결제 신청은 승인 뒤 사장님사이트에서 따로 받아요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
       actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length, why: !a.docs.length ? '받은 서류가 있어야 보완을 요청할 수 있어요' : null })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않으셨어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
-        ${!closed && !drafting && blocked ? ui.msg('선불 결제 매장이라 신청이 끝나야 승인할 수 있어요', 'warn') : ''}
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니니 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
-          { label: '선불 결제 신청', value: ui.badge(a.contract) },
+          { label: '결제 시점', value: !wantPre ? '후불' : a.opForm === '먹고가기' ? '후불로 시작 (선불 희망)' : '선불 (승인 뒤 선불 결제 신청 필요)' },
           { label: '지금 할 일', value: info.nowName ? html`${info.nowName} <span class="muted tnum">전체 ${info.total}단계 중 ${info.done}단계 마침</span>` : '모두 마침' },
         ], 3)}
         <div class="inline-edit"><div class="inline-edit-head"><h3>동의 이력</h3></div>${a.consents.map((c) => html`<div class="consent-row"><span>${c.name}</span><span class="tnum ${c.at ? '' : 'muted'}">${c.at ? fmt.dt(c.at) : '미동의'}</span></div>`)}</div>
@@ -527,9 +527,11 @@
         if (!ok) return;
         const plan = D.plans.find((p) => p.name === d.plan);
         const [attrType, attrId] = d.salesAttr.split(':');
+        /* 먹고가기 매장이 선불을 원해도 후불로 시작한다. 포장하기 및 픽업은 선불만 되므로 선불 결제 신청 단계를 대기로 둔다 (2026-12-15 결정 75) */
+        const preLater = a.payTiming === '주문할 때 결제' && a.opForm === '먹고가기';
         const s = {
           code, name: a.storeName, signName: a.storeName, bizNo: a.bizNo, subBizNo: a.subBizNo || '', brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
-          opForm: a.opForm, payTiming: a.payTiming, stages: a.stages.map((x, i) => (i === 4 ? (d.billingType !== '구독형' ? 'na' : 'wait') : x)),
+          opForm: a.opForm, payTiming: preLater ? '나중에 결제' : a.payTiming, stages: a.stages.map((x, i) => (i === 4 ? (d.billingType !== '구독형' ? 'na' : 'wait') : i === 5 ? (preLater || a.payTiming !== '주문할 때 결제' ? 'na' : 'wait') : x)),
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? '결제수단 등록 전' : null,
           tier: d.tier, policyId: null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
@@ -539,6 +541,7 @@
         };
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
+        if (preLater) App.addLog(s, '상태 변경', '선불을 원한 매장이라 후불로 먼저 승인했어요. 선불은 사장님사이트에서 선불 결제 신청을 받아 진행해요');
         /* 대리점 신청과 브랜드 요청은 승인할 때 사장님 계정을 만든다. 직접 등록과 같은 규칙 (2026-12-14 결정) */
         if (s.pwTemp) App.addLog(s, '보낸 메시지', `사장님 계정 ${App.josa(s.loginId, "을", "를")} 만들고 접속 안내 알림톡을 보냈어요`);
         if (a.fromSignup) App.saveSignupStore(a.id, s);
