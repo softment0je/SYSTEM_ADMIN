@@ -54,11 +54,12 @@
   App.STAGES = ['가입', '매장 정보 및 사업자 확인', '서비스 선택', '메뉴 등록 및 주문 화면 검수', '이용료 결제수단 등록', '선불 결제 신청', 'QR카드 제작/설치', '첫 주문 확인'];
   /* 보여 주는 순서: 가입 화면에서 카드를 메뉴보다 먼저 등록하므로 이용료 결제수단 등록(4)을 메뉴 등록(3) 앞에 둔다 (2026-12-11)
      stages 배열의 자리(데이터 의미)는 그대로 두고 보여 주는 순서와 번호만 바꾼다 */
-  App.STAGE_ORDER = [0, 1, 2, 4, 3, 5, 6, 7];
+  /* 서비스 선택(2)은 가입 화면에서 고르는 것이 없어져 단계에서 뺀다. 가입하면 QR오더 후불로 시작 (2026-12-15 결정) */
+  App.STAGE_ORDER = [0, 1, 4, 3, 5, 6, 7];
   App.stageNo = (i) => App.STAGE_ORDER.indexOf(i) + 1;
   App.stageList = (stages) => App.STAGE_ORDER.map((i, k) => ({ i, no: k + 1, v: stages[i], name: App.STAGES[i] }));
   App.stageInfo = (stages) => {
-    const applicable = stages.filter((s) => s !== 'na');
+    const applicable = App.STAGE_ORDER.map((i) => stages[i]).filter((s) => s !== 'na');
     const done = applicable.filter((s) => s === 'done').length;
     const now = App.STAGE_ORDER.find((i) => stages[i] === 'wait');
     const n = now === undefined ? -1 : now;

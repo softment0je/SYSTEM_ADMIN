@@ -44,8 +44,9 @@
       : weighted([['먹고가기', 70], ['포장하기', 14], ['픽업', 10], ['비주문형', 6]]);
     const payTiming = opForm === '비주문형' ? null : opForm === '먹고가기' ? weighted([['나중에 결제', 6], ['주문할 때 결제', 4]]) : '주문할 때 결제';
 
-    /* 운영 단계 8개: done 완료, wait 아직, na 해당 없음 */
+    /* 운영 단계: done 완료, wait 아직, na 해당 없음. 자리 2(서비스 선택)는 단계에서 뺐다 (2026-12-15) */
     const stages = Array(8).fill('wait');
+    stages[2] = 'na';
     if (billingType !== '구독형') stages[4] = 'na';
     if (opForm === '비주문형') { stages[5] = 'na'; stages[7] = 'na'; }
     const applicable = stages.map((s, k) => k).filter((k) => stages[k] !== 'na');
