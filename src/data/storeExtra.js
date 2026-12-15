@@ -154,6 +154,8 @@
   App.convGrace = (s) => !!s.conv && !!s.conv.signedAt && App.TODAY <= s.conv.graceEnd;
   /* 결제 실패 즉시 차단은 B2C(브랜드 QR오더) 매장만. B2B는 막지 않는다 (2026-12-14 결정) */
   App.isB2C = (s) => s.brandId === 'b0';
+  /* 기업 일괄 청구 매장이면 그 기업. 매장 화면에는 카드, 결제일, 매장별 청구 이력을 보여 주지 않고 기업명만 보여 준다 (2026-12-15 결정 80) */
+  App.corpBill = (s) => { const b = App.brand(s.brandId); const c = b && App.company(b.companyId); return c && c.billing === '기업 일괄 청구' ? c : null; };
   /* 알림톡 세트: 유형(매장용, 행사용, 체험용)마다 여러 세트를 두고, 세트마다 카카오톡 채널과 문구가 다르다
      매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 매장 분류의 기본 세트 순으로 따른다. 체험용은 지정해야만 쓴다 (2026-12-14 결정) */
   App.TALK_TYPES = ['매장용', '행사용', '체험용'];
