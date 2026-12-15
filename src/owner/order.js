@@ -400,7 +400,7 @@
           { key: 'at', label: '신청일', width: 112, tnum: true, render: (x) => fmt.date(x.at) },
           { key: 'qty', label: '장수', width: 80, num: true, render: (x) => x.qty + '장' },
           { key: 'amount', label: '금액', width: 112, num: true, render: (x) => fmt.won(x.amount) },
-          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, x.status === '신청 취소' ? 'neutral' : 'warn') },
+          { key: 'status', label: '상태', width: 112, render: (x) => ui.badge(x.status, x.status === '신청 취소' ? 'neutral' : x.status === '승인' ? 'ok' : x.status === '반려' ? 'bad' : 'warn') },
           /* 승인 전(결제 전)은 사장님이 직접 취소한다. 승인 뒤 제작 전은 운영팀이 결제를 취소한다 (2026-12-15 결정) */
           { key: 'act', label: '', width: 112, render: (x) => (x.status === '승인 대기' ? ui.button({ label: '신청 취소', size: 'sm', variant: 'ghost', action: 'qr.cancel', value: st.qrReq.indexOf(x) }) : '') },
         ],

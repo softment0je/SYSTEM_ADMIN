@@ -86,6 +86,51 @@
 
   /* ---------- 9. 배송 관리 ---------- */
   const N = { on: false, d: null, errors: {}, warn: null };
+  /* QR카드 추가 제작 신청: 사장님이 신청하면 배송 관리에서 승인하거나 반려한다. 승인하면 등록한 카드로 결제하고 배송 건을 만든다 (2026-12-15 결정 83) */
+  if (!D.qrReqDemo) {
+    const ds = D.stores.find((s) => s.installDate && s.serviceStatus === '이용 중' && s.billingType === '구독형' && s.payStatus === '정상' && s.payMethod && s.payMethod !== '결제수단 등록 전' && !App.corpBill(s));
+    D.qrReqDemo = ds ? [{ code: ds.code, at: App.addDays(App.TODAY, -1), qty: 9, amount: 18000, status: '승인 대기' }] : [];
+  }
+  const OKEY = 'qro.owner.';
+  const R = { rows: [] };
+  const reqRows = () => {
+    const rows = D.qrReqDemo.filter((x) => x.status === '승인 대기').map((x) => ({ ...x, ref: x }));
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || k.indexOf(OKEY) !== 0 || !App.storeBy(k.slice(OKEY.length))) continue;
+      let st = null;
+      try { st = JSON.parse(localStorage.getItem(k)); } catch (e) { st = null; }
+      ((st && st.qrReq) || []).forEach((x, idx) => { if (x.status === '승인 대기') rows.push({ ...x, code: k.slice(OKEY.length), key: k, idx }); });
+    }
+    return rows.sort((a, b) => (a.at < b.at ? -1 : 1));
+  };
+  const reqSet = (r, status) => {
+    if (r.ref) { r.ref.status = status; return; }
+    const st = JSON.parse(localStorage.getItem(r.key));
+    st.qrReq[r.idx].status = status;
+    localStorage.setItem(r.key, JSON.stringify(st));
+  };
+  function reqPanel() {
+    R.rows = reqRows();
+    if (!R.rows.length) return '';
+    const can = App.canEdit('deliveries');
+    return ui.panel({
+      title: `추가 제작 신청 ${R.rows.length}건`,
+      tip: ['사장님이 사장님사이트에서 신청한 QR카드 추가 제작이에요', '승인하면 등록한 카드로 결제하고 배송준비 건을 만들어요', '반려하면 결제하지 않아요'],
+      body: html`<div class="table-scroll">${ui.table({
+        label: '추가 제작 신청', rows: R.rows,
+        columns: [
+          { key: 'at', label: '신청일', width: 104, tnum: true, render: (x) => fmt.date(x.at) },
+          { key: 'code', label: '매장식별코드', width: 112, tnum: true },
+          { key: 'name', label: '매장명', width: 160, render: (x) => html`<a class="cell-link" href="#/stores/${x.code}/stages">${storeName(x.code)}</a>` },
+          { key: 'qty', label: '장수', width: 64, num: true, render: (x) => x.qty + '장' },
+          { key: 'amount', label: '금액 (VAT 별도)', width: 128, num: true, render: (x) => fmt.won(x.amount) },
+          { key: 'method', label: '결제수단', width: 184, render: (x) => App.storeBy(x.code).payMethod || '결제수단 등록 전' },
+          { key: 'act', label: '', width: 128, render: (x) => html`<div class="btn-group">${ui.button({ label: '승인', size: 'sm', variant: 'primary', action: 'reqOk', value: R.rows.indexOf(x), disabled: !can })}${ui.button({ label: '반려', size: 'sm', variant: 'danger-line', action: 'reqNo', value: R.rows.indexOf(x), disabled: !can })}</div>` },
+        ],
+      })}</div>`,
+    });
+  }
   const inProgress = (code) => D.deliveries.find((x) => x.store === code && x.status !== '배송완료');
   App.screens.deliveries = App.listScreen({
     id: 'dl', menu: 'deliveries', title: '배송 관리', rowKey: 'id',
@@ -95,7 +140,7 @@
     headActions: () => ui.button({ label: '배송 등록', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: N.on }),
     chips: { items: ['전체', '배송준비', '배송중', '배송완료'], test: (x, c) => c === '전체' || x.status === c },
     above: () => {
-      if (!N.on) return '';
+      if (!N.on) return reqPanel();
       const d = N.d;
       const e = N.errors;
       return ui.panel({
@@ -131,6 +176,33 @@
     ],
     rowActions: () => [{ label: '삭제', action: 'del', disabled: (x) => x.status !== '배송준비', why: (x) => (x.status !== '배송준비' ? '배송준비 상태만 지울 수 있어요' : null) }],
     actions: {
+      reqOk: async (el, v) => {
+        const r = R.rows[Number(v)];
+        const s = r && App.storeBy(r.code);
+        if (!s) return;
+        if (!s.payMethod || s.payMethod === '결제수단 등록 전') { App.toast('결제수단을 등록한 매장만 승인할 수 있어요', 'bad'); return; }
+        if (s.serviceStatus === '해지') { App.toast('해지한 매장은 승인할 수 없어요', 'bad'); return; }
+        const total = r.amount + Math.floor(r.amount * 0.1);
+        const ok = await App.modal({ title: `${s.name} QR카드 ${r.qty}장 신청을 승인할까요?`, body: `${App.ro(s.payMethod)} ${fmt.won(total)}(VAT 포함)을 결제하고 배송준비 건을 만들어요`, ok: '승인' });
+        if (!ok) return;
+        reqSet(r, '승인');
+        const b = { id: App.nextBillId(), date: App.TODAY, service: 'QR오더', item: `QR카드 추가 제작 ${r.qty}장`, amount: r.amount, method: s.payMethod, status: '결제완료' };
+        s.bills.unshift(b);
+        App.syncPatch(s.code, (p) => { p.bills.push(b); });
+        D.deliveries.unshift({ id: App.nextDeliveryId(), store: s.code, courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 3), address: s.address, status: '배송준비', createdAt: App.TODAY });
+        App.addLog(s, '상태 변경', `QR카드 ${r.qty}장 추가 제작 신청을 승인하고 ${fmt.won(total)}을 결제했어요. 배송준비 건을 만들었어요`);
+        App.toast('승인하고 배송준비 건을 만들었어요'); App.render();
+      },
+      reqNo: async (el, v) => {
+        const r = R.rows[Number(v)];
+        const s = r && App.storeBy(r.code);
+        if (!s) return;
+        const reason = await App.modal({ title: `${s.name} QR카드 ${r.qty}장 신청을 반려할까요?`, body: '결제하지 않고 신청을 닫아요', content: (() => { const f = ui.field({ label: '사유', forId: 'rq-reason', control: ui.input({ id: 'rq-reason', w: 'xl', max: 40 }) }); return f.s || f; })(), ok: '반려', danger: true, onOk: (root) => { const i = root.querySelector('#rq-reason'); const val = i.value.trim(); if (!val) { i.classList.add('is-bad'); return false; } return val; } });
+        if (!reason) return;
+        reqSet(r, '반려');
+        App.addLog(s, '상태 변경', `QR카드 ${r.qty}장 추가 제작 신청을 반려했어요. 사유: ${reason}`);
+        App.toast('신청을 반려했어요'); App.render();
+      },
       newOpen: () => { Object.assign(N, { on: true, errors: {}, warn: null, d: { store: '', courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 1), address: '', status: '배송준비' } }); App.render(); },
       newCancel: () => { N.on = false; App.dirty = false; App.render(); },
       newF: (el, v) => {
