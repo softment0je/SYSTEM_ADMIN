@@ -67,18 +67,24 @@
     const free = s.payStatus === '무료 기간';
     const fail = s.payStatus === '결제 실패';
     const corp = corpOf(s);
-    if (corp && subs(s)) return ui.panel({ title: '결제', body: ui.kv([
-      { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
-      { label: '이용료 내는 곳', value: corp.name },
-      /* 기업 일괄 청구는 카드 정기결제 대상이 아니다. 세금계산서와 입금 확인으로 처리 (2026-12-15 결정) */
-      { label: '결제 방식', value: '기업이 세금계산서로 한꺼번에 내요' },
-    ], 1) });
     const c = B.card;
+    const cardNow = corp ? s.qrCard : s.payMethod;
     const form = !c ? '' : html`<div class="o-form o-gap">
       <div class="o-radios is-row">${['개인카드', '법인카드'].map((k) => html`<label class="o-radio${c.kind === k ? ' is-on' : ''}"><input type="radio" name="cardKind" value="${k}" ${c.kind === k ? 'checked' : ''} data-change="cd.kind"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${k}</b></span></label>`)}</div>
       ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣어요. QR오더에는 카드 뒤 4자리만 남아요</p>`}
-      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail ? (s.payMethod ? '바꾸고 결제' : '등록하고 결제') : s.payMethod ? '카드 바꾸기' : '카드 등록', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
+      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail && !corp ? (s.payMethod ? '바꾸고 결제' : '등록하고 결제') : cardNow ? '카드 바꾸기' : '카드 등록', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
     </div>`;
+    /* 기업 일괄 청구는 카드 정기결제 대상이 아니다. 세금계산서와 입금 확인으로 처리 (2026-12-15 결정)
+       QR카드 추가 제작 비용은 매장이 내므로 추가 제작용 카드만 따로 등록한다 (2026-12-15 결정 84) */
+    if (corp && subs(s)) return ui.panel({
+      title: '결제', actions: c ? '' : ui.button({ label: s.qrCard ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.qrCard ? 'secondary' : 'primary', action: 'cd.open' }),
+      body: html`${ui.kv([
+        { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
+        { label: '이용료 내는 곳', value: corp.name },
+        { label: '결제 방식', value: '기업이 세금계산서로 한꺼번에 내요' },
+        { label: 'QR카드 추가 제작 결제 카드', value: s.qrCard || '등록 전', tip: ['QR카드 추가 제작 비용은 매장에서 내요', '이 카드로 이용료가 결제되지는 않아요'] },
+      ], 1)}${form}`,
+    });
     return ui.panel({
       title: '결제', actions: subs(s) && !c && !fail ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
       body: html`${subs(s) ? ui.kv([
@@ -216,6 +222,13 @@
           const d = String(1000 + Math.floor(Math.random() * 9000));
           const s = O.store();
           const m = `${c.kind} ****${d.slice(-4)}`;
+          if (corpOf(s)) {
+            const hadQ = !!s.qrCard;
+            O.set({ qrCard: m });
+            O.log('상태 변경', `사장님이 QR카드 추가 제작 결제 카드를 ${App.ro(m)} ${hadQ ? '바꿨어요' : '등록했어요'}`);
+            B.card = null; App.toast(hadQ ? '결제 카드를 바꿨어요' : '결제 카드를 등록했어요'); App.render();
+            return;
+          }
           const fail = s.payStatus === '결제 실패';
           const had = !!s.payMethod;
           const stages = s.stages.slice(); if (stages[4] === 'wait') stages[4] = 'done';

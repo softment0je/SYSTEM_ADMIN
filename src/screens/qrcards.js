@@ -125,7 +125,7 @@
           { key: 'name', label: '매장명', width: 160, render: (x) => html`<a class="cell-link" href="#/stores/${x.code}/stages">${storeName(x.code)}</a>` },
           { key: 'qty', label: '장수', width: 64, num: true, render: (x) => x.qty + '장' },
           { key: 'amount', label: '금액 (VAT 별도)', width: 128, num: true, render: (x) => fmt.won(x.amount) },
-          { key: 'method', label: '결제수단', width: 184, render: (x) => App.storeBy(x.code).payMethod || '결제수단 등록 전' },
+          { key: 'method', label: '결제수단', width: 184, render: (x) => App.extraCard(App.storeBy(x.code)) || '결제수단 등록 전' },
           { key: 'act', label: '', width: 128, render: (x) => html`<div class="btn-group">${ui.button({ label: '승인', size: 'sm', variant: 'primary', action: 'reqOk', value: R.rows.indexOf(x), disabled: !can })}${ui.button({ label: '반려', size: 'sm', variant: 'danger-line', action: 'reqNo', value: R.rows.indexOf(x), disabled: !can })}</div>` },
         ],
       })}</div>`,
@@ -180,13 +180,14 @@
         const r = R.rows[Number(v)];
         const s = r && App.storeBy(r.code);
         if (!s) return;
-        if (!s.payMethod || s.payMethod === '결제수단 등록 전') { App.toast('결제수단을 등록한 매장만 승인할 수 있어요', 'bad'); return; }
+        const card = App.extraCard(s);
+        if (!card) { App.toast('결제수단을 등록한 매장만 승인할 수 있어요', 'bad'); return; }
         if (s.serviceStatus === '해지') { App.toast('해지한 매장은 승인할 수 없어요', 'bad'); return; }
         const total = r.amount + Math.floor(r.amount * 0.1);
-        const ok = await App.modal({ title: `${s.name} QR카드 ${r.qty}장 신청을 승인할까요?`, body: `${App.ro(s.payMethod)} ${fmt.won(total)}(VAT 포함)을 결제하고 배송준비 건을 만들어요`, ok: '승인' });
+        const ok = await App.modal({ title: `${s.name} QR카드 ${r.qty}장 신청을 승인할까요?`, body: `${App.ro(card)} ${fmt.won(total)}(VAT 포함)을 결제하고 배송준비 건을 만들어요`, ok: '승인' });
         if (!ok) return;
         reqSet(r, '승인');
-        const b = { id: App.nextBillId(), date: App.TODAY, service: 'QR오더', item: `QR카드 추가 제작 ${r.qty}장`, amount: r.amount, method: s.payMethod, status: '결제완료' };
+        const b = { id: App.nextBillId(), date: App.TODAY, service: 'QR오더', item: `QR카드 추가 제작 ${r.qty}장`, amount: r.amount, method: card, status: '결제완료' };
         s.bills.unshift(b);
         App.syncPatch(s.code, (p) => { p.bills.push(b); });
         D.deliveries.unshift({ id: App.nextDeliveryId(), store: s.code, courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 3), address: s.address, status: '배송준비', createdAt: App.TODAY });

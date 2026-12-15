@@ -499,6 +499,7 @@
           { label: '요금제', value: !s.plan ? '정하기 전' : `${s.plan.name} 월 ${fmt.won(s.plan.price)}`, num: true },
           { label: '청구 방식', value: `${corpB.name} 일괄 청구` },
           { label: '이용료 청구', value: App.stopOf(s) ? '사용 중지 동안 청구하지 않아요' : '기업 청구에 포함' },
+          { label: 'QR카드 추가 제작 결제 카드', value: s.qrCard || '등록 전' },
         ], 3),
       }) : null;
       parts.push(corpP || ui.panel({
@@ -544,8 +545,10 @@
 
   /* ---------- 청구 이력 ---------- */
   function billingTab(s, ctx) {
-    if (App.corpBill(s)) return html`<div class="panel state-panel">${ui.empty({ text: `${App.corpBill(s).name} 일괄 청구 매장이라 매장별 청구 이력이 없어요. 청구는 기업 단위로 해요` })}</div>`;
-    const rows = App.viewRows(ctx, s.bills);
+    if (App.corpBill(s) && !s.bills.some((b) => /QR카드/.test(b.item))) return html`<div class="panel state-panel">${ui.empty({ text: `${App.corpBill(s).name} 일괄 청구 매장이라 이용료는 기업 단위로 청구해요. QR카드 추가 제작 결제만 여기에 보여요` })}</div>`;
+    /* 일괄 청구 매장은 이용료를 기업 단위로 청구하므로 매장에는 QR카드 추가 제작 결제만 남는다 (2026-12-15 결정 84) */
+    const own = App.corpBill(s) ? s.bills.filter((b) => /QR카드/.test(b.item)) : s.bills;
+    const rows = App.viewRows(ctx, own);
     return html`<div class="table-card" style="flex:none">${html`<div class="table-scroll" data-keep-scroll="bills">${ui.table({
       rows, label: '청구 이력',
       empty: ui.empty({ text: s.conv ? (s.conv.signedAt ? `아직 청구한 내역이 없어요. ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : '아직 청구한 내역이 없어요. 이용 계약을 마친 날 첫 청구가 생겨요') : s.gov ? `아직 청구한 내역이 없어요. 지자체 사업 무료 기간이 끝난 ${fmt.date(App.addDays(s.gov.to, 1))}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없어요. 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
@@ -559,7 +562,7 @@
         { key: 'tries', label: '결제 시도', width: 128, render: (b) => (b.tries ? html`<span title="마지막 시도 ${fmt.date(b.date)} ${b.triedAt}">${b.tries}회 실패 <span class="sub">${b.failReason}</span></span>` : '') },
         { key: 'act', label: '', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '링크 다시 보내기', size: 'sm', action: 'repay' }) : '') },
       ],
-    })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.cumBilled(s))}</b></div></div></div>`;
+    })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.corpBill(s) ? rows.filter((b) => b.status !== '결제 실패' && b.status !== '면제').reduce((t, b) => t + b.amount, 0) : App.cumBilled(s))}</b></div></div></div>`;
   }
 
   /* ---------- 매장 이력: 지우지 않는다 ---------- */

@@ -391,9 +391,9 @@
       });
       const usedFree = Math.min(18, cards.length);
       const amount = Q.qty * 2000;
-      const req = html`<div class="plan-form"><div class="plan-form-head"><h3>QR카드 추가 제작 신청</h3>${ui.button({ label: '신청하기', variant: 'primary', action: 'qr.req', disabled: !s.installDate || !s.payMethod })}</div>
+      const req = html`<div class="plan-form"><div class="plan-form-head"><h3>QR카드 추가 제작 신청</h3>${ui.button({ label: '신청하기', variant: 'primary', action: 'qr.req', disabled: !s.installDate || !App.extraCard(s) })}</div>
         <div class="inline-fields">${ui.field({ label: '장수', forId: 'qr-qty', control: ui.select({ id: 'qr-qty', value: Q.qty, options: [9, 18, 27, 36].map((n) => ({ value: n, label: n + '장' })), w: 's', on: 'qr.qty' }) })}${ui.field({ label: '금액', control: html`<b class="o-amount tnum">${fmt.won(amount)}</b>` })}</div>
-        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제돼요. 확인 전에는 신청을 취소할 수 있어요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p></div>`;
+        <p class="o-help">처음 18장은 무료예요(지금 ${usedFree}장 받음). 추가는 9장 단위로 장당 2,000원이고, 신청을 확인하면 등록한 카드로 결제돼요. 확인 전에는 신청을 취소할 수 있어요${s.installDate ? '' : '. 설치를 마친 뒤 신청할 수 있어요'}</p>${s.installDate && !App.extraCard(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${O.corp(s) ? 'QR카드 추가 제작 비용은 매장에서 내요. 결제 카드를 등록하시면 신청할 수 있어요' : '결제 카드를 등록하시면 신청할 수 있어요'}</span>${ui.button({ label: '카드 등록', size: 'sm', href: '#/billing' })}</div>` : ''}</div>`;
       const reqTable = ui.table({
         label: '추가 제작 신청',
         columns: [
@@ -436,7 +436,7 @@
       },
       'qr.qty': (el, v) => { Q.qty = Number(v); App.render(); },
       'qr.req': async () => {
-        const ok = await App.modal({ title: `QR카드 ${Q.qty}장을 신청할까요?`, body: `신청을 확인하면 ${App.ro(O.store().payMethod)} ${fmt.won(Q.qty * 2000)}을 결제하고 만들어 보내 드려요`, ok: '신청하기', cancel: '닫기' });
+        const ok = await App.modal({ title: `QR카드 ${Q.qty}장을 신청할까요?`, body: `신청을 확인하면 ${App.ro(App.extraCard(O.store()))} ${fmt.won(Q.qty * 2000)}을 결제하고 만들어 보내 드려요`, ok: '신청하기', cancel: '닫기' });
         if (!ok) return;
         O.st.qrReq.unshift({ at: App.TODAY, qty: Q.qty, amount: Q.qty * 2000, status: '승인 대기' }); O.save();
         O.log('상태 변경', `사장님이 QR카드 ${Q.qty}장 추가 제작을 신청했어요`);
