@@ -121,7 +121,7 @@
         { label: '관리 소속', value: s.manageOrg }, { label: '영업 귀속', value: App.attrName(s) },
         { label: '매장 분류', value: s.cls }, { label: '알림톡 세트', value: html`${App.talkSetOf(s).name}<div class="sub">${App.talkSetOf(s).channel}, ${App.talkFrom(s)}</div>` }, { label: '과금 유형', value: s.billingType },
         { label: '운영 형태', value: opText }, { label: '그룹관', value: s.groupIds.map((g) => App.group(g).name).join(', ') || '-' },
-        { label: '주문 처리 단계', value: flowText }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
+        { label: '주문 처리 단계', value: s.opForm === '비주문형' || s.pos === '사용' ? flowText : html`${flowText}<a class="msg-link" href="owner.html?code=${s.code}#/store/flow" target="_blank" rel="noopener">설정 화면 열기</a>` }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
       ], 4);
     }
 

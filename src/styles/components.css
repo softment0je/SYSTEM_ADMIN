@@ -437,4 +437,4 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .modal:has(.modal-content .table) { width: 760px; text-align: left; }
 
 /* 안내 줄 끝의 화면 보기 링크 */
-.inline-msg .msg-link { margin-left: 8px; color: var(--brand-600); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.inline-msg .msg-link, .kv .msg-link { margin-left: 8px; color: var(--brand-600); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
