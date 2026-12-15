@@ -276,7 +276,7 @@
         lead: '남겨 주신 연락처로 담당자가 연락드려요',
         body: field('consult', 'name', k === 'store' ? '사장님 이름' : '담당자 이름', { max: 20 }) + field('consult', 'phone', '연락처', { mode: 'numeric', max: 13 })
           + field('consult', 'org', ORG[k])
-          + (k === 'store' ? field('consult', 'period', '주로 장사하는 지역')
+          + (k === 'store' ? field('consult', 'period', '주로 운영하는 지역')
             : k === 'brand' ? field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 }) + area('consult', 'memo', '전달할 내용', { optional: true })
             : field('consult', 'period', '운영 예정 기간') + field('consult', 'count', '예상 매장 수', { mode: 'numeric', max: 4 }) + area('consult', 'memo', '전달할 내용', { optional: true })),
         ok: true,
