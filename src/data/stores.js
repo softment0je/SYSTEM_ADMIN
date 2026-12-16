@@ -107,7 +107,8 @@
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   list.forEach((s, i) => { s.code = 'QR' + (10001 + i); });
 
-  /* 전환 매장 (결정 51): 캐치/당근에서 옮겨 온 매장 및 남산203. 2027-01-01 첫 결제, 무료 기간 없음, 2027-01-31까지 결제 유예.
+  /* 전환 매장 (결정 51): 캐치/당근에서 옮겨 온 매장 및 남산203. 2026-12-31까지 무료 기간(사유: 전환), 2027-01-01 첫 결제, 2027-01-31까지 결제 유예.
+     이용료 상태는 '무료 기간'으로 보여 준다 (2026-12-16 A4)
      기존 목 데이터가 바뀌지 않게 난수를 쓰지 않고 따로 만든다 */
   const CONV = [
     ['캐치', '파스타공방 신사점', 2, '먹고가기', '나중에 결제', '법인카드 ****5102', '서울 강남구 도산대로 112 1층'],
@@ -125,7 +126,7 @@
       code: 'QR' + (10001 + list.length), name, signName: name, bizNo: `${214 + i * 3}-${81 + i}-${String(40213 + i * 1117).slice(0, 5)}`,
       brandId: 'b0', groupIds: [], cls: '매장용', billingType: '구독형', opForm, payTiming,
       stages: ['done', 'done', 'done', 'done', method ? 'done' : 'wait', 'done', 'done', 'done'],
-      installDate: '2026-12-0' + (1 + (i % 5)), bizStatus: '영업중', churned: false, payStatus: '첫 결제 전',
+      installDate: '2026-12-0' + (1 + (i % 5)), bizStatus: '영업중', churned: false, payStatus: '무료 기간',
       plan: { ...PLANS[planIx] }, payMethod: method || '결제수단 등록 전',
       /* signedAt: 모두싸인 이용 계약을 마친 날. 계약 전이면 카드가 있어도 결제하지 않고 계약한 날 첫 결제 (2026-12-11 결정) */
       conv: { from, label: from === '남산203' ? '신규 계약' : `${from} 전환`, firstPay: '2027-01-01', graceEnd: '2027-01-31', signedAt: [1, 4, 6].includes(i) ? null : App.addDays('2026-11-27', i) },
