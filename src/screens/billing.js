@@ -201,7 +201,7 @@
     });
     return ui.panel({
       title: '대리점별 수수료 구조',
-      tip: ['대리점이 모집한 매장의 국내카드 수수료예요. 기본 정책, KICC, 일반 구간 기준이에요', '매장 수수료 = PG사 원가 + 소프트페이 매출 + 이 대리점 + 상위 대리점', '하위 모집 지급률은 아래 대리점이나 딜러가 모집한 매장에서 이 대리점이 더 받는 비율이에요', '지급률은 대리점 관리에서 고쳐요'],
+      tip: ['국내카드, 기본 정책, KICC 일반 구간 기준이에요', '하위 모집은 아래 대리점 매장에서 더 받는 비율이에요'],
       flush: true,
       body: ui.table({
         rows, rowKey: 'key', label: '대리점별 수수료 구조',
@@ -267,7 +267,7 @@
     const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24)">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
     return ui.panel({
       title: d && d.isNew ? '새 정책 소프트페이 매출' : `${p.name} 소프트페이 매출`,
-      tip: ['정책에는 PG사별, 결제수단별 소프트페이 매출을 정해요', '받는 PG사는 매장 결제 연동에서 정하고, 1차 원가는 그 PG사 원가표에서 따라와요', 'PG사마다 값을 미리 정해 두면 매장의 PG사를 바꿔도 수수료가 이어져요', '매장 수수료 예시 = 1차 원가(일반 구간) + 소프트페이 매출. 대리점이나 브랜드가 모집한 매장은 영업 지급 수수료가 더해져요'],
+      tip: ['PG사마다 결제수단별 소프트페이 매출을 정해요', '매장 PG사를 바꿔도 수수료가 이어져요'],
       actions: d ? html`${ui.button({ label: '취소', action: 'peCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'peSave' })}` : html`${ui.button({ label: '복사해서 새 정책', icon: 'plus', action: 'peNew', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}${ui.button({ label: '수정', action: 'peOpen', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}`,
       flush: true,
       body: html`${pend}${head}${pgTabs}<div class="table-scroll" style="max-height:none">${table}</div>`,
@@ -322,7 +322,7 @@
     });
     return ui.panel({
       title: 'PG사 원가표',
-      tip: ['PG사와 맺은 계약의 1차 원가예요. 이 표가 원가의 기준이에요', '비어 있는 결제수단은 그 PG사에서 받을 수 없어요', '미계약 항목도 정책에 고를 수 있지만 정책 및 매장 화면에 미계약으로 보여요'],
+      tip: ['PG사 계약 1차 원가예요. 이 표가 원가의 기준이에요', '비어 있는 결제수단은 그 PG사에서 받을 수 없어요'],
       actions: d ? html`${ui.button({ label: '취소', action: 'ceCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'ceSave' })}` : html`${ui.pickBar({ id: 'cost', rows: costRows(), actions: [{ label: '수정', action: 'ceOpen', disabled: () => !can || busy, why: () => (can ? null : ADMIN_TIP) }] })}${ui.select({ id: 'c-pg', value: F.cPg || '', w: 's', on: 'cePg', placeholder: '모든 PG사', options: D.pgs, label: 'PG사로 거르기' })}${ui.button({ label: '원가 추가', icon: 'plus', action: 'ceNew', disabled: !can || busy, title: can ? null : ADMIN_TIP })}`,
       flush: true,
       body: html`${d ? costEditBox() : ''}<div class="table-scroll" style="max-height:480px">${table}</div>${F.history.length ? html`<div style="padding:var(--sp-12) var(--sp-24)">${F.history.map((h) => html`<p class="sub">${h}</p>`)}</div>` : ''}`,
@@ -366,7 +366,7 @@
     const rows = App.viewRows(ctx, policyTargets(F.pol));
     return ui.panel({
       title: `${App.josa(p.name, '을', '를')} 쓰는 대상`,
-      tip: ['이 정책을 건 브랜드, 매장이에요', '둘 다 걸리면 브랜드 정책을 따르고, 아무것도 없으면 기본 정책을 따라요', '대리점에는 정책을 걸지 않아요. 대리점 몫은 대리점 지급률로 더해요', '특정 매장만 다르게 받으려면 매장 상세에서 결제수단 행을 따로 정해요'],
+      tip: ['둘 다 걸리면 브랜드 정책, 없으면 기본 정책을 따라요', '대리점에는 정책을 걸지 않아요'],
       actions: ui.button({ label: '정책 적용', icon: 'plus', action: 'asOpen', disabled: !can || !!F.assign || !!F.pEdit || !!F.cEdit, why: can ? '수정 중인 내용을 먼저 저장하거나 취소해 주세요' : ADMIN_TIP }),
       flush: true,
       body: html`${assignBox()}${F.pol === 'p0' ? html`<div class="flush-msg">${ui.msg('대리점, 브랜드, 매장 어디에도 정책을 걸지 않은 매장은 모두 기본 정책을 따르고, 아래는 그중 일부 값을 따로 정한 매장이에요', 'info')}</div>` : ''}${ui.table({
@@ -410,7 +410,7 @@
     const [y, m] = (F.payMonth || '').split('-');
     return ui.panel({
       title: '영업 지급 수수료',
-      tip: ['매장을 모집한 대리점이나 영업 귀속 브랜드에 내주는 비용이에요. 소프트먼트 몫이 아니에요', '지급률은 대리점 관리, 브랜드 상세에서 정해요', '결제일자 기준 지급률로 셈하고, 지난 결제분에는 소급하지 않아요'],
+      tip: ['대리점이나 브랜드에 내주는 비용이에요. 소프트먼트 몫이 아니에요', '지난 결제분에는 소급하지 않아요'],
       actions: ui.select({ id: 'po-month', value: F.payMonth, w: 's', on: 'payMonth', options: months.map((x) => ({ value: x, label: `${x.slice(0, 4)}년 ${Number(x.slice(5))}월` })), label: '결제 월' }),
       flush: true,
       body: html`<div class="flush-msg">${ui.msg(`${y}년 ${Number(m)}월 결제분 지급액 = 지급 대상 매장의 결제 금액 × 지급률. 매장마다 셈해서 대상별로 더해요`, 'info')}</div>
@@ -425,7 +425,7 @@
         columns: [
           { key: 'kind', label: '구분', width: 72 },
           { key: 'name', label: '지급 대상', width: 176 },
-          { key: 'role', label: '지급 기준', width: 104, tip: ['직접 모집: 이 대리점이 모집한 매장', '하위 모집: 아래 대리점이나 딜러가 모집한 매장', '브랜드 귀속: 영업 귀속이 이 브랜드인 매장'] },
+          { key: 'role', label: '지급 기준', width: 104, tip: ['직접 모집: 이 대리점이 모집한 매장', '하위 모집: 아래 대리점이 모집한 매장'] },
           { key: 'rate', label: '지급률', width: 80, num: true, render: (r) => fmt.pct(r.rate) },
           { key: 'n', label: '대상 매장 수', width: 112, num: true, render: (r) => html`<button type="button" class="cell-link" data-action="payStores" data-value="${r.key}">${Object.keys(r.stores).length}곳</button>` },
           { key: 'amount', label: '대상 결제 금액', width: 144, num: true, render: (r) => fmt.won(r.amount) },
@@ -450,12 +450,12 @@
       if (ctx.query.pol && App.policy(ctx.query.pol) && F.polQ !== ctx.query.pol && !F.pEdit) { F.pol = ctx.query.pol; F.polQ = ctx.query.pol; }
       const up = F.upload;
       return html`<div class="page">
-        ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = PG사 원가 + 소프트페이 매출 + 영업 지급 수수료', '대리점 몫은 정책이 아니라 대리점 지급률로 더해요. 대리점별 구조는 영업 지급 수수료 탭에 있어요', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
+        ${ui.pageHead({ title: '수수료 설정', tip: ['매장 수수료 = PG사 원가 + 소프트페이 매출 + 영업 지급 수수료', '대리점 몫은 정책이 아니라 지급률로 더해요'] })}
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
             title: '정책 목록',
-            tip: ['정책을 누르면 오른쪽에 그 정책의 결제수단별 수수료가 나와요', '오른쪽 숫자는 이 정책을 적용한 매장 수예요', '브랜드, 매장에 정책을 걸어요. 대리점에는 걸지 않아요', '둘 다 걸리면 브랜드 정책을 따르고, 아무것도 없으면 기본 정책을 따라요', '브랜드에 건 정책은 소속 매장에 그대로 따라가요'],
+            tip: ['정책을 누르면 오른쪽에 결제수단별 수수료가 나와요', '숫자는 이 정책을 적용한 매장 수예요'],
             body: policyList(),
             flush: true,
           })}
@@ -464,7 +464,7 @@
           ${tab === 'payout' ? html`${agencyStructPanel()}${payoutPanel()}` : ''}
           ${tab === 'tier' ? ui.panel({
             title: '구간 파일 대조',
-            tip: ['반기마다 들어오는 구간 파일을 올리면 사업자등록번호로 자동 대조해요', '구간을 찾지 못한 매장만 확인 목록으로 따로 보여요', '구간을 확인하지 못한 새 매장은 일반으로 두고, 나중에 우대 구간으로 확인되면 차액을 환급해요'],
+            tip: ['구간 파일을 올리면 사업자등록번호로 자동 대조해요', '못 찾은 매장만 확인 목록에 보여요'],
             /* 구간 지정은 고른 뒤 저장해야 반영한다. 고른 게 있으면 저장 및 취소 버튼이 나온다 (2026-12-11) */
             actions: Object.keys(F.tierDraft).length
               ? html`${ui.button({ label: '취소', action: 'tierCancel' })}${ui.button({ label: `저장 (${Object.keys(F.tierDraft).length}곳)`, variant: 'primary', action: 'tierSave', disabled: !can, why: ADMIN_TIP })}`

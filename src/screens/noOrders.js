@@ -21,7 +21,7 @@
 
   App.screens.noOrders = App.listScreen({
     id: 'no', menu: 'noOrders', title: '미주문 매장', rowKey: 'code',
-    tip: ['설치일 포함 7일 또는 30일이 지났는데 아직 첫 주문이 없는 매장이에요', '설치 7일 이내는 아직 기간이 지나지 않아 확인을 기다리는 매장이에요', '아웃콜 기록은 매장 이력에도 연락 기록으로 남아요'],
+    tip: ['설치 뒤 7일 또는 30일이 지나도 첫 주문이 없는 매장이에요', '아웃콜 기록은 매장 이력에도 남아요'],
     rows: () => D.stores.filter((s) => App.noOrder.d7(s) || App.noOrder.wait(s)).sort((a, b) => (a.installDate < b.installDate ? 1 : -1)),
     emptyText: '이 조건의 미주문 매장이 없어요',
     chips: { items: CHIPS, test: (s, c) => test[c](s) },

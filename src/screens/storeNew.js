@@ -169,7 +169,7 @@
         ${ui.pageHead({
           back: { href: '#/stores', label: '매장 목록' },
           title: '매장 등록',
-          tip: ['가입 신청 없이 매장을 바로 만들어요', '등록하는 순간 매장식별코드를 발급해요', '사장님 계정은 이용 계약을 마친 뒤에 열려요'],
+          tip: ['가입 신청 없이 매장을 바로 만들어요', '사장님 계정은 이용 계약을 마친 뒤에 열려요'],
           actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: S.mode === 'many' ? '한 번에 등록' : '등록', variant: 'primary', action: S.mode === 'many' ? 'smSave' : 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
         })}
         ${S.from ? '' : ui.tabs([{ key: 'one', label: '한 매장씩', action: 'snMode' }, { key: 'many', label: '여러 매장 한 번에', action: 'snMode' }], S.mode)}

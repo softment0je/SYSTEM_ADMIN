@@ -310,7 +310,7 @@
     const cell = (k) => (r) => (bad(r, k) ? html`<span class="cell-diff">${r[k]}</span>` : r[k]);
     return ui.panel({
       title: '매장 설정 일치 확인',
-      tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다른 매장은 줄 전체에 색을 칠하고, 다른 값은 빨간 글씨로 보여요', '설정이 달라도 그룹관 QR은 그대로 쓸 수 있어요. 이 패널은 안내만 해요'],
+      tip: ['다른 값을 쓰는 매장 줄에 색을 칠해요', '설정이 달라도 그룹관 QR은 그대로 쓸 수 있어요'],
       /* 설정이 달라도 그룹관 QR을 막지 않고 항상 보여 준다. 불일치는 안내만 한다 (2026-12-16 결정) */
       flush: true,
       body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라 손님이 매장마다 다른 방식으로 주문해요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
@@ -627,7 +627,7 @@
       title: `${b.name} 무료 기간 일수`,
       actions: html`${ui.button({ label: '취소', action: 'bfdCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bfdSave' })}`,
       body: html`<div class="inline-fields">
-        ${ui.field({ label: '일수', tip: ['이 브랜드 소속 매장의 기본 무료 기간이에요', '비우면 기본값 1개월을 따라요', '이미 설치한 매장의 무료 기간은 바뀌지 않아요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
+        ${ui.field({ label: '일수', tip: ['비우면 기본값 1개월을 따라요', '이미 설치한 매장은 바뀌지 않아요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
         ${ui.field({ label: '사유', forId: 'bf-reason', control: ui.input({ id: 'bf-reason', value: d.reason, w: 'l', max: 100, on: 'bfdF', bad: !!e.reason }), error: e.reason })}
       </div>`,
     });
@@ -695,7 +695,7 @@
 
   App.screens.brands = App.listScreen({
     id: 'br', menu: 'brands', title: '브랜드 목록', rowKey: 'id', rowHref: (b) => `#/stores?brand=${b.id}`,
-    tip: ['기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 함께 만들어요', '한 기업 아래에 브랜드를 여러 개 둘 때는 소속 기업을 따로 고를 수 있어요', '행을 누르면 이 브랜드 매장만 매장 목록에서 봐요'],
+    tip: ['기업을 정하지 않으면 브랜드명으로 기업을 함께 만들어요', '행을 누르면 이 브랜드 매장만 봐요'],
     rows: () => D.brands,
     emptyText: '등록한 브랜드가 없어요',
     headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
@@ -1002,7 +1002,7 @@
         actions: html`${ui.button({ label: '취소', action: 'rtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'rtSave' })}`,
         body: html`<div class="inline-fields">
           ${ui.field({ label: '값', control: ui.segmented({ items: [{ value: '등급 기본값', label: '등급 기본값' }, { value: '개별값', label: '개별값' }], value: d.custom ? '개별값' : '등급 기본값', action: 'rtCustom', label: '지급률 값' }) })}
-          ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['이 대리점이 직접 모집한 매장에서 이 대리점에 지급해요', '총 수수료가 아니라 매장 수수료(1차 원가 + 소프트페이 매출)에 더해지는 비율이에요', '대리점마다 한 가지 비율만 둬요. 브랜드별로 다르게 두지 않아요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
+          ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['매장 수수료에 더해지는 비율이에요. 총 수수료가 아니에요', '대리점마다 한 가지 비율만 둬요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
           ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 이 대리점에 따로 지급해요', '매장 수수료에 더해지는 비율이에요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
           ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'rt-from', control: ui.input({ id: 'rt-from', type: 'date', value: d.from, w: 's', on: 'rtF', bad: !!e.from }), error: e.from })}
           ${ui.field({ label: '사유', forId: 'rt-reason', control: ui.input({ id: 'rt-reason', value: d.reason, w: 'l', max: 100, on: 'rtF', bad: !!e.reason }), error: e.reason })}

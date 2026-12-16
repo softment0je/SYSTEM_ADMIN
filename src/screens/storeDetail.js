@@ -159,7 +159,7 @@
     const pend = s.pendingChange && S.edit !== 'org'
       ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.pendingChange.from)}부터 ${s.pendingChange.text} 바꾸도록 예약했어요 (사유: ${s.pendingChange.reason})`, 'warn')}${ui.button({ label: '예약 취소', size: 'sm', action: 'pendCancel' })}</div>` : '';
     return html`<div class="stack">
-      ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
+      ${ui.panel({ title: '소속 및 분류', tip: ['소속, 과금, 분류, 귀속은 사유 및 적용 시작일을 정해 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
       ${ui.panel({ title: '기본 정보', tip: ['간판명과 주소는 사장님사이트 보기에서 수정할 수 있어요'], actions: html`${editButtons('basic')}`, body: basic })}
       ${flowPanel(s)}
       ${loginPanel(s)}
@@ -207,7 +207,7 @@
     const editWhy = noOrder ? '비주문형은 주문을 받지 않아요' : fixed ? `${fixed} 매장은 지금 흐름을 그대로 써요` : !can ? '관리자 및 서비스운영 역할만 수정할 수 있어요' : null;
     return ui.panel({
       title: '주문 처리 단계',
-      tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '처리 구성 및 호출은 영업중이 아니고 진행 중 주문이 없을 때 바꿀 수 있어요', '수락 방식은 언제든 바꿀 수 있고 새 주문부터 적용해요', '단계 이름은 바꿀 수 없어요'],
+      tip: ['주문접수앱 버튼 및 손님 알림톡이 이 설정대로 바뀌어요', '처리 구성은 영업중이 아니고 진행 주문이 없을 때 바꿔요'],
       actions: F
         ? html`${ui.button({ label: '취소', action: 'flCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'flSave' })}`
         : ui.button({ label: '수정', action: 'flOpen', disabled: !!editWhy || !!S.edit || !!S.login, why: editWhy }),
@@ -280,7 +280,7 @@
     })}</ol>`;
     const progress = ui.panel({
       title: '운영 단계',
-      tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '단계는 순서대로만 가지 않아요. 대기 단계를 누르면 먼저 처리할 수 있어요', '해당 없는 단계는 진행률에서 제외해요'],
+      tip: ['끝나지 않은 첫 단계를 지금 할 일로 보여 줘요', '대기 단계를 누르면 먼저 처리할 수 있어요'],
       body: html`<div class="progress-head"><span><b>${pct}%</b> <span class="sub tnum">${info.done}/${info.total}단계</span></span></div><div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>${steps}`,
     });
     const installed = !!s.installDate;
@@ -290,7 +290,7 @@
     const freeText = fd.days === 0 ? `없음 (${fd.src})` : installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
     const install = ui.panel({
       title: '설치',
-      tip: ['설치일은 운영팀이 설치 완료로 처리한 날이에요', '배송 완료만으로는 설치 완료가 되지 않아요', '설치일이 무료 기간 시작일이자 사용 정착 관리 기준일이에요'],
+      tip: ['운영팀이 설치 완료로 처리한 날이에요', '무료 기간 및 사용 정착 관리의 기준일이에요'],
       actions: installed ? '' : ui.button({ label: '설치 완료 처리', variant: 'primary', action: 'install', disabled: !!installBlock, title: installBlock }),
       body: html`${ui.kv([
         { label: '설치일', value: fmt.date(s.installDate), num: true },
@@ -440,7 +440,7 @@
     const needReason = d && (k || d.split);
     return ui.panel({
       title: '결제 연동 및 수수료',
-      tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
+      tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
       body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up && ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : ug.up ? `결제 및 정산은 결제 받는 곳 ${ug.up.name}(${ug.up.kind})${App.josa(ug.up.kind, '이', '가').slice(ug.up.kind.length)} 받아요` : ''}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 선불 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
@@ -515,7 +515,7 @@
     const n = App.data.checkoutMethods.filter((m) => state(m).on).length;
     return ui.panel({
       title: '손님 결제수단',
-      tip: ['손님 결제 화면에 보일 결제수단을 매장마다 켜고 꺼요', '받는 PG사가 없는 결제수단은 켤 수 없어요. 결제 연동에서 PG사를 먼저 정해 주세요', '준비 중인 결제수단은 아직 켤 수 없어요'],
+      tip: ['손님 결제 화면의 결제수단을 매장마다 켜고 꺼요', '받는 PG사가 없는 결제수단은 켤 수 없어요'],
       actions: html`<span class="sub">${n}개 사용 중</span>`,
       body: html`<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-8)">${App.data.checkoutMethods.map(tile)}</div>`,
     });
@@ -553,7 +553,7 @@
       const corpB = App.corpBill(s);
       const corpP = corpB ? ui.panel({
         title: '구독',
-        tip: ['기업이 소속 매장 이용료를 한꺼번에 내요', '카드, 결제일, 청구 이력은 기업 단위로 관리해요', '이 매장만 따로 청구하려면 매장별 청구로 예외를 둘 수 있어요'],
+        tip: ['기업이 소속 매장 이용료를 한꺼번에 내요', '매장별 청구로 예외를 둘 수 있어요'],
         actions: ui.button({ label: '매장별 청구로 예외 두기', action: 'billOwnOpen' }),
         body: ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : `${s.plan.name} 월 ${fmt.won(s.plan.price)}`, num: true },
@@ -593,7 +593,7 @@
         body: ui.kv([
           { label: '이용료', value: '0원', num: true }, { label: '영업 귀속', value: App.attrName(s) },
           { label: '계약서', value: ui.button({ label: '계약서 보기', size: 'sm', icon: 'file', action: 'contract' }) },
-          ...(App.feeLater(s) ? [{ label: '직접 받은 결제분 수수료', value: '매월 1일에 지난달분 청구', tip: ['주문 금액에 수수료율을 곱해 청구해요', '취소한 주문은 빼요', '그 밖의 금액 조정은 사유를 남기고 고쳐요', '계약이 끝나면 다음 날 마지막 분을 청구해요'] }, { label: '청구 카드', value: s.feeCard || '등록 전' }] : []),
+          ...(App.feeLater(s) ? [{ label: '직접 받은 결제분 수수료', value: '매월 1일에 지난달분 청구', tip: ['주문 금액에 수수료율을 곱해 청구해요', '취소한 주문은 빼요'] }, { label: '청구 카드', value: s.feeCard || '등록 전' }] : []),
         ], 3),
       }));
     } else {
@@ -718,7 +718,7 @@
       /* 직접 등록 매장의 이용 계약: 계약서 발송과 완료 표시는 운영팀이 손으로 한다. 완료로 표시해야 사장님 계정이 열린다 (2026-12-15 결정 73) */
       const agree = App.agreePending(s) && s.serviceStatus !== '해지' ? html`<div style="margin-bottom:var(--sp-24)">${ui.panel({
         title: '이용 계약',
-        tip: ['직접 등록한 매장은 사장님이 가입 화면에서 약관에 동의하지 않았어요', '모두싸인으로 이용 계약서를 보내고, 사장님이 서명하시면 계약 완료로 표시해 주세요', '계약을 마치기 전에는 사장님사이트 로그인, 카드 등록, 설치 완료 처리를 할 수 없어요'],
+        tip: ['직접 등록한 매장은 모두싸인으로 이용 계약을 받아요', '계약 전에는 로그인, 카드 등록, 설치 완료를 할 수 없어요'],
         actions: html`${!s.agree.sentAt ? ui.button({ label: '계약서 보냄으로 표시', action: 'agreeSent' }) : ''}${ui.button({ label: '계약 완료로 표시', variant: 'primary', action: 'agreeSign' })}`,
         body: ui.kv([
           { label: '이용 계약서', value: s.agree.sentAt ? `${fmt.date(s.agree.sentAt)} 보냄` : '보내기 전', num: true },

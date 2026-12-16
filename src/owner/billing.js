@@ -60,7 +60,7 @@
     };
     const shown = D.plans.filter((p) => p.name === '베이직' || p.name === '프리미엄' || p.name === cur.name);
     return ui.panel({
-      title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제로 바꾸면 다음 결제일부터 바뀌어요', '무료 기간에는 바로 바뀌어요'],
+      title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제는 다음 결제일부터, 무료 기간엔 바로 바뀌어요'],
       body: html`<div class="o-plans">${shown.map(card)}</div>${corpOf(s) ? html`<div class="o-line">${ui.icon('building', 16)}<span>요금제 변경은 ${corpOf(s).name} 담당자에게 문의할 수 있어요</span></div>` : linked ? html`<div class="o-line">${ui.icon('help', 16)}<span>${cur.name} 요금제는 연동 계약으로 정해져 있어요. 요금제 변경은 고객센터에 문의할 수 있어요</span></div>` : ''}${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
     });
   }
@@ -93,7 +93,7 @@
       title: '결제', actions: c ? '' : ui.button({ label: s.feeCard ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.feeCard ? 'secondary' : 'primary', action: 'cd.open' }),
       body: html`${ui.kv([
         { label: '이용료', value: '계약한 내용대로 내요' },
-        { label: '직접 받은 결제분 수수료', value: '매월 1일에 지난달분을 청구해요', tip: ['손님이 QR오더로 결제한 부분은 정산에서 떼요', '입금, 현금, POS로 직접 받은 부분은 주문 금액에 수수료율을 곱해 청구해요', '취소한 주문은 빼고 계산해요', '계약이 끝나면 다음 날 마지막 분을 청구해요'] },
+        { label: '직접 받은 결제분 수수료', value: '매월 1일에 지난달분을 청구해요', tip: ['QR오더 결제분은 정산에서 떼고, 직접 받은 부분은 매월 청구해요', '취소한 주문은 빼고 계산해요'] },
         { label: '청구 카드', value: s.feeCard || '등록 전' },
       ], 1)}${form}`,
     });
@@ -125,7 +125,7 @@
       return { key: m.key, group: m.group, name: App.checkoutName(m), soon: m.soon, text, settle };
     });
     return ui.panel({
-      title: '결제 수수료', tip: ['손님이 주문할 때 결제한 금액에만 붙어요', 'VAT 별도, VAT는 수수료의 10%예요', '정산주기는 영업일 기준이에요'], flush: true,
+      title: '결제 수수료', tip: ['손님이 주문할 때 결제한 금액에만 붙어요', 'VAT 별도, VAT는 수수료의 10%예요'], flush: true,
       body: html`<div class="table-scroll">${ui.table({ label: '결제 수수료', rowKey: 'key', columns: [{ key: 'group', label: '구분', width: 80 }, { key: 'name', label: '결제수단', width: 168, grow: true, render: (r) => r.soon ? html`<span class="sub">${r.name}</span>` : r.name }, { key: 'text', label: '수수료', width: 240, num: true }, { key: 'settle', label: '정산주기', width: 96 }], rows })}</div>`,
     });
   }
@@ -157,7 +157,7 @@
     }
     return ui.panel({
       title: '해지',
-      tip: ['위약금 없이 해지할 수 있어요', '이미 결제한 기간 끝까지 쓰고 끝나요. 매장 기록/지난 매출은 남아요', '무료 기간에 신청하시면 무료 기간 끝까지 쓰고 이용료는 결제되지 않아요'],
+      tip: ['위약금 없이 해지할 수 있어요', '결제한 기간 끝까지 쓰고, 매장 기록은 남아요'],
       actions: c ? '' : ui.button({ label: '해지 신청', size: 'sm', variant: 'danger-line', action: 'cn.open', disabled: !!why }),
       body: c ? html`<div class="o-form">
         <div class="o-q"><h3>해지 이유를 골라 주세요</h3><div class="o-radios">${REASONS.map((r) => html`<label class="o-radio${c.reason === r ? ' is-on' : ''}"><input type="radio" name="cnReason" value="${r}" ${c.reason === r ? 'checked' : ''} data-change="cn.reason"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${r}</b></span></label>`)}</div></div>

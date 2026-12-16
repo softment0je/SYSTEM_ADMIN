@@ -58,7 +58,7 @@
         ? ui.empty({ icon: 'inbox', text: '새로 들어온 가입 신청이 없어요. 홈페이지, 사장님사이트, 대리점, 비즈사이트에서 들어오면 여기에 쌓여요' })
         : ui.empty({ icon: 'search', text: '조건에 맞는 신청이 없어요. 조건을 하나씩 풀어 보세요', action: ui.button({ label: '조건 초기화', action: 'reset' }) });
       return html`<div class="page">
-        ${ui.pageHead({ title: '가입 신청', tip: ['홈페이지 가입, 사장님사이트 신청, 대리점 가입 신청, 비즈사이트 매장 생성 요청이 모두 여기로 들어와요', '관리자사이트에서 직접 등록한 매장은 이 목록을 거치지 않아요'], actions: ui.button({ label: '사장님 가입 화면 열기', href: 'signup.html', target: '_blank' }) })}
+        ${ui.pageHead({ title: '가입 신청', tip: ['홈페이지, 사장님사이트, 대리점, 비즈사이트 신청이 모두 들어와요', '관리자사이트에서 직접 등록한 매장은 거치지 않아요'], actions: ui.button({ label: '사장님 가입 화면 열기', href: 'signup.html', target: '_blank' }) })}
         ${panel}
         <div class="list-bar">${ui.chips({ items: CHIPS, active: L.chip, action: 'chip', counts })}${ui.checkbox({ id: 'ap-hidden', checked: L.showHidden, label: `숨긴 신청도 보기 (${hiddenN})`, on: 'showHidden' })}</div>
         ${ui.tableCard({
@@ -257,7 +257,7 @@
     const reject = rejectBox();
     return ui.panel({
       title: '3. 승인',
-      tip: ['승인해야 매장식별코드가 나오고 QR카드 준비 및 설치를 시작해요', '작성 중인 신청은 승인할 수 없어요', '선불을 원하는 매장도 먼저 승인해요. 선불 결제 신청은 승인 뒤 사장님사이트에서 따로 받아요', '빠진 서류가 있으면 알려 주지만 승인은 막지 않아요'],
+      tip: ['승인해야 매장식별코드가 나오고 설치를 시작해요', '빠진 서류가 있어도 승인은 막지 않아요'],
       actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length, why: !a.docs.length ? '받은 서류가 있어야 보완을 요청할 수 있어요' : null })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
         ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않으셨어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
@@ -300,7 +300,7 @@
         ${ui.formRow({ label: '기본 매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: b.cls, action: 'cbCls', label: '기본 매장 분류' }) })}
       </div>
       <h3 class="pg-sec">기업 (선택)</h3><div class="form-grid">
-        ${ui.formRow({ label: '기업', forId: 'cb-companyId', tip: ['기업을 고르지 않으면 브랜드명과 같은 이름으로 기업을 함께 만들어요', '한 기업 아래에 브랜드를 여러 개 둘 때는 새 기업을 따로 등록하거나 등록된 기업을 고를 수 있어요'], control: ui.select({ id: 'cb-companyId', value: b.companyId, w: 'ml', on: 'cb', options: [{ value: '', label: '브랜드명과 같은 이름으로 만들기' }, { value: 'new', label: '새 기업 등록' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }) })}
+        ${ui.formRow({ label: '기업', forId: 'cb-companyId', tip: ['기업을 고르지 않으면 브랜드명으로 기업을 함께 만들어요'], control: ui.select({ id: 'cb-companyId', value: b.companyId, w: 'ml', on: 'cb', options: [{ value: '', label: '브랜드명과 같은 이름으로 만들기' }, { value: 'new', label: '새 기업 등록' }, ...D.companies.map((c) => ({ value: c.id, label: c.name }))] }) })}
         ${isNew ? ui.formRow({ label: '기업명', forId: 'cb-companyName', control: ui.input({ id: 'cb-companyName', value: b.companyName, w: 'm', max: 30, on: 'cb', bad: !!e.companyName }), error: e.companyName }) : ''}
         ${isNew ? ui.formRow({ label: '사업자등록번호', forId: 'cb-bizNo', control: ui.input({ id: 'cb-bizNo', value: b.bizNo, w: 'm', max: 12, on: 'cb', bad: !!e.bizNo }), error: e.bizNo }) : ''}
         ${isNew ? ui.formRow({ label: '청구 방식', control: ui.segmented({ items: [{ value: '매장별 청구', label: '매장별 청구' }, { value: '기업 일괄 청구', label: '기업 일괄 청구' }], value: b.billing, action: 'cbBilling', label: '청구 방식' }) }) : ''}
@@ -318,7 +318,7 @@
     return html`<div class="stack">
       ${ui.panel({
         title: '상담 정보',
-        tip: ['가입할 때 매장 사장님이 아니거나, 행사장에서 쓰거나, 사업자등록 전이라고 답하시면 상담 필요로 들어와요', '사업자등록 전인 사장님은 등록을 마치면 운영팀이 이어서 가입을 진행해요'],
+        tip: ['매장 사장님이 아니거나 사업자등록 전이면 상담 필요로 들어와요'],
         body: ui.kv([
           { label: '가입 질문 응답', value: a.answer, span: 2 }, { label: /^매장 사장님/.test(a.answer || '') ? '사장님' : '담당자', value: a.owner }, { label: '연락처', value: c.contact, num: true },
           /* 매장 사장님(옮겨 다니는 매장, 사업자등록 전)은 매장명과 주로 운영하는 지역만 받는다 */

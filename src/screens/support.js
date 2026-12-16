@@ -49,7 +49,7 @@
 
   App.screens.members = App.listScreen({
     id: 'mb', menu: 'members', title: '회원 정보', rowKey: 'id',
-    tip: ['QR오더로 주문한 손님 회원이에요', '이름과 연락처는 가려서 보여 줘요', '엑셀로 내려받을 때는 사유를 받고 기록해요'],
+    tip: ['이름과 연락처는 가려서 보여 줘요', '엑셀로 내려받을 때는 사유를 받아요'],
     rows: () => D.members,
     rowHref: (m) => `#/members/${m.id}`,
     emptyText: '가입한 손님이 없어요',
@@ -117,7 +117,7 @@
   const BEN = {
     coupon: {
       label: '쿠폰', add: '쿠폰 만들기',
-      tip: ['브랜드 쿠폰의 할인 부담 주체(소프트먼트, 브랜드, 매장)와 정산 반영 방식은 정해야 해요'],
+      tip: ['쿠폰 할인 부담 주체 및 정산 방식은 정해야 해요'],
       fields: [['name', '쿠폰 이름', 'text'], ['target', '쓸 수 있는 곳', 'select', brandOpts], ['discount', '할인 금액(원)', 'num'], ['from', '시작일', 'date'], ['to', '종료일', 'date']],
       seed: () => [['첫 주문 2,000원 할인', '전체', 2000, 48, 31], ['한결국밥 겨울 할인', '한결국밥', 1000, 22, 9], ['다온카페 아메리카노 쿠폰', '다온카페', 1500, 15, 4], ['월 10,000원 자동 충전 쿠폰', '전체', 10000, 120, 87]].map(([name, target, discount, issued, used], i) => ({ id: 'CP' + (i + 1), name, target, discount, from: App.addDays(App.TODAY, -20 + i), to: App.addDays(App.TODAY, 20 + i * 5), issued, used })),
       cols: [['name', '쿠폰 이름', 240], ['target', '쓸 수 있는 곳', 136], ['discount', '할인', 104, (x) => fmt.won(Number(x.discount))], ['period', '기간', 200], ['issued', '발행', 80, (x) => `${x.issued || 0}장`], ['used', '사용', 80, (x) => `${x.used || 0}장`]],

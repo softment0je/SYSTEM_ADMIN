@@ -435,7 +435,7 @@
       const body = { link: linkTable, cards: cardTable, ship: shipTable, more: html`${req}${reqTable}` }[Q.tab];
       return O.page({
         title: '테이블 및 QR',
-        tip: ['테이블은 주문접수프로그램에서 만들고 배치해요', '여기서는 받은 QR카드를 테이블이나 매장에 연결해요', `지금 주문 방식에 맞는 QR만 보여요 (${kinds.join(', ')})`],
+        tip: ['테이블은 주문접수프로그램에서 만들어요', `지금 주문 방식에 맞는 QR만 보여요 (${kinds.join(', ')})`],
         body: html`${hero}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: l, action: 'qr.tab' })), Q.tab)}<div class="table-card"><div class="table-scroll">${body}</div></div>`,
       });
     },

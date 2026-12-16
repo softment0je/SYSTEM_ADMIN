@@ -16,7 +16,7 @@
         ${ui.pageHead({ title: '알림톡 세트' })}
         ${ui.panel({
           title: '연동된 알림톡 세트',
-          tip: ['매장은 매장에 지정한 세트, 브랜드에 지정한 세트, 매장 분류의 기본 세트 순으로 따라요', '체험용은 브랜드나 매장에 지정해야 써요', '새 채널이나 다른 문구가 필요하면 개발 연동을 요청해요'],
+          tip: ['매장 지정 세트, 브랜드 지정 세트, 분류 기본 세트 순으로 따라요', '새 채널이나 문구는 개발 연동을 요청해요'],
           actions: ui.select({ id: 'ts-filter', value: T.type, w: 's', on: 'tsType', placeholder: '모든 유형', options: App.TALK_TYPES, label: '유형으로 거르기' }),
           flush: true,
           body: ui.table({

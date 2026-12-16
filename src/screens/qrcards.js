@@ -14,7 +14,7 @@
   const Q = { sel: new Set(), mk: null, asg: null, errors: {} };
   const qrScreen = App.listScreen({
     id: 'qr', menu: 'qr', title: 'QR 관리', rowKey: 'code',
-    tip: ['QR카드는 미리 만들어 재고로 둬요', '승인한 매장에 배정한 뒤 테이블이나 매장에 연결해요', '테이블을 만들어도 QR이 저절로 생기지 않아요'],
+    tip: ['QR카드는 미리 만들어 재고로 둬요', '테이블을 만들어도 QR이 저절로 생기지 않아요'],
     rows: () => D.qrs,
     emptyText: '만든 QR카드가 없어요. QR 묶음 생성으로 재고를 만들어 주세요',
     emptyAction: ui.button({ label: 'QR 묶음 생성', variant: 'primary', icon: 'plus', action: 'mkOpen' }),
@@ -116,7 +116,7 @@
     const can = App.canEdit('deliveries');
     return ui.panel({
       title: `추가 제작 신청 ${R.rows.length}건`,
-      tip: ['사장님이 사장님사이트에서 신청한 QR카드 추가 제작이에요', '승인하면 등록한 카드로 결제하고 배송준비 건을 만들어요', '반려하면 결제하지 않아요'],
+      tip: ['사장님사이트에서 신청한 QR카드 추가 제작이에요', '승인하면 등록한 카드로 결제해요'],
       body: html`<div class="table-scroll">${ui.table({
         label: '추가 제작 신청', rows: R.rows,
         columns: [

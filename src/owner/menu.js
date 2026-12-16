@@ -337,7 +337,7 @@
       }) : '';
       return O.page({
         title: '언어 번역',
-        tip: ['손님 휴대폰 언어에 맞춰 메뉴 이름과 설명을 보여 줘요', '메뉴를 고치면 그 메뉴는 다시 번역해야 해요', '메뉴를 누르면 언어별 번역 결과를 볼 수 있어요'],
+        tip: ['손님 휴대폰 언어에 맞춰 메뉴를 보여 줘요', '메뉴를 고치면 다시 번역해야 해요'],
         actions: TS.size ? html`${ui.button({ label: '선택 해제', action: 'tr.clear' })}${ui.button({ label: `고른 메뉴 ${TS.size}개 번역하기`, variant: 'primary', action: 'tr.run' })}` : ui.button({ label: need ? `메뉴 ${need}개 번역하기` : '모두 번역했어요', variant: 'primary', action: 'tr.run', disabled: !need }),
         body: html`${ui.panel({ title: '보여 줄 언어', body: html`<div class="check-row">${LANGS.map((l) => ui.checkbox({ id: 'tr-' + l, checked: langs.includes(l), label: l, on: 'tr.lang', value: l }))}</div>` })}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(400px,40%);gap:var(--sp-16);align-items:start">${ui.tableCard({ table, total: st.menus.length, key: 'trans' })}${result}</div>`,
       });

@@ -90,7 +90,7 @@
   /* ---------- 13. 매출 관리 ---------- */
   App.screens.sales = App.listScreen({
     id: 'sa', menu: 'sales', title: '매출 관리', rowKey: 'key',
-    tip: ['취소 주문을 제외하고 일자 및 매장별로 합산해요', '수수료는 결제 수수료를 받는 매장만 세 항목 합으로 계산해요', '정산 예정일은 결제일에서 영업일 3일 뒤예요. 주말 및 공휴일은 세지 않아요'],
+    tip: ['취소 주문을 빼고 일자 및 매장별로 합산해요', '정산 예정일은 결제일에서 영업일 3일 뒤예요'],
     rows: () => D.sales.map((x) => ({ ...x, key: x.date + x.store })),
     emptyText: '아직 매출이 없어요',
     filters: [
@@ -132,7 +132,7 @@
     ];
     return ui.panel({
       title: '역할별 메뉴',
-      tip: ['역할은 관리자, 서비스운영, 정산 셋이에요', '메뉴마다 고치기, 보기만, 안 보임 중 하나예요', '보기만인 메뉴에서는 검색 및 조회만 할 수 있어요'],
+      tip: ['역할은 관리자, 서비스운영, 정산 셋이에요', '메뉴마다 고치기, 보기만, 안 보임 중 하나예요'],
       flush: true,
       body: ui.table({
         rows, rowKey: 'id', label: '역할별 메뉴',
@@ -146,7 +146,7 @@
   };
   const accScreen = App.listScreen({
     id: 'ac', menu: 'accounts', title: '계정 및 권한', rowKey: 'id',
-    tip: ['운영팀 계정은 모두 같은 권한이에요. 돈이나 계약에 닿는 동작은 사유와 함께 이력에 남아요'],
+    tip: ['돈이나 계약에 닿는 동작은 사유와 함께 이력에 남아요'],
     rows: () => D.accounts,
     emptyText: '등록한 계정이 없어요',
     headActions: () => ui.button({ label: '계정 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NA.on }),
