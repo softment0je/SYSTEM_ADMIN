@@ -39,8 +39,8 @@
   }
 
   /* 로그인을 받을지와 받을 수단은 관리자사이트 매장 설정 '손님 로그인'에서 정한다. 여기서는 보기만 한다 (2026-12-16 기준서 '손님 로그인')
-     로그인 없이 주문하기 같은 버튼은 전에 저장한 값이 있으면 미리 보기에만 그대로 쓴다 */
-  const current = () => { const L = App.loginOf(O.store()); return { ...saved(), mode: L.ask }; };
+     로그인 없이 주문하기와 번호 없이 주문하기도 관리자사이트에서 정한 값을 그대로 보여 준다 (2026-12-16 결정) */
+  const current = () => { const L = App.loginOf(O.store()); return { ...saved(), mode: L.ask, guest: L.guest, phoneSkip: L.phoneSkip }; };
   App.screens.entry = {
     title: '주문 설정',
     menu: 'orderSetup',
@@ -49,7 +49,9 @@
       const L = App.loginOf(O.store());
       const m = MODES.find((x) => x.value === d.mode) || MODES[0];
       const q1 = html`<div class="o-q"><h3>주문하기 전에 손님에게 받는 것</h3><p class="o-en-kinds">${m.label}</p><p class="o-help">${m.sub}</p></div>`;
-      const more = d.mode === 'login' ? html`<div class="o-q"><h3>손님이 로그인할 수 있는 방법</h3><p class="o-en-kinds">${App.loginLabel(L.kinds)}</p></div>` : '';
+      const more = d.mode === 'login'
+        ? html`<div class="o-q"><h3>손님이 로그인할 수 있는 방법</h3><p class="o-en-kinds">${App.loginLabel(L.kinds)}</p></div><div class="o-q"><h3>로그인 없이 주문</h3><p class="o-en-kinds">${d.guest ? '할 수 있어요' : '할 수 없어요'}</p></div>`
+        : d.mode === 'phone' ? html`<div class="o-q"><h3>번호 없이 주문</h3><p class="o-en-kinds">${d.phoneSkip ? '할 수 있어요' : '할 수 없어요'}</p></div>` : '';
       return O.page({
         title: '주문 설정',
         tip: '손님이 QR을 찍고 처음 보는 화면이에요',
