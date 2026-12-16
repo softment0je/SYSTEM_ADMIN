@@ -425,3 +425,25 @@ body { font-size: var(--fs-body); }
 .o-home-sales > .o-stats .o-stat + .o-stat { border-left: 1px solid var(--line-200); padding-left: var(--sp-24); }
 .o-hero.is-text .o-hero-big { font-size: 18px; font-weight: 700; letter-spacing: 0; animation: none; }
 .o-hero.is-text { padding: var(--sp-20, 20px) var(--sp-32); }
+/* 손님 대기 안내: 숫자 스테퍼와 미리 보기 */
+.o-stp-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-16); padding: var(--sp-12) 0; }
+.o-stp-row + .o-stp-row { border-top: 1px solid var(--line-100); }
+.o-stp-row > div:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.o-stp-row > div:first-child span { color: var(--text-600); font-size: var(--fs-label); }
+.o-stp { flex: none; display: inline-flex; align-items: center; gap: var(--sp-8); }
+.o-stp b { min-width: 56px; text-align: center; }
+.o-stp-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line-200); background: var(--surface); font-size: 18px; font-weight: 700; color: var(--text-900); cursor: pointer; }
+.o-stp-btn:disabled { color: var(--text-400); cursor: default; }
+.o-wg-top { display: flex; align-items: center; justify-content: space-between; padding: 40px 16px 14px; background: #5c8cda; color: #fff; }
+.o-wg-top b { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-wg-top span { flex: none; font-size: 11px; font-weight: 700; opacity: .8; }
+.o-wg-card { margin: 16px 12px; padding: 18px 14px; border-radius: 14px; background: #f2f4f6; display: flex; flex-direction: column; gap: 8px; }
+.o-wg-k { font-size: 12px; font-weight: 700; color: #4e5968; }
+.o-wg-big { font-size: 17px; font-weight: 800; line-height: 1.35; }
+.o-wg-big b { color: #3a6fc9; }
+.o-wg-sub { font-size: 12px; color: #8b95a1; }
+.o-wg-bar { height: 6px; border-radius: 3px; background: #e5e8eb; overflow: hidden; }
+.o-wg-bar i { display: block; width: 35%; height: 100%; background: #5c8cda; }
+.o-wg-steps { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #b0b8c1; }
+.o-wg-steps .is-done { color: #4e5968; }
+.o-wg-steps .is-on { color: #3a6fc9; }

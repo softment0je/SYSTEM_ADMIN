@@ -199,7 +199,7 @@
   /* 크게 보이는 줄은 숫자일 때만 강조한다. 문장이면 본문 크기로 둔다 (2026-12-14) */
   O.hero = ({ lead, big, sub, tone, side }) => html`<div class="o-hero${tone ? ' is-' + tone : ''}${/^\d/.test(String(big).trim()) ? '' : ' is-text'}"><div class="o-hero-main"><p class="o-hero-lead">${lead}</p><p class="o-hero-big tnum">${big}</p>${sub ? html`<p class="o-hero-sub">${sub}</p>` : ''}</div>${side ? html`<div class="o-hero-side">${side}</div>` : ''}</div>`;
   /* 주문 설정: 주문 방식, 주문 시작 화면, 주문 처리 단계를 메뉴 하나에 순서대로 둔다 (2026-12-14) */
-  O.ORDER_TABS = [['orderSetup', '주문 방식', '#/store/order'], ['entry', '주문 시작 화면', '#/store/entry'], ['flow', '주문 처리 단계', '#/store/flow']];
+  O.ORDER_TABS = [['orderSetup', '주문 방식', '#/store/order'], ['entry', '주문 시작 화면', '#/store/entry'], ['flow', '주문 처리 단계', '#/store/flow'], ['waitGuide', '손님 대기 안내', '#/store/wait']];
   O.orderTabs = (active) => ui.tabs(O.ORDER_TABS.map(([key, label, href], i) => ({ key, label: `${i + 1}. ${label}`, href })), active);
   /* 결제 실패, 해지 같은 매장 상태 안내는 홈, 이용료, 주문 내역에만 둔다. 매출, 메뉴, 설정처럼 관계없는 화면에는 띄우지 않는다 (2026-12-15) */
   const LINE_SCREENS = new Set(['home', 'billing', 'bills', 'orders']);

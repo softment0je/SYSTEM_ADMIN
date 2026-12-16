@@ -1,5 +1,5 @@
 /* 메뉴판 관리, 판매량 관리, 언어 번역
-   메뉴판 사진을 올리면 메뉴를 읽어 만들어 준다 (기준서 사장님이 보는 흐름 4). 조리시간은 1개 기준과 10개 기준을 넣는다 */
+   메뉴판 사진을 올리면 메뉴를 읽어 만들어 준다 (기준서 사장님이 보는 흐름 4). 조리 시간은 메뉴마다 넣지 않고 주문 설정 '손님 대기 안내'에서 매장 평균으로 넣는다 (2026-12-16) */
 (function () {
   const { html, ui, fmt, attrs } = App;
   const O = App.owner;
@@ -26,10 +26,6 @@
         ${ui.field({ label: '메뉴 이름', forId: 'mn-name', control: ui.input({ id: 'mn-name', value: d.name, w: 'l', max: 30, on: 'mn.f', bad: !!M.err.name }), error: M.err.name })}
         ${ui.field({ label: '가격', forId: 'mn-price', control: ui.input({ id: 'mn-price', value: d.price === '' ? '' : fmt.num(d.price), w: 's', num: true, suffix: '원', max: 9, on: 'mn.f', bad: !!M.err.price }), error: M.err.price })}
         ${ui.field({ label: '설명', forId: 'mn-desc', control: ui.textarea({ id: 'mn-desc', value: d.desc, rows: 3, max: 100, on: 'mn.f', label: '설명' }) })}
-        <div class="inline-fields">
-          ${ui.field({ label: '조리시간 1개', forId: 'mn-cook', tip: '주문접수앱에서 준비 시간을 안내할 때 써요', control: ui.input({ id: 'mn-cook', value: d.cook, w: 'xs', num: true, suffix: '분', max: 3, on: 'mn.f', bad: !!M.err.cook }) })}
-          ${ui.field({ label: '조리시간 10개', forId: 'mn-ten', control: ui.input({ id: 'mn-ten', value: d.ten, w: 'xs', num: true, suffix: '분', max: 3, on: 'mn.f', bad: !!M.err.cook }) })}
-        </div>${M.err.cook ? ui.msg(M.err.cook) : ''}
         <div class="field"><div class="field-label"><label>옵션</label></div><div class="check-row">${st.optGroups.length ? st.optGroups.map((g) => ui.checkbox({ id: 'mn-opt-' + g.id, checked: d.opts.includes(g.id), label: g.name, on: 'mn.opt', value: g.id })) : html`<span class="o-help">옵션 탭에서 옵션을 만들면 고를 수 있어요</span>`}</div></div>
       </div>`,
     });
@@ -45,7 +41,6 @@
         { key: 'name', label: '메뉴 이름', width: 200, grow: true, render: (m) => html`<span class="cell-link">${m.name}</span>` },
         { key: 'cat', label: '카테고리', width: 112, render: (m) => catName(m.cat) },
         { key: 'price', label: '가격', width: 104, num: true, render: (m) => fmt.won(m.price) },
-        { key: 'cook', label: '조리시간 1개/10개', width: 144, num: true, render: (m) => (m.cook ? `${m.cook}분 / ${m.ten}분` : '-') },
         { key: 'opts', label: '옵션', width: 120, render: (m) => m.opts.map((g) => (st.optGroups.find((x) => x.id === g) || {}).name).filter(Boolean).join(', ') || '-' },
         { key: 'sold', label: '품절', width: 72, align: 'center', render: (m) => ui.toggle({ checked: m.sold, action: 'mn.sold', value: m.id, label: `${m.name} 품절` }) },
         { key: 'hidden', label: '숨기기', width: 80, align: 'center', render: (m) => ui.toggle({ checked: m.hidden, action: 'mn.hide', value: m.id, label: `${m.name} 숨기기` }) },
@@ -173,8 +168,6 @@
         if (!d.name.trim()) M.err.name = '메뉴 이름을 넣어 주세요';
         else if (O.st.menus.some((m) => m.id !== d.id && m.name === d.name.trim())) M.err.name = '이미 있는 메뉴 이름이에요';
         if (d.price === '') M.err.price = '가격을 넣어 주세요';
-        if ((d.cook === '') !== (d.ten === '')) M.err.cook = '1개/10개 조리시간을 함께 넣어 주세요';
-        else if (d.cook !== '' && d.ten < d.cook) M.err.cook = '10개 조리시간을 1개 조리시간보다 길게 넣어 주세요';
         if (Object.keys(M.err).length) return App.render();
         d.name = d.name.trim();
         d.at = App.nowStamp();

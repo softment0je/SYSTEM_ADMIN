@@ -19,6 +19,7 @@
   R('/store/order', 'orderSetup');
   R('/store/entry', 'entry');
   R('/store/flow', 'flow');
+  R('/store/wait', 'waitGuide');
   R('/store/call', 'staffCall');
   R('/store/settings', 'storeSettings');
   R('/store/naver', 'naver');
