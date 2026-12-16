@@ -447,3 +447,5 @@ body { font-size: var(--fs-body); }
 .o-wg-steps { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #b0b8c1; }
 .o-wg-steps .is-done { color: #4e5968; }
 .o-wg-steps .is-on { color: #3a6fc9; }
+.o-cp-wait { font-size: 12px; font-weight: 600; color: #4e5968; }
+.o-cp-wait b { color: #3a6fc9; font-weight: 800; }

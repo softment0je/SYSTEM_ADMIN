@@ -28,7 +28,7 @@
     const sec = (c) => { const ms = list.filter((m) => m.cat === c.id).slice(0, 3); return ms.length ? html`<div class="o-cp-sec">${c.name}</div>${ms.map((m) => html`<div class="o-cp-card"><span class="o-cp-img"></span><span class="o-cp-info"><b>${m.name}</b>${m.price ? html`<span class="tnum">${fmt.won(m.price)}</span>` : ''}</span>${order ? html`<span class="o-cp-plus">+</span>` : ''}</div>`)}` : ''; };
     return html`<div class="o-cp"><div class="o-cp-screen">
       <div class="o-cp-cover"></div>
-      <div class="o-cp-head"><b>${st.profile.displayName}</b><span class="o-cp-open"><i></i>영업 중</span>${order ? html`<span class="o-cp-mode">${pv.head}</span>` : ''}</div>
+      <div class="o-cp-head"><b>${st.profile.displayName}</b><span class="o-cp-open"><i></i>영업 중</span>${order ? html`<span class="o-cp-mode">${pv.head}</span>` : ''}${order && App.waitSentence() ? html`<span class="o-cp-wait">${App.waitSentence()}</span>` : ''}</div>
       <div class="o-cp-tabs">${cats.slice(0, 4).map((c, i) => html`<span class="${i === 0 ? 'is-on' : ''}">${c.name}</span>`)}</div>
       <div class="o-cp-list">${cats.map(sec)}</div>
       ${order ? html`<div class="o-cp-bar"><span class="o-cp-cnt tnum">2</span><span>${now ? '주문하고 결제하기' : '주문하기'}</span><span class="tnum">${fmt.won(list.slice(0, 2).reduce((a, m) => a + (m.price || 0), 0))}</span></div>` : ''}
