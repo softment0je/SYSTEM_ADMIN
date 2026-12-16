@@ -197,18 +197,24 @@
   function gradeBox() {
     const d = GR.d;
     const e = GR.errors;
-    const inp = (k, f, label) => ui.field({ label, forId: `gr-${k}-${f}`, control: ui.input({ id: `gr-${k}-${f}`, value: d[k][f], w: 'xs', max: 5, num: true, suffix: '%', on: 'grF', bad: !!e[`${k}-${f}`] }) });
+    const inp = (k, f) => ui.input({ id: `gr-${k}-${f}`, label: `${k} ${f === 'rate' ? '직접 모집' : '하위 모집'} 지급률`, value: d[k][f], w: 'xs', max: 5, num: true, suffix: '%', on: 'grF', bad: !!e[`${k}-${f}`] });
     const n = D.agencies.filter((a) => !App.agCustom(a)).length;
     return ui.panel({
       title: '등급 기본 지급률',
       tip: [`개별값이 없는 대리점 ${n}곳이 이 값을 따라요`, '개별값을 둔 대리점은 그대로예요'],
       actions: html`${ui.button({ label: '취소', action: 'grCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'grSave' })}`,
-      body: html`<div class="inline-fields">
-        ${inp('총판', 'rate', '총판 직접 모집')}${inp('총판', 'subRate', '총판 하위 모집')}
-        ${inp('대리점', 'rate', '대리점 직접 모집')}${inp('대리점', 'subRate', '대리점 하위 모집')}
-        ${inp('딜러', 'rate', '딜러 직접 모집')}
-      </div>
-      <div class="inline-fields" style="margin-top:var(--sp-12)">
+      body: html`<div style="max-width:560px">${ui.table({
+        rows: GRADES.map((g) => ({ g })),
+        rowKey: (r) => r.g,
+        label: '등급 기본 지급률',
+        noSeq: true,
+        columns: [
+          { key: 'g', label: '등급', width: 120, render: (r) => html`<b>${r.g}</b>` },
+          { key: 'rate', label: '직접 모집', width: 160, tip: ['직접 모집한 매장에서 받아요'], render: (r) => inp(r.g, 'rate') },
+          { key: 'subRate', label: '하위 모집', width: 160, grow: true, tip: ['아래 대리점/딜러가 모집한 매장에서 받아요'], render: (r) => (r.g === '딜러' ? html`<span class="muted">없음</span>` : inp(r.g, 'subRate')) },
+        ],
+      })}</div>
+      <div class="inline-fields" style="margin-top:var(--sp-16)">
         ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'gr-from', control: ui.input({ id: 'gr-from', type: 'date', value: d.from, w: 's', on: 'grF', bad: !!e.from }), error: e.from })}
         ${ui.field({ label: '사유', forId: 'gr-reason', control: ui.input({ id: 'gr-reason', value: d.reason, w: 'l', max: 100, on: 'grF', bad: !!e.reason }), error: e.reason })}
       </div>`,
