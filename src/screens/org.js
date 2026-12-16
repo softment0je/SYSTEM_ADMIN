@@ -692,6 +692,8 @@
       payAction('brand'),
       { label: '결제 PG사 바꾸기', action: 'bpgOpen', disabled: () => !App.canPgAdmin() || !!BPG.id, why: () => (App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요') },
       { label: '기본 설정 보기', action: 'bsOpen', disabled: () => !!BS.id || !!BFD.id },
+      /* 비즈사이트를 열기 전에는 운영팀이 관리자사이트에서 기준 매장 설정 복사를 대신 실행한다 (2026-12-16 결정) */
+      { label: '기준 매장 설정 복사', action: 'cpGo', disabled: (b) => b.id === 'b0', why: (b) => (b.id === 'b0' ? 'QR오더 브랜드 매장은 서로 다른 사장님 매장이라 복사하지 않아요' : null) },
       { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '알림톡 세트 지정', action: 'btalkOpen', disabled: () => !App.canEdit('brands'), why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '지급률 수정', action: 'brtOpen', disabled: () => !App.canFeeAdmin() || !!BRT.id || NB.on, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
@@ -702,6 +704,7 @@
       { label: '사용 중지 해제', action: 'brResume', disabled: (b) => App.me().role !== 'admin' || !b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : !b.stopped ? '사용 중지한 브랜드가 아니에요' : null) },
     ],
     actions: {
+      cpGo: (el, id) => { location.hash = `#/brands/${id}/copy`; },
       brStop: async (el, id) => {
         const b = App.brand(id);
         const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');

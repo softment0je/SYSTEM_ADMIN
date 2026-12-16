@@ -12,6 +12,7 @@
   R('/groups/:id', 'groupDetail');
   R('/companies', 'companies');
   R('/brands', 'brands');
+  R('/brands/:id/copy', 'storeCopy');
   R('/agencies', 'agencies');
   R('/qr', 'qr');
   R('/deliveries', 'deliveries');
