@@ -181,8 +181,7 @@
     }
     return rows;
   }
-  /* 주문접수앱이 주문을 받지 못하면 자동취소하는 시간. 비연동은 15분, POS 연동은 1분 (QR-75 4-6) */
-  O.autoCancelMin = (s) => (s.pos === '사용' ? 1 : 15);
+  /* 받지 못한 주문 자동취소 시간(비연동 15분, POS 연동 1분, QR-75 4-6)은 운영 기준이라 사장님사이트에 보이지 않는다. 관리자사이트 매장 상세에서만 본다 (2026-12-16) */
   App.screens.flow = {
     title: '주문 설정',
     menu: 'orderSetup',
@@ -192,19 +191,16 @@
       const s = O.store();
       const fixed = App.flowFixed(s);
       const setup = O.st.setup;
-      const cancelMin = O.autoCancelMin(s);
       const view = (label, value) => html`<div class="o-q"><h3>${label}</h3><p class="o-en-kinds">${value}</p></div>`;
       const types = setup.mode === 'menu' ? [] : [setup.eat ? '먹고가기' : null, setup.take ? '포장' : null].filter(Boolean);
       const tab = types.includes(F.tab) ? F.tab : types[0];
       const left = ui.panel({
         title: '설정', tip: ['주문/수락 단계는 항상 들어가요', '단계 이름은 바꿀 수 없어요'],
         body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 방식 보기', href: '#/store/order' }) }) : fixed ? html`
-          ${view('처리 단계', '지금 쓰는 주문 흐름 그대로')}
-          <div class="o-q"><h3>받지 못한 주문 자동취소</h3><p class="o-help">주문접수앱이 ${cancelMin}분 안에 주문을 받지 못하면 자동으로 취소돼요</p></div>` : html`
+          ${view('처리 단계', '지금 쓰는 주문 흐름 그대로')}` : html`
           ${view('처리 단계', STEPS.find((x) => x.value === d.steps).flow.join(' > '))}
           <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept' })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept' })}</div><p class="o-help">수락 방식은 언제든 바꿀 수 있어요. 바꾸면 새 주문부터 적용해요</p></div>
-          <div class="o-q"><h3>손님 부르기</h3>${ui.kv([setup.eat ? { label: '먹고가기 주문', value: App.flowCallLabel(d.callEat) } : null, setup.take ? { label: '포장 주문', value: App.flowCallLabel(d.callTake) } : null].filter(Boolean), 1)}<p class="o-help">한 주문에 손님 호출은 ${App.CALL_MAX}회까지 할 수 있어요</p></div>
-          <div class="o-q"><h3>받지 못한 주문 자동취소</h3><p class="o-help">주문접수앱이 ${cancelMin}분 안에 주문을 받지 못하면 자동으로 취소돼요</p></div>`,
+          <div class="o-q"><h3>손님 부르기</h3>${ui.kv([setup.eat ? { label: '먹고가기 주문', value: App.flowCallLabel(d.callEat) } : null, setup.take ? { label: '포장 주문', value: App.flowCallLabel(d.callTake) } : null].filter(Boolean), 1)}<p class="o-help">한 주문에 손님 호출은 ${App.CALL_MAX}회까지 할 수 있어요</p></div>`,
       });
       const right = !types.length || fixed ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2></div></header><div class="block-body">
         ${types.length > 1 ? ui.tabs(types.map((t) => ({ key: t, label: t, action: 'fl.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
