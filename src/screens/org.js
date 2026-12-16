@@ -310,9 +310,10 @@
     const cell = (k) => (r) => (bad(r, k) ? html`<span class="cell-diff">${r[k]}</span>` : r[k]);
     return ui.panel({
       title: '매장 설정 일치 확인',
-      tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다른 매장은 줄 전체에 색을 칠하고, 다른 값은 빨간 글씨로 보여요'],
+      tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다른 매장은 줄 전체에 색을 칠하고, 다른 값은 빨간 글씨로 보여요', '설정이 달라도 그룹관 QR은 그대로 쓸 수 있어요. 이 패널은 안내만 해요'],
+      /* 설정이 달라도 그룹관 QR을 막지 않고 항상 보여 준다. 불일치는 안내만 한다 (2026-12-16 결정) */
       flush: true,
-      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
+      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라 손님이 매장마다 다른 방식으로 주문해요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
         rows, rowKey: 'code', label: '매장 설정 일치 확인',
         /* 설정이 다른 매장은 줄 전체를 칠해 바로 눈에 띄게 한다 (2026-12-16 팀 미팅) */
         rowClass: (r) => (cols.some(([k]) => bad(r, k)) ? 'row-diff' : ''),
