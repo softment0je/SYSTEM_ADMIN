@@ -422,9 +422,10 @@
   function convMsg(s) {
     if (!s.conv || s.payStatus === '결제 실패' || App.lastPaid(s)) return '';
     const noCard = s.payMethod === '결제수단 등록 전';
+    /* 이용 계약 전: 카드가 있어도 결제하지 않고, 계약을 마친 날 첫 결제 (2026-12-11 결정)
+       계약 전 매장의 새 주문은 당분간 막지 않는다. 막는 날은 개발 일정을 보고 유예 기간을 두어 정한다 (2026-12-16 A5) */
+    if (!s.conv.signedAt) return ui.msg('이용 계약을 마친 날 첫 결제해요. 계약 전에도 새 주문은 막지 않아요', 'warn');
     if (App.TODAY > s.conv.graceEnd) return '';
-    /* 이용 계약 전: 카드가 있어도 결제하지 않고, 계약을 마친 날 첫 결제 (2026-12-11 결정) */
-    if (!s.conv.signedAt) return ui.msg(`이용 계약을 마친 날 첫 결제하고, 계약 전에도 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn');
     if (App.TODAY < s.conv.firstPay) return ui.msg(noCard ? `카드를 등록하면 ${fmt.date(s.conv.firstPay)}에 첫 결제하고, ${fmt.date(s.conv.graceEnd)}까지는 결제가 안 돼도 새 주문을 받아요` : `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 결제해요`, noCard ? 'warn' : 'ok');
     return ui.msg(`${fmt.date(s.conv.graceEnd)}까지 첫 결제를 하면 계속 주문을 받아요`, 'warn');
   }
