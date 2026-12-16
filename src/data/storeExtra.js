@@ -224,11 +224,9 @@
     /* 결제일 7일 전부터 센다. 지자체 사업 매장 및 전환 매장은 대시보드 전용 항목에서만 센다 (2026-12-16 A9) */
     '결제일 전 카드 미등록': (s) => s.billingType === '구독형' && !s.conv && !s.gov && s.serviceStatus !== '해지 예약' && !App.stopOf(s) && !App.corpBill(s) && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0 && App.diffDays(App.TODAY, s.nextPay) <= 7,
     '결제 링크 미결제': (s) => !!App.payLinkOf(s),
-    /* 수수료형은 선불만 쓴다. 후불이면 수수료를 받을 정산 줄이 없어 과금 유형이나 결제 시점을 바로잡는다 (2026-12-16 A27) */
-    '수수료형 후불': (s) => App.feeLaterBad(s) && s.serviceStatus !== '해지',
   };
-  App.feeLaterBad = (s) => s.billingType === '수수료형' && s.payTiming === '나중에 결제';
-  App.FEE_LATER_MSG = '수수료형은 선불 매장만 쓸 수 있어요. 수수료를 손님 결제 금액에서 떼어 받기 때문이에요';
+  /* 수수료형 후불: 수수료는 주문 금액 기준이다. QR오더로 결제된 부분은 정산에서 떼고, 사장님이 직접 받은 부분(입금, 현금, POS)은 주문 금액에 수수료율을 곱해 매장에 청구한다 (2026-12-16 결정, A27 수정) */
+  App.feeLater = (s) => s.billingType === '수수료형' && s.payTiming === '나중에 결제';
   App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));
   App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패' && b.status !== '면제').reduce((t, b) => t + b.amount, 0);
   App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패' && b.status !== '면제') || null;

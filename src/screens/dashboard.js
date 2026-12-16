@@ -27,7 +27,6 @@
       { title: '진행 단계별 할 일', items: [
         ['applications', '승인 대기 가입 신청', apps.filter((a) => a.status === '승인 대기').length, chip('#/applications', '승인 대기'), '1단계: 서류 확인 후 승인'],
         ['stores', '이용 계약 전인 직접 등록 매장', st.filter(App.payTodo['이용 계약 전']).length, chip('#/stores', '이용 계약 전'), '1단계: 계약서 보내고 완료 표시'],
-        ['stores', '수수료형인데 후불인 매장', st.filter(App.payTodo['수수료형 후불']).length, chip('#/stores', '수수료형 후불'), '과금 유형 또는 결제 시점 바로잡기'],
         ['stores', '설치 미완료 매장', st.filter((s) => !s.installDate && s.serviceStatus !== '해지').length, chip('#/stores', '설치 미완료'), '2단계: 설치 일정 잡기'],
         ['noOrders', '설치 뒤 7일 미주문 매장', st.filter((s) => App.noOrder.d7(s)).length, '#/no-orders', '3단계: 아웃콜'],
       ] },
