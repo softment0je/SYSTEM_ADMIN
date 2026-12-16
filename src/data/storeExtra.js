@@ -226,6 +226,15 @@
     '결제 링크 미결제': (s) => !!App.payLinkOf(s),
   };
   /* 수수료형 후불: 수수료는 주문 금액 기준이다. QR오더로 결제된 부분은 정산에서 떼고, 사장님이 직접 받은 부분(입금, 현금, POS)은 주문 금액에 수수료율을 곱해 매장에 청구한다 (2026-12-16 결정, A27 수정) */
+  /* 손님 대기 안내 (2026-12-16): 사장님이 사장님사이트 주문 설정에서 정하고, 관리자사이트 매장 상세에서 본다 */
+  App.WAIT_DEF = { display: 'time', base: 10, marginal: 2, batch: 6, hasHelper: false, helpers: 1, buffer: 2 };
+  App.waitGuideText = (s) => {
+    const w = { ...App.WAIT_DEF, ...(s.waitGuide || {}) };
+    if (w.display === 'off') return '보여 주지 않기';
+    if (w.display === 'queue') return '대기 주문 수';
+    const people = w.hasHelper ? 1 + w.helpers : 1;
+    return `예상 시간 (1개 ${w.base}분, 1개 더 ${w.marginal}분, 한 번에 ${w.batch}개, ${people}명, 여유 ${w.buffer}분)`;
+  };
   App.feeLater = (s) => s.billingType === '수수료형' && s.payTiming === '나중에 결제';
   App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));
   App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패' && b.status !== '면제').reduce((t, b) => t + b.amount, 0);

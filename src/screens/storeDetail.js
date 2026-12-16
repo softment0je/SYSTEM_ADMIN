@@ -126,7 +126,7 @@
         { label: '관리 소속', value: s.manageOrg }, { label: '영업 귀속', value: App.attrName(s) },
         { label: '매장 분류', value: s.cls }, { label: '알림톡 세트', value: html`${App.talkSetOf(s).name}<div class="sub">${App.talkSetOf(s).channel}, ${App.talkFrom(s)}</div>` }, { label: '과금 유형', value: s.billingType },
         { label: '운영 형태', value: opText }, { label: '그룹관', value: s.groupIds.map((g) => App.group(g).name).join(', ') || '-' },
-        { label: '주문 처리 단계', value: flowText }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
+        { label: '주문 처리 단계', value: flowText }, { label: '손님 대기 안내', tip: ['사장님이 사장님사이트 주문 설정에서 정해요'], value: App.waitGuideText(s) }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
       ], 4);
     }
 

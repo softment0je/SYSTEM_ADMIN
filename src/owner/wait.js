@@ -6,7 +6,7 @@
   const { html, ui, attrs } = App;
   const O = App.owner;
 
-  const DEF = { display: 'time', base: 10, marginal: 2, batch: 6, hasHelper: false, helpers: 1, buffer: 2 };
+  const DEF = App.WAIT_DEF;
   const MODES = [
     { value: 'time', label: '예상 시간', sub: '주문하면 언제쯤 나오는지 범위로 보여 줘요' },
     { value: 'queue', label: '대기 주문 수', sub: '지금 만들고 있는 주문이 몇 건인지 보여 줘요' },
@@ -14,7 +14,7 @@
   ];
   const STEP = { base: [0, 1], marginal: [0, 1], batch: [1, 1], helpers: [0.5, 0.5], buffer: [0, 1], qty: [1, 1] };
   const W = { d: null, qty: 1 };
-  const saved = () => ({ ...DEF, ...(O.st.waitGuide || {}) });
+  const saved = () => ({ ...DEF, ...(O.store().waitGuide || {}) });
   const changed = () => JSON.stringify(W.d) !== JSON.stringify(saved());
 
   /* 계산: 한 판의 첫 개는 기준 시간, 나머지는 추가 시간을 더한다. 인원으로 나누되 첫 1개 기준 시간 밑으로는 내려가지 않는다 */
@@ -92,7 +92,7 @@
       },
       'wg.reset': () => { W.d = saved(); App.dirty = false; App.render(); },
       'wg.save': () => {
-        O.st.waitGuide = { ...W.d }; O.save();
+        O.set({ waitGuide: { ...W.d } }); /* 관리자사이트 매장 상세에서도 보도록 매장 값으로 저장 */
         const m = MODES.find((x) => x.value === W.d.display).label;
         O.log('수정', `사장님이 손님 대기 안내를 ${App.ro(m)} 저장했어요`);
         App.dirty = false; App.toast('저장했어요. 지금부터 손님 화면에 적용해요'); App.render();
