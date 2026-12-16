@@ -217,7 +217,8 @@
   App.payTodo = {
     '이용 계약 전': (s) => App.agreePending(s) && s.serviceStatus !== '해지',
     '오늘 결제 실패': (s) => s.payStatus === '결제 실패' && s.failedOn === App.TODAY,
-    '결제일 전 카드 미등록': (s) => s.billingType === '구독형' && s.serviceStatus !== '해지 예약' && !App.stopOf(s) && !App.corpBill(s) && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0,
+    /* 결제일 7일 전부터 센다. 지자체 사업 매장 및 전환 매장은 대시보드 전용 항목에서만 센다 (2026-12-16 A9) */
+    '결제일 전 카드 미등록': (s) => s.billingType === '구독형' && !s.conv && !s.gov && s.serviceStatus !== '해지 예약' && !App.stopOf(s) && !App.corpBill(s) && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0 && App.diffDays(App.TODAY, s.nextPay) <= 7,
     '결제 링크 미결제': (s) => !!App.payLinkOf(s),
   };
   App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));
