@@ -133,7 +133,7 @@
   function prepayPanel(s) {
     const p = O.st.prepay;
     const f = B.pre;
-    if (s.payTiming === '주문할 때 결제' && (!p || p.status === '계약 완료')) return ui.panel({ title: '손님이 주문할 때 결제(선불)', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>신청을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
+    if (s.payTiming === '주문할 때 결제' && (p ? p.status === '계약 완료' : s.stages[5] !== 'wait')) return ui.panel({ title: '손님이 주문할 때 결제(선불)', body: html`<p class="inline-msg is-ok">${ui.icon('check', 16)}<span>신청을 마쳐 손님이 주문할 때 결제할 수 있어요</span></p>` });
     if (p) {
       return ui.panel({ title: '주문할 때 결제(선불) 기능 신청', body: ui.kv([{ label: '신청일', value: fmt.date(p.at), num: true }, { label: '상태', value: ui.badge(p.status, 'warn') }, { label: '제출 서류', value: '통장 사본, 대표자 신분증' }, { label: '다음 단계', value: '서류를 확인한 뒤 전자계약서를 보내 드려요' }, { label: '문의', value: '계약 진행이 궁금하면 화면 위 고객센터 문의를 눌러 주세요' }], 1) });
     }
@@ -145,7 +145,7 @@
         ${['통장 사본', '대표자 신분증'].map((k) => { const d = O.preDocs()[k]; return ui.field({ label: k, tip: k === '대표자 신분증' ? '주민등록번호 뒷자리는 저장할 때 저절로 가려요' : null, control: html`<div class="o-doc">${d && !O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('check', 16)}올렸어요</span>` : O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('alert', 16)}다시 올려 주세요</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${d ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="pr.doc" data-value="${k}"></label></div>`, error: f.err && !d ? `${App.josa(k, '을', '를')} 올려 주세요` : null }); })}
         <p class="o-help">올린 서류는 바로 저장돼요. 닫았다가 이어서 올릴 수 있어요</p>
         <div class="btn-group">${ui.button({ label: '닫기', action: 'pr.close' })}${ui.button({ label: '서류 내기', variant: 'primary', action: 'pr.save' })}</div>
-      </div>` : ui.kv([{ label: '지금 결제 방식', value: '손님이 매장에서 직접 계산' }, { label: '필요한 서류', value: '통장 사본, 대표자 신분증' }], 1),
+      </div>` : ui.kv([{ label: '지금 결제 방식', value: s.payTiming === '주문할 때 결제' ? '결제사 심사 전이라 아직 주문을 받지 않아요' : '손님이 매장에서 직접 계산' }, { label: '필요한 서류', value: '통장 사본, 대표자 신분증' }], 1),
     });
   }
 

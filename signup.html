@@ -305,17 +305,19 @@
     /* 요금제 및 카드: 요금제를 보여 주는 화면에서 바로 카드를 등록한다. 카드번호는 결제사 인증창에서만 넣고 우리는 뒤 4자리만 남긴다
        카드를 등록하면 QR카드를 만들어 보내 준다 (2026-12-09 결정 49) */
     /* 서류 첨부: 사업자등록증은 나중에 올려도 된다. 선불을 고르면 결제사 심사에 쓰는 통장 사본 및 대표자 신분증을 꼭 받는다 (2026-12-16 결정) */
+    /* 서류 첨부: 지금 올리지 않아도 가입할 수 있다. 빠진 서류는 사장님사이트에서 올린다 (2026-12-16 사용자 결정)
+       사업자등록증은 매장 정보, 통장 사본 및 대표자 신분증은 이용료 및 결제의 선불 신청에서 올린다 */
     docs: () => {
-      const pre = prepaid();
       const row = (d, i) => {
-        const f = S.docs[d]; const need = d !== '사업자등록증';
-        return `<div class="doc-state${f ? ' ok' : ''}"><span class="ic">${f ? TICK : DOCIC}</span><div><b>${d}${need ? '' : ' (선택)'}</b><small${f ? ` title="${esc(f)}"` : ''}>${f ? esc(f) : need ? '결제사 심사에 필요해요' : '가입한 뒤 사장님사이트에서 올릴 수 있어요'}</small></div><label class="doc-up" for="file-d${i}">${f ? '바꾸기' : '올리기'}</label></div><input class="file" type="file" id="file-d${i}" data-doc="${d}" data-plain="1" accept="image/*,.pdf">`;
+        const f = S.docs[d];
+        return `<div class="doc-state${f ? ' ok' : ''}"><span class="ic">${f ? TICK : DOCIC}</span><div><b>${d}</b><small${f ? ` title="${esc(f)}"` : ''}>${f ? esc(f) : d === '사업자등록증' ? 'QR카드 제작에 필요해요' : '결제사 심사에 필요해요'}</small></div><label class="doc-up" for="file-d${i}">${f ? '바꾸기' : '올리기'}</label></div><input class="file" type="file" id="file-d${i}" data-doc="${d}" data-plain="1" accept="image/*,.pdf">`;
       };
+      const all = docList().every((d) => S.docs[d]);
       return {
         title: '서류를 올려 주세요',
-        lead: pre ? '주문하면서 결제받으려면 결제사 심사에 통장 사본 및 대표자 신분증이 필요해요' : '사업자등록증을 올리면 QR카드를 만들어 보내 드려요',
+        lead: '지금 올리지 않아도 가입할 수 있어요. 가입한 뒤 사장님사이트에서 올릴 수 있어요',
         body: `<div class="docs">${docList().map(row).join('')}</div>`,
-        ok: !pre || (!!S.docs['통장 사본'] && !!S.docs['대표자 신분증']),
+        ok: true, nextLabel: all ? '가입하기' : '다음에 첨부하고 가입하기',
       };
     },
     pay: () => {
@@ -347,7 +349,7 @@
     const i = f.indexOf(S.step);
     const v = VIEWS[S.step]();
     const last = i === f.length - 1;
-    const nextLabel = last ? (isConsult() ? '상담 신청하기' : '가입하기') : '다음';
+    const nextLabel = v.nextLabel || (last ? (isConsult() ? '상담 신청하기' : '가입하기') : '다음');
     const btn = (b, cls) => (b.forFile ? `<label class="btn ${cls}" for="${b.forFile}">${b.label}</label>` : `<button type="button" class="btn ${cls}" data-a="${b.action}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`);
     const primary = v.primary ? btn(v.primary, 'btn-p') : `<button type="button" class="btn btn-p" data-a="next" ${v.ok ? '' : 'disabled'}>${nextLabel}</button>`;
     card.innerHTML = `<div class="head">${i > 0 ? `<button type="button" class="back" data-a="prev" aria-label="이전 단계">${BACK}</button>` : '<img src="assets/qrorder_logo.png" alt="QR오더">'}<span class="count">${i + 1} / ${f.length}</span></div>
@@ -391,7 +393,7 @@
     card.innerHTML = `<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>
       <div class="body"><div class="done-mark">${CHECK}</div>
       <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입을 마쳤어요'}</h1>
-      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : (a.docs.includes('사업자등록증') ? 'QR카드를 만들어 보내 드려요' : '사장님사이트에서 사업자등록증을 올리면<br>QR카드를 만들어 보내 드려요') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
+      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : (a.docs.includes('사업자등록증') ? 'QR카드를 만들어 보내 드려요' : '사장님사이트에서 사업자등록증을 올리면<br>QR카드를 만들어 보내 드려요') + (prepaid() && !(a.docs.includes('통장 사본') && a.docs.includes('대표자 신분증')) ? '<br>통장 사본 및 대표자 신분증을 올리면 결제사 심사를 시작해요' : '') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <p class="move"><b id="left">${left}</b>초 뒤 ${ro(toOwner ? '사장님사이트' : '관리자사이트')} 이동해요</p>
       <div class="move-bar"><i></i></div></div>

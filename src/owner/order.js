@@ -114,7 +114,7 @@
         title: '주문 설정',
         tip: ['바꾼 설정은 저장한 뒤 들어오는 주문부터 적용해요', '영업중이 아니고 진행 중 주문이 없을 때 바꿀 수 있어요'],
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'os.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'os.save', disabled: !isChanged || off })}`,
-        body: html`${O.orderTabs('orderSetup')}${lockLine(lock)}${O.prepayWait() ? html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>결제사 심사를 마치면 주문할 때 결제로 주문을 받을 수 있어요</span><span class="btn-group">${ui.button({ label: '신청 내용 보기', size: 'sm', href: '#/billing?tab=prepay' })}</span></div>` : ''}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 방식', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
+        body: html`${O.orderTabs('orderSetup')}${lockLine(lock)}${O.prepayWait() ? html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>${O.st.prepay ? '결제사 심사를 마치면 주문할 때 결제로 주문을 받을 수 있어요' : '통장 사본 및 대표자 신분증을 올리면 결제사 심사를 시작해요'}</span><span class="btn-group">${ui.button({ label: O.st.prepay ? '신청 내용 보기' : '서류 올리기', size: 'sm', href: '#/billing?tab=prepay' })}</span></div>` : ''}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 방식', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
       });
     },
     actions: {

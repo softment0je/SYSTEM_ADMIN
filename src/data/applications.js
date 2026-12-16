@@ -168,7 +168,7 @@
       /* 가입 때 올린 사업자등록증은 사장님사이트 매장 정보에 올렸음으로 보인다 */
       signupBizDoc: (x.docs || []).includes('사업자등록증') ? ((x.docFiles || {})['사업자등록증'] || '사업자등록증') : null,
       /* 선불로 가입하며 올린 결제사 심사 서류. 사장님사이트 선불 결제 신청은 '서류 제출'로 시작한다 */
-      signupPrepay: opForm !== '비주문형' ? { '통장 사본': (x.docFiles || {})['통장 사본'] || '통장 사본', '대표자 신분증': (x.docFiles || {})['대표자 신분증'] || '대표자 신분증' } : null,
+      signupPrepay: opForm !== '비주문형' && ['통장 사본', '대표자 신분증'].every((k) => (x.docs || []).includes(k)) ? { '통장 사본': (x.docFiles || {})['통장 사본'] || '통장 사본', '대표자 신분증': (x.docFiles || {})['대표자 신분증'] || '대표자 신분증' } : null,
     };
     s.logs.unshift({ id: App.nextLogId(), kind: '상태 변경', at, text: `홈페이지에서 가입하고 ${plan.name} 구독을 시작했어요 (신청 번호 ${x.id})`, by: '사장님' });
     D.stores.unshift(s);
