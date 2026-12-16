@@ -592,6 +592,7 @@
         body: ui.kv([
           { label: '이용료', value: '0원', num: true }, { label: '영업 귀속', value: App.attrName(s) },
           { label: '계약서', value: ui.button({ label: '계약서 보기', size: 'sm', icon: 'file', action: 'contract' }) },
+          ...(App.feeLater(s) ? [{ label: '직접 받은 결제분 수수료', value: '매월 1일에 지난달분 청구', tip: ['주문 금액에 수수료율을 곱해 청구해요', '취소한 주문은 빼요', '그 밖의 금액 조정은 사유를 남기고 고쳐요', '계약이 끝나면 다음 날 마지막 분을 청구해요'] }, { label: '청구 카드', value: s.feeCard || '등록 전' }] : []),
         ], 3),
       }));
     } else {

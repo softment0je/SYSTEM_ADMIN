@@ -70,7 +70,8 @@
     const fail = s.payStatus === '결제 실패';
     const corp = corpOf(s);
     const c = B.card;
-    const cardNow = corp ? s.qrCard : s.payMethod;
+    const feeL = App.feeLater(s);
+    const cardNow = corp ? s.qrCard : feeL ? s.feeCard : s.payMethod;
     const form = !c ? '' : html`<div class="o-form o-gap">
       <div class="o-radios is-row">${['개인카드', '법인카드'].map((k) => html`<label class="o-radio${c.kind === k ? ' is-on' : ''}"><input type="radio" name="cardKind" value="${k}" ${c.kind === k ? 'checked' : ''} data-change="cd.kind"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${k}</b></span></label>`)}</div>
       ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣어요. QR오더에는 카드 뒤 4자리만 남아요</p>`}
@@ -85,6 +86,15 @@
         { label: '이용료 내는 곳', value: corp.name },
         { label: '결제 방식', value: '기업이 세금계산서로 한꺼번에 내요' },
         { label: 'QR카드 추가 제작 결제 카드', value: s.qrCard || '등록 전', tip: ['QR카드 추가 제작 비용은 매장에서 내요', '이 카드로 이용료가 결제되지는 않아요'] },
+      ], 1)}${form}`,
+    });
+    /* 수수료형 후불: 사장님이 직접 받은 결제분 수수료를 청구할 카드를 등록한다. 매월 1일에 지난달분, 계약이 끝나면 다음 날 마지막 분을 청구한다 (2026-12-16 결정) */
+    if (feeL) return ui.panel({
+      title: '결제', actions: c ? '' : ui.button({ label: s.feeCard ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.feeCard ? 'secondary' : 'primary', action: 'cd.open' }),
+      body: html`${ui.kv([
+        { label: '이용료', value: '계약한 내용대로 내요' },
+        { label: '직접 받은 결제분 수수료', value: '매월 1일에 지난달분을 청구해요', tip: ['손님이 QR오더로 결제한 부분은 정산에서 떼요', '입금, 현금, POS로 직접 받은 부분은 주문 금액에 수수료율을 곱해 청구해요', '취소한 주문은 빼고 계산해요', '계약이 끝나면 다음 날 마지막 분을 청구해요'] },
+        { label: '청구 카드', value: s.feeCard || '등록 전' },
       ], 1)}${form}`,
     });
     return ui.panel({
@@ -225,6 +235,13 @@
           const d = String(1000 + Math.floor(Math.random() * 9000));
           const s = O.store();
           const m = `${c.kind} ****${d.slice(-4)}`;
+          if (App.feeLater(s)) {
+            const hadF = !!s.feeCard;
+            O.set({ feeCard: m });
+            O.log('상태 변경', `사장님이 수수료 청구 카드를 ${App.ro(m)} ${hadF ? '바꿨어요' : '등록했어요'}`);
+            B.card = null; App.toast(hadF ? '결제 카드를 바꿨어요' : '결제 카드를 등록했어요'); App.render();
+            return;
+          }
           if (corpOf(s)) {
             const hadQ = !!s.qrCard;
             O.set({ qrCard: m });
