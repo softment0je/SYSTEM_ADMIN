@@ -226,15 +226,11 @@
       body = html`<div class="form-grid">
         ${ui.formRow({ label: '로그인 받기', control: ui.segmented({ items: App.LOGIN_ASK, value: L.ask, action: 'lgAsk', label: '로그인 받기' }) })}
         ${L.ask === 'login' ? ui.formRow({ label: '받을 수단', control: html`<div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'lg-' + k.key, checked: L.kinds.includes(k.key), label: k.soon ? `${k.label} (${k.soon})` : k.label, on: 'lgKind', value: k.key, disabled: !!k.soon }))}</div>`, error: S.errors.lgList }) : ''}
-        ${L.ask === 'login' ? ui.formRow({ label: '로그인 없이 주문', tip: ['할 수 있음이면 로그인 화면에 \'로그인 없이 주문하기\' 버튼이 보여요'], control: ui.segmented({ items: App.LOGIN_FREE, value: L.guest ? 'on' : 'off', action: 'lgGuest', label: '로그인 없이 주문' }) }) : ''}
-        ${L.ask === 'phone' ? ui.formRow({ label: '번호 없이 주문', tip: ['할 수 있음이면 번호 입력 화면에 \'번호 없이 주문하기\' 버튼이 보여요'], control: ui.segmented({ items: App.LOGIN_FREE, value: L.phoneSkip ? 'on' : 'off', action: 'lgSkip', label: '번호 없이 주문' }) }) : ''}
       </div>`;
     } else {
       body = ui.kv([
         { label: '로그인 받기', value: App.loginAskLabel(cur.ask) },
         { label: '받을 수단', value: cur.ask === 'login' ? App.loginLabel(cur.kinds) : '-' },
-        ...(cur.ask === 'login' ? [{ label: '로그인 없이 주문', value: cur.guest ? '할 수 있음' : '할 수 없음' }] : []),
-        ...(cur.ask === 'phone' ? [{ label: '번호 없이 주문', value: cur.phoneSkip ? '할 수 있음' : '할 수 없음' }] : []),
       ], 2);
     }
     return ui.panel({
@@ -753,16 +749,14 @@
       lgOpen: () => { const s = App.storeBy(S.code); S.login = App.loginOf(s); S.errors = {}; App.render(); },
       lgCancel: () => { S.login = null; S.errors = {}; App.dirty = false; App.render(); },
       lgAsk: (el, v) => { S.login.ask = v; delete S.errors.lgList; App.dirty = true; App.render(); },
-      lgGuest: (el, v) => { S.login.guest = v === 'on'; App.dirty = true; App.render(); },
-      lgSkip: (el, v) => { S.login.phoneSkip = v === 'on'; App.dirty = true; App.render(); },
       lgKind: (el, checked) => { const k = el.dataset.value; const l = S.login.kinds.filter((x) => x !== k); S.login.kinds = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; delete S.errors.lgList; App.dirty = true; App.render(); },
       lgSave: () => {
         const s = App.storeBy(S.code);
         const L = S.login;
         if (L.ask === 'login' && !L.kinds.length) { S.errors = { lgList: '받을 수단을 하나 이상 골라 주세요' }; App.render(); return; }
         const cur = App.loginOf(s);
-        const txt = App.loginText;
-        const login = { ask: L.ask, kinds: L.kinds.slice(), guest: L.guest, phoneSkip: L.phoneSkip };
+        const txt = (x) => (x.ask === 'login' ? `로그인(${App.loginLabel(x.kinds)})` : App.loginAskLabel(x.ask));
+        const login = { ask: L.ask, kinds: L.kinds.slice() };
         S.login = null; S.errors = {}; App.dirty = false;
         if (txt(cur) === txt(login) && cur.kinds.join() === login.kinds.join()) { App.render(); return; }
         App.syncPatch(s.code, (p) => { p.fields.login = login; p.logs.push({ id: `LG-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `손님 로그인을 ${txt(cur)}에서 ${App.ro(txt(login))} 바꿨어요`, by: App.me().name }); });
