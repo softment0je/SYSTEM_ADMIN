@@ -144,9 +144,9 @@
     return a;
   }
   /* 가입 답(바꾸고 싶은 주문)을 운영 형태로 바꾼다. 예전 답(먹고 가요/포장해 가요)도 읽는다 */
-  App.goalOpForm = (w) => w.includes('카운터 줄 줄이기') ? '포장하기' : w.includes('메뉴만 보여 주기') ? '비주문형' : w.includes('자리에서 주문받기') || w.includes('매장에서 먹고 가요') || !w.length ? '먹고가기' : '포장하기';
+  App.goalOpForm = (w) => w.includes('카운터 주문 개선하기') || w.includes('카운터 줄 줄이기') ? '포장하기' : w.includes('메뉴판 개선하기') || w.includes('메뉴만 보여 주기') ? '비주문형' : w.includes('자리에서 주문받기') || w.includes('매장에서 먹고 가요') || !w.length ? '먹고가기' : '포장하기';
   /* 사장님사이트 초기 설정은 먹고가기/포장 여부로 읽으므로 새 답을 그 형태로 옮긴다 */
-  App.legacyWays = (w) => w.includes('자리에서 주문받기') ? ['매장에서 먹고 가요'] : w.includes('카운터 줄 줄이기') ? ['포장해 가요'] : w.includes('메뉴만 보여 주기') ? [] : w;
+  App.legacyWays = (w) => w.includes('자리에서 주문받기') ? ['매장에서 먹고 가요'] : w.includes('카운터 주문 개선하기') || w.includes('카운터 줄 줄이기') ? ['포장해 가요'] : w.includes('메뉴판 개선하기') || w.includes('메뉴만 보여 주기') ? [] : w;
   function instantStore(x) {
     const st = x.store;
     const ways = x.ways || [];
