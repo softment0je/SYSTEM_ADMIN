@@ -125,7 +125,7 @@
         targets.forEach((s) => {
           const before = s.plan.price;
           if (d.from === App.TODAY) { s.plan = { ...s.plan, price }; s.planPending = null; } else s.planPending = { price, from: d.from, reason };
-          App.addLog(s, '수정', `${p.name} 월 이용료를 ${fmt.won(before)}에서 ${fmt.won(price)}으로 ${d.from === App.TODAY ? '바꿨어요' : `${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요`}. 사유: ${reason}`);
+          App.addLog(s, '수정', `${p.name} 월 이용료를 ${fmt.won(before)}에서 ${fmt.won(price)}으로 ${d.from === App.TODAY ? '바꿨어요' : `${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요`} (사유: ${reason})`);
         });
         PL.d = null; App.dirty = false;
         App.toast(d.from === App.TODAY ? '요금제 금액을 바꿨어요' : '요금제 금액 변경을 예약했어요');
@@ -683,7 +683,7 @@
         if (d.isNew) {
           const id = 'p' + (D.feePolicies.length + 10);
           D.feePolicies.push({ id, name: d.name.trim(), note: d.note.trim(), rows, pgRows });
-          F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${App.josa(App.policy(F.pol).name, '을', '를')} 복사해 ${d.name.trim()} 정책을 만들었어요. 사유: ${d.reason.trim()}`);
+          F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${App.josa(App.policy(F.pol).name, '을', '를')} 복사해 ${d.name.trim()} 정책을 만들었어요 (사유: ${d.reason.trim()})`);
           F.pol = id;
           F.pEdit = null; App.dirty = false;
           App.toast('새 정책을 만들었고 정책 적용 대상에서 걸 수 있어요');
@@ -696,7 +696,7 @@
         const p = App.policy(F.pol);
         p.name = d.name.trim(); p.note = d.note.trim();
         p.pending = { rows, pgRows, from: d.from, reason: d.reason.trim() };
-        F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${p.name} 정책 값을 ${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요. 사유: ${d.reason.trim()}`);
+        F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${p.name} 정책 값을 ${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요 (사유: ${d.reason.trim()})`);
         F.pEdit = null; App.dirty = false;
         App.toast('정책 변경을 예약했어요');
         App.render();
@@ -748,7 +748,7 @@
           }
           Object.assign(old, { contract: d.contract, via: d.via, note: d.note.trim(), checked: true });
         }
-        F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${name} 원가를 ${d.isNew ? '추가했어요' : d.from === App.TODAY ? '바꿨어요' : `${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요`}. 사유: ${d.reason.trim()}`);
+        F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${name} 원가를 ${d.isNew ? '추가했어요' : d.from === App.TODAY ? '바꿨어요' : `${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요`} (사유: ${d.reason.trim()})`);
         F.cEdit = null; App.dirty = false;
         App.toast(d.isNew ? '원가를 추가했어요' : '원가를 저장했어요');
         App.render();
@@ -779,7 +779,7 @@
         if (now) { t.policyId = pid; t.policyPending = null; } else t.policyPending = { policyId: pid, from: x.from, reason: x.reason.trim() };
         const when = now ? '' : `${fmt.date(x.from)} 결제분부터 `;
         const what = pid ? `${when}${roOf(App.policy(pid).name)} ${now ? '바꿨어요' : '바꾸도록 예약했어요'}` : `${when}${now ? '해제했어요' : '해제하도록 예약했어요'}`;
-        const line = `${x.kind === '매장' ? '' : `${name} ${x.kind} `}수수료 정책을 ${what}. 사유: ${x.reason.trim()}`;
+        const line = `${x.kind === '매장' ? '' : `${name} ${x.kind} `}수수료 정책을 ${what} (사유: ${x.reason.trim()})`;
         if (x.kind === '매장') App.addLog(t, '수정', line);
         else if (x.kind === '브랜드') D.stores.filter((s) => s.brandId === id).forEach((s) => App.addLog(s, '수정', line));
         F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${name} ${line}`);

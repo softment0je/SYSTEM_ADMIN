@@ -543,7 +543,7 @@
         };
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
-        if (preLater) App.addLog(s, '상태 변경', '선불을 원한 매장이라 후불로 먼저 승인했어요. 선불은 사장님사이트에서 선불 결제 신청을 받아 진행해요');
+        if (preLater) App.addLog(s, '상태 변경', '선불을 원한 매장이라 후불로 먼저 승인했고 선불은 사장님사이트에서 선불 결제 신청을 받아 진행해요');
         /* 대리점 신청과 브랜드 요청은 승인할 때 사장님 계정을 만든다. 직접 등록과 같은 규칙 (2026-12-14 결정) */
         if (s.pwTemp) App.addLog(s, '보낸 메시지', `사장님 계정 ${App.josa(s.loginId, "을", "를")} 만들고 접속 안내 알림톡을 보냈어요`);
         if (a.fromSignup) App.saveSignupStore(a.id, s);

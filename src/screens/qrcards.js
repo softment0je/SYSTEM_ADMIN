@@ -191,7 +191,7 @@
         s.bills.unshift(b);
         App.syncPatch(s.code, (p) => { p.bills.push(b); });
         D.deliveries.unshift({ id: App.nextDeliveryId(), store: s.code, courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 3), address: s.address, status: '배송준비', createdAt: App.TODAY });
-        App.addLog(s, '상태 변경', `QR카드 ${r.qty}장 추가 제작 신청을 승인하고 ${fmt.won(total)}을 결제했어요. 배송준비 건을 만들었어요`);
+        App.addLog(s, '상태 변경', `QR카드 ${r.qty}장 추가 제작 신청을 승인하고 ${fmt.won(total)}을 결제했으며 배송준비 건을 만들었어요`);
         App.toast('승인하고 배송준비 건을 만들었어요'); App.render();
       },
       reqNo: async (el, v) => {
@@ -201,7 +201,7 @@
         const reason = await App.modal({ title: `${s.name} QR카드 ${r.qty}장 신청을 반려할까요?`, body: '결제하지 않고 신청을 닫아요', content: (() => { const f = ui.field({ label: '사유', forId: 'rq-reason', control: ui.input({ id: 'rq-reason', w: 'xl', max: 40 }) }); return f.s || f; })(), ok: '반려', danger: true, onOk: (root) => { const i = root.querySelector('#rq-reason'); const val = i.value.trim(); if (!val) { i.classList.add('is-bad'); return false; } return val; } });
         if (!reason) return;
         reqSet(r, '반려');
-        App.addLog(s, '상태 변경', `QR카드 ${r.qty}장 추가 제작 신청을 반려했어요. 사유: ${reason}`);
+        App.addLog(s, '상태 변경', `QR카드 ${r.qty}장 추가 제작 신청을 반려했어요 (사유: ${reason})`);
         App.toast('신청을 반려했어요'); App.render();
       },
       newOpen: () => { Object.assign(N, { on: true, errors: {}, warn: null, d: { store: '', courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 1), address: '', status: '배송준비' } }); App.render(); },

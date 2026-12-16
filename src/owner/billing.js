@@ -286,7 +286,7 @@
         if (!ok) return;
         const reason = c.reason === '기타(직접 입력)' ? `기타: ${c.etc.trim()}` : c.reason;
         O.set({ serviceStatus: '해지 예약', cancelAt: end, cancelReq: App.TODAY, cancelReason: reason, cancelCardDel: delCard, ...(delCard ? { payMethod: null } : {}) });
-        O.log('상태 변경', `사장님이 ${free ? '무료 기간에 ' : ''}해지를 신청했어요 (${reason}). ${fmt.date(end)}까지 써요${delCard ? '. 등록한 카드를 삭제했어요' : ''}`);
+        O.log('상태 변경', `사장님이 ${free ? '무료 기간에 ' : ''}해지를 신청했고${delCard ? ' 등록한 카드를 삭제했으며' : ''} ${fmt.date(end)}까지 써요 (${reason})`);
         B.cancel = null; App.toast(`해지를 신청했어요. ${fmt.date(end)}까지 쓸 수 있어요`); App.render();
       },
       'cn.undo': async () => {

@@ -221,7 +221,7 @@
           const d = { ...blank(), name: r.name, owner: r.owner, phone: r.phone, taxEmail: r.taxEmail, brandId: m.brandId, companyId: brand.companyId, cls: m.cls, salesAttr: m.salesAttr };
           const s = makeStore(d, code, r.biz);
           D.stores.unshift(s);
-          App.addLog(s, '상태 변경', `${brand.name}에게 받은 정보로 관리자사이트에서 직접 등록했어요. 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
+          App.addLog(s, '상태 변경', `${brand.name}에게 받은 정보로 관리자사이트에서 직접 등록했고 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
         });
         S.m = blankMany();
         App.dirty = false;
@@ -255,7 +255,7 @@
         if (!ok) return;
         const s = makeStore(d, code, biz);
         D.stores.unshift(s);
-        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
+        App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했고 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
         if (S.from) {
           const ap = D.applications.find((x) => x.id === S.from);
           if (ap) D.applications.splice(D.applications.indexOf(ap), 1);

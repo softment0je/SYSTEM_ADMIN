@@ -60,7 +60,7 @@
         if (!v) return;
         s.outcalls = s.outcalls || [];
         s.outcalls.push({ at: App.nowStamp(), ...v, by: App.me().name });
-        App.addLog(s, '연락 기록', `아웃콜 ${s.outcalls.length}회차: ${v.result}${v.reason ? `, 쓰지 않는 이유 ${v.reason}` : ''}${v.text ? `. ${v.text}` : ''}`);
+        App.addLog(s, '연락 기록', `아웃콜 ${s.outcalls.length}회차: ${v.result}${v.reason ? `, 쓰지 않는 이유 ${v.reason}` : ''}${v.text ? `, ${v.text}` : ''}`);
         App.toast(`아웃콜을 기록했어요 (${s.outcalls.length}회차)`);
         App.render();
       },

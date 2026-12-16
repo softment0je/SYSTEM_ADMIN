@@ -80,7 +80,7 @@
         if (!reason) return;
         const at = App.nowStamp();
         App.adminPatch((a) => { a.orders[o.no] = { status: '취소', canceledAt: at, cancelReason: reason }; });
-        App.syncPatch(o.store, (p) => { p.logs.push({ id: `AL-${o.no}`, kind: '상태 변경', at, text: `주문 ${o.no} 결제 ${fmt.won(o.amount)}를 취소했어요. 사유: ${reason}`, by: App.me().name }); });
+        App.syncPatch(o.store, (p) => { p.logs.push({ id: `AL-${o.no}`, kind: '상태 변경', at, text: `주문 ${o.no} 결제 ${fmt.won(o.amount)}를 취소했어요 (사유: ${reason})`, by: App.me().name }); });
         App.toast('결제를 취소했어요');
         App.render();
       },
