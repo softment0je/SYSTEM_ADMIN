@@ -304,16 +304,23 @@
     if (!members.length) return '';
     const cols = [['kinds', '받을 주문'], ['payEat', '먹고가기 결제'], ['payTake', '포장 결제'], ['entry', '주문 전 손님 확인']];
     const rows = members.map((s) => ({ s, code: s.code, ...setupOf(s)}));
-    const top = Object.fromEntries(cols.map(([k]) => { const c = {}; rows.forEach((r) => { c[r[k]] = (c[r[k]] || 0) + 1; }); return [k, Object.keys(c).sort((a, b) => c[b] - c[a])[0]]; }));
+    /* 기준값: 항목마다 가장 많은 매장이 쓰는 값. 같은 수면 결제 받는 곳 매장 값, 결제 받는 곳이 브랜드면 그룹관에 가장 먼저 추가된 매장 값 (2026-12-16 결정) */
+    const ref = rows.find((r) => g.payee && g.payee.type === 'store' && g.payee.id === r.code) || rows[0];
+    const top = Object.fromEntries(cols.map(([k]) => {
+      const c = {}; rows.forEach((r) => { c[r[k]] = (c[r[k]] || 0) + 1; });
+      const max = Math.max(...Object.values(c));
+      const tied = rows.map((r) => r[k]).filter((v, i, a) => c[v] === max && a.indexOf(v) === i);
+      return [k, tied.includes(ref[k]) ? ref[k] : tied[0]];
+    }));
     const bad = (r, k) => r[k] !== top[k];
     const off = rows.filter((r) => cols.some(([k]) => bad(r, k))).length;
     const cell = (k) => (r) => (bad(r, k) ? html`<span class="cell-diff">${r[k]}</span>` : r[k]);
     return ui.panel({
       title: '매장 설정 일치 확인',
-      tip: ['다른 값을 쓰는 매장 줄에 색을 칠해요', '설정이 달라도 그룹관 QR은 그대로 쓸 수 있어요'],
+      tip: ['가장 많은 매장이 쓰는 값과 다르면 줄에 색을 칠해요', '매장 수가 같으면 결제 받는 곳 매장 값이 기준이에요'],
       /* 설정이 달라도 그룹관 QR을 막지 않고 항상 보여 준다. 불일치는 안내만 한다 (2026-12-16 결정) */
       flush: true,
-      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라 손님이 매장마다 다른 방식으로 주문해요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
+      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라 손님이 매장마다 다른 방식으로 주문해요. 그룹관 QR은 그대로 쓸 수 있어요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
         rows, rowKey: 'code', label: '매장 설정 일치 확인',
         /* 설정이 다른 매장은 줄 전체를 칠해 바로 눈에 띄게 한다 (2026-12-16 팀 미팅) */
         rowClass: (r) => (cols.some(([k]) => bad(r, k)) ? 'row-diff' : ''),
