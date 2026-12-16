@@ -292,12 +292,9 @@
   /* 정책 목록은 왼쪽 세로 목록, 고른 정책의 결제수단별 수수료는 오른쪽에 둔다 (2026-12-08) */
   function policyList() {
     return html`<div class="panel pol-list" role="list">${D.feePolicies.map((p) => {
-      const u = usedBy(p.id);
-      const where = p.id === 'p0' ? '정책이 없는 매장' : [u.brands.length && `브랜드 ${u.brands.length}`, u.stores.length && `매장 ${u.stores.length}`].filter(Boolean).join(', ') || '건 곳 없음';
       return html`<button type="button" role="listitem" class="pol-item${p.id === F.pol ? ' is-on' : ''}" data-action="polPick" data-value="${p.id}" aria-current="${p.id === F.pol ? 'true' : 'false'}"${F.pEdit ? ' disabled' : ''}>
-        <span class="pol-item-top"><span class="pol-item-name">${p.name}</span>${p.sample ? ui.badge('예시', 'neutral') : ''}<span class="pol-item-count tnum">${reach(p.id)}곳</span></span>
+        <span class="pol-item-top"><span class="pol-item-name">${p.name}</span>${p.sample ? ui.badge('예시', 'neutral') : ''}</span>
         ${p.note ? html`<span class="pol-item-note">${p.note}</span>` : ''}
-        <span class="pol-item-meta"><span>${where}</span><span>결제수단 ${Object.values(p.rows).filter(Boolean).length}개</span></span>
       </button>`;
     })}</div>`;
   }
@@ -534,7 +531,8 @@
       const can = App.canFeeAdmin();
       /* 세로로 길게 이어지던 네 영역을 탭으로 나눠 필요한 곳만 바로 연다 (2026-12-08) */
       /* 탭 이름은 총 수수료 조각 이름에 맞춘다. 정책 적용 대상은 소프트페이 매출(정책) 탭에 합쳤다 (2026-12-11) */
-      const FEE_TABS = [['policy', '소프트페이 매출(정책)'], ['cost', 'PG사 원가'], ['tier', '매출구간(파일 대조)'], ['payout', '영업 지급 수수료']];
+      /* 수수료 조각 탭 셋을 먼저 두고, 성격이 다른 매출구간 대조는 맨 뒤에 둔다 (2026-12-16) */
+      const FEE_TABS = [['policy', '소프트페이 매출(정책)'], ['cost', 'PG사 원가'], ['payout', '영업 지급 수수료'], ['tier', '매출구간(파일 대조)']];
       const tab = FEE_TABS.some(([k]) => k === ctx.params.tab) ? ctx.params.tab : 'policy';
       /* 매장 상세에서 정책 이름을 누르고 오면 그 정책을 골라 둔다 */
       if (ctx.query.pol && App.policy(ctx.query.pol) && F.polQ !== ctx.query.pol && !F.pEdit) { F.pol = ctx.query.pol; F.polQ = ctx.query.pol; }
@@ -545,11 +543,11 @@
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
             title: '정책 목록',
-            tip: ['정책을 누르면 오른쪽에 결제수단별 수수료가 나와요', '숫자는 이 정책을 적용한 매장 수예요'],
+            tip: ['정책을 누르면 오른쪽에 PG사별 수수료가 나와요', '정책을 쓰는 곳은 수수료 표 아래에 있어요'],
             body: policyList(),
             flush: true,
           })}
-          <div class="stack">${targetsPanel(can, ctx)}${policyDetail(can)}</div></div>` : ''}
+          <div class="stack">${policyDetail(can)}${targetsPanel(can, ctx)}</div></div>` : ''}
           ${tab === 'cost' ? costPanel(can) : ''}
           ${tab === 'payout' ? html`${GR.d ? gradeBox() : RT.id ? rtBox() : BRT.id ? brandRateBox() : ''}${agencyStructPanel()}${brandRatePanel()}${payoutPanel()}` : ''}
           ${tab === 'tier' ? ui.panel({
