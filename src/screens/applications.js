@@ -529,7 +529,8 @@
         const plan = D.plans.find((p) => p.name === d.plan);
         const [attrType, attrId] = d.salesAttr.split(':');
         /* 먹고가기 매장이 선불을 원해도 후불로 시작한다. 포장하기 및 픽업은 선불만 되므로 선불 결제 신청 단계를 대기로 둔다 (2026-12-15 결정 75) */
-        const preLater = a.payTiming === '주문할 때 결제' && a.opForm === '먹고가기';
+        /* 후불 결제 흐름 개발 전에는 새 매장에 후불을 열지 않는다. 선불을 원한 신청은 선불로 승인하고 선불 결제 신청 단계를 대기로 둔다 (2026-12-16 결정) */
+        const preLater = false;
         const s = {
           code, name: a.storeName, signName: a.storeName, bizNo: a.bizNo, subBizNo: a.subBizNo || '', brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
           opForm: a.opForm, payTiming: preLater ? '나중에 결제' : a.payTiming, stages: a.stages.map((x, i) => (i === 4 ? (d.billingType !== '구독형' ? 'na' : 'wait') : i === 5 ? (preLater || a.payTiming !== '주문할 때 결제' ? 'na' : 'wait') : x)),

@@ -118,7 +118,7 @@
         ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'] }) })}
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
-        ${ui.formRow({ label: '결제 시점', tip: s.opForm ? ['사장님사이트 주문 설정에서 바꿔요', '운영팀이 바꾸면 바꾼 사람과 시각이 이력에 남아요'] : ['운영 형태를 처음 정하면 따라 정해져요. 먹고가기는 후불 결제, 포장하기 및 픽업은 선불 결제예요'], control: d.opForm === '비주문형' ? html`<span class="muted">비주문형은 결제가 없어요</span>` : html`<span>${d.payTiming ? App.payLabel(d.payTiming) : '정하기 전'}</span>${s.opForm ? ui.button({ label: '주문 설정 열기', size: 'sm', action: 'ownerAt', value: '/store/order', icon: 'external' }) : ''}` })}
+        ${ui.formRow({ label: '결제 시점', tip: s.opForm ? ['사장님사이트 주문 설정에서 바꿔요', '운영팀이 바꾸면 바꾼 사람과 시각이 이력에 남아요'] : ['운영 형태를 처음 정하면 선불 결제로 정해져요', '후불 결제는 후불 결제 흐름 개발을 마친 뒤에 열어요'], control: d.opForm === '비주문형' ? html`<span class="muted">비주문형은 결제가 없어요</span>` : html`<span>${d.payTiming ? App.payLabel(d.payTiming) : '정하기 전'}</span>${s.opForm ? ui.button({ label: '주문 설정 열기', size: 'sm', action: 'ownerAt', value: '/store/order', icon: 'external' }) : ''}` })}
       </div>${!s.opForm && d.payTiming === '주문할 때 결제' && s.stages[5] !== 'done' ? ui.msg('선불 결제 신청을 마치면 손님이 선불 결제할 수 있어요', 'warn') : ''}${extra}`;
     } else {
       org = ui.kv([
@@ -788,7 +788,7 @@
         const k = el.id.slice(3);
         S.draft[k] = v;
         if (k === 'companyId' && App.brand(S.draft.brandId).companyId !== v) S.draft.brandId = '';
-        if (k === 'opForm') S.draft.payTiming = v === '비주문형' ? '' : v === '먹고가기' ? S.draft.payTiming || '나중에 결제' : '주문할 때 결제';
+        if (k === 'opForm') S.draft.payTiming = v === '비주문형' ? '' : '주문할 때 결제'; /* 후불 결제 흐름 개발 전에는 새 매장에 후불을 열지 않는다 (2026-12-16 결정) */
         if (k === 'brandId' && S.draft.attr.startsWith('brand:') && S.draft.attr !== 'brand:' + v) S.draft.attr = 'direct';
         delete S.errors[k];
         App.dirty = true;
