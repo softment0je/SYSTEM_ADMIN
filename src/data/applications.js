@@ -156,8 +156,9 @@
     const at = `${App.TODAY} ${x.time}`;
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, subBizNo: st.subNo || '', brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
+      /* 매장 정보 및 사업자 확인은 사업자등록증을 올려야 완료다. 직접 넣기로 가입하면 대기로 두고, 사장님사이트에서 올리면 완료로 바꾼다 (2026-12-16 A17) */
       /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 후불로 시작하고, 카운터 줄 줄이기를 고른 매장만 선불이 필요한 매장으로 보고 주문할 때 결제 신청을 남긴다 */
-      opForm, payTiming: '나중에 결제', needPrepay: opForm === '포장하기', stages: ['done', 'done', 'done', 'wait', 'done', opForm === '포장하기' ? 'wait' : 'na', 'wait', 'wait'], ways,
+      opForm, payTiming: '나중에 결제', needPrepay: opForm === '포장하기', stages: ['done', (x.docs || []).includes('사업자등록증') ? 'done' : 'wait', 'done', 'wait', 'done', opForm === '포장하기' ? 'wait' : 'na', 'wait', 'wait'], ways,
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,

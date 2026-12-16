@@ -143,7 +143,9 @@
         const f = el.files && el.files[0];
         if (!f) return;
         O.st.bizDoc = { name: f.name, at: App.TODAY }; O.save();
-        App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; });
+        /* 올리면 운영 단계 '매장 정보 및 사업자 확인'을 완료로 바꾼다 (2026-12-16 A17) */
+        const stages = O.store().stages.slice(); if (stages[1] === 'wait') stages[1] = 'done';
+        App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; p.fields.stages = stages; });
         O.fixDone('사업자등록증');
         O.log('상태 변경', '사장님이 사업자등록증을 올렸어요');
         App.toast('사업자등록증을 올렸어요'); App.render();
