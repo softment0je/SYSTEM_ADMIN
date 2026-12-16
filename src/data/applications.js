@@ -157,14 +157,18 @@
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, subBizNo: st.subNo || '', brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
       /* 매장 정보 및 사업자 확인은 사업자등록증을 올려야 완료다. 직접 넣기로 가입하면 대기로 두고, 사장님사이트에서 올리면 완료로 바꾼다 (2026-12-16 A17) */
-      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 후불로 시작하고, 카운터 줄 줄이기를 고른 매장만 선불이 필요한 매장으로 보고 주문할 때 결제 신청을 남긴다 */
-      opForm, payTiming: '나중에 결제', needPrepay: opForm === '포장하기', stages: ['done', (x.docs || []).includes('사업자등록증') ? 'done' : 'wait', 'done', 'wait', 'done', opForm === '포장하기' ? 'wait' : 'na', 'wait', 'wait'], ways,
+      /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 새 매장은 비주문형 또는 선불로 시작한다. 후불은 결제 흐름 개발 전까지 열지 않는다 (2026-12-16 결정)
+         선불은 가입 서류 첨부 단계에서 통장 사본 및 대표자 신분증을 받았으므로 선불 결제 신청 단계는 결제사 심사를 기다리는 대기다. 비주문형은 선불 결제 신청 및 첫 주문 확인이 해당 없음 */
+      opForm, payTiming: opForm === '비주문형' ? null : '주문할 때 결제', needPrepay: opForm !== '비주문형',
+      stages: ['done', (x.docs || []).includes('사업자등록증') ? 'done' : 'wait', 'done', 'wait', 'done', opForm === '비주문형' ? 'na' : 'wait', 'wait', opForm === '비주문형' ? 'na' : 'wait'], ways,
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,
       createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [], fromSignup: true,
       /* 가입 때 올린 사업자등록증은 사장님사이트 매장 정보에 올렸음으로 보인다 */
       signupBizDoc: (x.docs || []).includes('사업자등록증') ? ((x.docFiles || {})['사업자등록증'] || '사업자등록증') : null,
+      /* 선불로 가입하며 올린 결제사 심사 서류. 사장님사이트 선불 결제 신청은 '서류 제출'로 시작한다 */
+      signupPrepay: opForm !== '비주문형' ? { '통장 사본': (x.docFiles || {})['통장 사본'] || '통장 사본', '대표자 신분증': (x.docFiles || {})['대표자 신분증'] || '대표자 신분증' } : null,
     };
     s.logs.unshift({ id: App.nextLogId(), kind: '상태 변경', at, text: `홈페이지에서 가입하고 ${plan.name} 구독을 시작했어요 (신청 번호 ${x.id})`, by: '사장님' });
     D.stores.unshift(s);

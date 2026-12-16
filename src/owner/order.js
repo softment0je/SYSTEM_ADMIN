@@ -12,8 +12,9 @@
     { value: 'menu', label: '메뉴만 보여 주기', sub: '주문 없이 메뉴판만 보여 줘요' },
   ];
   const contracted = () => { const s = O.store(); return s.payTiming === '주문할 때 결제' && s.stages[5] !== 'wait'; };
-  /* 계약 전 나중에 결제로 먼저 받기: 위험을 알리는 팝업을 거친다. 계약을 마쳐도 저절로 바꾸지 않는다 (2026-12-16 결정) */
-  const LATER_ASK = { title: '나중에 결제로 먼저 받을까요?', body: '손님이 주문하고 찾으러 오지 않으면 음식값을 받지 못할 수 있어요. 주문할 때 결제 신청을 마치면 주문 설정에서 바꿀 수 있어요', ok: '먼저 받기', cancel: '다음에 할게요' };
+  /* 후불(나중에 결제)은 결제 흐름 개발 전까지 새 매장에 열지 않는다. 이미 후불로 쓰는 매장(전환 매장 등)만 고를 수 있다 (2026-12-16 결정) */
+  const laterOk = () => O.store().payTiming === '나중에 결제';
+  const NO_LATER = '나중에 결제는 지금 쓰고 있는 매장만 고를 수 있어요';
   const NO_CONTRACT = '주문할 때 결제를 신청하면 고를 수 있어요. 이용료 및 결제에서 신청할 수 있어요';
 
   /* 운영 형태에 맞는 QR만 보여 준다 (US-11) */
@@ -46,7 +47,7 @@
       const c = contracted();
       const q1 = html`<div class="o-q"><h3>손님은 어디에서 주문하고 어떻게 받나요?</h3><div class="o-radios">${MODES.map((m) => radioCard({
         name: 'mode', value: m.value, checked: d.mode === m.value, label: m.label, sub: m.sub, action: 'os.mode',
-        disabled: off, tip: m.value === 'pickup' && !c ? '주문할 때 결제 신청 전에는 나중에 결제로 먼저 받을 수 있어요' : null,
+        disabled: off, tip: null,
       }))}</div></div>`;
       const q2 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>먹고가기/포장 중 어떤 주문을 받나요?</h3><div class="check-row">
         ${ui.checkbox({ id: 'os-eat', checked: d.eat, label: '먹고가기', on: 'os.chk', disabled: off || d.mode === 'table' })}
@@ -56,9 +57,9 @@
       const payRow = (key, title, opts) => html`<div class="o-pay"><span class="o-pay-label">${title}</span><div class="o-radios is-row">${opts.map((o) => radioCard({ name: key, value: o.value, checked: d[key] === o.value, label: o.label, disabled: off || o.disabled, tip: o.tip, action: 'os.pay' }))}</div>${key === 'payTake' && d.payTake === 'later' ? html`<span class="o-risk">${ui.icon('alert', 14)}미방문 위험</span>` : ''}</div>`;
       const q3 = d.mode === 'menu' ? '' : html`<div class="o-q"><h3>손님은 언제 결제하나요?</h3>
         ${d.eat ? payRow('payEat', '먹고가기', d.mode === 'pickup'
-          ? [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산' }]
-          : [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산' }]) : ''}
-        ${d.take ? payRow('payTake', '포장', [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '받아 갈 때 결제' }]) : ''}
+          ? [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산', disabled: !laterOk(), tip: laterOk() ? null : NO_LATER }]
+          : [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '나갈 때 계산', disabled: !laterOk(), tip: laterOk() ? null : NO_LATER }]) : ''}
+        ${d.take ? payRow('payTake', '포장', [{ value: 'now', label: '주문할 때 결제', disabled: !c, tip: !c ? NO_CONTRACT : null }, { value: 'later', label: '받아 갈 때 결제', disabled: !laterOk(), tip: laterOk() ? null : NO_LATER }]) : ''}
       </div>`;
       const cn = d.callNo;
       const needCall = d.mode === 'pickup' || (d.mode === 'table' && d.take);
@@ -95,27 +96,13 @@
         title: '주문 설정',
         tip: ['바꾼 설정은 저장한 뒤 들어오는 주문부터 적용해요', '영업중이 아니고 진행 중 주문이 없을 때 바꿀 수 있어요'],
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'os.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'os.save', disabled: !isChanged || off })}`,
-        body: html`${O.orderTabs('orderSetup')}${lockLine(lock)}${O.prepayWait() ? html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>주문할 때 결제 신청을 마치면 포장 및 픽업 주문을 받을 수 있어요</span><span class="btn-group">${ui.button({ label: '신청하기', size: 'sm', href: '#/billing?tab=prepay' })}${ui.button({ label: '나중에 결제로 먼저 받기', size: 'sm', variant: 'primary', action: 'os.later' })}</span></div>` : ''}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 방식', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
+        body: html`${O.orderTabs('orderSetup')}${lockLine(lock)}${O.prepayWait() ? html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>결제사 심사를 마치면 주문할 때 결제로 주문을 받을 수 있어요</span><span class="btn-group">${ui.button({ label: '신청 내용 보기', size: 'sm', href: '#/billing?tab=prepay' })}</span></div>` : ''}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 방식', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
       });
     },
     actions: {
       'os.tab': (el, v) => { S.tab = v; App.render(); },
-      'os.later': async () => {
-        const ok = await App.modal(LATER_ASK);
-        if (!ok) return App.render();
-        O.st.setup.payEat = 'later'; O.st.setup.payTake = 'later'; O.save();
-        S.d.payEat = 'later'; S.d.payTake = 'later';
-        O.set({ payTiming: '나중에 결제' });
-        O.log('상태 변경', '사장님이 주문할 때 결제 신청 전 나중에 결제로 먼저 받기를 골랐어요');
-        App.toast('지금부터 나중에 결제로 주문을 받아요'); App.render();
-      },
       'os.mode': async (el, v) => {
         const d = S.d;
-        if (v === 'pickup' && !contracted() && d.mode !== 'pickup') {
-          const ok = await App.modal(LATER_ASK);
-          if (!ok) return App.render();
-          d.payEat = 'later'; d.payTake = 'later';
-        }
         d.mode = v;
         if (v === 'table') { d.eat = true; }
         if (v === 'pickup') { if (contracted()) d.payEat = d.payEat || 'now'; if (contracted()) d.payTake = d.payTake || 'now'; if (!d.eat && !d.take) d.take = true; }
@@ -162,7 +149,6 @@
         const sk = storeKind(d);
         D.qrs.filter((q) => q.store === O.code && q.target === '매장').forEach((q) => { if (sk) O.qr(q.code, { kind: sk }); });
         if (opFormOf(d) !== O.store().opForm) O.set({ opForm: opFormOf(d) });
-        if (!contracted() && d.mode !== 'menu' && O.store().payTiming !== '나중에 결제') O.set({ payTiming: '나중에 결제' });
         O.log('상태 변경', `사장님이 주문 받는 방식을 바꿨어요 (${MODES.find((m) => m.value === d.mode).label}${d.eat ? ', 먹고가기' : ''}${d.take ? ', 포장' : ''})`);
         App.dirty = false; App.toast('저장했어요. 지금부터 들어오는 주문에 적용해요'); App.render();
       },
