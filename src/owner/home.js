@@ -15,7 +15,8 @@
       { sub: s.payTiming === '주문할 때 결제' ? '주문할 때 결제 및 나중에 결제' : '나중에 결제' },
       { sub: st.menus.length ? `메뉴 ${st.menus.length}개를 등록했어요` : '메뉴를 등록해 주세요', link: st.menus.length ? null : { label: '메뉴판 만들기', href: '#/menu' } },
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${App.josa(s.payMethod, '을', '를')} 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
-      { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '손님이 주문할 때 결제할 수 있어요' : '신청을 확인하고 있어요', link: s.stages[5] === 'na' ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },
+      /* 신청하지 않은 매장에 '확인하고 있어요'를 보이지 않는다. 포장 및 픽업 매장은 신청해야 할 단계로 보여 준다 (2026-12-16 A16) */
+      { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '손님이 주문할 때 결제할 수 있어요' : st.prepay ? '신청을 확인하고 있어요' : '포장 및 픽업 주문은 주문할 때 결제를 신청하면 받을 수 있어요', link: s.stages[5] === 'na' || !st.prepay ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },
       { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];

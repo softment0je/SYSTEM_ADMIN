@@ -49,6 +49,8 @@
     stages[2] = 'na';
     if (billingType !== '구독형') stages[4] = 'na';
     if (opForm === '비주문형') { stages[5] = 'na'; stages[7] = 'na'; }
+    /* 선불을 신청하지 않은 후불 매장의 선불 결제 신청 단계는 해당 없음. 진행률에 넣지 않는다 (2026-12-16 A16) */
+    if (payTiming === '나중에 결제') stages[5] = 'na';
     const applicable = stages.map((s, k) => k).filter((k) => stages[k] !== 'na');
     const progress = r() < 0.74 ? applicable.length : int(1, applicable.length - 1);
     applicable.slice(0, progress).forEach((k) => { stages[k] = 'done'; });
