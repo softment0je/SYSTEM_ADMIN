@@ -119,6 +119,8 @@
     const few = (arr) => `${arr.slice(0, 3).map((s) => s.name).join(', ')}${arr.length > 3 ? ' 외' : ''}`;
     return [
       { label: '대표 정산처 고르기', ok: !!up, left: '' },
+      /* 대표 정산처가 해지되거나 사용 중지되면 받을 곳 없는 결제가 생긴다 (2026-12-16 결정 89) */
+      { label: '대표 정산처가 이용 중', ok: !!up && !App.payeeStop(up), left: !up ? '' : `${App.josa(up.name, '이', '가')} ${App.payeeStop(up)} 상태예요. 다른 대표 정산처를 고르거나 ${App.payeeStop(up) === '사용 중지' ? '사용 중지를 풀어' : '해지를 취소해'} 주세요` },
       { label: '대표 정산처의 결제 연동 마치기', ok: !!up && up.pgDone, left: !up ? '' : up.store ? html`<a href="${up.href}">${up.name} 결제 연동으로 가기</a>` : html`<a href="${up.href}">${up.kind} 목록</a>에서 ${up.name}의 '결제 연동 및 정산 계좌'로 넣을 수 있어요` },
       /* 정산 계좌: 매장은 사장님이 사장님사이트에서 등록한다. 브랜드 및 기업은 관리자사이트에서 넣는다 (부록 3 조건 3) */
       { label: '대표 정산처의 정산 계좌 등록하기', ok: !!up && up.accDone, left: !up ? '' : up.store ? `${up.name} 사장님이 사장님사이트 내 정보에서 등록할 수 있어요` : html`<a href="${up.href}">${up.kind} 목록</a>에서 ${up.name}의 '결제 연동 및 정산 계좌'로 넣을 수 있어요` },
@@ -148,7 +150,7 @@
     const content = `<div class="form-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-12) var(--sp-16)">${bizF}${sel.s || sel}${f('PG Key', 'key', p[p.use === 'NICE' ? 'nice' : 'kicc'])}${f('은행', 'bank', p.bank)}${f('계좌번호', 'acct', p.acct)}${f('예금주', 'holder', p.holder)}</div>`;
     const v = await App.modal({
       title: `${ent.name} 결제 연동 및 정산 계좌를 저장할까요?`,
-      body: gs.length ? `${gs.map((g) => g.name).join(', ')} 통합결제 주문을 이 PG Key로 결제하고 이 계좌로 정산해요` : `${type === 'brand' ? '이 브랜드를' : '이 기업을'} 그룹관의 대표 정산처로 지정하면 통합결제에 써요`,
+      body: gs.length ? `${gs.map((g) => g.name).join(', ')} 통합결제 주문을 이 PG Key로 결제하고 이 계좌로 정산해요. ${gs.some((g) => g.unified) ? '통합결제 중이라 저장한 뒤 들어오는 결제부터 바로 바뀌어요' : '통합결제를 켜면 이 값으로 받아요'}` : `${type === 'brand' ? '이 브랜드를' : '이 기업을'} 그룹관의 대표 정산처로 지정하면 통합결제에 써요`,
       content, ok: '저장',
       onOk: (root) => {
         const val = (k) => root.querySelector('#py-' + k).value.trim();
@@ -459,6 +461,8 @@
       coStop: async (el, id) => {
         const c = App.company(id);
         const list = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
+        const hit = App.unifiedPayeeHit({ companies: [id], brands: D.brands.filter((b) => b.companyId === id).map((b) => b.id), stores: list.map((s) => s.code) });
+        if (hit) return App.toast(App.payeeLockMsg(hit), 'info');
         const reason = await App.stopAsk(`${c.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않고 이용료를 청구하지 않아요');
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
@@ -665,6 +669,8 @@
       brStop: async (el, id) => {
         const b = App.brand(id);
         const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
+        const hit = App.unifiedPayeeHit({ brands: [id], stores: list.map((s) => s.code) });
+        if (hit) return App.toast(App.payeeLockMsg(hit), 'info');
         const reason = await App.stopAsk(`${b.name} 소속 매장 ${list.length}곳을 사용 중지할까요?`, '소속 매장 모두 새 주문을 받지 않고 이용료를 청구하지 않아요');
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };

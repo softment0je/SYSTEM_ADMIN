@@ -940,6 +940,8 @@
       /* 매장 단위 사용 중지: 관리자가 사유를 넣고 건다. 새 주문을 받지 않는다 (2026-12-15 결정 78) */
       stStop: async () => {
         const s = store();
+        const hit = App.unifiedPayeeHit({ stores: [s.code] });
+        if (hit) return App.toast(App.payeeLockMsg(hit), 'info');
         const reason = await App.stopAsk(`${s.name} 매장을 사용 중지할까요?`, '새 주문을 받지 않고 이용료를 청구하지 않아요');
         if (!reason) return;
         s.stopped = { at: App.TODAY, reason, by: App.me().name };
@@ -1114,11 +1116,14 @@
         const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];
         const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
         const upChanged = false;
+        /* 대표 정산처 매장의 PG Key는 저장 즉시 통합결제에도 쓴다. 대표 정산처가 아닌 매장은 통합결제를 끈 뒤부터 쓴다 (2026-12-16 결정 89) */
+        const ugNow = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
+        const payeeOn = App.unifiedPayeeHit({ stores: [s.code] });
         if (k && !moved.length && !keyChanged.length && !upChanged) { S.pg = null; App.dirty = false; return App.render(); }
         if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
-          ? { title: '결제 연동을 수정할까요?', body: moved.length ? `새 주문부터 바뀐 PG사로 결제해요` : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요', ok: '저장' }
+          ? { title: '결제 연동을 수정할까요?', body: `${moved.length ? '새 주문부터 바뀐 PG사로 결제해요' : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요'}${payeeOn ? `. ${payeeOn.name} 통합결제의 대표 정산처라 그룹관 매장 결제에도 바로 적용돼요` : ugNow && !payeeOn ? `. ${ugNow.g.name} 통합결제 중이라 수정한 키는 통합결제를 끈 뒤부터 써요` : ''}`, ok: '저장' }
           : { title: 'PG를 연결할까요?', body: `선불 결제 신청 완료로 바뀌고 손님이 주문할 때 ${App.ro(d.split ? '결제수단마다 고른 PG사' : d.use)} 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
@@ -1187,6 +1192,9 @@
       },
       cancelSvc: async () => {
         const s = store();
+        /* 통합결제 중인 대표 정산처는 먼저 통합결제를 끈다 (2026-12-16 결정 89) */
+        const hit = App.unifiedPayeeHit({ stores: [s.code] });
+        if (hit) return App.toast(App.payeeLockMsg(hit), 'info');
         const end = cancelEnd(s);
         /* 무료 기간 해지: 무료 기간 끝까지 쓰고 결제하지 않으며 등록한 카드는 접수할 때 삭제한다 (2026-12-15 결정 76) */
         const free = s.billingType === '구독형' && !App.lastPaid(s);

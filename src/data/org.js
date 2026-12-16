@@ -80,6 +80,22 @@
   };
   /* 이 브랜드 및 기업을 대표 정산처로 지정한 그룹관 */
   App.payeeGroups = (type, id) => D.groups.filter((g) => g.payee && g.payee.type === type && g.payee.id === id);
+  /* 대표 정산처가 이용 중인지 (2026-12-16 결정 89): 매장은 해지, 해지 예약, 사용 중지(브랜드 및 기업 단위 포함)가 아니어야 하고, 브랜드 및 기업은 사용 중지가 아니어야 한다 */
+  App.payeeStop = (u) => {
+    if (!u) return null;
+    if (u.type === 'store') return u.store.serviceStatus === '해지' || u.store.serviceStatus === '해지 예약' ? u.store.serviceStatus : App.stopOf(u.store) ? '사용 중지' : null;
+    const co = u.type === 'brand' ? App.company(u.ent.companyId) : u.ent;
+    return u.ent.stopped || (co && co.stopped) ? '사용 중지' : null;
+  };
+  /* 해지 및 사용 중지 전에 확인한다: 통합결제가 켜진 그룹관의 대표 정산처가 들어 있으면 그 그룹관을 돌려준다. 먼저 통합결제를 꺼야 한다 (결정 89) */
+  App.unifiedPayeeHit = ({ stores = [], brands = [], companies = [] }) => D.groups.find((g) => {
+    if (!g.unified || !g.payee) return false;
+    const p = g.payee;
+    if (p.type === 'store') return stores.includes(p.id);
+    if (p.type === 'brand') return brands.includes(p.id);
+    return companies.includes(p.id);
+  });
+  App.payeeLockMsg = (g) => { const u = App.payeeOf(g); const n = u ? u.name : '대표 정산처'; return `${App.josa(n, '이', '가')} ${g.name} 통합결제의 대표 정산처라 먼저 통합결제를 꺼 주세요`; };
   /* 브랜드 기본 설정 항목: 소속 매장 매장 설정의 기본값. 관리자사이트는 보기만, 비즈사이트에서 고친다 */
   App.BRAND_CFG = [['guest', '회원 가입 없이 주문하기', false], ['enSms', '외국어 손님에게 영문 문자 보내기', false], ['fReq', '요청사항 칸 보여 주기', true], ['fCoupon', '쿠폰 쓰기 보여 주기', true], ['fVisit', '방문 인원 칸 보여 주기', false], ['fPhone', '휴대폰 번호 칸 보여 주기', false]];
   /* 기준서 '식별/소속': 매장, 브랜드, 그룹관, 대리점(및 기업)마다 고유 식별코드. 형식은 기준서에 없어 매장식별코드 모양을 빌린 임시값 (2026-12-11) */
