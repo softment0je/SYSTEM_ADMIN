@@ -123,7 +123,7 @@
     if (x.kind === 'consult') {
       const c = x.consult;
       a = { ...base, storeName: c.org, bizNo: '-', status: '상담 필요', owner: c.name, phone: c.phone,
-        answer: x.who === '매장 사장님이에요' ? `${x.who} / ${x.where}` : x.who,
+        answer: x.who === '매장 사장님이에요' ? `${x.who} / ${x.noBiz ? '사업자등록 전이에요' : x.where}` : x.who,
         consult: { contact: c.phone, org: c.org, period: c.period || '-', count: Number(c.count) || 1, memo: c.memo || '' },
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], docs: [] };
     } else {
