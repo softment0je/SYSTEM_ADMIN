@@ -115,7 +115,7 @@
         ${ui.formRow({ label: '매장 분류', control: ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'draftCls', label: '매장 분류' }) })}
         ${ui.formRow({ label: '알림톡 세트', tip: ['따로 정하지 않으면 브랜드에 지정한 세트, 없으면 매장 분류의 기본 세트를 따라요', '다르게 정하면 사유를 남겨요'], forId: 'sd-talkSet', control: ui.select({ id: 'sd-talkSet', value: d.talkSet, w: 'l', on: 'draft', options: D.talkSets.map((t) => ({ value: t.id, label: App.talkLabel(t) })) }) })}
         ${d.talkSet !== App.talkInherit(s, d.cls, d.brandId).id ? ui.formRow({ label: '세트 사유', forId: 'sd-talkReason', control: ui.input({ id: 'sd-talkReason', value: d.talkReason, w: 'l', max: 60, on: 'draft', bad: !!e.talkReason }), error: e.talkReason }) : ''}
-        ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'] }) })}
+        ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'], bad: !!e.billingType }), error: e.billingType })}
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
         ${ui.formRow({ label: '결제 시점', tip: s.opForm ? ['사장님사이트 주문 설정에서 바꿔요', '운영팀이 바꾸면 바꾼 사람과 시각이 이력에 남아요'] : ['운영 형태를 처음 정하면 선불 결제로 정해져요', '후불 결제는 후불 결제 흐름 개발을 마친 뒤에 열어요'], control: d.opForm === '비주문형' ? html`<span class="muted">비주문형은 결제가 없어요</span>` : html`<span>${d.payTiming ? App.payLabel(d.payTiming) : '정하기 전'}</span>${s.opForm ? ui.button({ label: '주문 설정 열기', size: 'sm', action: 'ownerAt', value: '/store/order', icon: 'external' }) : ''}` })}
@@ -727,7 +727,8 @@
       const body = { info: infoTab, stages: stagesTab, fee: feeTab, billing: billingTab, history: historyTab }[tab](s, ctx);
       const pend = App.coPending(s) ? html`<div class="alert-line">${ui.msg(`소속 기업이 ${App.ro(App.company(App.brand(s.brandId).companyId).name)} 바뀌었어요. 이용료는 ${fmt.date(s.coPend.from)} 결제분부터 바뀐 기준으로 청구하고, 그 전까지는 ${App.company(s.coPend.prev).name} 기준이에요`, 'warn')}</div>` : '';
       const billPend = App.billPending(s) ? html`<div class="alert-line">${ui.msg(`${App.company(App.brand(s.brandId).companyId).name} 기업의 청구 방식이 바뀌었어요. 이용료는 ${fmt.date(s.billPend.from)} 결제분부터 바뀐 방식으로 청구하고, 그 전까지는 ${s.billPend.prev}예요`, 'warn')}</div>` : '';
-      return html`<div class="page">${head}${summary}${alert}${pend}${billPend}${agree}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
+      const feeLater = App.feeLaterBad(s) ? html`<div class="alert-line">${ui.msg('수수료형인데 후불이라 수수료를 받을 정산 줄이 없어요. 과금 유형 또는 결제 시점을 바로잡아 주세요', 'warn')}</div>` : '';
+      return html`<div class="page">${head}${summary}${alert}${pend}${billPend}${feeLater}${agree}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
     actions: {
       flOpen: () => { const s = App.storeBy(S.code); S.flow = { ...App.flowOf(s) }; App.render(); },
@@ -867,6 +868,7 @@
           /* 직접 등록한 매장은 운영 형태/요금제를 처음 정할 때 계약 변경으로 보지 않는다 (2026-12-08 결정) */
           const first = !s.opForm;
           const cKeys = CONTRACT_KEYS.filter((k) => d[k] !== d.orig[k]);
+          if (d.billingType === '수수료형' && (d.billingType !== d.orig.billingType || d.payTiming !== d.orig.payTiming) && App.feeLaterBad({ billingType: '수수료형', payTiming: d.payTiming || s.payTiming })) S.errors.billingType = App.FEE_LATER_MSG;
           if (cKeys.length) {
             if (!d.from || d.from < App.TODAY) S.errors.from = '오늘 이후 날짜로 골라 주세요';
             if (!d.reason.trim()) S.errors.reason = '바꾸는 사유를 넣어 주세요';

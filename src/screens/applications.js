@@ -149,7 +149,7 @@
         ${row('관리 소속', ui.select({ id: 'as-manageOrg', value: d.manageOrg, on: 'd', disabled: dis, options: ['서비스운영팀', ...D.agencies.filter((x) => x.status === '활성' || x.name === d.manageOrg).map((x) => x.name)] }), null, ['매장을 관리하는 조직이에요'], 'as-manageOrg')}
         ${row('영업 귀속', ui.select({ id: 'as-salesAttr', value: d.salesAttr, on: 'd', disabled: dis || a.route === '대리점 가입 신청', options: attrOpts }), null, a.route === '대리점 가입 신청' ? ['대리점 전용 가입 링크로 들어와 자동으로 지정했어요'] : ['영업 지급 수수료를 받는 대상이에요'], 'as-salesAttr')}
         ${row('매장 분류', ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: d.cls, action: 'cls', label: '매장 분류', disabled: dis }))}
-        ${row('과금 유형', html`${ui.select({ id: 'as-billingType', value: type, w: 's', on: 'd', disabled: dis, options: ['구독형', '단기 계약', '무상', '수수료형'] })}${a.wantBilling ? html` <span class="sub">대리점 희망: ${a.wantBilling}</span>` : ''}`, null, a.wantBilling ? ['대리점이 신청할 때 적은 희망값이에요', '과금 유형은 운영팀이 정해요'] : null, 'as-billingType')}
+        ${row('과금 유형', html`${ui.select({ id: 'as-billingType', value: type, w: 's', on: 'd', disabled: dis, options: ['구독형', '단기 계약', '무상', '수수료형'], bad: !!(S.errors || {}).billingType })}${a.wantBilling ? html` <span class="sub">대리점 희망: ${a.wantBilling}</span>` : ''}`, (S.errors || {}).billingType, a.wantBilling ? ['대리점이 신청할 때 적은 희망값이에요', '과금 유형은 운영팀이 정해요'] : null, 'as-billingType')}
         ${row('요금제', type === '수수료형'
           ? ui.select({ id: 'as-plan', value: '', w: 'm', disabled: true, placeholder: '수수료형은 요금제가 없어요', options: [] })
           : ui.select({ id: 'as-plan', value: d.plan, w: 'm', on: 'd', disabled: dis, options: D.plans.map((p) => ({ value: p.name, label: `${p.name} 월 ${fmt.won(p.price)}` })) }), null, null, 'as-plan')}
@@ -515,6 +515,7 @@
         const d = S.d;
         const e = {};
         if (!d.brandId) e.brandId = '소속 브랜드를 골라 주세요';
+        if (App.feeLaterBad({ billingType: d.billingType, payTiming: a.payTiming })) e.billingType = App.FEE_LATER_MSG;
         if (d.billingType !== '구독형') {
           if (!d.start || !d.end) e.start = '시작일 및 종료일을 넣어 주세요';
           else if (d.start > d.end) e.start = '시작일이 종료일보다 늦어요';
