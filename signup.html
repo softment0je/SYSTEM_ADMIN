@@ -415,6 +415,10 @@
       if (!c.phone.trim()) e.phone = '연락처를 넣어 주세요';
       else if (c.phone.replace(/\D/g, '').length < 9) e.phone = '연락처를 다시 확인해 주세요';
       if (!c.org.trim()) e.org = `${josa(ORG[CK()], '을', '를')} 넣어 주세요`;
+      /* '전달할 내용'만 선택이고 나머지는 꼭 받는다 (2026-12-16 A15) */
+      const k = CK();
+      if (k !== 'brand' && !c.period.trim()) e.period = k === 'store' ? '주로 운영하는 지역을 넣어 주세요' : '운영 예정 기간을 넣어 주세요';
+      if (k !== 'store' && !(Number(String(c.count).replace(/\D/g, '')) > 0)) e.count = '예상 매장 수를 1 이상 숫자로 넣어 주세요';
     }
     S.err = e;
     /* 오류 난 칸 흔들기: 다시 그린 뒤 빨간 칸을 짧게 흔든다 (2026-12-11) */
