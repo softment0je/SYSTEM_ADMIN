@@ -93,6 +93,9 @@
       const start = s.installDate || created;
       const len = s.billingType === '단기 계약' ? int(3, 60) : s.billingType === '무상' ? 180 : 365;
       s.contract = { start, end: App.addDays(start, len), reason: pick(CONTRACT_REASON[s.billingType]), approver: pick(STAFF), prepaid: s.billingType === '단기 계약' ? pick([150000, 300000, 450000]) : null };
+      /* 진행 중인 기간 행사 그룹관 매장은 계약이 행사 끝날 때까지 이어진다. 행사 중에 계약 만료로 주문이 막히는 예시가 생기지 않게 한다 (2026-12-16) */
+      const ev = D.groups.find((g) => s.groupIds.includes(g.id) && /~/.test(g.period));
+      if (ev) { const [a, b] = ev.period.split('~').map((x) => x.trim()); if (a <= App.TODAY && App.TODAY <= b) { if (s.contract.start > a) s.contract.start = a; if (s.contract.end < b) s.contract.end = b; s.contract.reason = `${ev.name} 운영`; } }
     }
 
     /* 구독형 결제 일정: 첫 결제일의 날짜(기준일)에 매달 결제. 첫 결제일이 말일로 당겨졌으면 당기기 전 날짜가 기준일 (2026-12-15 결정) */

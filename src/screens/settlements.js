@@ -84,6 +84,7 @@
     },
     chips: { items: ['전체', '정산 대기', '정산 완료'], test: (x, c) => c === '전체' || x.status === c },
     filters: [
+      { key: 'payee', label: '정산처', type: 'text', get: (x) => (x.group ? `${payeeName(x)} ${App.group(x.group).name}` : '매장'), w: 's' },
       ...ui.storeFilters((x) => x.store),
       { key: 'settleOn', label: '정산일', type: 'date', get: (x) => x.settleOn },
       { key: 'paidOn', label: '결제일자', type: 'date', get: (x) => x.paidOn },
@@ -92,7 +93,7 @@
       const rows = settleScreen.filtered().filter((x) => settleScreen.state.chip === '전체' || x.status === settleScreen.state.chip);
       return html`<div class="summary" style="--cols:5;margin-bottom:var(--sp-16)">${[
         ['거래 금액 (VAT 포함)', fmt.won(sum(rows, (x) => x.amount))], ['주문 건수', `${fmt.num(sum(rows, (x) => x.count))}건`],
-        ['PG사 정산 (VAT 포함)', fmt.won(sum(rows, (x) => x.pg.deposit))], ['매장 정산 (VAT 포함)', fmt.won(sum(rows, (x) => x.store_.payout))],
+        ['PG사 정산 (VAT 포함)', fmt.won(sum(rows, (x) => x.pg.deposit))], ['결제대금 지급 (VAT 포함)', fmt.won(sum(rows, (x) => x.store_.payout))],
         ['소프트먼트 매출 (VAT 제외)', fmt.won(sum(rows, (x) => x.soft.fee))],
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value">${v}</span></div>`)}</div>`;
     },

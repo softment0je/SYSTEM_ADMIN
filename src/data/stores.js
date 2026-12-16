@@ -160,11 +160,14 @@
   /* 그룹관 매장: 그룹관의 상위 브랜드 매장 일부
      매장은 통합결제 그룹관 한 곳에만 들어간다. 통합결제 그룹관은 다른 그룹관에 없는 매장만, 다른 그룹관은 통합결제 그룹관 매장을 빼고 고른다 (2026-12-10 결정) */
   const inUnified = (s) => s.groupIds.some((id) => (D.groups.find((x) => x.id === id) || {}).unified);
-  D.groups.forEach((g) => {
+  /* 통합결제 그룹관부터 매장을 고른다. 개별결제 그룹관이 먼저 가져가면 통합결제 그룹관에 넣을 매장이 모자란다 */
+  [...D.groups.filter((g) => g.unified), ...D.groups.filter((g) => !g.unified)].forEach((g) => {
     const mine = list.filter((s) => s.brandId === g.brandId);
     /* 통합결제 예시 그룹관은 켜는 조건을 채운 매장만 넣는다: 해지하지 않았고 매장 결제 연동을 마친 매장 (2026-12-15) */
     const pgDone = (s) => { const k = App.pgOf(s); return !!(k && String(k[k.use === 'NICE' ? 'nice' : 'kicc'] || '').trim()); };
-    const pool = g.unified ? mine.filter((s) => !s.groupIds.length && !s.churned && pgDone(s)) : mine.filter((s) => !inUnified(s));
+    /* 통합결제 예시는 주문을 받고 있는 매장(운영 단계 마침)을 먼저 넣는다 */
+    const ready = (s) => (s.stages[7] === 'done' ? 0 : 1);
+    const pool = g.unified ? mine.filter((s) => !s.groupIds.length && !s.churned && pgDone(s)).sort((a, b) => ready(a) - ready(b)) : mine.filter((s) => !inUnified(s));
     const n = g.unified ? Math.max(2, Math.ceil(mine.length * 0.4)) : Math.max(2, Math.ceil(mine.length * 0.6));
     pool.slice(0, n).forEach((s) => s.groupIds.push(g.id));
   });

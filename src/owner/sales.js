@@ -199,18 +199,36 @@
       const rate = O.feeRate(o.method) || O.fee().total;
       m.n += 1; m.gross += o.amount; m.fee += Math.floor((o.amount * rate) / 100);
     });
+    /* 대표 정산처 매장: 통합결제 그룹관 다른 매장의 선불 결제도 이 매장 정산으로 들어온다. 수수료는 그 매장 수수료율로 계산한다 (결정 88) */
+    const s = O.store(); const up = upOf(s);
+    if (up && up.u.store === s) {
+      const others = App.data.stores.filter((x) => x !== s && x.groupIds.includes(up.g.id));
+      App.data.orders.filter((o) => others.some((x) => x.code === o.store) && o.timing === '주문할 때 결제' && o.at.slice(0, 10) >= App.addDays(App.TODAY, -62)).forEach((o) => {
+        const d = o.at.slice(0, 10);
+        const m = (map[d] = map[d] || { id: d, date: d, n: 0, gross: 0, cancel: 0, fee: 0 });
+        if (o.status === '취소') { m.cancel += 1; return; }
+        const rate = App.feeOf(App.storeBy(o.store)).total;
+        m.n += 1; m.gross += o.amount; m.fee += Math.floor((o.amount * rate) / 100);
+      });
+    }
     return Object.values(map).map((m) => {
       const vat = Math.floor(m.fee * 0.1);
       const pay = App.settleDate(m.date);
       return { ...m, vat, net: m.gross - m.fee - vat, pay, status: pay <= App.TODAY ? '입금 완료' : '입금 예정' };
     }).sort((a, b) => (a.date < b.date ? 1 : -1));
   }
+  /* 통합결제 그룹관 매장 (2026-12-15 결정 88): 결제 및 정산은 대표 정산처가 받는다. 대표 정산처가 아닌 매장에는 정산이 생기지 않는다 */
+  const upOf = (s) => { const g = App.data.groups.find((x) => x.unified && (s.groupIds || []).includes(x.id)); const u = g && App.payeeOf(g); return g && u ? { g, u } : null; };
   function noSettle() {
     const s = O.store();
+    const up = upOf(s);
+    if (up && up.u.store !== s) return ui.empty({ icon: 'card', text: `${up.g.name} 통합결제에 들어가 있어서 주문 결제 및 정산은 ${up.u.name}에서 한꺼번에 받아요. 이 매장 매출은 매출 상세에서 볼 수 있어요`, action: ui.button({ label: '매출 상세 보기', href: '#/sales/detail' }) });
     if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산 내역을 볼 수 있어요. 지금은 손님이 매장에서 직접 계산하고 있어요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
     if (!s.installDate) return notInstalled();
     return null;
   }
+  /* 대표 정산처인 매장: 그룹관 매장의 결제가 함께 들어온다는 것을 먼저 알린다 */
+  const payeeLine = () => { const s = O.store(); const up = upOf(s); if (!up || up.u.store !== s) return ''; const n = App.data.stores.filter((x) => x.groupIds.includes(up.g.id)).length; return html`<div class="o-line">${ui.icon('alert', 16)}<span>${up.g.name} 통합결제의 대표 정산처라 그룹관 매장 ${n}곳의 결제가 이 계좌로 함께 들어와요</span></div>`; };
   const accLine = () => {
     const a = O.st.settleAcc;
     return a ? html`<span class="o-acc">${a.bank} ****${a.last4} ${a.holder}</span>` : html`<span class="o-acc">정산 계좌를 등록해 주세요</span>`;
@@ -256,7 +274,7 @@
         title: '정산 내역',
         tip: ['결제일에서 영업일 3일 뒤 정산 계좌로 입금해 드려요', '결제 수수료는 결제수단별 수수료를 합한 금액이고 VAT는 별도예요'],
         actions: ui.button({ label: '엑셀로 받기', icon: 'download', action: 'st.xls' }),
-        body: html`${nextHero(rows)}<div class="o-stats is-3">${[['입금 예정', fmt.won(due.reduce((t, x) => t + x.net, 0))], ['이번 달 입금', fmt.won(month.reduce((t, x) => t + x.net, 0))], ['입금 계좌', accLine()]].map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
+        body: html`${payeeLine()}${nextHero(rows)}<div class="o-stats is-3">${[['입금 예정', fmt.won(due.reduce((t, x) => t + x.net, 0))], ['이번 달 입금', fmt.won(month.reduce((t, x) => t + x.net, 0))], ['입금 계좌', accLine()]].map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>
           ${ui.tableCard({ table, total: rows.length, page: pg.page, pages: pg.pages, pageAction: 'st.page', key: 'settle' })}`,
       });
     },
@@ -281,7 +299,7 @@
       return O.page({
         title: '정산 달력',
         tip: '입금일에 들어오는 정산 금액이에요. 주말/공휴일은 다음 영업일에 입금해 드려요',
-        body: html`${nextHero(rows)}<div class="cal-bar"><div class="cal-month">${ui.button({ title: '이전 달', icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'sc.move', value: -1 })}<b class="tnum">${y}년 ${Number(m)}월</b>${ui.button({ title: '다음 달', icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'sc.move', value: 1 })}${ui.button({ label: '이번 달', size: 'sm', action: 'sc.today' })}</div><div class="cal-sum"><span>이 달 입금 <b class="tnum is-out">${fmt.won(monthSum)}</b></span></div></div>
+        body: html`${payeeLine()}${nextHero(rows)}<div class="cal-bar"><div class="cal-month">${ui.button({ title: '이전 달', icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'sc.move', value: -1 })}<b class="tnum">${y}년 ${Number(m)}월</b>${ui.button({ title: '다음 달', icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'sc.move', value: 1 })}${ui.button({ label: '이번 달', size: 'sm', action: 'sc.today' })}</div><div class="cal-sum"><span>이 달 입금 <b class="tnum is-out">${fmt.won(monthSum)}</b></span></div></div>
           <div class="table-card cal-card"><div class="cal">${['일', '월', '화', '수', '목', '금', '토'].map((d, i) => html`<div class="cal-head${i === 0 ? ' is-sun' : i === 6 ? ' is-sat' : ''}">${d}</div>`)}${weeks.map((d) => {
             const w = new Date(d + 'T00:00:00').getDay();
             const hol = App.holidayName ? App.holidayName(d) : '';

@@ -138,11 +138,14 @@
   const payAction = (type) => ({ label: '결제 연동 및 정산 계좌', action: 'payOpen', disabled: (x) => !App.canPgAdmin() || (type === 'brand' && x.id === 'b0') || (type === 'company' && x.id === 'c0'), why: (x) => (!App.canPgAdmin() ? '관리자 및 서비스운영 역할만 넣을 수 있어요' : '소프트먼트 직영은 대표 정산처로 쓰지 않아요') });
   async function payOpen(type, id) {
     const ent = type === 'brand' ? App.brand(id) : App.company(id);
-    const p = ent.pay || { use: 'KICC', kicc: '', nice: '', bizNo: type === 'company' ? ent.bizNo || '' : '', bank: '', acct: '', holder: '' };
+    const p = { use: 'KICC', kicc: '', nice: '', bizNo: '', bank: '', acct: '', holder: '', ...(ent.pay || {}) };
+    /* 기업은 기업 정보의 사업자등록번호를 그대로 쓴다. 바꾸려면 '기업 정보 수정'에서 고친다 */
+    if (type === 'company') p.bizNo = ent.bizNo || '';
     const gs = App.payeeGroups(type, id);
     const f = (label, key, val, w) => { const x = ui.field({ label, forId: 'py-' + key, control: ui.input({ id: 'py-' + key, value: val, w: w || 'm', max: 30 }) }); return x.s || x; };
     const sel = ui.field({ label: '결제 PG사', forId: 'py-use', control: ui.select({ id: 'py-use', value: p.use, w: 's', options: ['KICC', 'NICE'] }) });
-    const content = `<div class="form-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-12) var(--sp-16)">${f('사업자등록번호', 'bizNo', p.bizNo)}${sel.s || sel}${f('PG Key', 'key', p[p.use === 'NICE' ? 'nice' : 'kicc'])}${f('은행', 'bank', p.bank)}${f('계좌번호', 'acct', p.acct)}${f('예금주', 'holder', p.holder)}</div>`;
+    const bizF = type === 'company' ? (() => { const x = ui.field({ label: '사업자등록번호', forId: 'py-bizNo', control: ui.input({ id: 'py-bizNo', value: p.bizNo, w: 'm', disabled: true }) }); return x.s || x; })() : f('사업자등록번호', 'bizNo', p.bizNo);
+    const content = `<div class="form-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-12) var(--sp-16)">${bizF}${sel.s || sel}${f('PG Key', 'key', p[p.use === 'NICE' ? 'nice' : 'kicc'])}${f('은행', 'bank', p.bank)}${f('계좌번호', 'acct', p.acct)}${f('예금주', 'holder', p.holder)}</div>`;
     const v = await App.modal({
       title: `${ent.name} 결제 연동 및 정산 계좌를 저장할까요?`,
       body: gs.length ? `${gs.map((g) => g.name).join(', ')} 통합결제 주문을 이 PG Key로 결제하고 이 계좌로 정산해요` : `${type === 'brand' ? '이 브랜드를' : '이 기업을'} 그룹관의 대표 정산처로 지정하면 통합결제에 써요`,
@@ -151,7 +154,7 @@
         const val = (k) => root.querySelector('#py-' + k).value.trim();
         const bad = ['bizNo', 'key', 'bank', 'acct', 'holder'].filter((k) => !val(k) || (k === 'bizNo' && !/^\d{3}-\d{2}-\d{5}$/.test(val(k))));
         ['bizNo', 'key', 'bank', 'acct', 'holder'].forEach((k) => root.querySelector('#py-' + k).classList.toggle('is-bad', bad.includes(k)));
-        if (bad.length) { App.toast(bad.includes('bizNo') && val('bizNo') ? '사업자등록번호를 000-00-00000 형식으로 넣어 주세요' : '모든 칸을 넣어 주세요', 'bad'); return false; }
+        if (bad.length) { App.toast(type === 'company' && bad.includes('bizNo') ? '기업 정보 수정에서 사업자등록번호를 먼저 넣어 주세요' : bad.includes('bizNo') && val('bizNo') ? '사업자등록번호를 000-00-00000 형식으로 넣어 주세요' : '모든 칸을 넣어 주세요', 'bad'); return false; }
         const use = val('use');
         return { use, kicc: use === 'KICC' ? val('key') : (p.kicc || ''), nice: use === 'NICE' ? val('key') : (p.nice || ''), bizNo: val('bizNo'), bank: val('bank'), acct: val('acct'), holder: val('holder') };
       },
@@ -244,6 +247,7 @@
           : { title: '통합결제를 끌까요?', body: `그룹관 매장 ${members.length}곳이 다시 각자 돈을 받아요`, ok: '통합결제 끄기', danger: true });
         if (!ok) return;
         g.unified = on;
+        App.adminPatch((a) => { a.groups[g.id] = { ...(a.groups[g.id] || {}), unified: on }; });
         const reason = G.reason.trim();
         members.forEach((s) => App.addLog(s, '설정 변경', on ? `그룹관 통합결제 시작 (${g.name}, 대표 정산처 ${up.name} ${up.kind}): ${reason}` : `그룹관 통합결제 종료 (${g.name}), 매장 PG Key로 다시 결제: ${reason}`));
         G.reason = ''; G.errors = {};
@@ -256,6 +260,7 @@
         const g = group(); const type = G.ptype || (g.payee ? g.payee.type : 'store');
         const before = g.payee ? g.payee.type + g.payee.id : '';
         g.payee = v ? { type, id: v } : null;
+        App.adminPatch((a) => { a.groups[g.id] = { ...(a.groups[g.id] || {}), payee: g.payee }; });
         if (v && type + v !== before) { const u = App.payeeOf(g); storesOfGroup(g.id).forEach((x) => App.addLog(x, '설정 변경', `그룹관 ${g.name} 대표 정산처를 ${u.kind} ${App.ro(u.name)} 정했어요`)); App.toast('대표 정산처를 정했어요'); }
         App.render();
       },

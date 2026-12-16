@@ -34,11 +34,13 @@
   D.groups = [
     G('g1', '성수 한결 푸드코트', 'b1', '상시', '기본 세트', false, '성수동 한결 매장을 한 화면에서 고를 수 있어요', '2층 푸드코트 안'),
     G('g2', '다온 판교 테라스', 'b3', '상시', '기본 세트', false, '판교 테라스 층 다온 매장 모음', '테라스 B동'),
-    G('g3', '2026 청춘야시장 여름', 'b8', '2026-07-01 ~ 2026-08-31', '행사 세트', true, '여름 야시장 부스를 한 번에 주문해요', '주문 뒤 부스 번호로 받아 가세요', { type: 'brand', id: 'b8' }),
-    G('g4', '2026 청춘야시장 겨울', 'b8', '2026-12-12 ~ 2027-01-31', '행사 세트', true, '겨울 야시장 부스 모음', '주문 뒤 부스 번호로 받아 가세요', { type: 'brand', id: 'b8' }),
+    G('g3', '2026 청춘야시장 여름', 'b8', '2026-07-01 ~ 2026-08-31', '행사 세트', false, '여름 야시장 부스를 한 번에 주문해요', '주문 뒤 부스 번호로 받아 가세요', { type: 'brand', id: 'b8' }),
+    G('g4', '2026 청춘야시장 겨울', 'b8', '2026-11-20 ~ 2027-01-31', '행사 세트', true, '겨울 야시장 부스 모음', '주문 뒤 부스 번호로 받아 가세요', { type: 'brand', id: 'b8' }),
     G('g5', '바다마켓 주말장', 'b9', '상시', '행사 세트', false, '주말마다 열리는 바다마켓', '토/일 11:00 ~ 20:00'),
     G('g6', '모아김밥 역사점 묶음', 'b6', '상시', '기본 세트', false, '역사 안 모아김밥 매장', ''),
   ];
+  /* 관리자사이트에서 바꾼 통합결제 상태 및 대표 정산처. 매장, 주문, 정산 목 데이터보다 먼저 읽어 세 사이트가 같은 값을 쓴다 (2026-12-16) */
+  try { const a = JSON.parse(localStorage.getItem('qro.adminSync') || '{}'); Object.entries(a.groups || {}).forEach(([id, v]) => { const g = D.groups.find((x) => x.id === id); if (g) Object.assign(g, v); }); } catch (e) { /* 저장값이 깨졌으면 목 데이터 그대로 */ }
   D.alimtalkSets = ['기본 세트', '행사 세트'];
 
   D.agencies = [
@@ -72,7 +74,8 @@
     }
     const ent = p.type === 'brand' ? App.brand(p.id) : App.company(p.id);
     if (!ent) return null;
-    const k = ent.pay || null;
+    /* 기업이 대표 정산처면 PG 가맹 사업자는 그 기업이다. 사업자등록번호는 기업 정보의 값을 쓴다 */
+    const k = ent.pay ? { ...ent.pay, bizNo: p.type === 'company' ? ent.bizNo : ent.pay.bizNo } : null;
     return { type: p.type, id: ent.id, ent, store: null, name: ent.name, kind: p.type === 'brand' ? '브랜드' : '기업', keys: k, pgDone: keyDone(k), accDone: !!(k && k.acct), bizNo: k ? k.bizNo : ent.bizNo || '', acct: k ? `${k.bank} ${k.acct} (${k.holder})` : '', href: p.type === 'brand' ? '#/brands' : '#/companies' };
   };
   /* 이 브랜드 및 기업을 대표 정산처로 지정한 그룹관 */
