@@ -442,7 +442,7 @@
     columns: () => [
       { key: 'code', label: '기업식별코드', width: 128, tnum: true, render: (c) => App.orgCode('company', c) },
       { key: 'name', label: '기업명', width: 200, render: (c) => html`<a class="cell-link" href="#/stores?company=${c.id}">${c.name}</a>` },
-      { key: 'bizNo', label: '사업자등록번호', width: 144, tnum: true },
+      { key: 'bizNo', label: '사업자등록번호', width: 144, tnum: true, render: (c) => c.bizNo || html`<span class="muted">등록 전</span>` },
       { key: 'brands', label: '소속 브랜드 수', width: 128, num: true, render: (c) => `${D.brands.filter((b) => b.companyId === c.id).length}개` },
       { key: 'stores', label: '소속 매장 수', width: 120, num: true, render: (c) => `${D.stores.filter((s) => App.brand(s.brandId).companyId === c.id).length}곳` },
       { key: 'billing', label: '청구 방식', width: 136 },
@@ -477,20 +477,36 @@
         const c = App.company(id);
         const f1 = ui.field({ label: '기업명', forId: 'ce-name', control: ui.input({ id: 'ce-name', value: c.name, w: 'xl', max: 30 }) });
         const f2 = ui.field({ label: '사업자등록번호', forId: 'ce-bizNo', control: ui.input({ id: 'ce-bizNo', value: c.bizNo || '', w: 'm', max: 12 }) });
-        const v = await App.modal({ title: `${c.name} 기업 정보를 고칠까요?`, body: '소속 브랜드 및 매장 화면에 바뀐 기업명이 보여요', content: `${f1.s || f1}<div style="margin-top:var(--sp-12)">${f2.s || f2}</div>`, ok: '저장', onOk: (root) => {
+        /* 청구 방식을 바꾸면 소속 매장마다 다음 결제일부터 새 방식으로 청구한다 (2026-12-16 A14) */
+        const f3 = ui.field({ label: '청구 방식', forId: 'ce-billing', control: ui.select({ id: 'ce-billing', value: c.billing, w: 'm', options: ['매장별 청구', '기업 일괄 청구'] }) });
+        const v = await App.modal({ title: `${c.name} 기업 정보를 고칠까요?`, body: '소속 브랜드 및 매장 화면에 바뀐 기업명이 보여요. 청구 방식을 바꾸면 매장마다 다음 결제일부터 바뀐 방식으로 청구해요', content: `${f1.s || f1}<div style="margin-top:var(--sp-12)">${f2.s || f2}</div><div style="margin-top:var(--sp-12)">${f3.s || f3}</div>`, ok: '저장', onOk: (root) => {
           const n = root.querySelector('#ce-name'); const bz = root.querySelector('#ce-bizNo');
           const name = n.value.trim(); const biz = bz.value.trim();
           n.classList.toggle('is-bad', !name);
           const bizBad = !!biz && (!/^\d{3}-\d{2}-\d{5}$/.test(biz) || D.companies.some((x) => x.id !== id && x.bizNo === biz));
           bz.classList.toggle('is-bad', bizBad);
           if (!name || bizBad) { App.toast(!name ? '기업명을 넣어 주세요' : '사업자등록번호를 000-00-00000 형식으로, 다른 기업과 겹치지 않게 넣어 주세요', 'bad'); return false; }
-          return { name, bizNo: biz };
+          return { name, bizNo: biz, billing: root.querySelector('#ce-billing').value };
         } });
         if (!v) return;
-        const before = c.name;
-        App.adminPatch((a) => { a.companies[id] = { ...(a.companies[id] || {}), name: v.name, bizNo: v.bizNo }; });
-        if (before !== v.name) D.stores.filter((s) => App.brand(s.brandId).companyId === id).forEach((s) => App.addLog(s, '상태 변경', `소속 기업명을 ${before}에서 ${App.ro(v.name)} 바꿨어요`));
-        App.toast('기업 정보를 고쳤어요'); App.render();
+        const before = c.name; const oldBill = c.billing;
+        const members = D.stores.filter((s) => App.brand(s.brandId).companyId === id && s.serviceStatus !== '해지');
+        const prevWay = new Map(members.map((s) => [s.code, App.billPending(s) ? s.billPend.prev : oldBill]));
+        App.adminPatch((a) => { a.companies[id] = { ...(a.companies[id] || {}), name: v.name, bizNo: v.bizNo, billing: v.billing }; });
+        if (before !== v.name) members.forEach((s) => App.addLog(s, '상태 변경', `소속 기업명을 ${before}에서 ${App.ro(v.name)} 바꿨어요`));
+        let changed = 0; let noCard = 0;
+        if (oldBill !== v.billing) members.forEach((s) => {
+          /* 매장 예외(매장별 청구로 둔 매장)는 그대로 둔다. 다음 결제일이 오늘 뒤인 매장만 그날까지 지금 방식으로 청구한다 */
+          if (s.billOwn || s.billingType !== '구독형') return;
+          if (s.nextPay && s.nextPay > App.TODAY && prevWay.get(s.code) !== v.billing) {
+            s.billPend = { prev: prevWay.get(s.code), from: s.nextPay };
+            changed += 1;
+          } else s.billPend = null;
+          App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), billPend: s.billPend }; });
+          if (v.billing === '매장별 청구' && (!s.payMethod || s.payMethod === '결제수단 등록 전')) noCard += 1;
+          App.addLog(s, '상태 변경', `${v.name} 기업의 청구 방식을 ${oldBill}에서 ${App.ro(v.billing)} 바꿨어요${s.billPend ? `. 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${App.ro(v.billing)} 청구해요` : ''}`);
+        });
+        App.toast(oldBill !== v.billing ? `기업 정보를 고쳤어요. ${changed ? `${changed}곳은 다음 결제일부터 ${App.ro(v.billing)} 청구해요` : '청구 방식을 바꿨어요'}${noCard ? `. 카드가 없는 ${noCard}곳은 카드 등록이 필요해요` : ''}` : '기업 정보를 고쳤어요'); App.render();
       },
       coResume: async (el, id) => {
         const c = App.company(id);

@@ -166,7 +166,9 @@
   App.coPending = (s) => (s.coPend && s.coPend.from && App.TODAY < s.coPend.from ? s.coPend : null);
   App.billCompany = (s) => { const p = App.coPending(s); if (p) return App.company(p.prev); const b = App.brand(s.brandId); return b && App.company(b.companyId); };
   /* 청구 방식은 기업이 갖는다. 매장별 예외만 사유와 함께 둔다 (s.billOwn, 2026-12-16 결정) */
-  App.corpOf = (s) => { const c = App.billCompany(s); return c && c.billing === '기업 일괄 청구' ? c : null; };
+  /* 기업의 청구 방식을 바꾸면 매장마다 다음 결제일부터 새 방식으로 청구한다. 그 전까지는 billPend.prev 방식 (2026-12-16 A14) */
+  App.billPending = (s) => (s.billPend && s.billPend.from && App.TODAY < s.billPend.from ? s.billPend : null);
+  App.corpOf = (s) => { const c = App.billCompany(s); if (!c) return null; const bp = App.billPending(s); return (bp ? bp.prev : c.billing) === '기업 일괄 청구' ? c : null; };
   App.corpBill = (s) => (s.billOwn ? null : App.corpOf(s));
   /* 알림톡 세트: 유형(매장용, 행사용, 체험용)마다 여러 세트를 두고, 세트마다 카카오톡 채널과 문구가 다르다
      매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 매장 분류의 기본 세트 순으로 따른다. 체험용은 지정해야만 쓴다 (2026-12-14 결정) */
