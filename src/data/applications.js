@@ -156,12 +156,12 @@
     const at = `${App.TODAY} ${x.time}`;
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, subBizNo: st.subNo || '', brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
-      /* 매장 정보 및 사업자 확인은 사업자등록증을 올려야 완료다. 직접 넣기로 가입하면 대기로 두고, 사장님사이트에서 올리면 완료로 바꾼다 (2026-12-16 A17) */
+      /* 매장 정보 및 사업자 확인은 가입 때 사업자등록번호 조회로 완료한다. 서류는 이 단계의 조건이 아니다 (2026-12-16 결정) */
       /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 새 매장은 비주문형 또는 선불로 시작한다. 후불은 결제 흐름 개발 전까지 열지 않는다 (2026-12-16 결정)
          선불은 가입 서류 첨부 단계에서 통장 사본 및 대표자 신분증을 받았으므로 선불 결제 신청 단계는 결제사 심사를 기다리는 대기다. 비주문형은 선불 결제 신청 및 첫 주문 확인이 해당 없음 */
       opForm, payTiming: opForm === '비주문형' ? null : '주문할 때 결제', needPrepay: opForm !== '비주문형',
-      stages: ['done', (x.docs || []).includes('사업자등록증') ? 'done' : 'wait', 'done', 'wait', 'done', opForm === '비주문형' ? 'na' : 'wait', 'wait', opForm === '비주문형' ? 'na' : 'wait'], ways,
-      installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
+      stages: ['done', 'done', 'done', 'wait', 'done', opForm === '비주문형' ? 'na' : 'wait', 'wait', opForm === '비주문형' ? 'na' : 'wait'], ways,
+      bizCheckedAt: App.TODAY, installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',
       owner: st.owner, phone: st.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: x.account ? x.account.loginId : null,
       createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [], fromSignup: true,

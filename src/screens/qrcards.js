@@ -7,8 +7,8 @@
   const storeName = (code) => (code ? (App.storeBy(code) || {}).name || code : '-');
   const assignable = () => D.stores.filter((s) => s.serviceStatus === '이용 중' || s.serviceStatus === '해지 예약');
   /* 해지 매장은 배송을 등록할 수 없다 */
-  /* 사업자등록증을 올리지 않은 매장은 확인되지 않은 사업자라 QR카드를 보내지 않는다 (2026-12-10 결정) */
-  const blockMsg = (s) => (s.serviceStatus === '해지' ? '해지한 매장은 배송을 등록할 수 없어요' : !App.hasBizDoc(s) ? '사업자등록증을 받은 뒤 배송을 등록할 수 있어요. 사장님사이트 보기에서 대신 올릴 수 있어요' : null);
+  /* 사업자는 가입 때 사업자등록번호 조회로 확인하므로 사업자등록증이 없어도 배송을 등록할 수 있다 (2026-12-16 결정) */
+  const blockMsg = (s) => (s.serviceStatus === '해지' ? '해지한 매장은 배송을 등록할 수 없어요' : null);
 
   /* ---------- 8. QR 관리 ---------- */
   const Q = { sel: new Set(), mk: null, asg: null, errors: {} };

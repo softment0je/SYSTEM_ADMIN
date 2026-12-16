@@ -148,9 +148,8 @@
         const f = el.files && el.files[0];
         if (!f) return;
         O.st.bizDoc = { name: f.name, at: App.TODAY }; O.save();
-        /* 올리면 운영 단계 '매장 정보 및 사업자 확인'을 완료로 바꾼다 (2026-12-16 A17) */
-        const stages = O.store().stages.slice(); if (stages[1] === 'wait') stages[1] = 'done';
-        App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; p.fields.stages = stages; });
+        /* 운영 단계 '매장 정보 및 사업자 확인'은 사업자등록번호 조회로 끝나므로 여기서 바꾸지 않는다 (2026-12-16 결정) */
+        App.syncPatch(O.code, (p) => { p.fields.bizDocAt = App.TODAY; });
         O.fixDone('사업자등록증');
         O.log('상태 변경', '사장님이 사업자등록증을 올렸어요');
         App.toast('사업자등록증을 올렸어요'); App.render();
