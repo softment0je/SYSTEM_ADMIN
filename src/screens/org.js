@@ -949,7 +949,7 @@
       { key: 'grade', label: '등급', width: 80 },
       { key: 'parent', label: '상위 대리점', width: 152, render: (a) => (a.parent ? App.agency(a.parent).name : '-') },
       { key: 'count', label: '모집 매장 수', width: 112, num: true, render: (a) => html`<a class="cell-link" href="#/stores">${recruited(a)}곳</a>` },
-      { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html` ${ui.badge('개별', 'brand')}` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
+      { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html`<div class="sub">${ui.badge('개별', 'brand')}</div>` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
       { key: 'subRate', label: '하위 모집 지급률', width: 136, num: true, render: (a) => (a.grade === '딜러' ? html`<span class="muted">-</span>` : html`${fmt.pct(App.agSub(a))}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.subRate)}</div>` : ''}`) },
       { key: 'status', label: '상태', width: 80, render: (a) => ui.badge(a.status) },
       { key: 'link', label: '전용 가입 링크', width: 304, render: (a) => (a.link

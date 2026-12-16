@@ -280,7 +280,7 @@
           { key: 'name', label: '대리점명', width: 152, render: (r) => html`<b>${r.a.name}</b><div class="sub">${r.a.grade}</div>` },
           { key: 'cost', label: 'PG사 원가', width: 88, num: true, render: () => fmt.pct(cost) },
           { key: 'soft', label: '소프트페이 매출', width: 112, num: true, render: () => fmt.pct(soft) },
-          { key: 'rate', label: '대리점', width: 88, num: true, render: (r) => html`<b>${fmt.pct(App.agRate(r.a))}</b>${App.agCustom(r.a) ? html` ${ui.badge('개별', 'brand')}` : ''}${r.a.ratePending ? html`<div class="sub">${fmt.date(r.a.ratePending.from)}부터 ${fmt.pct(r.a.ratePending.rate)}</div>` : ''}` },
+          { key: 'rate', label: '대리점', width: 88, num: true, render: (r) => html`<b>${fmt.pct(App.agRate(r.a))}</b>${App.agCustom(r.a) ? html`<div class="sub">${ui.badge('개별', 'brand')}</div>` : ''}${r.a.ratePending ? html`<div class="sub">${fmt.date(r.a.ratePending.from)}부터 ${fmt.pct(r.a.ratePending.rate)}</div>` : ''}` },
           { key: 'up', label: '상위 대리점', width: 168, grow: true, render: (r) => (r.up.length ? html`${fmt.pct(r.upRate)}<div class="sub">${r.up.map((x) => `${x.name} ${fmt.pct(x.rate)}`).join(', ')}</div>` : html`<span class="muted">없음</span>`) },
           { key: 'total', label: '매장 수수료', width: 96, num: true, render: (r) => html`<b>${fmt.pct(r.total)}</b>` },
           { key: 'sub', label: '하위 모집', width: 88, num: true, render: (r) => (r.a.grade === '딜러' ? html`<span class="muted">-</span>` : fmt.pct(App.agSub(r.a))) },
