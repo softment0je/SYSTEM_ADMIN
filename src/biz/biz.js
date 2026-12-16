@@ -17,7 +17,7 @@
   const storesOfBrand = () => D.stores.filter((s) => s.brandId === B.id());
   const groupsOfBrand = () => D.groups.filter((g) => g.brandId === B.id());
   const membersOf = (g) => D.stores.filter((s) => s.groupIds.includes(g.id));
-  /* 통합결제 대표 정산처 (2026-12-15 결정 88) */
+  /* 통합결제 결제 받는 곳 (2026-12-15 결정 88) */
   const payStoreOf = (g) => (g.unified ? App.payeeOf(g) : null);
   const inUnified = (s, except) => D.groups.some((g) => g.id !== except && g.unified && s.groupIds.includes(g.id));
 
@@ -196,7 +196,7 @@
           })}
           ${ui.panel({
             title: '통합결제',
-            body: html`<p class="up-now${g.unified ? ' is-on' : ''}">${g.unified && ps ? html`지금은 그룹관 매장 ${members.length}곳의 주문 돈을 모두 대표 정산처 <b>${ps.name}</b>(${ps.kind})에서 받아요` : '지금은 손님이 주문한 매장이 각자 돈을 받아요'}</p>
+            body: html`<p class="up-now${g.unified ? ' is-on' : ''}">${g.unified && ps ? html`지금은 그룹관 매장 ${members.length}곳의 주문 돈을 모두 결제 받는 곳 <b>${ps.name}</b>(${ps.kind})에서 받아요` : '지금은 손님이 주문한 매장이 각자 돈을 받아요'}</p>
               <p class="up-what">통합결제를 켜고 끄는 일은 QR오더 운영팀이 해요. 필요하면 고객센터로 알려 주세요</p>`,
           })}
         </div>

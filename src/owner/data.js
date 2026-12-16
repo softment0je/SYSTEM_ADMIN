@@ -160,16 +160,9 @@
   O.remakeOrders = () => { O.orders = makeOrders(O.store()); };
   O.inProgress = () => (O.orders || []).filter((o) => O.IN_PROGRESS.includes(o.status));
 
-  /* 주문 흐름을 바꾸는 설정은 영업 일시중지이고 진행 중 주문 0건일 때만 바꾼다 (기준서 설정 변경 안전 기준)
-     설치 전 매장은 주문이 들어오지 않으므로 바로 바꿀 수 있다 */
-  O.flowLock = () => {
-    const s = O.store();
-    if (!s.installDate) return null;
-    const n = O.inProgress().length;
-    if (s.bizStatus !== '일시중지') return { reason: '영업을 잠시 멈춘 상태에서 바꿀 수 있어요', n };
-    if (n) return { reason: `진행 중 주문 ${n}건을 주문접수앱에서 마치면 바꿀 수 있어요`, n };
-    return null;
-  };
+  /* 주문 흐름을 바꾸는 설정은 영업중이 아니고 진행 중 주문 0건일 때만 바꾼다 (기준서 설정 변경 안전 기준)
+     지금 영업중이 아닌 상태는 일시중지 및 영업종료다. 설치 전 매장은 주문이 들어오지 않으므로 바로 바꿀 수 있다 */
+  O.flowLock = () => App.flowLockOf(O.store(), O.inProgress().length);
 
   /* 결제 수수료: 사장님사이트에는 결제수단별 합산 한 줄만 보여 준다 (기준서 수수료). 나중에 결제만 쓰는 구독형 매장은 결제 수수료가 없다 */
   O.fee = () => App.feeOf(O.store());

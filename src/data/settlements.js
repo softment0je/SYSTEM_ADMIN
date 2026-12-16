@@ -31,9 +31,9 @@
       soft: { fee: m.fee - pg.fee, vat: m.vat - pg.vat, total: m.total - pg.total },
     };
   };
-  /* 통합결제 그룹관 매장의 주문은 대표 정산처 한 곳이 받는다. 결제일자마다 대표 정산처 한 줄로 합치고, 매장별 금액은 parts에 참고로 남긴다 (2026-12-15 결정 88)
+  /* 통합결제 그룹관 매장의 주문은 결제 받는 곳 한 곳이 받는다. 결제일자마다 결제 받는 곳 한 줄로 합치고, 매장별 금액은 parts에 참고로 남긴다 (2026-12-15 결정 88)
      수수료는 매장마다 그 매장 수수료율로 계산해 더한다 */
-  const ugOf = (code) => { const s = App.storeBy(code); return D.groups.find((g) => g.unified && g.payee && s.groupIds.includes(g.id)); };
+  const ugOf = (code) => { const s = App.storeBy(code); return D.groups.find((g) => g.unified && s.groupIds.includes(g.id)); };
   const merged = {};
   const rows = [];
   D.sales.filter((x) => x.settle != null).forEach((x) => {
@@ -43,7 +43,7 @@
     const k = g.id + x.date;
     const add = (a, b) => ({ fee: a.fee + b.fee, vat: a.vat + b.vat, total: a.total + b.total });
     const m = merged[k];
-    if (!m) { merged[k] = { ...o, store: null, group: g.id, payee: { ...g.payee }, parts: [o] }; rows.push(merged[k]); return; }
+    if (!m) { merged[k] = { ...o, store: null, group: g.id, payee: { ...(g.payee || { type: 'brand', id: g.brandId }) }, parts: [o] }; rows.push(merged[k]); return; }
     m.count += o.count; m.amount += o.amount; m.parts.push(o);
     m.pg = { ...add(m.pg, o.pg), deposit: m.pg.deposit + o.pg.deposit };
     m.store_ = { ...add(m.store_, o.store_), payout: m.store_.payout + o.store_.payout };

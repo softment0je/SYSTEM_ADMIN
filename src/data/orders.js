@@ -25,7 +25,7 @@
       }
     });
   }
-  /* 통합결제 그룹관 매장 주문: 대표 정산처 정산을 보여 주기 위해 따로 만든다. 다른 목 데이터가 바뀌지 않게 난수를 따로 쓴다 (2026-12-15) */
+  /* 통합결제 그룹관 매장 주문: 결제 받는 곳 정산을 보여 주기 위해 따로 만든다. 다른 목 데이터가 바뀌지 않게 난수를 따로 쓴다 (2026-12-15) */
   const r2 = App.rng(9101);
   const upMembers = D.stores.filter((s) => App.takesOrders(s) && !active.includes(s) && s.payTiming === '주문할 때 결제' && s.groupIds.some((id) => (App.group(id) || {}).unified));
   for (let day = 13; day >= 0; day--) {

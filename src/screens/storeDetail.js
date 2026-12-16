@@ -4,7 +4,7 @@
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
-  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, waive: null, feeDraft: null, pg: null, login: null };
+  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, waive: null, feeDraft: null, pg: null, login: null, flow: null };
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
@@ -66,7 +66,7 @@
     return { content: f.s || f, onOk: (root) => { const el = root.querySelector('#lk-email'); const v = el.value.trim(); const bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); el.classList.toggle('is-bad', bad); if (bad) { App.toast(v ? '이메일 형식을 확인해 주세요' : '받을 이메일을 넣어 주세요', 'info'); return false; } return v; } };
   };
   const cancelEnd = (s) => (s.billingType === '구독형' ? (s.nextPay ? App.addDays(s.nextPay, -1) : null) : s.contract ? s.contract.end : null);
-  const resetEdit = () => { S.visit = null; S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; App.dirty = false; };
+  const resetEdit = () => { S.visit = null; S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; S.flow = null; S.login = null; App.dirty = false; };
   const startEdit = (key, draft) => { S.edit = key; S.draft = draft; S.errors = {}; };
   const editButtons = (key) => (S.edit === key
     ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save', value: key })}`
@@ -75,10 +75,9 @@
   /* ---------- 매장 정보 ---------- */
   function infoTab(s) {
     const b = App.brand(s.brandId);
-    /* 주문 처리 단계는 사장님사이트 주문 설정에서 정한다. POS 연동 매장은 지금 흐름을 그대로 쓴다 (QR-75 4-1) */
-    const FLOW_LABEL = { ready: '수락, 준비완료', deliver: '수락, 전달완료', both: '수락, 준비완료, 전달완료' };
-    const fl = s.orderFlow || { steps: 'ready', accept: 'manual' };
-    const flowText = s.opForm === '비주문형' ? '-' : s.pos === '사용' ? '지금 흐름 그대로 (POS 연동)' : `${FLOW_LABEL[fl.steps]}, ${fl.accept === 'auto' ? '자동 수락' : '직접 수락'}`;
+    /* 주문 처리 단계는 이 화면 '주문 처리 단계' 패널에서 정한다. POS 연동 및 비연동 후불 매장은 지금 흐름을 그대로 쓴다 (2026-12-16 기준서) */
+    const fl = App.flowOf(s);
+    const flowText = s.opForm === '비주문형' ? '-' : App.flowFixed(s) ? `지금 흐름 그대로 (${App.flowFixed(s)})` : `${App.flowStepsLabel(fl.steps)}, ${fl.accept === 'auto' ? '자동 수락' : '직접 수락'}`;
     const opText = s.opForm ? `${s.opForm}${s.payTiming ? ' / ' + App.payLabel(s.payTiming) : ''}` : '정하기 전';
     const fixedTip = ['승인할 때 운영팀이 지정한 값이에요'];
     let org;
@@ -127,7 +126,7 @@
         { label: '관리 소속', value: s.manageOrg }, { label: '영업 귀속', value: App.attrName(s) },
         { label: '매장 분류', value: s.cls }, { label: '알림톡 세트', value: html`${App.talkSetOf(s).name}<div class="sub">${App.talkSetOf(s).channel}, ${App.talkFrom(s)}</div>` }, { label: '과금 유형', value: s.billingType },
         { label: '운영 형태', value: opText }, { label: '그룹관', value: s.groupIds.map((g) => App.group(g).name).join(', ') || '-' },
-        { label: '주문 처리 단계', value: s.opForm === '비주문형' || s.pos === '사용' ? flowText : html`${flowText}<a class="msg-link" href="owner.html?code=${s.code}#/store/flow" target="_blank" rel="noopener">설정 화면 열기</a>` }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
+        { label: '주문 처리 단계', value: flowText }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' },
       ], 4);
     }
 
@@ -162,38 +161,84 @@
     return html`<div class="stack">
       ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
       ${ui.panel({ title: '기본 정보', tip: ['간판명과 주소는 사장님사이트 보기에서 수정할 수 있어요'], actions: html`${editButtons('basic')}`, body: basic })}
+      ${flowPanel(s)}
       ${loginPanel(s)}
       ${App.tablePanel(s, { qrOf: (t) => { const q = App.data.qrs.find((x) => x.store === s.code && x.status === '연결됨' && x.target === t.name); return q ? q.code : ''; } })}
     </div>`;
   }
 
-  /* 손님 로그인 종류: 서비스 기본값을 따르고, 특별한 매장만 사유를 적고 예외로 둔다. 로그인을 물을지는 사장님이 정한다 (2026-12-11 결정) */
+  /* 진행 중 주문: 오늘 들어와 아직 끝나지 않은 주문 (주문접수, 준비완료) */
+  const inProgressOf = (s) => (D.orders || []).filter((o) => o.store === s.code && o.at.slice(0, 10) === App.TODAY && (o.status === '주문접수' || o.status === '준비완료')).length;
+  /* 주문 처리 단계 (기준서 '주문 처리 단계 설정', 2026-12-16): 설정 자리는 관리자사이트 매장 설정 한 곳이다
+     처리 구성과 호출은 영업중이 아니고 진행 중 주문 0건일 때만 바꾸고, 수락 방식은 언제든 바꾼다. 단계 이름은 바꾸지 않는다 */
+  function flowPanel(s) {
+    const fixed = App.flowFixed(s);
+    const noOrder = s.opForm === '비주문형';
+    const cur = App.flowOf(s);
+    const F = S.flow;
+    const lock = App.flowLockOf(s, inProgressOf(s));
+    const can = App.canPgAdmin();
+    const callOpts = (steps) => App.FLOW_CALLS.filter((c) => c.value !== 'auto' || steps !== 'deliver');
+    let body;
+    if (F) {
+      const off = !!lock;
+      const why = lock ? `${lock.reason} (지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건)` : '';
+      const wrap = (x) => (off ? html`<span class="btn-why" title="${why}">${x}</span>` : x);
+      body = html`<div class="form-grid">
+        ${ui.formRow({ label: '처리 구성', control: wrap(ui.segmented({ items: App.FLOW_STEPS.map((x) => ({ value: x.value, label: x.label })), value: F.steps, action: 'flSteps', label: '처리 구성', disabled: off })) })}
+        ${ui.formRow({ label: '수락 방식', control: ui.segmented({ items: [{ value: 'manual', label: '직접 수락' }, { value: 'auto', label: '자동 수락' }], value: F.accept, action: 'flAccept', label: '수락 방식' }) })}
+        ${ui.formRow({ label: '먹고가기 호출', forId: 'fl-callEat', control: wrap(ui.select({ id: 'fl-callEat', value: F.callEat, w: 'm', on: 'flCall', disabled: off, options: callOpts(F.steps) })) })}
+        ${ui.formRow({ label: '포장 호출', forId: 'fl-callTake', control: wrap(ui.select({ id: 'fl-callTake', value: F.callTake, w: 'm', on: 'flCall', disabled: off, options: callOpts(F.steps) })) })}
+      </div>${off ? ui.msg(`처리 구성 및 호출은 ${lock.reason}. 수락 방식은 지금 바꿀 수 있어요`, 'warn') : ''}`;
+    } else if (noOrder) {
+      body = html`<span class="muted">비주문형은 주문을 받지 않아요</span>`;
+    } else if (fixed) {
+      body = ui.kv([{ label: '처리 구성', value: `지금 흐름 그대로 (${fixed})` }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' }], 2);
+    } else {
+      body = ui.kv([
+        { label: '처리 구성', value: App.FLOW_STEPS.find((x) => x.value === cur.steps).flow.join(', ') },
+        { label: '수락 방식', value: cur.accept === 'auto' ? '자동 수락' : '직접 수락' },
+        { label: '먹고가기 호출', value: App.flowCallLabel(cur.callEat) },
+        { label: '포장 호출', value: App.flowCallLabel(cur.callTake) },
+        { label: '손님 호출', value: `한 주문에 ${App.CALL_MAX}회까지` },
+        { label: '받지 못한 주문 자동취소', value: '15분' },
+      ], 3);
+    }
+    const editWhy = noOrder ? '비주문형은 주문을 받지 않아요' : fixed ? `${fixed} 매장은 지금 흐름을 그대로 써요` : !can ? '관리자 및 서비스운영 역할만 수정할 수 있어요' : null;
+    return ui.panel({
+      title: '주문 처리 단계',
+      tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '처리 구성 및 호출은 영업중이 아니고 진행 중 주문이 없을 때 바꿀 수 있어요', '수락 방식은 언제든 바꿀 수 있고 새 주문부터 적용해요', '단계 이름은 바꿀 수 없어요'],
+      actions: F
+        ? html`${ui.button({ label: '취소', action: 'flCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'flSave' })}`
+        : ui.button({ label: '수정', action: 'flOpen', disabled: !!editWhy || !!S.edit || !!S.login, why: editWhy }),
+      body,
+    });
+  }
+
+  /* 손님 로그인 (기준서 '손님 로그인', 2026-12-16): 로그인을 받을지와 받을 수단을 매장마다 함께 정한다
+     매장마다 다른 것이 평범해 사유는 받지 않고 매장 이력에 남긴다. 진행 중 주문에 영향이 없어 바로 적용한다 */
   function loginPanel(s) {
-    const own = s.loginOwn;
-    const list = App.loginKindsOf(s);
+    const cur = App.loginOf(s);
     const can = App.canPgAdmin();
     const L = S.login;
     let body;
     if (L) {
-      const e = S.errors;
-      body = html`<div class="inline-edit">
-        <div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'lg-' + k.key, checked: L.list.includes(k.key), label: k.soon ? `${k.label}(${k.soon})` : k.label, on: 'lgKind', value: k.key, disabled: !!k.soon }))}</div>${ui.fieldMsg(e.lgList)}
-        <div style="margin-top:var(--sp-12)">${ui.field({ label: '예외로 두는 사유', forId: 'lg-reason', control: ui.input({ id: 'lg-reason', value: L.reason, w: 'xl', max: 100, on: 'lgReason', bad: !!e.lgReason }), error: e.lgReason })}</div>
+      body = html`<div class="form-grid">
+        ${ui.formRow({ label: '로그인 받기', control: ui.segmented({ items: App.LOGIN_ASK, value: L.ask, action: 'lgAsk', label: '로그인 받기' }) })}
+        ${L.ask === 'login' ? ui.formRow({ label: '받을 수단', control: html`<div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'lg-' + k.key, checked: L.kinds.includes(k.key), label: k.soon ? `${k.label} (${k.soon})` : k.label, on: 'lgKind', value: k.key, disabled: !!k.soon }))}</div>`, error: S.errors.lgList }) : ''}
       </div>`;
     } else {
-      const entry = (s.settings && s.settings.entry && s.settings.entry.mode) || 'none';
       body = ui.kv([
-        { label: '로그인 종류', value: html`${App.loginLabel(list)} ${own ? ui.badge('매장 예외', 'brand') : html`<span class="sub">서비스 기본값</span>`}` },
-        { label: '손님에게 묻기', value: entry === 'login' ? '로그인을 받아요' : entry === 'phone' ? '휴대폰 번호만 받아요' : '받지 않아요', tip: ['사장님이 사장님사이트 주문 설정의 주문 시작 화면에서 정하셔야 해요'] },
-        ...(own ? [{ label: '예외 사유', value: own.reason }] : []),
+        { label: '로그인 받기', value: App.loginAskLabel(cur.ask) },
+        { label: '받을 수단', value: cur.ask === 'login' ? App.loginLabel(cur.kinds) : '-' },
       ], 2);
     }
     return ui.panel({
       title: '손님 로그인',
-      tip: ['로그인 종류는 외부 연동이라 운영팀이 정해요', '한 번 로그인한 손님은 그룹관 안 다른 매장에서 다시 로그인하지 않아요'],
+      tip: ['저장하면 다음에 QR을 찍는 손님부터 바뀌어요', '한 번 로그인한 손님은 그룹관 안 다른 매장에서 다시 로그인하지 않아요'],
       actions: L
         ? html`${ui.button({ label: '취소', action: 'lgCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'lgSave' })}`
-        : html`${own ? ui.button({ label: '기본값으로 되돌리기', action: 'lgReset', disabled: !can }) : ''}${ui.button({ label: '매장 예외로 수정', action: 'lgOpen', disabled: !can, title: can ? null : '관리자 및 서비스운영 역할만 수정할 수 있어요' })}`,
+        : ui.button({ label: '수정', action: 'lgOpen', disabled: !can || !!S.edit || !!S.flow, why: can ? null : '관리자 및 서비스운영 역할만 수정할 수 있어요' }),
       body,
     });
   }
@@ -390,7 +435,7 @@
       title: '결제 연동 및 수수료',
       tip: ['결제수단마다 받는 PG사는 여기서만 정해요', '총 수수료율은 1차 원가, 소프트페이 매출, 영업 지급 수수료의 합이에요', '쓰지 않는 PG사 키는 지우지 않고 보관해요'],
       actions,
-      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up && ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : ug.up ? `결제 및 정산은 대표 정산처 ${ug.up.name}(${ug.up.kind})${App.josa(ug.up.kind, '이', '가').slice(ug.up.kind.length)} 받아요` : ''}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 선불 결제를 받을 수 있어요', 'warn')}${pend}
+      body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up && ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : ug.up ? `결제 및 정산은 결제 받는 곳 ${ug.up.name}(${ug.up.kind})${App.josa(ug.up.kind, '이', '가').slice(ug.up.kind.length)} 받아요` : ''}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 선불 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
           <span><em>선불 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
@@ -409,7 +454,7 @@
     if (d) return '';
     const mine = D.groups.filter((g) => (s.groupIds || []).includes(g.id) && App.groupUpay(g) && App.groupUpay(g).store === s);
     if (!mine.length) return '';
-    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관의 대표 정산처라 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요` : `${g.name} 그룹관의 대표 정산처라 통합결제를 켜면 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요`, g.unified ? 'ok' : 'info'))}`;
+    return html`<h3 class="pg-sec">통합결제</h3>${mine.map((g) => ui.msg(g.unified ? `${g.name} 그룹관의 결제 받는 곳이라 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요` : `${g.name} 그룹관의 결제 받는 곳이라 통합결제를 켜면 그룹관 매장의 주문 돈을 모두 이 매장에서 받아요`, g.unified ? 'ok' : 'info'))}`;
   }
 
   /* 지자체 사업 무료 기간 (2026-12-11 결정) */
@@ -678,31 +723,43 @@
       return html`<div class="page">${head}${summary}${alert}${pend}${agree}${ui.tabs(TABS.map(([k, l]) => ({ key: k, label: k === 'history' ? `${l} ${s.logs.length}` : l, href: `#/stores/${s.code}/${k}` })), tab)}${body}</div>`;
     },
     actions: {
-      lgOpen: () => { const s = App.storeBy(S.code); S.login = { list: App.loginKindsOf(s).slice(), reason: '' }; S.errors = {}; App.render(); },
-      lgCancel: () => { S.login = null; S.errors = {}; App.render(); },
-      lgKind: (el, checked) => { const k = el.dataset.value; const l = S.login.list.filter((x) => x !== k); S.login.list = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; delete S.errors.lgList; App.render(); },
-      lgReason: (el, v) => { S.login.reason = v; delete S.errors.lgReason; },
+      flOpen: () => { const s = App.storeBy(S.code); S.flow = { ...App.flowOf(s) }; App.render(); },
+      flCancel: () => { S.flow = null; App.dirty = false; App.render(); },
+      flSteps: (el, v) => { S.flow.steps = v; if (v === 'deliver') ['callEat', 'callTake'].forEach((k) => { if (S.flow[k] === 'auto') S.flow[k] = 'button'; }); App.dirty = true; App.render(); },
+      flAccept: (el, v) => { S.flow.accept = v; App.dirty = true; App.render(); },
+      flCall: (el, v) => { S.flow[el.id.slice(3)] = v; App.dirty = true; App.render(); },
+      flSave: () => {
+        const s = App.storeBy(S.code);
+        const cur = App.flowOf(s);
+        const d = { ...S.flow };
+        const flowChanged = ['steps', 'callEat', 'callTake'].some((k) => d[k] !== cur[k]);
+        if (flowChanged && App.flowLockOf(s, inProgressOf(s))) { App.toast('처리 구성 및 호출은 영업중이 아니고 진행 중 주문이 없을 때 바꿀 수 있어요. 아무것도 바뀌지 않았어요', 'bad'); return; }
+        const what = [];
+        if (d.steps !== cur.steps) what.push(`처리 구성 ${App.flowStepsLabel(cur.steps)}에서 ${App.flowStepsLabel(d.steps)}`);
+        if (d.accept !== cur.accept) what.push(`수락 방식 ${cur.accept === 'auto' ? '자동 수락' : '직접 수락'}에서 ${d.accept === 'auto' ? '자동 수락' : '직접 수락'}`);
+        if (d.callEat !== cur.callEat) what.push(`먹고가기 호출 ${App.flowCallLabel(cur.callEat)}에서 ${App.flowCallLabel(d.callEat)}`);
+        if (d.callTake !== cur.callTake) what.push(`포장 호출 ${App.flowCallLabel(cur.callTake)}에서 ${App.flowCallLabel(d.callTake)}`);
+        S.flow = null; App.dirty = false;
+        if (!what.length) { App.render(); return; }
+        App.syncPatch(s.code, (p) => { p.fields.orderFlow = d; p.logs.push({ id: `FL-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `주문 처리 단계를 바꿨어요 (${what.join(', ')})`, by: App.me().name }); });
+        App.toast('주문 처리 단계를 저장했어요. 새 주문부터 적용해요');
+        App.render();
+      },
+      lgOpen: () => { const s = App.storeBy(S.code); S.login = App.loginOf(s); S.errors = {}; App.render(); },
+      lgCancel: () => { S.login = null; S.errors = {}; App.dirty = false; App.render(); },
+      lgAsk: (el, v) => { S.login.ask = v; delete S.errors.lgList; App.dirty = true; App.render(); },
+      lgKind: (el, checked) => { const k = el.dataset.value; const l = S.login.kinds.filter((x) => x !== k); S.login.kinds = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; delete S.errors.lgList; App.dirty = true; App.render(); },
       lgSave: () => {
         const s = App.storeBy(S.code);
         const L = S.login;
-        const e = {};
-        if (!L.list.length) e.lgList = '로그인 종류를 하나 이상 골라 주세요';
-        if (!L.reason.trim()) e.lgReason = '사유를 적어 주세요';
-        S.errors = e;
-        if (Object.keys(e).length) { App.render(); return; }
-        const loginOwn = { list: L.list.slice(), reason: L.reason.trim(), at: App.TODAY, by: App.me().name };
-        App.syncPatch(s.code, (p) => { p.fields.loginOwn = loginOwn; });
-        App.addLog(s, '수정', `손님 로그인 종류를 ${App.ro(App.loginLabel(loginOwn.list))} 바꿨어요. 사유: ${loginOwn.reason}`);
-        S.login = null;
-        App.toast('손님 로그인 종류를 수정했어요');
-        App.render();
-      },
-      lgReset: async () => {
-        const s = App.storeBy(S.code);
-        if (!(await App.modal({ title: '서비스 기본값으로 되돌릴까요?', body: `손님 로그인 종류가 ${App.ro(App.loginLabel(App.LOGIN_DEFAULT))} 바뀌어요`, ok: '되돌리기' }))) return;
-        App.syncPatch(s.code, (p) => { p.fields.loginOwn = null; });
-        App.addLog(s, '수정', `손님 로그인 종류를 서비스 기본값(${App.loginLabel(App.LOGIN_DEFAULT)})으로 되돌렸어요`);
-        App.toast('서비스 기본값으로 되돌렸어요');
+        if (L.ask === 'login' && !L.kinds.length) { S.errors = { lgList: '받을 수단을 하나 이상 골라 주세요' }; App.render(); return; }
+        const cur = App.loginOf(s);
+        const txt = (x) => (x.ask === 'login' ? `로그인(${App.loginLabel(x.kinds)})` : App.loginAskLabel(x.ask));
+        const login = { ask: L.ask, kinds: L.kinds.slice() };
+        S.login = null; S.errors = {}; App.dirty = false;
+        if (txt(cur) === txt(login) && cur.kinds.join() === login.kinds.join()) { App.render(); return; }
+        App.syncPatch(s.code, (p) => { p.fields.login = login; p.logs.push({ id: `LG-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `손님 로그인을 ${txt(cur)}에서 ${App.ro(txt(login))} 바꿨어요`, by: App.me().name }); });
+        App.toast('손님 로그인을 저장했어요. 다음 손님부터 적용해요');
         App.render();
       },
       edit: (el, key) => {
@@ -1123,14 +1180,14 @@
         const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];
         const keyChanged = k ? PG_FIELDS.filter((f) => next[f.key] !== (k[f.key] || '')) : [];
         const upChanged = false;
-        /* 대표 정산처 매장의 PG Key는 저장 즉시 통합결제에도 쓴다. 대표 정산처가 아닌 매장은 통합결제를 끈 뒤부터 쓴다 (2026-12-16 결정 89) */
+        /* 결제 받는 곳 매장의 PG Key는 저장 즉시 통합결제에도 쓴다. 결제 받는 곳이 아닌 매장은 통합결제를 끈 뒤부터 쓴다 (2026-12-16 결정 89) */
         const ugNow = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
         const payeeOn = App.unifiedPayeeHit({ stores: [s.code] });
         if (k && !moved.length && !keyChanged.length && !upChanged) { S.pg = null; App.dirty = false; return App.render(); }
         if ((k || d.split) && !d.reason.trim()) S.errors['pg-reason'] = '사유를 넣어 주세요';
         if (Object.keys(S.errors).length) return App.render();
         const ok = await App.modal(k
-          ? { title: '결제 연동을 수정할까요?', body: `${moved.length ? '새 주문부터 바뀐 PG사로 결제해요' : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요'}${payeeOn ? `. ${payeeOn.name} 통합결제의 대표 정산처라 그룹관 매장 결제에도 바로 적용돼요` : ugNow && !payeeOn ? `. ${ugNow.g.name} 통합결제 중이라 수정한 키는 통합결제를 끈 뒤부터 써요` : ''}`, ok: '저장' }
+          ? { title: '결제 연동을 수정할까요?', body: `${moved.length ? '새 주문부터 바뀐 PG사로 결제해요' : '저장한 뒤 들어오는 결제부터 수정한 키로 받아요'}${payeeOn ? `. ${payeeOn.name} 통합결제의 결제 받는 곳이라 그룹관 매장 결제에도 바로 적용돼요` : ugNow && !payeeOn ? `. ${ugNow.g.name} 통합결제 중이라 수정한 키는 통합결제를 끈 뒤부터 써요` : ''}`, ok: '저장' }
           : { title: 'PG를 연결할까요?', body: `선불 결제 신청 완료로 바뀌고 손님이 주문할 때 ${App.ro(d.split ? '결제수단마다 고른 PG사' : d.use)} 결제를 받아요`, ok: '연결' });
         if (!ok) return;
         const use = d.split ? used[0] : d.use;
@@ -1199,7 +1256,7 @@
       },
       cancelSvc: async () => {
         const s = store();
-        /* 통합결제 중인 대표 정산처는 먼저 통합결제를 끈다 (2026-12-16 결정 89) */
+        /* 통합결제 중인 결제 받는 곳은 먼저 통합결제를 끈다 (2026-12-16 결정 89) */
         const hit = App.unifiedPayeeHit({ stores: [s.code] });
         if (hit) return App.toast(App.payeeLockMsg(hit), 'info');
         const end = cancelEnd(s);

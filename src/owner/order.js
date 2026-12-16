@@ -1,5 +1,6 @@
 /* 주문 받는 방식, 주문 처리 단계, 직원 호출, 테이블 및 QR (기준서 '주문 받는 방식과 QR', '주문 처리 단계 설정')
-   주문 흐름을 바꾸는 설정은 영업 일시중지이고 진행 중 주문 0건일 때만 저장한다. 사장님이 직접 바꾼다 (2026-12-08 사용자 결정) */
+   주문 받는 방식은 영업중이 아니고 진행 중 주문 0건일 때만 저장한다. 사장님이 직접 바꾼다 (2026-12-08 사용자 결정)
+   주문 처리 단계는 관리자사이트 매장 설정에서 정하고 여기서는 보기만 한다. 사장님은 수락 방식만 바꾼다 (2026-12-16 기준서) */
 (function () {
   const { html, ui, fmt, attrs } = App;
   const O = App.owner;
@@ -28,7 +29,7 @@
   function lockLine(lock) {
     if (!lock) return '';
     const s = O.store();
-    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason} (지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건)</span>${s.bizStatus !== '일시중지' && s.installDate && s.serviceStatus !== '해지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
+    return html`<div class="o-line tone-warn">${ui.icon('lock', 16)}<span>${lock.reason} (지금 ${s.bizStatus}, 진행 중 주문 ${lock.n}건)</span>${s.bizStatus === '영업중' && s.installDate && s.serviceStatus !== '해지' ? ui.button({ label: '영업 잠시 멈추기', size: 'sm', action: 'o.biz', value: '일시중지' }) : ''}</div>`;
   }
   const radioCard = ({ name, value, checked, label, sub, disabled, tip, action }) => html`<label class="o-radio${checked ? ' is-on' : ''}${disabled ? ' is-disabled' : ''}"><input ${attrs({ type: 'radio', name, value, checked: !!checked, disabled: !!disabled, 'data-change': action })}><span class="o-radio-mark"></span><span class="o-radio-text"><b>${label}${tip ? ui.tip(tip) : ''}</b>${sub ? html`<span>${sub}</span>` : ''}</span></label>`;
 
@@ -92,7 +93,7 @@
       const isChanged = changed();
       return O.page({
         title: '주문 설정',
-        tip: ['바꾼 설정은 저장한 뒤 들어오는 주문부터 적용해요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
+        tip: ['바꾼 설정은 저장한 뒤 들어오는 주문부터 적용해요', '영업중이 아니고 진행 중 주문이 없을 때 바꿀 수 있어요'],
         actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'os.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'os.save', disabled: !isChanged || off })}`,
         body: html`${O.orderTabs('orderSetup')}${lockLine(lock)}${O.prepayWait() ? html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>주문할 때 결제 신청을 마치면 포장 및 픽업 주문을 받을 수 있어요</span><span class="btn-group">${ui.button({ label: '신청하기', size: 'sm', href: '#/billing?tab=prepay' })}${ui.button({ label: '나중에 결제로 먼저 받기', size: 'sm', variant: 'primary', action: 'os.later' })}</span></div>` : ''}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 방식', body: html`${q1}${q2}${q3}${q4}` })}</div>${preview}</div>`,
       });
@@ -168,15 +169,11 @@
     },
   };
 
-  /* ---------- 주문 처리 단계 ---------- */
-  const STEPS = [
-    { value: 'ready', label: '수락, 준비완료', flow: ['주문', '수락', '준비완료'] },
-    { value: 'deliver', label: '수락, 전달완료', flow: ['주문', '수락', '전달완료'] },
-    { value: 'both', label: '수락, 준비완료, 전달완료', flow: ['주문', '수락', '준비완료', '전달완료'] },
-  ];
-  const CALLS = [{ value: 'none', label: '부르지 않음' }, { value: 'button', label: '호출 버튼' }, { value: 'auto', label: '준비완료 시 자동' }];
+  /* ---------- 주문 처리 단계: 처리 구성 및 호출은 관리자사이트에서 정하고 여기서는 보기만 한다. 수락 방식은 언제든 바꾼다 (2026-12-16 기준서) ---------- */
+  const STEPS = App.FLOW_STEPS;
   const F = { d: null, tab: '먹고가기' };
-  const fchanged = () => JSON.stringify(F.d) !== JSON.stringify(O.st.flow);
+  const savedFlow = () => App.flowOf(O.store(), O.st.flow);
+  const fchanged = () => F.d.accept !== savedFlow().accept;
   function flowSteps(d, type) {
     const steps = STEPS.find((x) => x.value === d.steps).flow;
     const call = type === '먹고가기' ? d.callEat : d.callTake;
@@ -187,14 +184,14 @@
       let talk = '';
       if (n === '주문') { btn = '손님이 주문'; talk = pickupLike ? '주문 완료 (호출번호, 주문 내역, 금액)' : ''; }
       if (n === '수락') { btn = d.accept === 'manual' ? '직원이 수락 누름' : '자동 수락'; talk = d.accept === 'manual' ? '주문 접수' : pickupLike ? '주문 완료 알림톡에 합쳐요' : ''; }
-      if (n === '준비완료') { btn = '직원이 준비완료 누름'; talk = call === 'auto' ? '준비 완료 (호출번호, 받는 곳)' : ''; }
+      if (n === '준비완료') { btn = '직원이 준비완료 누름'; talk = call === 'auto' ? '준비완료 (호출번호, 받는 곳)' : ''; }
       if (n === '전달완료') { btn = '직원이 전달완료 누름'; talk = ''; }
       return { n, btn, talk };
     });
     /* 호출은 단계가 아니라 고르는 동작이다. 전달완료가 있으면 그 앞, 없으면 맨 뒤에 둔다 (QR-75 4-4) */
     if (call === 'button') {
       const at = rows.findIndex((x) => x.n === '전달완료');
-      rows.splice(at < 0 ? rows.length : at, 0, { n: '호출', btn: '직원이 호출 누름 (누르지 않고 넘어갈 수 있어요)', talk: '준비 완료와 같은 문구' });
+      rows.splice(at < 0 ? rows.length : at, 0, { n: '호출', btn: `직원이 호출 누름 (한 주문에 ${App.CALL_MAX}회까지, 누르지 않고 넘어갈 수 있어요)`, talk: '준비완료와 같은 문구' });
     }
     return rows;
   }
@@ -203,52 +200,54 @@
   App.screens.flow = {
     title: '주문 설정',
     menu: 'orderSetup',
-    onEnter() { F.d = JSON.parse(JSON.stringify(O.st.flow)); },
+    onEnter() { F.d = savedFlow(); },
     render() {
       const d = F.d;
-      const posLinked = O.store().pos === '사용';
-      const lock = posLinked ? null : O.flowLock();
-      const off = !!lock || posLinked;
+      const s = O.store();
+      const fixed = App.flowFixed(s);
       const setup = O.st.setup;
-      const cancelMin = O.autoCancelMin(O.store());
-      const hasReady = d.steps !== 'deliver';
-      const callSel = (key, title) => ui.formRow({ label: title, forId: key, control: ui.select({ id: key, value: d[key], options: CALLS.map((c) => ({ value: c.value, label: c.value === 'auto' && !hasReady ? '준비완료 시 자동 (준비완료 단계가 있어야 해요)' : c.label })), w: 'l', on: 'fl.call', disabled: off }) });
+      const cancelMin = O.autoCancelMin(s);
+      const view = (label, value) => html`<div class="o-q"><h3>${label}</h3><p class="o-en-kinds">${value}</p></div>`;
       const types = setup.mode === 'menu' ? [] : [setup.eat ? '먹고가기' : null, setup.take ? '포장' : null].filter(Boolean);
       const tab = types.includes(F.tab) ? F.tab : types[0];
       const left = ui.panel({
-        title: '설정', tip: ['주문/수락 단계는 항상 들어가요', '호출 방식 기본값은 먹고가기 부르지 않음, 포장 준비완료 시 자동으로 두었어요'],
-        body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 방식 보기', href: '#/store/order' }) }) : html`
-          <div class="o-q"><h3>처리 단계</h3><div class="o-radios">${STEPS.map((x) => radioCard({ name: 'steps', value: x.value, checked: d.steps === x.value, label: x.label, sub: x.flow.join(' > '), action: 'fl.steps', disabled: off }))}</div></div>
-          <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept', disabled: off })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept', disabled: off })}</div></div>
-          <div class="o-q"><h3>손님 부르기</h3>${setup.eat ? callSel('callEat', '먹고가기 주문') : ''}${setup.take ? callSel('callTake', '포장 주문') : ''}</div>
+        title: '설정', tip: ['주문/수락 단계는 항상 들어가요', '단계 이름은 바꿀 수 없어요'],
+        body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 방식 보기', href: '#/store/order' }) }) : fixed ? html`
+          ${view('처리 단계', '지금 쓰는 주문 흐름 그대로')}
+          <div class="o-q"><h3>받지 못한 주문 자동취소</h3><p class="o-help">주문접수앱이 ${cancelMin}분 안에 주문을 받지 못하면 자동으로 취소돼요</p></div>` : html`
+          ${view('처리 단계', STEPS.find((x) => x.value === d.steps).flow.join(' > '))}
+          <div class="o-q"><h3>수락</h3><div class="o-radios is-row">${radioCard({ name: 'accept', value: 'manual', checked: d.accept === 'manual', label: '직접 수락', action: 'fl.accept' })}${radioCard({ name: 'accept', value: 'auto', checked: d.accept === 'auto', label: '자동 수락', action: 'fl.accept' })}</div><p class="o-help">수락 방식은 언제든 바꿀 수 있어요. 바꾸면 새 주문부터 적용해요</p></div>
+          <div class="o-q"><h3>손님 부르기</h3>${ui.kv([setup.eat ? { label: '먹고가기 주문', value: App.flowCallLabel(d.callEat) } : null, setup.take ? { label: '포장 주문', value: App.flowCallLabel(d.callTake) } : null].filter(Boolean), 1)}<p class="o-help">한 주문에 손님 호출은 ${App.CALL_MAX}회까지 할 수 있어요</p></div>
           <div class="o-q"><h3>받지 못한 주문 자동취소</h3><p class="o-help">주문접수앱이 ${cancelMin}분 안에 주문을 받지 못하면 자동으로 취소돼요</p></div>`,
       });
-      const right = !types.length ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2></div></header><div class="block-body">
+      const right = !types.length || fixed ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2></div></header><div class="block-body">
         ${types.length > 1 ? ui.tabs(types.map((t) => ({ key: t, label: t, action: 'fl.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
         <div class="o-flow">${flowSteps(d, tab).map((x, i) => html`<div class="o-flow-row"><span class="o-flow-no tnum">${i + 1}</span><div><b>${x.n}</b><span>${x.btn}</span></div><div class="o-flow-talk">${x.talk ? html`${ui.badge('알림톡', 'brand')}<span>${x.talk}</span>` : html`<span class="muted">알림톡 없음</span>`}</div></div>`)}</div>
         ${flowSteps(d, tab).some((x) => x.talk) ? html`<p class="o-help">알림톡이 나가면 손님 주문 화면에서 휴대폰번호가 필수예요</p>` : ''}
       </div></section>`;
-      const isChanged = fchanged();
+      const isChanged = !fixed && setup.mode !== 'menu' && fchanged();
+      const line = fixed
+        ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${fixed === 'POS 연동' ? 'POS 연동 매장은' : '나중에 결제 매장은'} 지금 쓰는 주문 흐름을 그대로 써요</span></div>`
+        : setup.mode === 'menu' ? '' : html`<div class="o-line">${ui.icon('lock', 16)}<span>처리 단계 및 손님 부르기는 보기만 할 수 있어요. 바꾸려면 고객센터로 문의할 수 있어요</span></div>`;
       return O.page({
         title: '주문 설정',
-        tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '영업을 잠시 멈추고 진행 중 주문이 없을 때 바꿀 수 있어요'],
-        actions: html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'fl.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'fl.save', disabled: !isChanged || off })}`,
-        body: html`${O.orderTabs('flow')}${posLinked ? html`<div class="o-line">${ui.icon('lock', 16)}<span>POS 연동 매장은 지금 쓰는 주문 흐름을 그대로 써요</span></div>` : lockLine(lock)}<div class="two-col o-setup">${left}${right}</div>`,
+        tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '수락 방식은 언제든 바꿀 수 있어요'],
+        actions: fixed || setup.mode === 'menu' ? '' : html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'fl.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'fl.save', disabled: !isChanged })}`,
+        body: html`${O.orderTabs('flow')}${line}<div class="two-col o-setup">${left}${right}</div>`,
       });
     },
     actions: {
       'fl.tab': (el, v) => { F.tab = v; App.render(); },
-      'fl.steps': (el, v) => { F.d.steps = v; if (v === 'deliver') { ['callEat', 'callTake'].forEach((k) => { if (F.d[k] === 'auto') F.d[k] = 'button'; }); } App.dirty = fchanged(); App.render(); },
       'fl.accept': (el, v) => { F.d.accept = v; App.dirty = fchanged(); App.render(); },
-      'fl.call': (el, v) => { if (v === 'auto' && F.d.steps === 'deliver') { App.toast('준비완료 단계가 있어야 고를 수 있어요', 'info'); return App.render(); } F.d[el.id] = v; App.dirty = fchanged(); App.render(); },
-      'fl.reset': () => { F.d = JSON.parse(JSON.stringify(O.st.flow)); App.dirty = false; App.render(); },
+      'fl.reset': () => { F.d = savedFlow(); App.dirty = false; App.render(); },
       'fl.save': () => {
-        if (O.flowLock()) { App.toast('그사이 주문이 들어와 저장하지 못했어요. 아무것도 바뀌지 않았어요', 'bad'); return App.render(); }
-        if (O.store().pos === '사용') return App.render();
-        O.st.flow = JSON.parse(JSON.stringify(F.d)); O.save();
-        O.set({ orderFlow: JSON.parse(JSON.stringify(F.d)) });
-        O.log('상태 변경', `사장님이 주문 처리 단계를 바꿨어요 (${STEPS.find((x) => x.value === F.d.steps).label}, ${F.d.accept === 'manual' ? '직접 수락' : '자동 수락'})`);
-        App.dirty = false; App.toast('저장했어요. 지금부터 들어오는 주문에 적용해요'); App.render();
+        if (App.flowFixed(O.store())) return App.render();
+        const next = { ...savedFlow(), accept: F.d.accept };
+        O.st.flow = { ...next }; O.save();
+        O.set({ orderFlow: next });
+        O.log('수정', `수락 방식을 ${App.ro(next.accept === 'manual' ? '직접 수락' : '자동 수락')} 바꿨어요`);
+        F.d = savedFlow();
+        App.dirty = false; App.toast('저장했어요. 새 주문부터 적용해요'); App.render();
       },
     },
   };

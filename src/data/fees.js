@@ -139,16 +139,49 @@
   App.canFeeAdmin = () => !!App.roleOf(App.me()).feeAdmin;
   /* PG Key는 관리자사이트 관리자 역할만 넣고 고친다 (2026-12-09 결정) */
   App.canPgAdmin = () => ['admin', 'ops'].includes(App.me().role);
-  /* 손님 로그인 종류: 외부 연동이라 관리자사이트가 정한다. 서비스 기본값을 쓰고, 특별한 매장만 사유를 적고 예외로 둔다 (2026-12-11 결정)
-     사장님은 사장님사이트 주문 시작 화면에서 손님에게 로그인을 물을지만 정한다. 한 번 로그인하면 그룹관 안 다른 매장에서 다시 묻지 않는다 */
+  /* 손님 로그인 수단은 외부 연동이라 관리자사이트가 정한다. 한 번 로그인하면 그룹관 안 다른 매장에서 다시 묻지 않는다 */
   /* 로그인 수단은 이 넷뿐이다. 네이버와 FC서울은 연동 전이라 고를 수 없다 */
   App.LOGIN_KINDS = [
-    { key: 'phone', label: '휴대폰 번호 입력' }, { key: 'kakao', label: '카카오' },
-    { key: 'naver', label: '네이버', soon: '예정' }, { key: 'fcseoul', label: 'FC서울 계정', soon: '추후 예정' },
+    { key: 'phone', label: '휴대폰 번호' }, { key: 'kakao', label: '카카오' },
+    { key: 'naver', label: '네이버', soon: '연동 전' }, { key: 'fcseoul', label: 'FC서울 계정', soon: '연동 전' },
   ];
   App.LOGIN_DEFAULT = ['phone', 'kakao'];
-  App.loginKindsOf = (s) => (s && s.loginOwn ? s.loginOwn.list : App.LOGIN_DEFAULT);
+  /* 손님 로그인 (기준서 '손님 로그인', 2026-12-16): 관리자사이트 매장 설정에서 로그인을 받을지와 받을 수단을 함께 정한다
+     매장마다 다른 것이 평범해 예외 사유는 받지 않는다. 사장님사이트 주문 시작 화면은 보기만 한다
+     전에 사장님이 정한 값(qro.owner.<코드>.settings.entry)과 매장 예외(loginOwn)가 있으면 처음 값으로 읽는다 */
+  App.LOGIN_ASK = [{ value: 'none', label: '받지 않음' }, { value: 'login', label: '로그인' }, { value: 'phone', label: '휴대폰 번호만' }];
+  const legacyAsk = (s) => { try { const st = JSON.parse(localStorage.getItem('qro.owner.' + s.code) || 'null'); return (st && st.settings && st.settings.entry && st.settings.entry.mode) || null; } catch (e) { return null; } };
+  App.loginOf = (s) => {
+    if (s && s.login) return { ask: s.login.ask, kinds: s.login.kinds.slice() };
+    return { ask: (s && legacyAsk(s)) || 'none', kinds: (s && s.loginOwn ? s.loginOwn.list : App.LOGIN_DEFAULT).slice() };
+  };
+  App.loginKindsOf = (s) => App.loginOf(s).kinds;
   App.loginLabel = (list) => list.map((k) => (App.LOGIN_KINDS.find((x) => x.key === k) || {}).label).join(', ');
+  App.loginAskLabel = (v) => (App.LOGIN_ASK.find((x) => x.value === v) || App.LOGIN_ASK[0]).label;
+
+  /* 주문 처리 단계 (기준서 '주문 처리 단계 설정', 2026-12-16): 설정 자리는 관리자사이트 매장 설정 한 곳이다
+     처리 구성과 호출은 영업중이 아니고 진행 중 주문 0건일 때만 바꾼다. 수락 방식은 언제든 바꾸고 새 주문부터 적용한다
+     비연동 후불 매장과 POS 연동 매장은 지금 흐름을 그대로 쓰고 잠가 보여 준다. 단계 이름은 바꿀 수 없다. 손님 호출은 한 주문에 5회까지다 */
+  App.FLOW_STEPS = [
+    { value: 'ready', label: '수락/준비완료', flow: ['주문', '수락', '준비완료'] },
+    { value: 'deliver', label: '수락/전달완료', flow: ['주문', '수락', '전달완료'] },
+    { value: 'both', label: '수락/준비완료/전달완료', flow: ['주문', '수락', '준비완료', '전달완료'] },
+  ];
+  App.FLOW_CALLS = [{ value: 'none', label: '부르지 않음' }, { value: 'button', label: '호출 버튼' }, { value: 'auto', label: '준비완료 시 자동' }];
+  App.CALL_MAX = 5;
+  App.FLOW_DEFAULT = { steps: 'ready', accept: 'manual', callEat: 'none', callTake: 'auto' };
+  App.flowOf = (s, fallback) => ({ ...App.FLOW_DEFAULT, ...(fallback || {}), ...((s && s.orderFlow) || {}) });
+  App.flowStepsLabel = (v) => (App.FLOW_STEPS.find((x) => x.value === v) || App.FLOW_STEPS[0]).label;
+  App.flowCallLabel = (v) => (App.FLOW_CALLS.find((x) => x.value === v) || App.FLOW_CALLS[0]).label;
+  /* 지금 흐름 그대로 쓰는 매장: POS 연동, 비연동 후불 */
+  App.flowFixed = (s) => (s.pos === '사용' ? 'POS 연동' : s.payTiming === '나중에 결제' ? '비연동 후불' : null);
+  /* n: 진행 중 주문 수. 설치 전 매장은 주문이 없어 바로 바꾼다 */
+  App.flowLockOf = (s, n) => {
+    if (!s.installDate) return null;
+    if (s.bizStatus === '영업중') return { reason: '영업중이 아닐 때 바꿀 수 있어요', n };
+    if (n) return { reason: `진행 중 주문 ${n}건을 주문접수앱에서 마치면 바꿀 수 있어요`, n };
+    return null;
+  };
 
   /* 영업 지급 수수료: 소프트먼트 몫이 아니라 내줘야 하는 비용이다. 상한은 두지 않는다 (2026-12-08 결정)
      대리점이 모집한 매장은 모집한 대리점에 rate를, 그 위 상위 대리점마다 subRate(하위 모집 지급률)를 따로 지급한다

@@ -199,7 +199,7 @@
       const rate = O.feeRate(o.method) || O.fee().total;
       m.n += 1; m.gross += o.amount; m.fee += Math.floor((o.amount * rate) / 100);
     });
-    /* 대표 정산처 매장: 통합결제 그룹관 다른 매장의 선불 결제도 이 매장 정산으로 들어온다. 수수료는 그 매장 수수료율로 계산한다 (결정 88) */
+    /* 결제 받는 곳 매장: 통합결제 그룹관 다른 매장의 선불 결제도 이 매장 정산으로 들어온다. 수수료는 그 매장 수수료율로 계산한다 (결정 88) */
     const s = O.store(); const up = upOf(s);
     if (up && up.u.store === s) {
       const others = App.data.stores.filter((x) => x !== s && x.groupIds.includes(up.g.id));
@@ -217,18 +217,38 @@
       return { ...m, vat, net: m.gross - m.fee - vat, pay, status: pay <= App.TODAY ? '입금 완료' : '입금 예정' };
     }).sort((a, b) => (a.date < b.date ? 1 : -1));
   }
-  /* 통합결제 그룹관 매장 (2026-12-15 결정 88): 결제 및 정산은 대표 정산처가 받는다. 대표 정산처가 아닌 매장에는 정산이 생기지 않는다 */
+  /* 통합결제 그룹관 매장 (2026-12-15 결정 88): 결제 및 정산은 결제 받는 곳이 받는다. 결제 받는 곳이 아닌 매장에는 정산이 생기지 않는다 */
   const upOf = (s) => { const g = App.data.groups.find((x) => x.unified && (s.groupIds || []).includes(x.id)); const u = g && App.payeeOf(g); return g && u ? { g, u } : null; };
   function noSettle() {
     const s = O.store();
     const up = upOf(s);
-    if (up && up.u.store !== s) return ui.empty({ icon: 'card', text: `${up.g.name} 통합결제에 들어가 있어서 주문 결제 및 정산은 ${up.u.name}에서 한꺼번에 받아요. 이 매장 매출은 매출 상세에서 볼 수 있어요`, action: ui.button({ label: '매출 상세 보기', href: '#/sales/detail' }) });
+    if (up && up.u.store !== s) return null;
     if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산 내역을 볼 수 있어요. 지금은 손님이 매장에서 직접 계산하고 있어요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
     if (!s.installDate) return notInstalled();
     return null;
   }
-  /* 대표 정산처인 매장: 그룹관 매장의 결제가 함께 들어온다는 것을 먼저 알린다 */
-  const payeeLine = () => { const s = O.store(); const up = upOf(s); if (!up || up.u.store !== s) return ''; const n = App.data.stores.filter((x) => x.groupIds.includes(up.g.id)).length; return html`<div class="o-line">${ui.icon('alert', 16)}<span>${up.g.name} 통합결제의 대표 정산처라 그룹관 매장 ${n}곳의 결제가 이 계좌로 함께 들어와요</span></div>`; };
+  /* 결제 받는 곳이 아닌 통합결제 그룹관 매장 (2026-12-16 기준서 '통합결제'): 정산 예정액은 숨기고 기간 동안 자기 매장 몫 매출 내역만 보여 준다
+     매장 몫 수수료는 결제수단별 수수료율로 계산하고 원 미만은 버린다 */
+  const UP = { period: 'month' };
+  const upMember = () => { const s = O.store(); const up = upOf(s); return up && up.u.store !== s ? up : null; };
+  function upShare(title) {
+    const up = upMember();
+    const r = rangeOf(UP.period);
+    const list = O.orders.filter((o) => o.method && o.date >= r[0] && o.date <= r[1]);
+    const ok = list.filter((o) => o.status !== '취소');
+    const fee = ok.reduce((t, o) => t + Math.floor((o.amount * (O.feeRate(o.method) || O.fee().total)) / 100), 0);
+    const stats = [['주문 수', fmt.num(ok.length) + '건'], ['결제 금액', fmt.won(sum(ok))], ['취소 금액', fmt.won(sum(list.filter((o) => o.status === '취소')))], ['매장 몫 수수료', fmt.won(fee)]];
+    return O.page({
+      title,
+      tip: ['결제 금액은 주문할 때 결제한 금액이에요', '매장 몫 수수료는 VAT 별도예요'],
+      body: html`<div class="o-line">${ui.icon('alert', 16)}<span>${up.g.name} 통합결제에 들어가 있어서 결제 및 정산은 ${up.u.name}에서 받아요</span></div>
+        <div class="o-filter">${periodSeg(UP.period, 'up.period')}<span class="o-range tnum">${fmt.date(r[0])} ~ ${fmt.date(r[1])}</span></div>
+        <div class="o-stats is-4">${stats.map(([k, v]) => html`<div class="o-stat"><span>${k}</span><b class="tnum">${v}</b></div>`)}</div>`,
+    });
+  }
+  App.actions['up.period'] = (el, v) => { UP.period = v; App.render(); };
+  /* 결제 받는 곳인 매장: 그룹관 매장의 결제가 함께 들어온다는 것을 먼저 알린다 */
+  const payeeLine = () => { const s = O.store(); const up = upOf(s); if (!up || up.u.store !== s) return ''; const n = App.data.stores.filter((x) => x.groupIds.includes(up.g.id)).length; return html`<div class="o-line">${ui.icon('alert', 16)}<span>${up.g.name} 통합결제의 결제 받는 곳이라 그룹관 매장 ${n}곳의 결제가 이 계좌로 함께 들어와요</span></div>`; };
   const accLine = () => {
     const a = O.st.settleAcc;
     return a ? html`<span class="o-acc">${a.bank} ****${a.last4} ${a.holder}</span>` : html`<span class="o-acc">정산 계좌를 등록해 주세요</span>`;
@@ -250,6 +270,7 @@
   App.screens.settleList = {
     title: '정산 내역',
     render() {
+      if (upMember()) return upShare('정산 내역');
       const empty = noSettle();
       if (empty) return O.page({ title: '정산 내역', body: html`<div class="panel state-panel">${empty}</div>` });
       const rows = settlements();
@@ -285,6 +306,7 @@
   App.screens.settleCal = {
     title: '정산 달력',
     render() {
+      if (upMember()) return upShare('정산 달력');
       const empty = noSettle();
       if (empty) return O.page({ title: '정산 달력', body: html`<div class="panel state-panel">${empty}</div>` });
       const rows = settlements();

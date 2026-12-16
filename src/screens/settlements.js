@@ -6,7 +6,7 @@
   const { html, ui, fmt } = App;
   const D = App.data;
   const nameOf = (code) => (App.storeBy(code) || {}).name || code;
-  /* 통합결제 줄은 대표 정산처 이름으로 부른다 (2026-12-15 결정 88) */
+  /* 통합결제 줄은 결제 받는 곳 이름으로 부른다 (2026-12-15 결정 88) */
   const payeeName = (x) => { const g = App.group(x.group); const u = g && App.payeeOf(g); return u ? u.name : ''; };
   const rowName = (x) => (x.store ? nameOf(x.store) : `${payeeName(x)} (${App.group(x.group).name} 통합결제)`);
   const sum = (rows, f) => rows.reduce((t, x) => t + f(x), 0);
@@ -84,7 +84,7 @@
     },
     chips: { items: ['전체', '정산 대기', '정산 완료'], test: (x, c) => c === '전체' || x.status === c },
     filters: [
-      { key: 'payee', label: '정산처', type: 'text', get: (x) => (x.group ? `${payeeName(x)} ${App.group(x.group).name}` : '매장'), w: 's' },
+      { key: 'payee', label: '결제 받는 곳', type: 'text', get: (x) => (x.group ? `${payeeName(x)} ${App.group(x.group).name}` : '매장'), w: 's' },
       ...ui.storeFilters((x) => x.store),
       { key: 'settleOn', label: '정산일', type: 'date', get: (x) => x.settleOn },
       { key: 'paidOn', label: '결제일자', type: 'date', get: (x) => x.paidOn },
@@ -108,8 +108,8 @@
     sticky: 6,
     columns: () => [
       ui.seqCol(),
-      /* 정산처: 매장 정산은 '매장', 통합결제 정산은 대표 정산처 이름 및 구분 (2026-12-15 결정 88) */
-      { key: 'payee', label: '정산처', width: 184, render: (x) => { if (!x.group) return '매장'; const g = App.group(x.group); const u = App.payeeOf(g); return html`<a class="cell-link" href="#/groups/${g.id}" title="${g.name} 통합결제">${u ? u.name : '-'}</a><div class="sub">${u ? u.kind : ''} 대표 정산처</div>`; } },
+      /* 정산처: 매장 정산은 '매장', 통합결제 정산은 결제 받는 곳 이름 및 구분 (2026-12-15 결정 88) */
+      { key: 'payee', label: '결제 받는 곳', width: 184, render: (x) => { if (!x.group) return '매장'; const g = App.group(x.group); const u = App.payeeOf(g); return html`<a class="cell-link" href="#/groups/${g.id}" title="${g.name} 통합결제">${u ? u.name : '-'}</a><div class="sub">${u ? u.kind : ''} 결제 받는 곳</div>`; } },
       ...ui.storeCols((x) => x.store, (x) => `#/stores/${x.store}/fee`),
       { key: 'settleOn', label: '정산일', width: 104, tnum: true, render: (x) => fmt.date(x.settleOn) },
       { key: 'paidOn', label: '결제일자', width: 104, tnum: true, render: (x) => fmt.date(x.paidOn) },
