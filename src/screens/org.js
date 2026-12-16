@@ -556,6 +556,47 @@
       </div>`,
     });
   }
+  /* 브랜드 기본 로그인 규칙 (기준서 '손님 로그인', 2026-12-16): 손님 로그인은 관리자사이트에서만 정한다
+     매장에서 따로 정하지 않은 소속 매장이 이 값을 따르고, 따로 정한 매장은 그대로 둔다 */
+  const BL = { d: null, errors: {} };
+  const b0Login = () => (BS.id === 'b0' ? '' : brandLoginBox());
+  function brandLoginBox() {
+    const b = App.brand(BS.id);
+    const cur = App.brandLoginOf(b);
+    const can = App.canPgAdmin();
+    const list = storesOfBrand(b.id).filter((s) => s.serviceStatus !== '해지');
+    const follow = list.filter((s) => !s.login).length;
+    const d = BL.d;
+    const FREE = App.LOGIN_FREE;
+    let body;
+    if (d) {
+      body = html`<div class="form-grid">
+        ${ui.formRow({ label: '로그인 받기', control: ui.segmented({ items: App.LOGIN_ASK, value: d.ask, action: 'blAsk', label: '로그인 받기' }) })}
+        ${d.ask === 'login' ? ui.formRow({ label: '받을 수단', control: html`<div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'bl-' + k.key, checked: d.kinds.includes(k.key), label: k.soon ? `${k.label} (${k.soon})` : k.label, on: 'blKind', value: k.key, disabled: !!k.soon }))}</div>`, error: BL.errors.list }) : ''}
+        ${d.ask === 'login' ? ui.formRow({ label: '로그인 없이 주문', control: ui.segmented({ items: FREE, value: d.guest ? 'on' : 'off', action: 'blGuest', label: '로그인 없이 주문' }) }) : ''}
+        ${d.ask === 'phone' ? ui.formRow({ label: '번호 없이 주문', control: ui.segmented({ items: FREE, value: d.phoneSkip ? 'on' : 'off', action: 'blSkip', label: '번호 없이 주문' }) }) : ''}
+      </div>`;
+    } else if (cur) {
+      body = ui.kv([
+        { label: '로그인 받기', value: App.loginAskLabel(cur.ask) },
+        { label: '받을 수단', value: cur.ask === 'login' ? App.loginLabel(cur.kinds) : '-' },
+        ...(cur.ask === 'login' ? [{ label: '로그인 없이 주문', value: cur.guest ? '할 수 있음' : '할 수 없음' }] : []),
+        ...(cur.ask === 'phone' ? [{ label: '번호 없이 주문', value: cur.phoneSkip ? '할 수 있음' : '할 수 없음' }] : []),
+        { label: '따르는 매장', value: `${fmt.num(follow)}곳`, num: true },
+        { label: '따로 정한 매장', value: `${fmt.num(list.length - follow)}곳`, num: true },
+      ], 4);
+    } else {
+      body = html`<span class="muted">브랜드 기본값을 정하지 않았어요. 소속 매장은 매장마다 정한 값을 써요</span>`;
+    }
+    return ui.panel({
+      title: '손님 로그인 기본값',
+      tip: ['매장에서 따로 정하지 않은 소속 매장이 이 값을 따라요', '저장하면 다음에 QR을 찍는 손님부터 바뀌어요'],
+      actions: d
+        ? html`${ui.button({ label: '취소', action: 'blCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'blSave' })}`
+        : ui.button({ label: cur ? '수정' : '기본값 정하기', action: 'blOpen', disabled: !can, why: '관리자 및 서비스운영 역할만 정할 수 있어요' }),
+      body,
+    });
+  }
   /* 브랜드 결제 연동: 통합결제 결제 받는 곳으로 쓰는 PG Key 및 정산 계좌. 값은 보여 주지 않고 등록 상태만 보여 준다 (2026-12-16 기준서 '통합결제') */
   function brandPayBox() {
     const b = App.brand(BS.id);
@@ -655,7 +696,7 @@
     rows: () => D.brands,
     emptyText: '등록한 브랜드가 없어요',
     headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
-    above: () => (BPG.id ? brandPgBox() : BS.id ? html`<div class="stack">${brandSetBox()}${brandPayBox()}</div>` : BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
+    above: () => (BPG.id ? brandPgBox() : BS.id ? html`<div class="stack">${brandSetBox()}${b0Login()}${brandPayBox()}</div>` : BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
       title: '브랜드 추가',
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
@@ -791,7 +832,29 @@
         App.render();
       },
       bsOpen: (el, id) => { const s = App.brand(id).settings || {}; BS.id = id; BS.d = { talkType: s.talkType || '일반', ...Object.fromEntries(BCFG.map(([k, , v]) => [k, s[k] ?? v])) }; App.render(); },
-      bsCancel: () => { BS.id = null; App.dirty = false; App.render(); },
+      bsCancel: () => { BS.id = null; BL.d = null; App.dirty = false; App.render(); },
+      blOpen: () => { const c = App.brandLoginOf(App.brand(BS.id)); BL.d = c || { ask: 'login', kinds: App.LOGIN_DEFAULT.slice(), guest: true, phoneSkip: false }; BL.errors = {}; App.render(); },
+      blCancel: () => { BL.d = null; BL.errors = {}; App.dirty = false; App.render(); },
+      blAsk: (el, v) => { BL.d.ask = v; BL.errors = {}; App.dirty = true; App.render(); },
+      blGuest: (el, v) => { BL.d.guest = v === 'on'; App.dirty = true; App.render(); },
+      blSkip: (el, v) => { BL.d.phoneSkip = v === 'on'; App.dirty = true; App.render(); },
+      blKind: (el, checked) => { const k = el.dataset.value; const l = BL.d.kinds.filter((x) => x !== k); BL.d.kinds = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; BL.errors = {}; App.dirty = true; App.render(); },
+      blSave: async () => {
+        const id = BS.id; const b = App.brand(id); const d = BL.d;
+        if (d.ask === 'login' && !d.kinds.length) { BL.errors = { list: '받을 수단을 하나 이상 골라 주세요' }; App.render(); return; }
+        const before = App.brandLoginOf(b);
+        const login = { ask: d.ask, kinds: d.kinds.slice(), guest: d.guest, phoneSkip: d.phoneSkip };
+        const followers = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지' && !s.login);
+        if (before && App.loginText(before) === App.loginText(login)) { BL.d = null; App.dirty = false; App.render(); return; }
+        const ok = await App.modal({ title: '손님 로그인 기본값을 저장할까요?', body: `매장에서 따로 정하지 않은 소속 매장 ${fmt.num(followers.length)}곳이 다음 손님부터 ${App.ro(App.loginText(login))} 받아요`, ok: '저장' });
+        if (!ok) return;
+        const olds = followers.map((s) => [s, App.loginOf(s)]);
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), login }; });
+        olds.forEach(([s, o]) => { if (App.loginText(o) !== App.loginText(login)) App.syncPatch(s.code, (p) => { p.logs.push({ id: `BL-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `${b.name} 브랜드 손님 로그인 기본값을 따라 ${App.loginText(o)}에서 ${App.ro(App.loginText(login))} 바뀌었어요`, by: App.me().name }); }); });
+        BL.d = null; App.dirty = false;
+        App.toast('손님 로그인 기본값을 저장했어요');
+        App.render();
+      },
       bsT: (el, k) => { BS.d[k] = !BS.d[k]; App.dirty = true; App.render(); },
       bsV: (el, v) => { BS.d.talkType = v; App.dirty = true; App.render(); },
       bsSave: () => {
