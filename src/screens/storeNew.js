@@ -1,11 +1,14 @@
 /* 매장 직접 등록 (2026-12-08 결정)
    가입 신청 없이 관리자사이트에서 매장을 바로 만든다
    등록 때는 매장 정보, 소속, 매장 분류, 과금 유형만 받는다. 운영 형태, 결제 시점, 요금제는 등록한 뒤 매장 상세에서 정한다 (2026-12-08 결정)
-   QR카드는 관리자가 매장에 배정하고, 테이블 연결은 사장님사이트에서 한다 */
+   QR카드는 관리자가 매장에 배정하고, 테이블 연결은 사장님사이트에서 한다
+   브랜드(B2B) 소속 매장은 브랜드에게 받은 정보로 여러 매장을 한 번에 등록한다. 계정은 매장마다 이용 계약을 마친 뒤 열린다 (2026-12-16 결정) */
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
-  const S = { d: null, errors: {}, from: null };
+  const S = { d: null, errors: {}, from: null, mode: 'one', m: null };
+  const COLS = ['매장명', '사업자등록번호', '대표자', '휴대폰', '세금계산서 이메일'];
+  const blankMany = () => ({ brandId: '', cls: '매장용', salesAttr: 'direct', text: '', rows: [], error: '' });
   const blank = () => ({
     name: '', tradeName: '', bizNo: '', owner: '', phone: '', tel: '', operator: '', opPhone: '', loginId: '', taxEmail: '',
     companyId: 'c0', brandId: 'b0', manageOrg: '서비스운영팀', salesAttr: 'direct',
@@ -62,27 +65,116 @@
     return html`${info}${org}`;
   }
 
+
+  /* 한 매장 등록과 여러 매장 등록이 같은 값으로 매장을 만든다 */
+  function makeStore(d, code, biz) {
+    const [attrType, attrId] = d.salesAttr.split(':');
+    const sub = d.billingType === '구독형';
+    const stages = Array(8).fill('wait');
+    stages[0] = 'done';
+    if (!sub) stages[4] = 'na';
+    return {
+      code, name: d.name.trim(), signName: d.name.trim(), bizNo: `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
+      opForm: null, payTiming: null, stages, direct: true, loginId: d.loginId.trim() || code.toLowerCase(), pwTemp: true, tradeName: d.tradeName.trim() || d.name.trim(), tel: d.tel.trim(), operator: d.operator.trim(), opPhone: d.opPhone.trim(),
+      installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
+      tier: '일반', policyId: null, overrides: {}, feePending: null,
+      salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
+      owner: d.owner.trim(), phone: d.phone.trim(), taxEmail: d.taxEmail.trim(), contactHours: '-', address: '-', pos: '사용 안 함',
+      agree: { sentAt: null, signedAt: null }, createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
+      contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
+    };
+  }
+
+  const phoneOk = (v) => /^01\d-\d{3,4}-\d{4}$/.test(v);
+  const mailOk = (v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+  /* 붙여 넣은 내용을 줄마다 나누고 줄마다 확인한다. 엑셀에서 복사하면 칸이 탭으로 나뉜다 */
+  function parseMany() {
+    const m = S.m;
+    const lines = m.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).filter((l) => !l.startsWith('매장명'));
+    const seen = new Set();
+    m.rows = lines.map((l, idx) => {
+      const c = (l.includes('\t') ? l.split('\t') : l.split(',')).map((x) => x.trim());
+      const [name = '', bizRaw = '', owner = '', phone = '', taxEmail = ''] = c;
+      const biz = bizRaw.replace(/\D/g, '');
+      const errs = [];
+      if (!name) errs.push('매장명 없음');
+      if (biz.length !== 10) errs.push('사업자등록번호 10자리 아님');
+      if (!owner) errs.push('대표자 없음');
+      if (!phoneOk(phone)) errs.push('휴대폰 형식 다름');
+      if (!mailOk(taxEmail)) errs.push('이메일 형식 다름');
+      const warn = biz.length === 10 && (seen.has(biz) || App.sameBiz(bizRaw).length) ? '같은 사업자 매장 있음' : '';
+      if (biz.length === 10) seen.add(biz);
+      return { id: idx + 1, name, bizNo: bizRaw, biz, owner, phone, taxEmail, errs, warn };
+    });
+  }
+
+  function many() {
+    const m = S.m;
+    const brands = D.brands.filter((b) => b.id !== 'b0');
+    const attrOpts = [
+      { value: 'direct', label: '소프트먼트 직영' },
+      ...D.agencies.filter((x) => x.status === '활성').map((x) => ({ value: 'agency:' + x.id, label: `${x.name} (${x.grade})` })),
+      ...(m.brandId ? [{ value: 'brand:' + m.brandId, label: `${App.brand(m.brandId).name} (브랜드)` }] : []),
+    ];
+    const okN = m.rows.filter((r) => !r.errs.length).length;
+    const badN = m.rows.length - okN;
+    const org = ui.panel({
+      title: '소속 및 유형 지정',
+      tip: ['한 번에 등록하는 매장은 모두 같은 브랜드에 들어가요', '운영 형태, 결제 시점, 요금제, 과금 유형은 등록한 뒤 매장 상세에서 정해요'],
+      body: html`<div class="form-grid">
+        ${row('소속 브랜드', ui.select({ id: 'sm-brandId', value: m.brandId, on: 'smF', placeholder: '브랜드 선택', bad: !!m.error && !m.brandId, options: brands.map((b) => ({ value: b.id, label: `${b.name} (${App.company(b.companyId).name})` })) }), !m.brandId && m.error ? m.error : null, ['브랜드에게 받은 정보로 등록하는 B2B 매장이에요'], 'sm-brandId')}
+        ${row('기업', html`<span>${m.brandId ? App.company(App.brand(m.brandId).companyId).name : '-'}</span>`)}
+        ${row('영업 귀속', ui.select({ id: 'sm-salesAttr', value: m.salesAttr, on: 'smF', options: attrOpts }), null, ['영업 지급 수수료를 받는 대상이에요'], 'sm-salesAttr')}
+        ${row('매장 분류', ui.segmented({ items: [{ value: '매장용', label: '매장용' }, { value: '행사용', label: '행사용' }], value: m.cls, action: 'smCls', label: '매장 분류' }))}
+      </div>`,
+    });
+    const paste = ui.panel({
+      title: '매장 정보 붙여 넣기',
+      tip: [`엑셀에서 ${COLS.join(', ')} 순서의 칸을 복사해 붙여 넣어요`, '양식의 첫 줄(항목 이름)은 같이 붙여 넣어도 돼요'],
+      actions: ui.button({ label: '양식 내려받기', icon: 'download', action: 'smTemplate' }),
+      body: html`${ui.field({ label: '매장 정보', forId: 'sm-text', control: ui.textarea({ id: 'sm-text', value: m.text, rows: 6, w: 'xl', on: 'smText', label: '매장 정보' }) })}`,
+    });
+    const cols = [
+      { key: 'name', label: '매장명', width: 180 },
+      { key: 'bizNo', label: '사업자등록번호', width: 140, tnum: true },
+      { key: 'owner', label: '대표자', width: 100 },
+      { key: 'phone', label: '휴대폰', width: 130, tnum: true },
+      { key: 'taxEmail', label: '세금계산서 이메일', width: 200 },
+      { key: 'check', label: '확인 결과', width: 220, grow: true, sortable: false, render: (r) => (r.errs.length ? ui.badge(r.errs.join(', '), 'bad') : r.warn ? ui.badge(r.warn, 'warn') : ui.badge('등록 가능', 'ok')) },
+    ];
+    const preview = ui.panel({
+      title: '등록할 매장',
+      tip: ['확인 결과에 고칠 내용이 있는 매장은 빼고 등록해요', '같은 사업자 매장이 있어도 종사업장이나 샵인샵이면 그대로 등록해요'],
+      actions: m.rows.length ? html`<span class="muted">등록 가능 ${fmt.num(okN)}곳${badN ? `, 고칠 매장 ${fmt.num(badN)}곳` : ''}</span>` : '',
+      flush: true,
+      body: ui.table({ columns: cols, rows: m.rows, rowKey: 'id', label: '등록할 매장', empty: ui.empty({ text: '붙여 넣은 매장 정보가 여기에 보여요' }) }),
+    });
+    return html`${org}${paste}${preview}`;
+  }
+
   App.screens.storeNew = {
     menu: 'stores',
     title: '매장 등록',
     onEnter() {
-      S.d = blank(); S.errors = {}; S.from = null;
+      S.d = blank(); S.errors = {}; S.from = null; S.mode = 'one'; S.m = blankMany();
       /* 매장 사장님 상담에서 넘어오면 상담에서 받은 값을 채워 둔다. 등록을 마쳐야 상담 건이 목록에서 빠진다 (2026-12-15 결정) */
       const p = App.storePrefill;
       if (p) { Object.assign(S.d, { name: p.name, owner: p.owner, phone: p.phone }); S.from = p.from; App.storePrefill = null; }
     },
     render() {
       if (!S.d) S.d = blank();
+      if (!S.m) S.m = blankMany();
       const can = App.canEdit('stores');
       return html`<div class="page">
         ${ui.pageHead({
           back: { href: '#/stores', label: '매장 목록' },
           title: '매장 등록',
           tip: ['가입 신청 없이 매장을 바로 만들어요', '등록하는 순간 매장식별코드를 발급해요', '사장님 계정은 이용 계약을 마친 뒤에 열려요'],
-          actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: '등록', variant: 'primary', action: 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
+          actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: S.mode === 'many' ? '한 번에 등록' : '등록', variant: 'primary', action: S.mode === 'many' ? 'smSave' : 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
         })}
+        ${S.from ? '' : ui.tabs([{ key: 'one', label: '한 매장씩', action: 'snMode' }, { key: 'many', label: '여러 매장 한 번에', action: 'snMode' }], S.mode)}
         ${S.from ? ui.msg(`상담 신청 ${S.from}에서 넘어왔어요. 등록하면 상담 신청은 목록에서 빠져요`, 'info') : ''}
-        <div class="stack">${form()}</div>
+        <div class="stack">${S.mode === 'many' ? many() : form()}</div>
       </div>`;
     },
     actions: {
@@ -96,6 +188,46 @@
         App.render();
       },
       snCls: (el, v) => { S.d.cls = v; App.dirty = true; App.render(); },
+      snMode: (el, v) => { S.mode = v; App.render(); },
+      smF: (el, v) => {
+        const k = el.id.slice(3);
+        S.m[k] = v;
+        if (k === 'brandId' && S.m.salesAttr.startsWith('brand:')) S.m.salesAttr = 'direct';
+        S.m.error = '';
+        App.dirty = true;
+        App.render();
+      },
+      smCls: (el, v) => { S.m.cls = v; App.dirty = true; App.render(); },
+      smText: (el, v) => { S.m.text = v; parseMany(); App.dirty = true; App.render(); },
+      smTemplate: () => {
+        const blob = new Blob(['\ufeff' + COLS.join(',') + '\n'], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '매장 등록 양식.csv';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        App.toast('양식을 내려받았어요');
+      },
+      smSave: async () => {
+        const m = S.m;
+        const ok = m.rows.filter((r) => !r.errs.length);
+        if (!m.brandId) { m.error = '소속 브랜드를 골라 주세요'; App.render(); App.toast('소속 브랜드를 골라 주세요', 'bad'); return; }
+        if (!ok.length) { App.toast('등록할 수 있는 매장이 없어요. 매장 정보를 붙여 넣어 주세요', 'bad'); return; }
+        const go = await App.modal({ title: `매장 ${fmt.num(ok.length)}곳을 등록할까요?`, body: `매장마다 매장식별코드를 발급하고 매장 목록에 올려요. 사장님 계정은 매장마다 이용 계약을 마치면 열려요${m.rows.length > ok.length ? `. 고칠 매장 ${fmt.num(m.rows.length - ok.length)}곳은 등록하지 않아요` : ''}`, ok: '한 번에 등록', irreversible: true });
+        if (!go) return;
+        const brand = App.brand(m.brandId);
+        ok.forEach((r) => {
+          const code = App.nextStoreCode();
+          const d = { ...blank(), name: r.name, owner: r.owner, phone: r.phone, taxEmail: r.taxEmail, brandId: m.brandId, companyId: brand.companyId, cls: m.cls, salesAttr: m.salesAttr };
+          const s = makeStore(d, code, r.biz);
+          D.stores.unshift(s);
+          App.addLog(s, '상태 변경', `${brand.name}에게 받은 정보로 관리자사이트에서 직접 등록했어요. 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
+        });
+        S.m = blankMany();
+        App.dirty = false;
+        App.toast(`매장 ${fmt.num(ok.length)}곳을 등록했어요. 매장마다 이용 계약서를 보내 주세요`);
+        location.hash = '#/stores';
+      },
       snSave: async () => {
         const d = S.d;
         const e = {};
@@ -121,21 +253,7 @@
         const code = App.nextStoreCode();
         const ok = await App.modal({ title: '이 매장을 등록할까요?', body: `매장식별코드 ${App.josa(code, '을', '를')} 발급하고 매장 목록에 올려요`, ok: '등록', irreversible: true });
         if (!ok) return;
-        const [attrType, attrId] = d.salesAttr.split(':');
-        const sub = d.billingType === '구독형';
-        const stages = Array(8).fill('wait');
-        stages[0] = 'done';
-        if (!sub) stages[4] = 'na';
-        const s = {
-          code, name: d.name.trim(), signName: d.name.trim(), bizNo: `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
-          opForm: null, payTiming: null, stages, direct: true, loginId: d.loginId.trim() || code.toLowerCase(), pwTemp: true, tradeName: d.tradeName.trim() || d.name.trim(), tel: d.tel.trim(), operator: d.operator.trim(), opPhone: d.opPhone.trim(),
-          installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
-          tier: '일반', policyId: null, overrides: {}, feePending: null,
-          salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
-          owner: d.owner.trim(), phone: d.phone.trim(), taxEmail: d.taxEmail.trim(), contactHours: '-', address: '-', pos: '사용 안 함',
-          agree: { sentAt: null, signedAt: null }, createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
-          contract: sub ? undefined : { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null },
-        };
+        const s = makeStore(d, code, biz);
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `관리자사이트에서 직접 등록했어요. 이용 계약을 마치면 사장님 계정(아이디 ${s.loginId})이 열려요`);
         if (S.from) {
