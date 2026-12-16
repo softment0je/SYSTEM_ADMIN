@@ -458,3 +458,8 @@ input.input[type=number] { text-align: right; }
 .cm-item.is-off { cursor: default; }
 .cm-item.is-off b { color: var(--text-400); }
 .cm-text { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
+
+/* 팝업 안 입력 칸은 팝업 폭을 넘지 않게 줄인다 (2026-12-16) */
+.modal-content .input, .modal-content .select, .modal-content .textarea, .modal-content .input-wrap, .modal-content .input-search { max-width: 100%; }
+.modal-content .input-wrap .input { min-width: 0; }
+.modal-content .field > .input, .modal-content .field > .select, .modal-content .field > .input-wrap, .modal-content .field > .textarea { width: 100%; }
