@@ -187,33 +187,33 @@
 
   /* 매장 수수료 계산 방식: 세 조각을 누가 받고 어디서 정하는지 한 표로 보여 준다. 대리점 몫이 어떻게 더해지는지 담당자마다 다르게 이해해서 화면에 꺼내 둔다 (2026-12-16 팀 미팅)
      예시는 기본 정책, KICC 국내카드, 일반 구간, 상위 대리점이 있는 대리점이 모집한 매장이다 */
-  function feeFormula() {
+  /* 대리점마다 매장 수수료가 어떻게 쌓이고 대리점이 얼마를 가져가는지 한 줄로 보여 준다 (2026-12-16)
+     예시 값은 기본 정책, KICC 국내카드, 일반 구간. 정책이 걸린 매장은 소프트페이 매출만 달라진다 */
+  function agencyStructPanel() {
     const cost = App.pgCostOf('KICC', 'card', '일반');
     const base = App.policySoft(App.policy('p0'), 'KICC', 'card');
     const soft = base ? base.soft : 0;
-    const ag = D.agencies.find((a) => a.parent && a.status !== '중지') || D.agencies[0];
-    const split = App.salesSplit({ type: 'agency', id: ag.id });
-    const sales = +split.reduce((n, x) => n + x.rate, 0).toFixed(2);
-    const total = +(cost + soft + sales).toFixed(2);
-    const rows = [
-      { key: 'cost', name: 'PG사 원가', who: 'PG사', where: 'PG사 원가 탭', how: 'PG사 계약 값', ex: fmt.pct(cost) },
-      { key: 'soft', name: '소프트페이 매출', who: '소프트먼트', where: '소프트페이 매출(정책) 탭', how: '매장에 걸린 정책 값(없으면 기본 정책)', ex: fmt.pct(soft) },
-      { key: 'sales', name: '영업 지급 수수료', who: '대리점 또는 브랜드', where: '대리점 관리, 브랜드 상세', how: `모집 대리점 + 상위 대리점 (예: ${split.map((x) => `${x.name}${x.role === '상위' ? '(상위)' : ''} ${fmt.pct(x.rate)}`).join(' + ')})`, ex: fmt.pct(sales) },
-      { key: 'total', name: '매장 수수료', who: '매장이 내는 총 수수료', where: '넣지 않음', how: '세 값을 더한 값', ex: html`<b>${fmt.pct(total)}</b>` },
-    ];
+    const rows = D.agencies.filter((a) => a.status === '활성').map((a) => {
+      const split = App.salesSplit({ type: 'agency', id: a.id });
+      const up = split.filter((x) => x.role === '상위');
+      const upRate = +up.reduce((n, x) => n + x.rate, 0).toFixed(2);
+      return { key: a.id, a, up, upRate, total: +(cost + soft + App.agRate(a) + upRate).toFixed(2) };
+    });
     return ui.panel({
-      title: '매장 수수료 계산 방식',
-      tip: [`예시는 기본 정책, KICC 국내카드, 일반 구간, ${ag.name}이 모집한 매장이에요`, '직영 매장은 영업 지급 수수료가 0%예요', '대리점 몫은 정책이 아니라 대리점 지급률로 더해요. 대리점마다 한 가지 비율이에요'],
+      title: '대리점별 수수료 구조',
+      tip: ['대리점이 모집한 매장의 국내카드 수수료예요. 기본 정책, KICC, 일반 구간 기준이에요', '매장 수수료 = PG사 원가 + 소프트페이 매출 + 이 대리점 + 상위 대리점', '하위 모집 지급률은 아래 대리점이나 딜러가 모집한 매장에서 이 대리점이 더 받는 비율이에요', '지급률은 대리점 관리에서 고쳐요'],
       flush: true,
       body: ui.table({
-        rows, rowKey: 'key', label: '매장 수수료 계산 방식', noSeq: true,
-        rowClass: (r) => (r.key === 'total' ? 'grp-start' : ''),
+        rows, rowKey: 'key', label: '대리점별 수수료 구조',
         columns: [
-          { key: 'name', label: '조각', width: 136, render: (r) => html`<b>${r.name}</b>` },
-          { key: 'who', label: '받는 곳', width: 152 },
-          { key: 'where', label: '정하는 곳', width: 184 },
-          { key: 'how', label: '정하는 방법', width: 360, grow: true },
-          { key: 'ex', label: '예시', width: 96, num: true, render: (r) => r.ex },
+          { key: 'name', label: '대리점', width: 136, render: (r) => html`<b>${r.a.name}</b>` },
+          { key: 'grade', label: '등급', width: 64, render: (r) => r.a.grade },
+          { key: 'cost', label: 'PG사 원가', width: 88, num: true, render: () => fmt.pct(cost) },
+          { key: 'soft', label: '소프트페이 매출', width: 112, num: true, render: () => fmt.pct(soft) },
+          { key: 'rate', label: '이 대리점', width: 88, num: true, render: (r) => html`<b>${fmt.pct(App.agRate(r.a))}</b>` },
+          { key: 'up', label: '상위 대리점', width: 216, grow: true, render: (r) => (r.up.length ? r.up.map((x) => `${x.name} ${fmt.pct(x.rate)}`).join(', ') : html`<span class="muted">없음</span>`) },
+          { key: 'total', label: '매장 수수료', width: 96, num: true, render: (r) => html`<b>${fmt.pct(r.total)}</b>` },
+          { key: 'sub', label: '하위 모집', width: 88, num: true, render: (r) => (r.a.grade === '딜러' ? html`<span class="muted">-</span>` : fmt.pct(App.agSub(r.a))) },
         ],
       }),
     });
@@ -450,8 +450,7 @@
       if (ctx.query.pol && App.policy(ctx.query.pol) && F.polQ !== ctx.query.pol && !F.pEdit) { F.pol = ctx.query.pol; F.polQ = ctx.query.pol; }
       const up = F.upload;
       return html`<div class="page">
-        ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
-        ${feeFormula()}
+        ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = PG사 원가 + 소프트페이 매출 + 영업 지급 수수료', '대리점 몫은 정책이 아니라 대리점 지급률로 더해요. 대리점별 구조는 영업 지급 수수료 탭에 있어요', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
@@ -462,7 +461,7 @@
           })}
           <div class="stack">${targetsPanel(can, ctx)}${policyDetail(can)}</div></div>` : ''}
           ${tab === 'cost' ? costPanel(can) : ''}
-          ${tab === 'payout' ? payoutPanel() : ''}
+          ${tab === 'payout' ? html`${agencyStructPanel()}${payoutPanel()}` : ''}
           ${tab === 'tier' ? ui.panel({
             title: '구간 파일 대조',
             tip: ['반기마다 들어오는 구간 파일을 올리면 사업자등록번호로 자동 대조해요', '구간을 찾지 못한 매장만 확인 목록으로 따로 보여요', '구간을 확인하지 못한 새 매장은 일반으로 두고, 나중에 우대 구간으로 확인되면 차액을 환급해요'],
