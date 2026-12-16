@@ -5,7 +5,7 @@
 
   /* 팝업: 제목은 하려는 일을 묻고 본문은 결과만. 버튼 두 개까지, 가운데 정렬.
      danger, irreversible 이면 되돌릴 수 없는 동작이라 주요 버튼을 왼쪽에 둔다. irreversible 은 빨간색을 쓰지 않는다 */
-  App.modal = ({ title, body, ok, cancel = '닫기', danger = false, irreversible = false, content, onOk }) => new Promise((resolve) => {
+  App.modal = ({ title, body, ok, cancel = '닫기', cancelValue = false, danger = false, irreversible = false, content, onOk }) => new Promise((resolve) => {
     const root = document.getElementById('modal-root');
     const okBtn = `<button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-m="ok">${esc(ok)}</button>`;
     const cBtn = `<button type="button" class="btn btn-secondary" data-m="cancel">${esc(cancel)}</button>`;
@@ -23,7 +23,7 @@
     };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(false); } };
     document.addEventListener('keydown', key, true);
-    root.querySelector('[data-m="cancel"]').onclick = () => close(false);
+    root.querySelector('[data-m="cancel"]').onclick = () => close(cancelValue);
     /* 안의 링크를 누르면 창을 닫고 그 화면으로 간다. 확인 버튼 없는 보기 전용 창도 쓴다 */
     root.querySelectorAll('.modal-content a[href]').forEach((a) => { a.addEventListener('click', () => close(false)); });
     if (ok) root.querySelector('[data-m="ok"]').onclick = () => {

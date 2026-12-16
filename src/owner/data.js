@@ -88,7 +88,7 @@
         payEat: s.payTiming === '주문할 때 결제' ? 'now' : 'later', payTake: s.payTiming === '주문할 때 결제' ? 'now' : 'later',
         callNo: { type: 'phone4', start: 1, end: 999, digits: 3, reset: '05:00' },
       },
-      flow: { steps: 'ready', accept: 'manual', callEat: 'none', callTake: 'auto' },
+      flow: { ...App.FLOW_DEFAULT, eat: { ...App.FLOW_DEFAULT.eat }, take: { ...App.FLOW_DEFAULT.take } },
       staffCall: { on: true, voice: true, print: false, items: ['물', '앞접시', '수저', '물티슈'] },
       staff: [{ id: 'S1', role: '사장님', loginId: s.loginId || '-', name: s.owner, phone: s.phone, on: true, at: s.createdAt || App.TODAY }]
         .concat(sample ? [{ id: 'S2', role: '직원', loginId: s.code.toLowerCase() + 'st02', name: '김직원', phone: '010-2345-6789', on: true, at: s.createdAt || App.TODAY }, { id: 'S3', role: '직원', loginId: s.code.toLowerCase() + 'st01', name: '이직원', phone: '010-3456-7890', on: true, at: s.createdAt || App.TODAY }] : []),
@@ -119,8 +119,8 @@
   ];
 
   /* 주문: 설치일부터 오늘까지 메뉴로 만든 결정적 목 데이터. 메뉴가 없거나 설치 전이면 주문이 없다
-     진행 중 주문은 수락 전, 준비 중, 준비 완료 뒤 전달 전, 나중에 결제 계산 전을 모두 센다 (기준서 설정 변경 안전 기준) */
-  O.IN_PROGRESS = ['수락 전', '준비 중', '준비 완료', '계산 전'];
+     진행 중 주문은 수락 전, 준비 중, 준비완료 뒤 전달 전, 나중에 결제 계산 전을 모두 센다 (기준서 설정 변경 안전 기준) */
+  O.IN_PROGRESS = ['수락 전', '준비 중', '준비완료', '계산 전'];
   function makeOrders(s) {
     const st = O.st;
     if (!s.installDate || !st.menus.length) return [];
@@ -144,14 +144,14 @@
         const h = int(10, 20);
         const items = Array.from({ length: int(1, 3) }, () => { const m = pick(live); return { name: m.name, qty: int(1, 2), price: m.price }; });
         const amount = items.reduce((t, x) => t + x.price * x.qty, 0);
-        const type = st.setup.mode === 'pickup' ? (st.setup.eat && st.setup.take ? pick(['먹고가기', '포장']) : st.setup.take ? '포장' : '먹고가기') : st.setup.take && r() < 0.22 ? '포장' : '먹고가기';
-        const where = type === '포장' || st.setup.mode === 'pickup' ? `호출 ${String(int(1, 300)).padStart(3, '0')}` : `테이블 ${int(1, 6)}`;
-        const now = prepay || (type === '포장' && st.setup.payTake === 'now');
-        let status = r() < 0.025 ? '취소' : '전달 완료';
+        const type = st.setup.mode === 'pickup' ? (st.setup.eat && st.setup.take ? pick(['먹고가기', '포장하기']) : st.setup.take ? '포장하기' : '먹고가기') : st.setup.take && r() < 0.22 ? '포장하기' : '먹고가기';
+        const where = type === '포장하기' || st.setup.mode === 'pickup' ? `호출 ${String(int(1, 300)).padStart(3, '0')}` : `테이블 ${int(1, 6)}`;
+        const now = prepay || (type === '포장하기' && st.setup.payTake === 'now');
+        let status = r() < 0.025 ? '취소' : '전달완료';
         if (d === App.TODAY && i >= n - 3 && s.bizStatus === '영업중') status = pick(O.IN_PROGRESS.filter((x) => now ? x !== '계산 전' : true));
         out.push({
           id: `${d.replace(/-/g, '').slice(2)}-${String(seq++).padStart(4, '0')}`, date: d, time: `${String(h).padStart(2, '0')}:${String(int(0, 59)).padStart(2, '0')}`,
-          type, where, items, amount, pay: now ? '주문할 때 결제' : type === '포장' ? '받아 갈 때 결제' : '나갈 때 계산', method: now ? pick(methods) : null, status,
+          type, where, items, amount, pay: now ? '주문할 때 결제' : type === '포장하기' ? '받아 갈 때 결제' : '나갈 때 계산', method: now ? pick(methods) : null, status,
         });
       }
     }
@@ -176,7 +176,7 @@
     const out = [];
     if (!s.installDate) out.push({ tone: 'brand', text: '설치를 마치면 주문을 받을 수 있고, 그 전에 메뉴와 주문 설정을 미리 준비할 수 있어요' });
     if (s.payStatus === '결제 실패' && !App.convGrace(s) && !App.isB2C(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 새 주문은 계속 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
-    else if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요. ${App.fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
+    else if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${App.fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
     else if (App.tempOpen(s)) out.push({ tone: 'warn', text: '오늘 자정까지 주문을 받을 수 있고, 이용료를 결제하시면 계속 받을 수 있어요', action: { label: '이용료 결제', href: '#/billing' } });
     else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없지만 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
     /* 전자결제 계약 전에는 주문을 받지 않는다. 후불은 결제 흐름 개발 전까지 새 매장에 열지 않아 '나중에 결제로 먼저 받기'는 두지 않는다 (2026-12-16 결정) */

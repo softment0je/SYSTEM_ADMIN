@@ -142,9 +142,14 @@
     if (App.dirty && next !== current) {
       suppress = true;
       location.hash = current;
-      const leave = await App.modal({ title: '저장하지 않고 나갈까요?', body: '바꾼 내용이 사라져요', ok: '나가기', cancel: '계속 편집', danger: true });
+      /* 저장 함수를 둔 편집(주문 처리 단계, QR-75)은 [나가기] [저장하고 나가기]. 나머지는 [나가기] [계속 편집] */
+      const saver = App.leaveSave;
+      const leave = await App.modal(saver
+        ? { title: '저장하지 않고 나갈까요?', body: '바꾼 내용이 사라져요', ok: '나가기', cancel: '저장하고 나가기', cancelValue: 'save', danger: true }
+        : { title: '저장하지 않고 나갈까요?', body: '바꾼 내용이 사라져요', ok: '나가기', cancel: '계속 편집', danger: true });
       if (!leave) return;
-      App.dirty = false;
+      if (leave === 'save' && !saver()) return;
+      App.dirty = false; App.leaveSave = null;
       location.hash = next;
       return;
     }

@@ -168,7 +168,7 @@
               if (it.key === 'flow') p.fields.orderFlow = App.flowOf(null, to);
             });
             const left = d.filter((x) => x.state === 'later').map((x) => x.it.label);
-            p.logs.push({ id: `CP-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `기준 매장 ${b.name}(${b.code})의 ${apply.map((x) => x.it.label).join(', ')}을 복사했어요${left.length ? `. ${left.join(', ')}은 일시중지 후 적용해요` : ''}`, by: App.me().name });
+            p.logs.push({ id: `CP-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `기준 매장 ${b.name}(${b.code})의 ${apply.map((x) => x.it.label).join(', ')}을 복사했${left.length ? `고 ${left.join(', ')}은 일시중지 후 적용해요` : '어요'}`, by: App.me().name });
           });
         });
         S.picked = new Set();

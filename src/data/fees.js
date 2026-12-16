@@ -257,8 +257,8 @@
       ${ui.formRow({ label: '수락', control: seg('accept', [{ value: 'manual', label: '직접' }, { value: 'auto', label: '자동' }], '수락 처리 방식') })}
       ${d.ready ? ui.formRow({ label: '준비완료', tip: ['자동이면 수락하고 정한 시간 뒤에 넘어가요'], error: errors.readyMin, control: html`<div class="flow-inline">${seg('readyMode', [{ value: 'manual', label: '직접' }, { value: 'auto', label: '자동' }], '준비완료 처리 방식')}${d.readyMode === 'auto' ? html`<span>수락하고</span>${wrap(num('readyMin', '분', '자동 준비완료 시간', off), off ? why : null)}<span>뒤</span>` : ''}</div>` }) : ''}
       ${d.deliver ? ui.formRow({ label: '전달완료', control: html`<span class="muted">직접 처리해요</span>` }) : ''}
-      ${noCall ? ui.formRow({ label: '호출', control: html`<span class="btn-why" title="준비완료만 쓰는 매장은 호출을 쓰지 않아요"><span class="muted">${ui.icon('lock', 14)} 준비완료만 쓰는 매장은 호출을 쓰지 않아요</span></span>` }) : types.map(callRow)}
-      ${noCall ? '' : ui.formRow({ label: '호출 횟수', tip: ['한 주문에 첫 호출을 포함한 횟수예요', '두 번째부터 버튼 이름은 재호출이에요'], error: errors.callMax, control: canCallMax ? wrap(num('callMax', '번', '호출 횟수', off), off ? why : null) : wrap(html`<span class="muted tnum">${ui.icon('lock', 14)} ${d.callMax}번</span>`, ownerTips ? '늘리려면 고객센터로 문의할 수 있어요' : null) })}
+      ${noCall ? ui.formRow({ label: '호출', control: html`<span class="btn-why" title="준비완료만 쓰는 매장은 호출을 쓰지 않아요"><span class="muted flow-lock">${ui.icon('lock', 14)}준비완료만 쓰는 매장은 호출을 쓰지 않아요</span></span>` }) : types.map(callRow)}
+      ${noCall ? '' : ui.formRow({ label: '호출 횟수', tip: ['한 주문에 첫 호출을 포함한 횟수예요', '두 번째부터 버튼 이름은 재호출이에요'], error: errors.callMax, control: canCallMax ? wrap(num('callMax', '번', '호출 횟수', off), off ? why : null) : wrap(html`<span class="muted tnum flow-lock">${ui.icon('lock', 14)}${d.callMax}번</span>`, ownerTips ? '늘리려면 고객센터로 문의할 수 있어요' : null) })}
     </div>`;
   };
   /* 공용 액션: 두 화면이 같은 이름으로 연결한다. get()은 편집 중 값, done()은 다시 그리기 */

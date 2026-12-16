@@ -294,7 +294,7 @@
     /* 손님 로그인은 관리자사이트 매장 설정 값을 읽는다 (2026-12-16 기준서 '손님 로그인') */
     const en = { mode: App.loginOf(s).ask };
     return {
-      kinds: [su.eat && '먹고가기', su.take && '포장'].filter(Boolean).join(', ') || '받지 않음',
+      kinds: [su.eat && '먹고가기', su.take && '포장하기'].filter(Boolean).join(', ') || '받지 않음',
       payEat: su.eat ? (su.payEat === 'now' ? '선불 결제' : '후불 결제') : '-',
       payTake: su.take ? (su.payTake === 'now' ? '선불 결제' : '후불 결제') : '-',
       entry: App.loginAskLabel(en.mode),
@@ -479,7 +479,7 @@
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
         App.adminPatch((a) => { a.companies[id] = { ...(a.companies[id] || {}), stopped }; });
-        list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 기업 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
+        list.forEach((s) => App.addLog(s, '상태 변경', `${c.name} 기업 소속 매장 전체를 사용 중지했어요 (사유: ${reason})`));
         App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
       },
       payOpen: (el, id) => payOpen('company', id),
@@ -514,7 +514,7 @@
           } else s.billPend = null;
           App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), billPend: s.billPend }; });
           if (v.billing === '매장별 청구' && (!s.payMethod || s.payMethod === '결제수단 등록 전')) noCard += 1;
-          App.addLog(s, '상태 변경', `${v.name} 기업의 청구 방식을 ${oldBill}에서 ${App.ro(v.billing)} 바꿨어요${s.billPend ? `. 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${App.ro(v.billing)} 청구해요` : ''}`);
+          App.addLog(s, '상태 변경', `${v.name} 기업의 청구 방식을 ${oldBill}에서 ${App.ro(v.billing)} 바꿨${s.billPend ? `고 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${App.ro(v.billing)} 청구해요` : '어요'}`);
         });
         App.toast(oldBill !== v.billing ? `기업 정보를 고쳤고 ${changed ? `${changed}곳은 다음 결제일부터 ${App.ro(v.billing)} 청구${noCard ? '하며' : '해요'}` : `청구 방식을 바꿨${noCard ? '으며' : '어요'}`}${noCard ? ` 카드가 없는 ${noCard}곳은 카드 등록이 필요해요` : ''}` : '기업 정보를 고쳤어요'); App.render();
       },
@@ -749,7 +749,7 @@
         if (!reason) return;
         const stopped = { at: App.TODAY, reason, by: App.me().name };
         App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), stopped }; });
-        list.forEach((s) => App.addLog(s, '상태 변경', `${b.name} 브랜드 소속 매장 전체를 사용 중지했어요. 사유: ${reason}`));
+        list.forEach((s) => App.addLog(s, '상태 변경', `${b.name} 브랜드 소속 매장 전체를 사용 중지했어요 (사유: ${reason})`));
         App.toast(`${list.length}곳을 사용 중지했어요`); App.render();
       },
       payOpen: (el, id) => payOpen('brand', id),
@@ -776,7 +776,7 @@
             App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), coPend: s.coPend }; });
             changed += 1;
             if (!nowCorp && (!s.payMethod || s.payMethod === '결제수단 등록 전')) noCard += 1;
-            App.addLog(s, '상태 변경', `${b.name} 브랜드의 소속 기업을 ${from.name}에서 ${App.ro(to.name)} 바꿨어요. 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${to.name} 기준(${to.billing})으로 청구해요`);
+            App.addLog(s, '상태 변경', `${b.name} 브랜드의 소속 기업을 ${from.name}에서 ${App.ro(to.name)} 바꿨고 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${to.name} 기준(${to.billing})으로 청구해요`);
           } else {
             App.addLog(s, '상태 변경', `${b.name} 브랜드의 소속 기업을 ${from.name}에서 ${App.ro(to.name)} 바꿨어요`);
           }
@@ -818,7 +818,7 @@
           const from = App.pgSummary(App.pgOf(s));
           const pgKeys = { ...App.pgOf(s), use: to, methods: null, at: App.TODAY, by: App.me().name };
           App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys }); });
-          App.addLog(s, '수정', `브랜드 일괄 변경으로 결제 PG사(${from}에서 ${to})를 바꿨어요. 사유: ${reason}`);
+          App.addLog(s, '수정', `브랜드 일괄 변경으로 결제 PG사(${from}에서 ${to})를 바꿨어요 (사유: ${reason})`);
         });
         BPG.result = { to, moved: plan.move.length, left: plan.left };
         App.dirty = false;

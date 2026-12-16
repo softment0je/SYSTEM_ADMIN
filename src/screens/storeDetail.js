@@ -876,7 +876,7 @@
             const before = App.talkSetOf(s).name;
             s.talkSetId = talkOwn ? d.talkSet : null;
             const after = App.talkSetById(d.talkSet).name;
-            if (before !== after) App.addLog(s, '수정', `알림톡 세트를 ${before}에서 ${roOf(after)} 바꿨어요${talkOwn ? `. 사유: ${d.talkReason.trim()}` : ''}`);
+            if (before !== after) App.addLog(s, '수정', `알림톡 세트를 ${before}에서 ${roOf(after)} 바꿨어요${talkOwn ? ` (사유: ${d.talkReason.trim()})` : ''}`);
           }
           if (cKeys.length && !(await App.confirmOverwrite(s.pendingChange))) return;
           if (cKeys.length) {
@@ -884,10 +884,10 @@
             if (d.from === App.TODAY) {
               s.pendingChange = null;
               applyContract(s, d);
-              App.addLog(s, '수정', `${text} 바꿨어요. 사유: ${d.reason.trim()}`);
+              App.addLog(s, '수정', `${text} 바꿨어요 (사유: ${d.reason.trim()})`);
             } else {
               s.pendingChange = { from: d.from, text, reason: d.reason.trim(), draft: { ...d } };
-              App.addLog(s, '수정', `${fmt.date(d.from)}부터 ${text} 바꾸도록 예약했어요. 사유: ${d.reason.trim()}`);
+              App.addLog(s, '수정', `${fmt.date(d.from)}부터 ${text} 바꾸도록 예약했어요 (사유: ${d.reason.trim()})`);
             }
           }
           const reserved = cKeys.length && d.from !== App.TODAY;
@@ -921,7 +921,7 @@
           changed.forEach((k) => { s[k] = d[k]; });
           if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
           if (bizChanged) {
-            App.addLog(s, '수정', `사업자등록번호를 ${s.bizNo}에서 ${roOf(d.bizNo)} 고쳤어요. 다음 매출구간 대조부터 새 번호로 맞춰요. 사유: ${d.bizReason.trim()}`);
+            App.addLog(s, '수정', `사업자등록번호를 ${s.bizNo}에서 ${roOf(d.bizNo)} 고쳤고 다음 매출구간 대조부터 새 번호로 맞춰요 (사유: ${d.bizReason.trim()})`);
             s.bizNo = d.bizNo;
           }
         }
@@ -951,10 +951,10 @@
           const feeSame = !policyChanged && JSON.stringify(overrides) === JSON.stringify(s.overrides || {});
           if (feeSame) { /* 수수료 그대로 */ } else if (d.from === App.TODAY) {
             s.policyId = change.policyId; s.overrides = overrides; s.overrideLog = change.log; s.feePending = null;
-            App.addLog(s, '수정', `${now}. 사유: ${d.reason.trim()}`);
+            App.addLog(s, '수정', `${now} (사유: ${d.reason.trim()})`);
           } else {
             s.feePending = { ...change, from: d.from, reason: d.reason.trim() };
-            App.addLog(s, '수정', `${fmt.date(d.from)} 결제분부터 ${later}. 사유: ${d.reason.trim()}`);
+            App.addLog(s, '수정', `${fmt.date(d.from)} 결제분부터 ${later} (사유: ${d.reason.trim()})`);
           }
           /* 사용 여부는 저장하는 즉시 바뀐다 */
           const before = s.methodOff || {};
@@ -962,7 +962,7 @@
           if (changed.length) {
             s.methodOff = { ...d.off };
             App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...s.methodOff }; });
-            changed.forEach((m) => App.addLog(s, '수정', `${m.name} 결제수단을 ${d.off[m.key] ? '미사용' : '사용'}으로 바꿨어요. 사유: ${d.reason.trim()}`));
+            changed.forEach((m) => App.addLog(s, '수정', `${m.name} 결제수단을 ${d.off[m.key] ? '미사용' : '사용'}으로 바꿨어요 (사유: ${d.reason.trim()})`));
           }
         }
         resetEdit();
@@ -1014,7 +1014,7 @@
         if (!reason) return;
         s.stopped = { at: App.TODAY, reason, by: App.me().name };
         App.syncPatch(s.code, (p) => { p.fields = { ...(p.fields || {}), stopped: s.stopped }; });
-        App.addLog(s, '상태 변경', `매장을 사용 중지했어요. 사유: ${reason}`);
+        App.addLog(s, '상태 변경', `매장을 사용 중지했어요 (사유: ${reason})`);
         App.toast('사용 중지했어요'); App.render();
       },
       stResume: async () => {
@@ -1038,7 +1038,7 @@
         if (!ok) return;
         if (!s.agree.sentAt) s.agree.sentAt = App.TODAY;
         s.agree.signedAt = App.TODAY;
-        App.addLog(s, '상태 변경', `이용 계약 완료로 표시했어요. 사장님 계정(아이디 ${s.loginId})을 열었어요. 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
+        App.addLog(s, '상태 변경', `이용 계약 완료로 표시하고 사장님 계정(아이디 ${s.loginId})을 열었으며 처음 로그인할 때 비밀번호를 바꿔야 들어갈 수 있어요`);
         App.toast('이용 계약 완료로 표시했으니 사장님께 아이디를 알려 주세요'); App.render();
       },
       convSign: async () => {
@@ -1110,7 +1110,7 @@
         failedBills.forEach((b) => { b.status = '면제'; });
         s.nextPay = App.addMonths(s.failedOn || App.TODAY, 1);
         s.payStatus = '정상'; s.failedOn = null; s.payLink = null;
-        App.addLog(s, '상태 변경', `밀린 이용료 ${fmt.won(amt)}을 면제했어요. 사유: ${reason}`);
+        App.addLog(s, '상태 변경', `밀린 이용료 ${fmt.won(amt)}을 면제했어요 (사유: ${reason})`);
         S.waive = null; App.dirty = false;
         App.toast('밀린 이용료를 면제해 새 주문을 다시 받아요');
         App.render();
@@ -1128,7 +1128,7 @@
         const before = App.freeDaysOf(s);
         s.freeDaysOwn = raw === '' ? null : { days: n, reason: S.freeBase.reason.trim() };
         const after = App.freeDaysOf(s);
-        App.addLog(s, '무료 기간', `무료 기간을 ${before.label}에서 ${after.label}(${after.src})${App.jong(after.src) ? '으로' : '로'} 바꿨어요. 사유: ${S.freeBase.reason.trim()}`);
+        App.addLog(s, '무료 기간', `무료 기간을 ${before.label}에서 ${after.label}(${after.src})${App.jong(after.src) ? '으로' : '로'} 바꿨어요 (사유: ${S.freeBase.reason.trim()})`);
         S.freeBase = null; App.dirty = false;
         App.toast(`무료 기간을 ${App.ro(after.label)} 바꿨어요`);
         App.render();
@@ -1147,7 +1147,7 @@
         /* 그다음 결제일부터는 무료 기간이 끝난 다음 날(새 다음 결제일)을 기준으로 한 달씩 돈다 (2026-12-14 결정) */
         s.nextPay = App.addDays(s.nextPay, n);
         s.payDay = Number(s.nextPay.slice(8));
-        App.addLog(s, '무료 기간', `${n}일 추가했어요. 다음 결제일을 ${fmt.date(before)}에서 ${roOf(fmt.date(s.nextPay))} 미뤘어요. 그다음부터 매월 ${s.payDay}일에 결제해요. 사유: ${S.free.reason.trim()}`);
+        App.addLog(s, '무료 기간', `${n}일 추가하고 다음 결제일을 ${fmt.date(before)}에서 ${roOf(fmt.date(s.nextPay))} 미뤘으며 그다음부터 매월 ${s.payDay}일에 결제해요 (사유: ${S.free.reason.trim()})`);
         S.free = null; App.dirty = false;
         App.toast(`다음 결제일을 ${roOf(fmt.date(s.nextPay))} 미뤘어요`);
         App.render();
@@ -1201,8 +1201,8 @@
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { pgKeys, stages, payTiming: '주문할 때 결제' }); });
         if (k) {
           const what = [...keyChanged.map((f) => f.label), ...(upChanged ? ['통합결제 키'] : []), ...moved.map((m) => `${mName(m)} PG사(${oldMap[m] || '받지 않음'}에서 ${map[m] || '받지 않음'})`)];
-          App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 수정했어요. 사유: ${d.reason.trim()}`);
-        } else App.addLog(s, '상태 변경', `PG를 연결해 선불 결제 신청을 마쳤어요. ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${s.payTiming !== '주문할 때 결제' ? `. 결제 시점을 ${App.payLabel(s.payTiming || '나중에 결제')}에서 선불 결제로 바꿨어요` : ''}${d.split ? `. 사유: ${d.reason.trim()}` : ''}`);
+          App.addLog(s, '수정', `${josa(what.join(', '), '을', '를')} 수정했어요 (사유: ${d.reason.trim()})`);
+        } else App.addLog(s, '상태 변경', `PG를 연결해 선불 결제 신청을 마쳤고${s.payTiming !== '주문할 때 결제' ? ` 결제 시점을 ${App.payLabel(s.payTiming || '나중에 결제')}에서 선불 결제로 바꿨으며` : ''} ${App.ro(App.pgSummary(pgKeys))} 결제를 받아요${d.split ? ` (사유: ${d.reason.trim()})` : ''}`);
         S.pg = null; App.dirty = false;
         App.toast(k ? '결제 연동을 수정했어요' : '선불 결제 신청을 완료했어요');
         App.render();
@@ -1217,7 +1217,7 @@
         if (!v) return;
         s.billOwn = { reason: v, at: App.TODAY, by: App.me().name };
         App.syncPatch(s.code, (p) => { p.fields.billOwn = { ...s.billOwn }; });
-        App.addLog(s, '수정', `청구 방식을 ${c.name} 일괄 청구에서 매장별 청구로 바꿨어요 (매장 예외). 사유: ${v}`);
+        App.addLog(s, '수정', `청구 방식을 ${c.name} 일괄 청구에서 매장별 청구로 바꿨어요 (매장 예외, 사유: ${v})`);
         App.toast('매장별 청구로 바꿨어요'); App.render();
       },
       billOwnReset: async () => {
@@ -1240,7 +1240,7 @@
         s.tempRel = { date: App.TODAY, failedOn: s.failedOn, reason: v, by: App.me().name };
         s.payLink = { sentOn: App.TODAY, count: (prev ? prev.count : 0) + 1 };
         App.syncPatch(s.code, (p) => { p.fields.tempRel = { ...s.tempRel }; p.fields.payLink = { ...s.payLink }; });
-        App.addLog(s, '상태 변경', `오늘 자정까지 주문 차단을 임시 해제하고 결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 보냈어요. 사유: ${v}`);
+        App.addLog(s, '상태 변경', `오늘 자정까지 주문 차단을 임시 해제하고 결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 보냈어요 (사유: ${v})`);
         App.toast('오늘 자정까지 새 주문을 받아요'); App.render();
       },
       ownerAt: (el, hash) => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#${hash}`, '_blank', 'noopener'); },
@@ -1255,7 +1255,7 @@
         if (!ok) return;
         s0.pwTemp = true;
         App.syncPatch(s0.code, (p) => { p.fields = { ...(p.fields || {}), pwTemp: true }; });
-        App.addLog(s0, '상태 변경', '사장님사이트 비밀번호를 초기화했어요. 사장님이 다음 로그인 때 새 비밀번호로 변경하셔야 해요');
+        App.addLog(s0, '상태 변경', '사장님사이트 비밀번호를 초기화했고 사장님이 다음 로그인 때 새 비밀번호로 변경하셔야 해요');
         App.toast('비밀번호를 초기화했어요');
         App.render();
       },
@@ -1273,7 +1273,7 @@
         s.serviceStatus = '해지 예약';
         s.cancelAt = end;
         if (delCard) { s.payMethod = '결제수단 등록 전'; s.cancelCardDel = true; }
-        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지를 접수했어요. ${fmt.date(end)}에 종료해요${delCard ? '. 등록한 카드를 삭제했어요' : ''}`);
+        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지를 접수했고${delCard ? ' 등록한 카드를 삭제했으며' : ''} ${fmt.date(end)}에 종료해요`);
         App.toast('해지를 접수했어요');
         App.render();
       },

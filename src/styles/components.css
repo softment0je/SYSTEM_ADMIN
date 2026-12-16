@@ -439,3 +439,15 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 
 /* 안내 줄 끝의 화면 보기 링크 */
 .inline-msg .msg-link, .kv .msg-link { margin-left: 8px; color: var(--brand-600); font-weight: 500; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* 주문 처리 단계 편집 (QR-75): 단계 스위치, 호출 줄 */
+.flow-steps { display: flex; flex-wrap: wrap; gap: var(--sp-8) var(--sp-24); }
+.flow-step { display: inline-flex; align-items: center; gap: var(--sp-8); }
+.flow-inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8); }
+.flow-call { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-8) var(--sp-24); }
+.flow-call-on { display: inline-flex; align-items: center; gap: var(--sp-8); }
+.form-grid.is-single { grid-template-columns: 1fr; }
+.form-grid.is-single .form-row { border-bottom: 1px solid var(--line-100); }
+.form-grid.is-single .form-row:last-child { border-bottom: 0; }
+input.input[type=number] { text-align: right; }
+.flow-lock { display: inline-flex; align-items: center; gap: var(--sp-4, 4px); }

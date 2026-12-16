@@ -56,7 +56,7 @@
       ? html`<div class="o-wg-card"><p class="o-wg-k">주문을 받았어요</p><p class="o-wg-sub">${nt}</p></div>`
       : d.display === 'queue'
         ? html`<div class="o-wg-card"><p class="o-wg-k">주문을 받았어요</p><p class="o-wg-big">지금 앞에 <b class="tnum">3건</b>을 만들고 있어요</p><p class="o-wg-sub">${nt}</p></div>`
-        : html`<div class="o-wg-card"><p class="o-wg-k">주문을 받았어요</p><p class="o-wg-big">약 <b class="tnum">${calc.text}</b> 걸려요</p><div class="o-wg-bar"><i></i></div><div class="o-wg-steps"><span class="is-done">접수 완료</span><span class="is-on">조리 중</span><span>준비 완료</span></div><p class="o-wg-sub">${nt}</p></div>`;
+        : html`<div class="o-wg-card"><p class="o-wg-k">주문을 받았어요</p><p class="o-wg-big">약 <b class="tnum">${calc.text}</b> 걸려요</p><div class="o-wg-bar"><i></i></div><div class="o-wg-steps"><span class="is-done">접수 완료</span><span class="is-on">조리 중</span><span>준비완료</span></div><p class="o-wg-sub">${nt}</p></div>`;
     return html`<div class="o-cp"><div class="o-cp-screen"><div class="o-wg-top"><b>${name}</b><span>주문 내역</span></div>${body}</div></div>`;
   }
 

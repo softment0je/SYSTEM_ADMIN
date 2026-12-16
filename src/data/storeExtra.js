@@ -63,7 +63,7 @@
       s.freeEnd = s.conv.firstPay; s.nextPay = s.conv.signedAt ? s.conv.firstPay : null; s.bills = [];
       const reg = s.payMethod !== '결제수단 등록 전';
       s.logs = [
-        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.conv.from === '남산203' ? '구독형 주문할 때 결제로 등록했어요' : `${s.conv.from}에서 전환해 등록했어요`}. 무료 기간 ${App.addDays(s.conv.firstPay, -1)}까지 (사유: ${s.conv.label}), ${s.conv.firstPay}에 첫 결제해요`, by: '정하늘' },
+        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.conv.from === '남산203' ? '구독형 주문할 때 결제로 등록했고' : `${s.conv.from}에서 전환해 등록했고`} ${s.conv.firstPay}에 첫 결제해요 (무료 기간 ${App.addDays(s.conv.firstPay, -1)}까지, 사유: ${s.conv.label})`, by: '정하늘' },
         { id: 'L' + logSeq++, kind: '보낸 메시지', at: `${App.addDays(s.installDate, 1)} 11:00`, text: '이용료 카드 등록 안내 알림톡을 보냈어요', by: '자동 발송' },
         ...(reg ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: `${App.addDays(s.installDate, 2)} 15:20`, text: '사장님이 이용료 카드를 등록했어요', by: s.owner }] : []),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));
@@ -76,7 +76,7 @@
       s.freeEnd = App.addDays(s.gov.to, 1); s.freeReason = s.gov.label; s.nextPay = s.freeEnd; s.bills = [];
       App.govCheck(s);
       s.logs = [
-        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.gov.project} 매장으로 등록했어요. 무료 기간 ${s.gov.from} ~ ${s.gov.to} (사유: 지자체 사업)`, by: '정하늘' },
+        { id: 'L' + logSeq++, kind: '상태 변경', at: `${s.installDate} 10:00`, text: `${s.gov.project} 매장으로 등록했어요 (무료 기간 ${s.gov.from} ~ ${s.gov.to}, 사유: 지자체 사업)`, by: '정하늘' },
         ...(s.payTiming === '주문할 때 결제' ? [{ id: 'L' + logSeq++, kind: '상태 변경', at: '2026-12-05 14:10', text: '사장님 요청으로 주문할 때 결제(선불)로 바꾸고 주문할 때 결제 신청(PG 계약)을 시작했어요', by: '정하늘' }] : []),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));
       s.firstOrderAt = s.stages[7] === 'done' ? s.installDate : null; s.outcalls = [];
@@ -174,7 +174,7 @@
      매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 매장 분류의 기본 세트 순으로 따른다. 체험용은 지정해야만 쓴다 (2026-12-14 결정) */
   App.TALK_TYPES = ['매장용', '행사용', '체험용'];
   App.data.talkSets = [
-    { id: 't1', name: '기본 세트', type: '매장용', channel: '@QR오더', base: true, items: ['주문 접수', '준비 완료', '주문 취소', '이용료 결제 예정 안내'] },
+    { id: 't1', name: '기본 세트', type: '매장용', channel: '@QR오더', base: true, items: ['주문 접수', '준비완료', '주문 취소', '이용료 결제 예정 안내'] },
     { id: 't2', name: '행사 세트', type: '행사용', channel: '@QR오더', base: true, items: ['주문 접수', '픽업 알림', '주문 취소'] },
     { id: 't3', name: '체험 세트', type: '체험용', channel: '@QR오더', base: true, items: ['체험 주문 접수', '체험 안내', '주문 취소'] },
     { id: 't4', name: '청춘야시장 행사 세트', type: '행사용', channel: '@청춘야시장', base: false, items: ['주문 접수', '픽업 알림', '주문 취소', '행사 종료 안내'] },

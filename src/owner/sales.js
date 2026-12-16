@@ -20,7 +20,7 @@
 
   /* ---------- 주문 내역 ---------- */
   const OS = { period: '7', status: '전체', type: '전체', q: '', page: 1 };
-  const STATUS = ['전체', '진행 중', '전달 완료', '취소'];
+  const STATUS = ['전체', '진행 중', '전달완료', '취소'];
   App.screens.orders = {
     title: '주문 내역',
     render() {
@@ -49,7 +49,7 @@
           { key: 'amount', label: '금액', width: 104, num: true, render: (o) => fmt.won(o.amount) },
           { key: 'pay', label: '결제', width: 120, render: (o) => o.pay },
           { key: 'method', label: '결제수단', width: 144, render: (o) => O.methodName(o.method) },
-          { key: 'status', label: '상태', width: 112, render: (o) => ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달 완료' ? 'ok' : 'warn') },
+          { key: 'status', label: '상태', width: 112, render: (o) => ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달완료' ? 'ok' : 'warn') },
         ],
         rows: pg.rows, seqStart: (pg.page - 1) * 50,
         empty: ui.empty({ text: '기간이나 상태를 바꾸면 다른 주문을 볼 수 있어요' }),
@@ -80,7 +80,7 @@
       const fee = rate != null && o.status !== '취소' ? Math.floor((o.amount * rate) / 100) : null;
       const vat = fee != null ? Math.floor(fee * 0.1) : null;
       return O.page({
-        title: `주문 ${o.id}`, back, badges: ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달 완료' ? 'ok' : 'warn'),
+        title: `주문 ${o.id}`, back, badges: ui.badge(o.status, o.status === '취소' ? 'bad' : o.status === '전달완료' ? 'ok' : 'warn'),
         body: html`<div class="two-col o-even">${ui.panel({ title: '주문', body: ui.kv([
           { label: '주문 일시', value: `${fmt.date(o.date)} ${o.time}`, num: true }, { label: '유형', value: o.type }, { label: '받는 곳', value: o.where },
           { label: '결제', value: o.pay }, { label: '결제수단', value: O.methodName(o.method) },
@@ -161,7 +161,7 @@
         const all = O.orders.filter((o) => o.date === d);
         if (!all.length) continue;
         const ok = all.filter((o) => o.status !== '취소');
-        rows.push({ id: d, date: d, n: ok.length, total: sum(ok), cancel: all.length - ok.length, eat: sum(ok.filter((o) => o.type === '먹고가기')), take: sum(ok.filter((o) => o.type === '포장')), now: sum(ok.filter((o) => o.method)), later: sum(ok.filter((o) => !o.method)) });
+        rows.push({ id: d, date: d, n: ok.length, total: sum(ok), cancel: all.length - ok.length, eat: sum(ok.filter((o) => o.type === '먹고가기')), take: sum(ok.filter((o) => o.type === '포장하기')), now: sum(ok.filter((o) => o.method)), later: sum(ok.filter((o) => !o.method)) });
       }
       const tot = (k) => rows.reduce((t, x) => t + x[k], 0);
       const table = ui.table({
@@ -171,7 +171,7 @@
           { key: 'n', label: '주문', width: 80, num: true, render: (x) => fmt.num(x.n) },
           { key: 'total', label: '매출', width: 120, num: true, render: (x) => html`<b>${fmt.won(x.total)}</b>` },
           { key: 'eat', label: '먹고가기', width: 120, num: true, render: (x) => fmt.won(x.eat) },
-          { key: 'take', label: '포장', width: 120, num: true, render: (x) => fmt.won(x.take) },
+          { key: 'take', label: '포장하기', width: 120, num: true, render: (x) => fmt.won(x.take) },
           { key: 'now', label: '주문할 때 결제', width: 128, num: true, render: (x) => fmt.won(x.now) },
           { key: 'later', label: '카운터 결제', width: 120, num: true, render: (x) => fmt.won(x.later) },
           { key: 'cancel', label: '취소', width: 72, num: true, render: (x) => fmt.num(x.cancel) },
