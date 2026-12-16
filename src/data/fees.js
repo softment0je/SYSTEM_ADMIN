@@ -152,17 +152,16 @@
   App.LOGIN_ASK = [{ value: 'none', label: '받지 않음' }, { value: 'login', label: '로그인' }, { value: 'phone', label: '휴대폰 번호만' }];
   const legacyEntry = (s) => { try { const st = JSON.parse(localStorage.getItem('qro.owner.' + s.code) || 'null'); return (st && st.settings && st.settings.entry) || {}; } catch (e) { return {}; } };
   /* 로그인 없이 주문(로그인을 받을 때)과 번호 없이 주문(휴대폰 번호만 받을 때)도 관리자사이트에서 함께 정한다 (2026-12-16 결정) */
-  /* 브랜드 기본 로그인 규칙 (기준서 '손님 로그인', 2026-12-16): 브랜드에 정해 두면 매장에서 따로 정하지 않은 소속 매장이 따른다
-     QR오더 브랜드(b0)는 매장마다 사장님이 달라 기본값을 두지 않는다. from: store(매장에서 따로 정함), brand(브랜드 기본값), base(서비스 기본값) */
+  /* 브랜드 기본 로그인 규칙 (기준서 '손님 로그인', 2026-12-16): 매장을 만들 때 기본값으로 넣는다. 그 뒤에는 매장 값을 덮어쓰지 않는다
+     이미 있는 매장에 맞추려면 매장 상세에서 하나씩, 여러 매장은 기준 매장 설정 복사로 한다. QR오더 브랜드(b0)는 기본값을 두지 않는다 */
   const loginNorm = (x) => ({ ask: x.ask, kinds: x.kinds.slice(), guest: x.guest !== false, phoneSkip: !!x.phoneSkip });
   App.brandLoginOf = (b) => (b && b.id !== 'b0' && b.login ? loginNorm(b.login) : null);
   App.loginOf = (s) => {
-    if (s && s.login) return { ...loginNorm(s.login), from: 'store' };
-    const bl = s ? App.brandLoginOf(App.brand(s.brandId)) : null;
-    if (bl) return { ...bl, from: 'brand' };
+    if (s && s.login) return loginNorm(s.login);
     const e = s ? legacyEntry(s) : {};
-    return { ask: e.mode || 'none', kinds: (s && s.loginOwn ? s.loginOwn.list : App.LOGIN_DEFAULT).slice(), guest: e.guest !== false, phoneSkip: !!e.phoneSkip, from: e.mode ? 'store' : 'base' };
+    return { ask: e.mode || 'none', kinds: (s && s.loginOwn ? s.loginOwn.list : App.LOGIN_DEFAULT).slice(), guest: e.guest !== false, phoneSkip: !!e.phoneSkip };
   };
+  App.loginSame = (a, b) => App.loginText(a) === App.loginText(b);
   App.LOGIN_FREE = [{ value: 'on', label: '할 수 있음' }, { value: 'off', label: '할 수 없음' }];
   App.loginText = (x) => (x.ask === 'login' ? `로그인(${App.loginLabel(x.kinds)}, 로그인 없이 주문 ${x.guest ? '할 수 있음' : '할 수 없음'})` : x.ask === 'phone' ? `휴대폰 번호만(번호 없이 주문 ${x.phoneSkip ? '할 수 있음' : '할 수 없음'})` : App.loginAskLabel(x.ask));
   App.loginKindsOf = (s) => App.loginOf(s).kinds;

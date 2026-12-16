@@ -222,21 +222,9 @@
     const can = App.canPgAdmin();
     const L = S.login;
     const bl = App.brandLoginOf(App.brand(s.brandId));
-    const FOLLOW = [{ value: 'brand', label: '브랜드 기본값 따르기' }, { value: 'store', label: '매장에서 따로 정하기' }];
-    const brandKv = () => ui.kv([
-      { label: '로그인 받기', value: App.loginAskLabel(bl.ask) },
-      { label: '받을 수단', value: bl.ask === 'login' ? App.loginLabel(bl.kinds) : '-' },
-      ...(bl.ask === 'login' ? [{ label: '로그인 없이 주문', value: bl.guest ? '할 수 있음' : '할 수 없음' }] : []),
-      ...(bl.ask === 'phone' ? [{ label: '번호 없이 주문', value: bl.phoneSkip ? '할 수 있음' : '할 수 없음' }] : []),
-    ], 2);
     let body;
-    if (L && bl && L.follow) {
+    if (L) {
       body = html`<div class="form-grid">
-        ${ui.formRow({ label: '적용 기준', control: ui.segmented({ items: FOLLOW, value: 'brand', action: 'lgFollow', label: '적용 기준' }) })}
-      </div>${brandKv()}`;
-    } else if (L) {
-      body = html`<div class="form-grid">
-        ${bl ? ui.formRow({ label: '적용 기준', control: ui.segmented({ items: FOLLOW, value: 'store', action: 'lgFollow', label: '적용 기준' }) }) : ''}
         ${ui.formRow({ label: '로그인 받기', control: ui.segmented({ items: App.LOGIN_ASK, value: L.ask, action: 'lgAsk', label: '로그인 받기' }) })}
         ${L.ask === 'login' ? ui.formRow({ label: '받을 수단', control: html`<div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'lg-' + k.key, checked: L.kinds.includes(k.key), label: k.soon ? `${k.label} (${k.soon})` : k.label, on: 'lgKind', value: k.key, disabled: !!k.soon }))}</div>`, error: S.errors.lgList }) : ''}
         ${L.ask === 'login' ? ui.formRow({ label: '로그인 없이 주문', tip: ['할 수 있음이면 로그인 화면에 \'로그인 없이 주문하기\' 버튼이 보여요'], control: ui.segmented({ items: App.LOGIN_FREE, value: L.guest ? 'on' : 'off', action: 'lgGuest', label: '로그인 없이 주문' }) }) : ''}
@@ -244,7 +232,7 @@
       </div>`;
     } else {
       body = ui.kv([
-        ...(bl ? [{ label: '적용 기준', value: cur.from === 'brand' ? '브랜드 기본값 따르기' : '매장에서 따로 정하기', span: 2 }] : []),
+        ...(bl ? [{ label: '브랜드 기본값', value: App.loginSame(cur, bl) ? '같음' : html`다름 <span class="muted">${App.loginText(bl)}</span>`, span: 2 }] : []),
         { label: '로그인 받기', value: App.loginAskLabel(cur.ask) },
         { label: '받을 수단', value: cur.ask === 'login' ? App.loginLabel(cur.kinds) : '-' },
         ...(cur.ask === 'login' ? [{ label: '로그인 없이 주문', value: cur.guest ? '할 수 있음' : '할 수 없음' }] : []),
@@ -255,7 +243,7 @@
       title: '손님 로그인',
       tip: ['저장하면 다음에 QR을 찍는 손님부터 바뀌어요', '한 번 로그인한 손님은 그룹관 안 다른 매장에서 다시 로그인하지 않아요'],
       actions: L
-        ? html`${ui.button({ label: '취소', action: 'lgCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'lgSave' })}`
+        ? html`${bl ? ui.button({ label: '브랜드 기본값으로 맞추기', action: 'lgBrand', disabled: App.loginSame(L, bl), why: '이미 브랜드 기본값과 같아요' }) : ''}${ui.button({ label: '취소', action: 'lgCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'lgSave' })}`
         : ui.button({ label: '수정', action: 'lgOpen', disabled: !can || !!S.edit || !!S.flow, why: can ? null : '관리자 및 서비스운영 역할만 수정할 수 있어요' }),
       body,
     });
@@ -764,8 +752,8 @@
         App.toast('주문 처리 단계를 저장했어요. 새 주문부터 적용해요');
         App.render();
       },
-      lgOpen: () => { const s = App.storeBy(S.code); const c = App.loginOf(s); S.login = { ...c, follow: c.from === 'brand' }; S.errors = {}; App.render(); },
-      lgFollow: (el, v) => { S.login.follow = v === 'brand'; delete S.errors.lgList; App.dirty = true; App.render(); },
+      lgOpen: () => { const s = App.storeBy(S.code); S.login = App.loginOf(s); S.errors = {}; App.render(); },
+      lgBrand: () => { const bl = App.brandLoginOf(App.brand(App.storeBy(S.code).brandId)); Object.assign(S.login, bl, { kinds: bl.kinds.slice() }); delete S.errors.lgList; App.dirty = true; App.render(); },
       lgCancel: () => { S.login = null; S.errors = {}; App.dirty = false; App.render(); },
       lgAsk: (el, v) => { S.login.ask = v; delete S.errors.lgList; App.dirty = true; App.render(); },
       lgGuest: (el, v) => { S.login.guest = v === 'on'; App.dirty = true; App.render(); },
@@ -774,22 +762,12 @@
       lgSave: () => {
         const s = App.storeBy(S.code);
         const L = S.login;
-        const bl = App.brandLoginOf(App.brand(s.brandId));
-        if (bl && L.follow) {
-          const cur0 = App.loginOf(s);
-          S.login = null; S.errors = {}; App.dirty = false;
-          if (cur0.from === 'brand') { App.render(); return; }
-          App.syncPatch(s.code, (p) => { p.fields.login = null; p.logs.push({ id: `LG-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `손님 로그인을 브랜드 기본값으로 되돌렸어요. ${App.loginText(cur0)}에서 ${App.ro(App.loginText(bl))} 바뀌어요`, by: App.me().name }); });
-          App.toast('브랜드 기본값을 따르게 했어요. 다음 손님부터 적용해요');
-          App.render();
-          return;
-        }
         if (L.ask === 'login' && !L.kinds.length) { S.errors = { lgList: '받을 수단을 하나 이상 골라 주세요' }; App.render(); return; }
         const cur = App.loginOf(s);
         const txt = App.loginText;
         const login = { ask: L.ask, kinds: L.kinds.slice(), guest: L.guest, phoneSkip: L.phoneSkip };
         S.login = null; S.errors = {}; App.dirty = false;
-        if (cur.from === 'store' && txt(cur) === txt(login) && cur.kinds.join() === login.kinds.join()) { App.render(); return; }
+        if (txt(cur) === txt(login) && cur.kinds.join() === login.kinds.join()) { App.render(); return; }
         App.syncPatch(s.code, (p) => { p.fields.login = login; p.logs.push({ id: `LG-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `손님 로그인을 ${txt(cur)}에서 ${App.ro(txt(login))} 바꿨어요`, by: App.me().name }); });
         App.toast('손님 로그인을 저장했어요. 다음 손님부터 적용해요');
         App.render();

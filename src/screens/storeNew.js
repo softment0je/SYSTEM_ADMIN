@@ -75,7 +75,7 @@
     if (!sub) stages[4] = 'na';
     return {
       code, name: d.name.trim(), signName: d.name.trim(), bizNo: `${biz.slice(0, 3)}-${biz.slice(3, 5)}-${biz.slice(5)}`, brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
-      opForm: null, payTiming: null, stages, direct: true, loginId: d.loginId.trim() || code.toLowerCase(), pwTemp: true, tradeName: d.tradeName.trim() || d.name.trim(), tel: d.tel.trim(), operator: d.operator.trim(), opPhone: d.opPhone.trim(),
+      login: App.brandLoginOf(App.brand(d.brandId)) || undefined, opForm: null, payTiming: null, stages, direct: true, loginId: d.loginId.trim() || code.toLowerCase(), pwTemp: true, tradeName: d.tradeName.trim() || d.name.trim(), tel: d.tel.trim(), operator: d.operator.trim(), opPhone: d.opPhone.trim(),
       installDate: null, bizStatus: '영업중', payStatus: '-', plan: null, payMethod: sub ? '결제수단 등록 전' : null,
       tier: '일반', policyId: null, overrides: {}, feePending: null,
       salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,

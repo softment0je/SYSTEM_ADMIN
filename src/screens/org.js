@@ -557,7 +557,7 @@
     });
   }
   /* 브랜드 기본 로그인 규칙 (기준서 '손님 로그인', 2026-12-16): 손님 로그인은 관리자사이트에서만 정한다
-     매장에서 따로 정하지 않은 소속 매장이 이 값을 따르고, 따로 정한 매장은 그대로 둔다 */
+     매장을 만들 때 기본값으로 넣고, 그 뒤에는 매장 값을 덮어쓰지 않는다. 이미 있는 매장은 기준 매장 설정 복사로 맞춘다 */
   const BL = { d: null, errors: {} };
   const b0Login = () => (BS.id === 'b0' ? '' : brandLoginBox());
   function brandLoginBox() {
@@ -565,7 +565,7 @@
     const cur = App.brandLoginOf(b);
     const can = App.canPgAdmin();
     const list = storesOfBrand(b.id).filter((s) => s.serviceStatus !== '해지');
-    const follow = list.filter((s) => !s.login).length;
+    const same = cur ? list.filter((s) => App.loginSame(App.loginOf(s), cur)).length : 0;
     const d = BL.d;
     const FREE = App.LOGIN_FREE;
     let body;
@@ -582,15 +582,15 @@
         { label: '받을 수단', value: cur.ask === 'login' ? App.loginLabel(cur.kinds) : '-' },
         ...(cur.ask === 'login' ? [{ label: '로그인 없이 주문', value: cur.guest ? '할 수 있음' : '할 수 없음' }] : []),
         ...(cur.ask === 'phone' ? [{ label: '번호 없이 주문', value: cur.phoneSkip ? '할 수 있음' : '할 수 없음' }] : []),
-        { label: '따르는 매장', value: `${fmt.num(follow)}곳`, num: true },
-        { label: '따로 정한 매장', value: `${fmt.num(list.length - follow)}곳`, num: true },
+        { label: '기본값과 같은 매장', value: `${fmt.num(same)}곳`, num: true },
+        { label: '기본값과 다른 매장', value: `${fmt.num(list.length - same)}곳`, num: true },
       ], 4);
     } else {
-      body = html`<span class="muted">브랜드 기본값을 정하지 않았어요. 소속 매장은 매장마다 정한 값을 써요</span>`;
+      body = html`<span class="muted">브랜드 기본값을 정하지 않았어요. 새 매장은 로그인을 받지 않는 값으로 시작해요</span>`;
     }
     return ui.panel({
       title: '손님 로그인 기본값',
-      tip: ['매장에서 따로 정하지 않은 소속 매장이 이 값을 따라요', '저장하면 다음에 QR을 찍는 손님부터 바뀌어요'],
+      tip: ['이 브랜드로 새 매장을 만들 때 손님 로그인 처음 값으로 넣어요', '이미 있는 매장은 바뀌지 않아요. 맞추려면 기준 매장 설정 복사를 써요'],
       actions: d
         ? html`${ui.button({ label: '취소', action: 'blCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'blSave' })}`
         : ui.button({ label: cur ? '수정' : '기본값 정하기', action: 'blOpen', disabled: !can, why: '관리자 및 서비스운영 역할만 정할 수 있어요' }),
@@ -839,20 +839,15 @@
       blGuest: (el, v) => { BL.d.guest = v === 'on'; App.dirty = true; App.render(); },
       blSkip: (el, v) => { BL.d.phoneSkip = v === 'on'; App.dirty = true; App.render(); },
       blKind: (el, checked) => { const k = el.dataset.value; const l = BL.d.kinds.filter((x) => x !== k); BL.d.kinds = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; BL.errors = {}; App.dirty = true; App.render(); },
-      blSave: async () => {
+      blSave: () => {
         const id = BS.id; const b = App.brand(id); const d = BL.d;
         if (d.ask === 'login' && !d.kinds.length) { BL.errors = { list: '받을 수단을 하나 이상 골라 주세요' }; App.render(); return; }
         const before = App.brandLoginOf(b);
         const login = { ask: d.ask, kinds: d.kinds.slice(), guest: d.guest, phoneSkip: d.phoneSkip };
-        const followers = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지' && !s.login);
-        if (before && App.loginText(before) === App.loginText(login)) { BL.d = null; App.dirty = false; App.render(); return; }
-        const ok = await App.modal({ title: '손님 로그인 기본값을 저장할까요?', body: `매장에서 따로 정하지 않은 소속 매장 ${fmt.num(followers.length)}곳이 다음 손님부터 ${App.ro(App.loginText(login))} 받아요`, ok: '저장' });
-        if (!ok) return;
-        const olds = followers.map((s) => [s, App.loginOf(s)]);
+        if (before && App.loginSame(before, login)) { BL.d = null; App.dirty = false; App.render(); return; }
         App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), login }; });
-        olds.forEach(([s, o]) => { if (App.loginText(o) !== App.loginText(login)) App.syncPatch(s.code, (p) => { p.logs.push({ id: `BL-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `${b.name} 브랜드 손님 로그인 기본값을 따라 ${App.loginText(o)}에서 ${App.ro(App.loginText(login))} 바뀌었어요`, by: App.me().name }); }); });
         BL.d = null; App.dirty = false;
-        App.toast('손님 로그인 기본값을 저장했어요');
+        App.toast('손님 로그인 기본값을 저장했어요. 새로 만드는 매장부터 적용해요');
         App.render();
       },
       bsT: (el, k) => { BS.d[k] = !BS.d[k]; App.dirty = true; App.render(); },
