@@ -180,7 +180,7 @@
     else if (App.tempOpen(s)) out.push({ tone: 'warn', text: '오늘 자정까지 주문을 받을 수 있어요. 이용료를 결제하시면 계속 받을 수 있어요', action: { label: '이용료 결제', href: '#/billing' } });
     else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없어요. 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
     /* 전자결제 계약 전에는 주문을 받지 않는다. 후불은 결제 흐름 개발 전까지 새 매장에 열지 않아 '나중에 결제로 먼저 받기'는 두지 않는다 (2026-12-16 결정) */
-    if (O.prepayWait(s)) out.push({ tone: 'warn', text: O.st.prepay ? '결제사 심사를 마치면 주문할 때 결제로 주문을 받을 수 있어요' : '통장 사본 및 대표자 신분증을 올리면 결제사 심사를 시작해요. 심사를 마치면 주문을 받을 수 있어요', action: { label: O.st.prepay ? '신청 내용 보기' : '서류 올리기', href: '#/billing?tab=prepay' } });
+    if (O.prepayWait(s)) out.push({ tone: 'warn', text: O.st.prepay ? '결제사 심사를 마치면 주문할 때 결제로 주문을 받을 수 있어요' : '사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 시작해요. 심사를 마치면 주문을 받을 수 있어요', action: { label: O.st.prepay ? '신청 내용 보기' : '서류 올리기', href: '#/billing?tab=prepay' } });
     if (s.serviceStatus === '해지 예약') out.push({ tone: 'warn', text: `${App.fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요` });
     if (s.serviceStatus === '해지') out.push({ tone: 'bad', text: '해지한 매장이에요. 새 주문을 받지 않아요' });
     { const st = App.stopOf(s); if (st) out.push({ tone: 'bad', text: st.corp ? '본사 이용료가 결제되지 않아 새 주문을 받지 않아요. 본사에 문의해 주세요' : '사용이 중지되어 지금은 주문을 받을 수 없어요. 고객센터로 문의해 주세요' }); }

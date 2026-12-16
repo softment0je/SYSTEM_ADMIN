@@ -142,10 +142,10 @@
       tip: ['손님이 주문할 때 결제하면 미결제나 미방문 걱정이 줄어요', '서류를 내고 신청을 마치면 쓸 수 있어요'],
       actions: f ? '' : ui.button({ label: '신청하기', size: 'sm', variant: 'primary', action: 'pr.open' }),
       body: f ? html`<div class="o-form">
-        ${['통장 사본', '대표자 신분증'].map((k) => { const d = O.preDocs()[k]; return ui.field({ label: k, tip: k === '대표자 신분증' ? '주민등록번호 뒷자리는 저장할 때 저절로 가려요' : null, control: html`<div class="o-doc">${d && !O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('check', 16)}올렸어요</span>` : O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('alert', 16)}다시 올려 주세요</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${d ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="pr.doc" data-value="${k}"></label></div>`, error: f.err && !d ? `${App.josa(k, '을', '를')} 올려 주세요` : null }); })}
+        ${O.PRE_ALL.map((k) => { const d = O.preDoc(k); return ui.field({ label: k, tip: k === '대표자 신분증' ? '주민등록번호 뒷자리는 저장할 때 저절로 가려요' : null, control: html`<div class="o-doc">${d && !O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('check', 16)}올렸어요</span>` : O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('alert', 16)}다시 올려 주세요</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${d ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="pr.doc" data-value="${k}"></label></div>`, error: f.err && !d ? `${App.josa(k, '을', '를')} 올려 주세요` : null }); })}
         <p class="o-help">올린 서류는 바로 저장돼요. 닫았다가 이어서 올릴 수 있어요</p>
         <div class="btn-group">${ui.button({ label: '닫기', action: 'pr.close' })}${ui.button({ label: '서류 내기', variant: 'primary', action: 'pr.save' })}</div>
-      </div>` : ui.kv([{ label: '지금 결제 방식', value: s.payTiming === '주문할 때 결제' ? '결제사 심사 전이라 아직 주문을 받지 않아요' : '손님이 매장에서 직접 계산' }, { label: '필요한 서류', value: '통장 사본, 대표자 신분증' }], 1),
+      </div>` : ui.kv([{ label: '지금 결제 방식', value: s.payTiming === '주문할 때 결제' ? '결제사 심사 전이라 아직 주문을 받지 않아요' : '손님이 매장에서 직접 계산' }, { label: '필요한 서류', value: '사업자등록증, 통장 사본, 대표자 신분증' }], 1),
     });
   }
 
@@ -263,10 +263,10 @@
       },
       'pr.open': () => { B.pre = { docs: {}, err: false }; App.render(); },
       'pr.close': () => { B.pre = null; App.render(); },
-      'pr.doc': (el) => { if (el.files && el.files[0]) { O.preDocs()[el.dataset.value] = { name: el.files[0].name, at: App.TODAY }; O.save(); O.fixDone(el.dataset.value); App.toast(`${App.josa(el.dataset.value, '을', '를')} 올리고 저장했어요`); App.render(); } },
+      'pr.doc': (el) => { if (el.files && el.files[0]) { O.setPreDoc(el.dataset.value, el.files[0].name); O.fixDone(el.dataset.value); App.toast(`${App.josa(el.dataset.value, '을', '를')} 올리고 저장했어요`); App.render(); } },
       'pr.save': () => {
         const pd = O.preDocs();
-        if (!pd['통장 사본'] || !pd['대표자 신분증']) { B.pre.err = true; return App.render(); }
+        if (!O.PRE_ALL.every((k) => O.preDoc(k))) { B.pre.err = true; return App.render(); }
         B.pre = null; O.applyPrepay();
       },
       'cn.open': () => { B.cancel = { reason: '', etc: '', err: '' }; App.render(); },

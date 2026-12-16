@@ -325,7 +325,7 @@
       if (due(s.planPending)) { s.plan = { ...s.plan, price: s.planPending.price }; s.planPending = null; }
     });
     D.plans.forEach((p) => { if (due(p.pending)) { p.price = p.pending.price; p.pending = null; } });
-    D.feePolicies.forEach((p) => { if (due(p.pending)) { p.rows = p.pending.rows; p.pending = null; } });
+    D.feePolicies.forEach((p) => { if (due(p.pending)) { p.rows = p.pending.rows; if (p.pending.pgRows) p.pgRows = p.pending.pgRows; p.pending = null; } });
     Object.values(D.pgCost || {}).forEach((pg) => Object.values(pg).forEach((x) => { if (due(x.pending)) { x.rate = x.pending.rate; x.pending = null; } }));
     [...D.agencies, ...D.brands, ...D.stores].forEach((t) => { if (due(t.policyPending)) { t.policyId = t.policyPending.policyId; t.policyPending = null; } });
     D.brands.forEach((b) => { if (due(b.ratePending)) { b.salesRate = b.ratePending.rate; b.ratePending = null; } });

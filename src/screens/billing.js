@@ -172,7 +172,7 @@
   /* ---------- 12. 수수료 설정 ----------
      수수료 정책(2026-12-08 결정): 정책마다 결제수단별 PG사와 소프트페이 매출을 둔다. 1차 원가는 PG사 원가표에서 따라온다
      정책은 대리점, 브랜드, 매장에 걸고 대리점 > 브랜드 > 매장 > 기본 정책 순서로 따른다. 관리자 역할만 걸고 고친다 */
-  const F = { pol: 'p0', pEdit: null, cEdit: null, cPg: null, assign: null, errors: {}, upload: null, history: [], tierDraft: {} };
+  const F = { pol: 'p0', polPg: 'KICC', pEdit: null, cEdit: null, cPg: null, assign: null, errors: {}, upload: null, history: [], tierDraft: {} };
   const ADMIN_TIP = '관리자 역할만 고칠 수 있어요';
   /* 대리점 또는 브랜드에 건 정책을 지금 따르는 매장 (해지 제외) */
   const reachOf = (name) => D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === name);
@@ -211,7 +211,14 @@
     </div>` : '';
     /* 같은 구분끼리 모아 구분은 첫 줄에만 적는다 */
     const groups = [...new Set(D.payMethods.map((m) => m.group))];
-    const methods = groups.flatMap((g) => D.payMethods.filter((m) => m.group === g));
+    const pg = F.polPg;
+    /* PG사 탭: 같은 정책 안에서 PG사마다 소프트페이 매출을 따로 정하고, 그 PG사 1차 원가를 더한 매장 수수료 예시를 바로 보여 준다 (2026-12-16 팀 미팅)
+       예시는 일반 구간 원가에 영업 지급 수수료가 없는 매장 기준이다. 대리점이나 브랜드가 모집한 매장은 그 지급률이 더해진다 */
+    const methods = groups.flatMap((g) => D.payMethods.filter((m) => m.group === g)).filter((m) => App.pgCostOf(pg, m.key, '일반') != null);
+    const softOf = (m) => { if (d) return d.byPg[pg][m.key]; const r = App.policySoft(p, pg, m.key); return r ? r.soft : null; };
+    const costOf = (m) => App.pgCostOf(pg, m.key, '일반');
+    const totalOf = (m) => { const v = softOf(m); return v === '' || v == null || isNaN(Number(v)) ? null : +(costOf(m) + Number(v)).toFixed(2); };
+    const pgTabs = html`<div style="padding:var(--sp-12) var(--sp-24) 0">${ui.segmented({ items: D.pgs.map((x) => ({ value: x, label: x })), value: pg, action: 'polPg', label: 'PG사' })}</div>`;
     const first = (m) => { const i = methods.indexOf(m); return i === 0 || methods[i - 1].group !== m.group; };
     const table = ui.table({
       rows: methods, rowKey: 'key', label: `${p.name} 결제수단`,
@@ -219,16 +226,18 @@
       columns: [
         { key: 'group', label: '구분', width: 120, render: (m) => (first(m) ? m.group : html`<span></span>`) },
         { key: 'name', label: '결제수단', width: 152 },
-        { key: 'soft', label: '소프트페이 매출', width: 144, grow: true, num: true, render: (m) => (d ? ui.input({ id: 'ps-' + m.key, value: d.rows[m.key].soft, w: 'xs', max: 5, num: true, suffix: '%', on: 'peRow', bad: !!e['ps-' + m.key], label: m.name + ' 소프트페이 매출' }) : p.rows[m.key] ? fmt.pct(p.rows[m.key].soft) : html`<span class="muted">-</span>`) },
+        { key: 'cost', label: `1차 원가(${pg})`, width: 136, num: true, render: (m) => fmt.pct(costOf(m)) },
+        { key: 'soft', label: '소프트페이 매출', width: 144, num: true, render: (m) => (d ? ui.input({ id: 'ps-' + m.key, value: d.byPg[pg][m.key], w: 'xs', max: 5, num: true, suffix: '%', on: 'peRow', bad: !!e['ps-' + pg + '-' + m.key], label: m.name + ' 소프트페이 매출' }) : softOf(m) != null ? fmt.pct(softOf(m)) : html`<span class="muted">-</span>`) },
+        { key: 'total', label: '매장 수수료 예시', width: 144, grow: true, num: true, render: (m) => (totalOf(m) != null ? html`<b class="tnum">${fmt.pct(totalOf(m))}</b>` : html`<span class="muted">-</span>`) },
       ],
     });
     const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24)">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
     return ui.panel({
       title: d && d.isNew ? '새 정책 소프트페이 매출' : `${p.name} 소프트페이 매출`,
-      tip: ['정책에는 결제수단별 소프트페이 매출만 정해요', '받는 PG사는 매장 결제 연동에서 정하고, 1차 원가는 그 PG사 원가표에서 따라와요'],
+      tip: ['정책에는 PG사별, 결제수단별 소프트페이 매출을 정해요', '받는 PG사는 매장 결제 연동에서 정하고, 1차 원가는 그 PG사 원가표에서 따라와요', 'PG사마다 값을 미리 정해 두면 매장의 PG사를 바꿔도 수수료가 이어져요', '매장 수수료 예시 = 1차 원가(일반 구간) + 소프트페이 매출. 대리점이나 브랜드가 모집한 매장은 영업 지급 수수료가 더해져요'],
       actions: d ? html`${ui.button({ label: '취소', action: 'peCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'peSave' })}` : html`${ui.button({ label: '복사해서 새 정책', icon: 'plus', action: 'peNew', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}${ui.button({ label: '수정', action: 'peOpen', disabled: !can || !!F.cEdit || !!F.assign, title: can ? null : ADMIN_TIP })}`,
       flush: true,
-      body: html`${pend}${head}<div class="table-scroll" style="max-height:none">${table}</div>`,
+      body: html`${pend}${head}${pgTabs}<div class="table-scroll" style="max-height:none">${table}</div>`,
     });
   }
 
@@ -445,12 +454,13 @@
     },
     actions: {
       polPick: (el, id) => { if (F.pEdit) return; F.pol = id; App.render(); },
+      polPg: (el, v) => { F.polPg = v; App.render(); },
       /* 정책 수정/복사 */
-      peOpen: () => { const p = App.policy(F.pol); F.pEdit = { isNew: false, name: p.name, note: p.note, from: App.addDays(App.TODAY, 1), reason: '', rows: Object.fromEntries(D.payMethods.map((m) => [m.key, { soft: p.rows[m.key] ? String(p.rows[m.key].soft) : '' }])) }; F.errors = {}; App.render(); },
+      peOpen: () => { const p = App.policy(F.pol); F.pEdit = { isNew: false, name: p.name, note: p.note, from: App.addDays(App.TODAY, 1), reason: '', byPg: Object.fromEntries(D.pgs.map((g) => [g, Object.fromEntries(D.payMethods.map((m) => { const r = App.policySoft(p, g, m.key); return [m.key, r ? String(r.soft) : '']; }))])) }; F.errors = {}; App.render(); },
       peNew: () => { App.screens.fees.actions.peOpen(); Object.assign(F.pEdit, { isNew: true, name: `${App.policy(F.pol).name} 복사본`, note: '' }); App.render(); },
       peCancel: () => { F.pEdit = null; F.errors = {}; App.dirty = false; App.render(); },
       pe: (el, v) => { const k = el.id.slice(3); F.pEdit[k] = v; delete F.errors['pe' + k[0].toUpperCase() + k.slice(1)]; App.dirty = true; App.render(); },
-      peRow: (el, v) => { const m = el.id.slice(3); const x = F.pEdit.rows[m]; x.soft = v; delete F.errors['ps-' + m]; App.dirty = true; App.render(); },
+      peRow: (el, v) => { const m = el.id.slice(3); F.pEdit.byPg[F.polPg][m] = v; delete F.errors['ps-' + F.polPg + '-' + m]; App.dirty = true; App.render(); },
       peSave: async () => {
         const d = F.pEdit;
         const e = {};
@@ -458,13 +468,19 @@
         else if (D.feePolicies.some((p) => p.name === d.name.trim() && (d.isNew || p.id !== F.pol))) e.peName = '같은 이름의 정책이 있어요';
         if (!d.isNew && (!d.from || d.from <= App.TODAY)) e.peFrom = '내일 이후 날짜로 골라 주세요';
         if (!d.reason.trim()) e.peReason = '사유를 넣어 주세요';
-        D.payMethods.forEach((m) => { const x = d.rows[m.key]; const n = Number(x.soft); if (x.soft !== '' && (isNaN(n) || n < 0 || n > 10)) e['ps-' + m.key] = true; });
+        D.pgs.forEach((g) => D.payMethods.forEach((m) => { const v = d.byPg[g][m.key]; const n = Number(v); if (v !== '' && (isNaN(n) || n < 0 || n > 10)) e['ps-' + g + '-' + m.key] = true; }));
         F.errors = e;
+        /* 잘못 넣은 값이 다른 PG사 탭에 있으면 그 탭을 연다 */
+        const badPg = D.pgs.find((g) => Object.keys(e).some((k) => k.startsWith('ps-' + g + '-')));
+        if (badPg && badPg !== F.polPg) F.polPg = badPg;
         if (Object.keys(e).length) { if (Object.keys(e).some((k) => k.startsWith('ps-'))) App.toast('소프트페이 매출은 0에서 10 사이 숫자로 넣어 주세요', 'bad'); return App.render(); }
-        const rows = Object.fromEntries(D.payMethods.map((m) => [m.key, d.rows[m.key].soft !== '' ? { soft: Number(d.rows[m.key].soft) } : null]));
+        /* 기본값(rows)은 KICC 탭 값으로 두고, PG사마다 정한 값은 pgRows에 둔다 */
+        const rowsOf = (g) => Object.fromEntries(D.payMethods.map((m) => [m.key, d.byPg[g][m.key] !== '' ? { soft: Number(d.byPg[g][m.key]) } : null]));
+        const rows = rowsOf('KICC');
+        const pgRows = Object.fromEntries(D.pgs.map((g) => [g, rowsOf(g)]));
         if (d.isNew) {
           const id = 'p' + (D.feePolicies.length + 10);
-          D.feePolicies.push({ id, name: d.name.trim(), note: d.note.trim(), rows });
+          D.feePolicies.push({ id, name: d.name.trim(), note: d.note.trim(), rows, pgRows });
           F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${App.josa(App.policy(F.pol).name, '을', '를')} 복사해 ${d.name.trim()} 정책을 만들었어요. 사유: ${d.reason.trim()}`);
           F.pol = id;
           F.pEdit = null; App.dirty = false;
@@ -477,7 +493,7 @@
         if (!ok) return;
         const p = App.policy(F.pol);
         p.name = d.name.trim(); p.note = d.note.trim();
-        p.pending = { rows, from: d.from, reason: d.reason.trim() };
+        p.pending = { rows, pgRows, from: d.from, reason: d.reason.trim() };
         F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${p.name} 정책 값을 ${fmt.date(d.from)} 결제분부터 바꾸도록 예약했어요. 사유: ${d.reason.trim()}`);
         F.pEdit = null; App.dirty = false;
         App.toast('정책 변경을 예약했어요');

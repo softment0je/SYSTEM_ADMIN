@@ -816,7 +816,7 @@
         const k = el.id.slice(3);
         const d = S.feeDraft;
         d[k] = v;
-        if (k === 'policyId') d.rows = Object.fromEntries(D.payMethods.map((m) => { const b = App.policy(v).rows[m.key]; return [m.key, { soft: b ? String(b.soft) : '' }]; }));
+        if (k === 'policyId') d.rows = Object.fromEntries(D.payMethods.map((m) => { const b = App.policySoftOf(App.policy(v), s, m.key); return [m.key, { soft: b ? String(b.soft) : '' }]; }));
         delete S.errors['fd' + k[0].toUpperCase() + k.slice(1)];
         App.dirty = true; App.render();
       },
@@ -941,7 +941,7 @@
           if (!(await App.confirmOverwrite(s.feePending))) return;
           const overrides = {};
           D.payMethods.forEach((m) => {
-            const b = policy.rows[m.key];
+            const b = App.policySoftOf(policy, s, m.key);
             const x = d.rows[m.key];
             if (x.soft === '') return;
             if (!b || b.soft !== Number(x.soft)) overrides[m.key] = { soft: Number(x.soft) };

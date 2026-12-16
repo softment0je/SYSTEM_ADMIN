@@ -193,8 +193,9 @@
   };
   const dupBiz = () => !!regOf(S.store.bizNo);
   /* 새 매장은 비주문형 또는 선불로 시작한다. 후불은 결제 흐름 개발 전까지 열지 않는다 (2026-12-16 결정)
-     서류는 마지막 '서류 첨부' 단계에서 받고, 이 단계까지 마쳐야 가입이 끝난다. 사업자등록번호는 매장 정보에서 꼭 받고 사업자등록증 파일은 나중에 올려도 된다 */
-  const SELF = () => ['who', 'where', 'store', ...(dupBiz() ? ['dup'] : []), 'op', 'account', 'pay', 'docs'];
+     가입 화면에서는 서류를 받지 않는다. 사업자등록번호만 받고, 서류는 가입 뒤 사장님사이트에서 올린다 (2026-12-16 팀 미팅)
+     후불은 서류가 필요 없고, 선불을 쓰려면 사업자등록증, 통장 사본, 대표자 신분증을 사장님사이트에서 올린다 */
+  const SELF = () => ['who', 'where', 'store', ...(dupBiz() ? ['dup'] : []), 'op', 'account', 'pay'];
   const prepaid = () => S.ways.includes('카운터 주문 개선하기');
   const docList = () => (isConsult() || prepaid() ? DOCS : ['사업자등록증']);
   const instant = () => true;
@@ -262,8 +263,8 @@
         title: '매장 정보를 알려 주세요', lead: '사업자등록증은 가입한 뒤 사장님사이트에서 올릴 수 있어요. 올려야 QR카드를 보내 드려요',
         body: fields + file + NOBIZ, ok: true, secondary: { label: '사업자등록증 올리기', forFile: 'file-0' },
       };
-      /* 서류는 마지막 '서류 첨부' 단계에서 받는다. 여기서는 매장 정보를 직접 넣는다 (2026-12-16 결정) */
-      return { title: '매장 정보를 알려 주세요', lead: '사업자등록증 같은 서류는 마지막 단계에서 올려요', body: fields + NOBIZ, ok: true };
+      /* 서류는 가입 뒤 사장님사이트에서 받는다. 여기서는 매장 정보를 직접 넣는다 (2026-12-16 팀 미팅) */
+      return { title: '매장 정보를 알려 주세요', lead: '서류는 가입한 뒤 사장님사이트에서 올릴 수 있어요', body: fields + NOBIZ, ok: true };
     },
     /* 같은 사업자등록번호로 매장을 하나 더 여는 경우: 맞는지 묻고, 종사업장번호를 받는다 */
     dup: () => {
@@ -393,7 +394,7 @@
     card.innerHTML = `<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>
       <div class="body"><div class="done-mark">${CHECK}</div>
       <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입을 마쳤어요'}</h1>
-      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : (a.docs.includes('사업자등록증') ? 'QR카드를 만들어 보내 드려요' : '사장님사이트에서 사업자등록증을 올리면<br>QR카드를 만들어 보내 드려요') + (prepaid() && !(a.docs.includes('통장 사본') && a.docs.includes('대표자 신분증')) ? '<br>통장 사본 및 대표자 신분증을 올리면 결제사 심사를 시작해요' : '') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
+      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : 'QR카드를 만들어 보내 드려요' + (prepaid() ? '<br>사장님사이트에서 사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 시작해요' : '') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <p class="move"><b id="left">${left}</b>초 뒤 ${ro(toOwner ? '사장님사이트' : '관리자사이트')} 이동해요</p>
       <div class="move-bar"><i></i></div></div>

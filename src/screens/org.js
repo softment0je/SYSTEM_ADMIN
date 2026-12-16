@@ -310,10 +310,12 @@
     const cell = (k) => (r) => (bad(r, k) ? html`<span class="cell-diff">${r[k]}</span>` : r[k]);
     return ui.panel({
       title: '매장 설정 일치 확인',
-      tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다르면 빨간 글씨로 보여요'],
+      tip: ['그룹관 매장의 설정을 모아 보여 줘요. 매장 설정은 매장에서 바꿔요', '가장 많은 매장이 쓰는 값과 다른 매장은 줄 전체에 색을 칠하고, 다른 값은 빨간 글씨로 보여요'],
       flush: true,
       body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
         rows, rowKey: 'code', label: '매장 설정 일치 확인',
+        /* 설정이 다른 매장은 줄 전체를 칠해 바로 눈에 띄게 한다 (2026-12-16 팀 미팅) */
+        rowClass: (r) => (cols.some(([k]) => bad(r, k)) ? 'row-diff' : ''),
         columns: [
           ...ui.storeCols((r) => r.code, (r) => `#/stores/${r.code}`),
           ...cols.map(([k, l]) => ({ key: k, label: l, width: 136, render: cell(k) })),
@@ -637,7 +639,7 @@
       title: `${b.name} 영업 지급 수수료율`,
       actions: html`${ui.button({ label: '취소', action: 'brtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'brtSave' })}`,
       body: html`<div class="inline-fields">
-        ${ui.field({ label: '지급률', tip: ['영업 귀속이 이 브랜드인 매장에서 이 브랜드에 지급해요'], forId: 'bt-rate', control: ui.input({ id: 'bt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'brtF', bad: !!e.rate }), error: e.rate })}
+        ${ui.field({ label: '지급률', tip: ['영업 귀속이 이 브랜드인 매장에서 이 브랜드에 지급해요', '총 수수료가 아니라 매장 수수료(1차 원가 + 소프트페이 매출)에 더해지는 비율이에요'], forId: 'bt-rate', control: ui.input({ id: 'bt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'brtF', bad: !!e.rate }), error: e.rate })}
         ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'bt-from', control: ui.input({ id: 'bt-from', type: 'date', value: d.from, w: 's', on: 'brtF', bad: !!e.from }), error: e.from })}
         ${ui.field({ label: '사유', forId: 'bt-reason', control: ui.input({ id: 'bt-reason', value: d.reason, w: 'l', max: 100, on: 'brtF', bad: !!e.reason }), error: e.reason })}
       </div>`,
@@ -999,8 +1001,8 @@
         actions: html`${ui.button({ label: '취소', action: 'rtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'rtSave' })}`,
         body: html`<div class="inline-fields">
           ${ui.field({ label: '값', control: ui.segmented({ items: [{ value: '등급 기본값', label: '등급 기본값' }, { value: '개별값', label: '개별값' }], value: d.custom ? '개별값' : '등급 기본값', action: 'rtCustom', label: '지급률 값' }) })}
-          ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['이 대리점이 직접 모집한 매장에서 이 대리점에 지급해요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
-          ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 이 대리점에 따로 지급해요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
+          ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['이 대리점이 직접 모집한 매장에서 이 대리점에 지급해요', '총 수수료가 아니라 매장 수수료(1차 원가 + 소프트페이 매출)에 더해지는 비율이에요', '대리점마다 한 가지 비율만 둬요. 브랜드별로 다르게 두지 않아요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
+          ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 이 대리점에 따로 지급해요', '매장 수수료에 더해지는 비율이에요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
           ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'rt-from', control: ui.input({ id: 'rt-from', type: 'date', value: d.from, w: 's', on: 'rtF', bad: !!e.from }), error: e.from })}
           ${ui.field({ label: '사유', forId: 'rt-reason', control: ui.input({ id: 'rt-reason', value: d.reason, w: 'l', max: 100, on: 'rtF', bad: !!e.reason }), error: e.reason })}
         </div>`,

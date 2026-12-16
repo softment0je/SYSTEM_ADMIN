@@ -130,10 +130,17 @@
   D.feePolicies = [
     { id: 'p0', name: '기본 정책', note: '어느 정책도 걸지 않은 매장이 따라요', rows: rows(BASE) },
     { id: 'p1', sample: true, name: '행사장 정책', note: '야시장, 축제처럼 해외 손님이 많은 행사', rows: rows({ ...all(0.3, ['card', ...EASY_C, ...EASY_M, 'payco_c', 'payco_m', 'apple', 'samsung', 'phone']), ...all(0.7, ['intlcard', 'alipay', 'alipayplus', 'wechat', 'line', 'grab', 'paypay', 'shopee', 'paypal']) }) },
-    { id: 'p2', sample: true, name: '대리점 표준 정책', note: '대리점이 모집한 매장', rows: rows({ ...BASE, ...all(0.2, ['card', ...EASY_C, 'apple', 'samsung', 'phone']), ...all(0.3, EASY_M) }) },
+    { id: 'p2', sample: true, name: '지역 정책', note: '수도권, 대전 외 지역 매장', rows: rows({ ...BASE, ...all(0.2, ['card', ...EASY_C, 'apple', 'samsung', 'phone']), ...all(0.3, EASY_M) }) },
     { id: 'p3', sample: true, name: '프랜차이즈 우대 정책', note: '기업 계약으로 소프트페이 매출을 낮춘 브랜드', rows: rows({ ...BASE, ...all(0.05, ['card', ...EASY_C, 'apple', 'samsung']), ...all(0.1, EASY_M), phone: 0 }) },
   ];
   App.policy = (id) => D.feePolicies.find((p) => p.id === id);
+  /* 소프트페이 매출은 PG사마다 따로 둔다. PG사를 바꿔도 수수료가 이어지도록 PG사별 값을 미리 정해 둔다 (2026-12-16 팀 미팅)
+     pgRows[PG사][결제수단]이 있으면 그 값을, 없으면 정책 기본값(rows)을 쓴다 */
+  App.policySoft = (policy, pg, key) => {
+    const r = policy.pgRows && policy.pgRows[pg];
+    return r && key in r ? r[key] : policy.rows[key];
+  };
+  App.policySoftOf = (policy, s, key) => { const label = App.storePg(s, key); return App.policySoft(policy, label ? App.KEY_PG[label] : null, key); };
 
   /* 관리자 역할만 정책을 걸고, 정책 행과 매장 행을 고친다 (2026-12-08 결정) */
   App.canFeeAdmin = () => !!App.roleOf(App.me()).feeAdmin;
@@ -269,12 +276,12 @@
     const ov = s.overrides || {};
     const sales = App.salesSum(s.salesAttr);
     const rowsOut = D.payMethods.map((m) => {
-      const base = policy.rows[m.key];
+      const label = App.storePg(s, m.key);
+      const pg = label ? App.KEY_PG[label] : null;
+      const base = App.policySoft(policy, pg, m.key);
       const o = ov[m.key];
       const soft = o && o.soft != null ? o.soft : base ? base.soft : null;
-      const label = App.storePg(s, m.key);
       if (!label) return { ...m, on: false, soft, overridden: !!o, base };
-      const pg = App.KEY_PG[label];
       const cost = App.pgCostOf(pg, m.key, s.tier);
       return { ...m, on: true, label, pg, contract: App.pgContract(pg, m.key), cost, soft, sales, total: soft == null ? null : +(cost + soft + sales).toFixed(2), overridden: !!o, base };
     });
