@@ -184,12 +184,16 @@
     if (!s.installDate) out.push({ tone: 'brand', text: '설치를 마치면 주문을 받을 수 있고, 그 전에 메뉴와 주문 설정을 미리 준비할 수 있어요' });
     if (s.payStatus === '결제 실패' && !App.convGrace(s) && !App.isB2C(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 새 주문은 계속 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
     else if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요. ${App.fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요`, action: { label: '이용료 결제', href: '#/billing' } });
+    else if (App.tempOpen(s)) out.push({ tone: 'warn', text: '오늘 자정까지 주문을 받을 수 있어요. 이용료를 결제하시면 계속 받을 수 있어요', action: { label: '이용료 결제', href: '#/billing' } });
     else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 지금은 주문을 받을 수 없어요. 결제하면 바로 다시 받을 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
+    /* 전자결제 계약 전에는 포장하기 및 픽업 주문을 받지 않는다. 사장님이 나중에 결제로 먼저 받기를 고르면 후불로 받는다 (2026-12-16 결정) */
+    if (O.prepayWait(s)) out.push({ tone: 'warn', text: '주문할 때 결제 신청을 마치면 포장 및 픽업 주문을 받을 수 있어요. 그 전에는 나중에 결제로 먼저 받을 수 있어요', action: { label: '주문 설정', href: '#/store/order' } });
     if (s.serviceStatus === '해지 예약') out.push({ tone: 'warn', text: `${App.fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요` });
     if (s.serviceStatus === '해지') out.push({ tone: 'bad', text: '해지한 매장이에요. 새 주문을 받지 않아요' });
     { const st = App.stopOf(s); if (st) out.push({ tone: 'bad', text: st.corp ? '본사 이용료가 결제되지 않아 새 주문을 받지 않아요. 본사에 문의해 주세요' : '사용이 중지되어 지금은 주문을 받을 수 없어요. 고객센터로 문의해 주세요' }); }
     if (App.contractExpired(s)) out.push({ tone: 'bad', text: '계약 기간이 끝나 지금은 주문을 받을 수 없어요. 다시 쓰려면 고객센터로 문의해 주세요' });
     return out;
   };
-  O.canOrder = () => { const s = O.store(); return !!s.installDate && (s.payStatus !== '결제 실패' || App.failOpen(s)) && s.serviceStatus !== '해지' && !App.contractExpired(s) && !App.coStopped(s); };
+  O.prepayWait = (s = O.store()) => (s.opForm === '포장하기' || s.opForm === '픽업') && s.payTiming === '주문할 때 결제' && s.stages[5] === 'wait';
+  O.canOrder = () => { const s = O.store(); return !!s.installDate && !O.prepayWait(s) && (s.payStatus !== '결제 실패' || App.failOpen(s)) && s.serviceStatus !== '해지' && !App.contractExpired(s) && !App.coStopped(s); };
 })();

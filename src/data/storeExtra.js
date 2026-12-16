@@ -165,7 +165,9 @@
   /* 브랜드의 소속 기업을 바꾸면 조직은 바로 옮기고, 이용료 청구는 매장의 다음 결제일부터 새 기업 기준으로 바꾼다. 그 전까지는 coPend.prev 기업 기준 (2026-12-15 결정 87) */
   App.coPending = (s) => (s.coPend && s.coPend.from && App.TODAY < s.coPend.from ? s.coPend : null);
   App.billCompany = (s) => { const p = App.coPending(s); if (p) return App.company(p.prev); const b = App.brand(s.brandId); return b && App.company(b.companyId); };
-  App.corpBill = (s) => { const c = App.billCompany(s); return c && c.billing === '기업 일괄 청구' ? c : null; };
+  /* 청구 방식은 기업이 갖는다. 매장별 예외만 사유와 함께 둔다 (s.billOwn, 2026-12-16 결정) */
+  App.corpOf = (s) => { const c = App.billCompany(s); return c && c.billing === '기업 일괄 청구' ? c : null; };
+  App.corpBill = (s) => (s.billOwn ? null : App.corpOf(s));
   /* 알림톡 세트: 유형(매장용, 행사용, 체험용)마다 여러 세트를 두고, 세트마다 카카오톡 채널과 문구가 다르다
      매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 매장 분류의 기본 세트 순으로 따른다. 체험용은 지정해야만 쓴다 (2026-12-14 결정) */
   App.TALK_TYPES = ['매장용', '행사용', '체험용'];
@@ -195,7 +197,10 @@
   App.coStopped = App.stopOf;
   /* 사용 중지 사유를 받는 팝업. 사유를 넣어야 진행한다 */
   App.stopAsk = (title, body) => { const f = App.ui.field({ label: '사유', forId: 'stop-reason', control: App.ui.input({ id: 'stop-reason', w: 'xl', max: 40 }) }); return App.modal({ title, body, content: f.s || f, ok: '사용 중지', danger: true, onOk: (root) => { const el = root.querySelector('#stop-reason'); const v = el.value.trim(); if (!v) { el.classList.add('is-bad'); return false; } return v; } }); };
-  App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s);
+  /* 결제 실패 당일 임시 해제: B2C 매장만, 처리한 날 23:59까지, 결제 실패 한 건에 한 번 (2026-12-16 결정) */
+  App.tempOpen = (s) => s.payStatus === '결제 실패' && !!s.tempRel && s.tempRel.date === App.TODAY && s.tempRel.failedOn === s.failedOn;
+  App.tempUsed = (s) => !!s.tempRel && s.tempRel.failedOn === s.failedOn;
+  App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s) || App.tempOpen(s);
   /* 정산 계좌 등록 여부: 예시 매장은 등록해 둔 것으로 보고, 가입 화면으로 들어온 매장은 사장님이 등록해야 생긴다 */
   App.settleAccDone = (s) => !s.fromSignup || !!s.settleAcc;
   /* 예시 주문을 만들 수 있는 매장: 계약 만료 매장은 새 주문을 받지 않고(결정 30), 선불 신청을 마치기 전에는 선불 주문을 받지 않는다(결정 24) */
@@ -210,7 +215,7 @@
   App.payTodo = {
     '이용 계약 전': (s) => App.agreePending(s) && s.serviceStatus !== '해지',
     '오늘 결제 실패': (s) => s.payStatus === '결제 실패' && s.failedOn === App.TODAY,
-    '결제일 전 카드 미등록': (s) => s.billingType === '구독형' && s.serviceStatus !== '해지 예약' && !App.stopOf(s) && App.company(App.brand(s.brandId).companyId).billing !== '기업 일괄 청구' && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0,
+    '결제일 전 카드 미등록': (s) => s.billingType === '구독형' && s.serviceStatus !== '해지 예약' && !App.stopOf(s) && !App.corpBill(s) && (!s.payMethod || s.payMethod === '결제수단 등록 전') && !!s.nextPay && App.diffDays(App.TODAY, s.nextPay) >= 0,
     '결제 링크 미결제': (s) => !!App.payLinkOf(s),
   };
   App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));

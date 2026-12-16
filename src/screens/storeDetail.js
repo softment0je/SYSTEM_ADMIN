@@ -15,8 +15,9 @@
   const store = () => App.storeBy(S.code);
   /* 승인 뒤 계약 값 변경: 사유 및 적용 시작일을 받는다. 오늘이면 즉시, 뒷날이면 예약 (2026-12-08 결정) */
   /* 소속 브랜드도 수수료 정책이 따라 바뀌어 계약 값으로 본다 (2026-12-08 결정) */
-  const CONTRACT_KEYS = ['brandId', 'billingType', 'cls', 'payTiming', 'attr', 'manageOrg'];
-  const CONTRACT_LABEL = { brandId: '소속 브랜드', billingType: '과금 유형', cls: '매장 분류', payTiming: '결제 시점', attr: '영업 귀속', manageOrg: '관리 소속' };
+  /* 결제 시점은 계약 값이 아니라 매장 설정이다. 사장님사이트 주문 설정에서 바꾸고 운영팀은 그 화면을 열어 바꾼다 (2026-12-16 결정) */
+  const CONTRACT_KEYS = ['brandId', 'billingType', 'cls', 'attr', 'manageOrg'];
+  const CONTRACT_LABEL = { brandId: '소속 브랜드', billingType: '과금 유형', cls: '매장 분류', attr: '영업 귀속', manageOrg: '관리 소속' };
   const attrKey = (st) => (st.salesAttr.type === 'direct' ? 'direct' : `${st.salesAttr.type}:${st.salesAttr.id}`);
   const attrLabel = (k) => { if (k === 'direct') return '소프트먼트 직영'; const [t, id] = k.split(':'); return t === 'agency' ? App.agency(id).name : App.brand(id).name; };
   const attrOptions = (brandId, cur) => [
@@ -25,6 +26,9 @@
     ...(brandId && brandId !== 'b0' ? [{ value: 'brand:' + brandId, label: `${App.brand(brandId).name} (브랜드)` }] : []),
   ];
   const josa = App.josa;
+  /* 사유를 받아야 진행하는 팝업 */
+  const askReason = (title, body, ok) => { const f = ui.field({ label: '사유', forId: 'ask-reason', control: ui.input({ id: 'ask-reason', w: 'xl', max: 60 }) }); return App.modal({ title, body, content: f.s || f, ok, onOk: (root) => { const el = root.querySelector('#ask-reason'); const v = el.value.trim(); if (!v) { el.classList.add('is-bad'); return false; } return v; } }); };
+  const tempMsg = (s) => `${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 오늘 자정까지 임시 해제해 새 주문을 받아요. 사유: ${s.tempRel.reason}`;
   const roOf = App.ro;
   const valueText = (k, v) => (k === 'attr' ? attrLabel(v) : k === 'brandId' ? App.brand(v).name : v || '없음');
   function applyContract(st, d) {
@@ -32,7 +36,6 @@
     if (d.brandId && d.brandId !== st.brandId) { st.brandId = d.brandId; st.groupIds = []; }
     st.cls = d.cls;
     st.manageOrg = d.manageOrg;
-    st.payTiming = d.payTiming || null;
     if (d.attr !== attrKey(st)) {
       const [t, id] = d.attr.split(':');
       st.salesAttr = t === 'direct' ? { type: 'direct' } : { type: t, id };
@@ -80,8 +83,7 @@
       const brands = D.brands.filter((x) => x.companyId === d.companyId);
       /* 통합결제가 켜진 그룹관 매장은 그룹관에서 뺄 수 없으므로 소속 브랜드도 바꿀 수 없다 (2026-12-11) */
       const lockBrand = App.unifiedGroupOf && App.unifiedGroupOf(s) ? `${App.unifiedGroupOf(s).g.name} 통합결제를 끄고 그룹관에서 뺀 뒤 바꿀 수 있어요` : null;
-      const contractChanged = CONTRACT_KEYS.some((k) => d[k] !== d.orig[k] && !(!s.opForm && k === 'payTiming'));
-      const timingOpts = d.opForm === '먹고가기' ? ['주문할 때 결제', '나중에 결제'] : d.opForm === '비주문형' ? [] : ['주문할 때 결제'];
+      const contractChanged = CONTRACT_KEYS.some((k) => d[k] !== d.orig[k]);
       const toNonSub = d.billingType !== '구독형' && d.billingType !== s.billingType;
       /* 소속 브랜드나 영업 귀속을 바꾸면 따르는 수수료 정책을 저장 전에 보여 준다 */
       let polMsg = '';
@@ -92,7 +94,7 @@
         polMsg = ui.msg(before === after ? `수수료 정책은 ${before} 그대로예요` : `수수료 정책이 ${before}에서 ${App.ro(after)} 바뀌어요`, before === after ? 'ok' : 'warn');
       }
       const extra = contractChanged ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>계약 값 변경</h3></div>
-        ${ui.msg('소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요', 'warn')}${polMsg}
+        ${ui.msg('소속 브랜드, 과금 유형, 매장 분류, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요', 'warn')}${polMsg}
         <div class="form-grid" style="margin-top:var(--sp-12)">
           ${ui.formRow({ label: '적용 시작일', tip: ['오늘을 고르면 저장하는 즉시 바뀌어요', '뒷날을 고르면 그날부터 바뀌도록 예약해요'], forId: 'sd-from', control: ui.input({ id: 'sd-from', type: 'date', value: d.from, w: 's', on: 'draft', bad: !!e.from }), error: e.from })}
           ${ui.formRow({ label: '사유', forId: 'sd-reason', control: ui.input({ id: 'sd-reason', value: d.reason, w: 'l', max: 60, on: 'draft', bad: !!e.reason }), error: e.reason })}
@@ -100,7 +102,6 @@
           ${toNonSub && d.billingType === '단기 계약' ? ui.formRow({ label: '선납 금액', tip: ['비워 두거나 0을 넣을 수 있어요'], forId: 'sd-prepaid', control: ui.input({ id: 'sd-prepaid', value: d.prepaid, w: 's', max: 12, placeholder: '0', on: 'draft', bad: !!e.prepaid }), error: e.prepaid }) : ''}
           ${toNonSub ? ui.formRow({ label: '계약 종료일', tip: ['시작일은 적용 시작일이에요'], forId: 'sd-end', control: ui.input({ id: 'sd-end', type: 'date', value: d.end, w: 's', on: 'draft', bad: !!e.end }), error: e.end }) : ''}
         </div>
-        ${d.payTiming === '주문할 때 결제' && s.payTiming !== '주문할 때 결제' ? ui.msg('선불 결제로 바꾸면 신청을 마쳐야 하고 결제 수수료를 받아요', 'warn') : ''}
       </div>` : '';
       org = html`<div class="form-grid">
         ${ui.formRow({ label: '기업', forId: 'sd-companyId', control: ui.select({ id: 'sd-companyId', value: d.companyId, on: 'draft', options: D.companies.map((c) => ({ value: c.id, label: c.name })) }) })}
@@ -113,7 +114,7 @@
         ${ui.formRow({ label: '과금 유형', forId: 'sd-billingType', control: ui.select({ id: 'sd-billingType', value: d.billingType, w: 's', on: 'draft', options: ['구독형', '단기 계약', '무상', '수수료형'] }) })}
         ${ui.formRow({ label: '운영 형태', forId: 'sd-opForm', control: ui.select({ id: 'sd-opForm', value: d.opForm, w: 's', on: 'draft', placeholder: s.opForm ? null : '운영 형태 고르기', options: ['먹고가기', '포장하기', '픽업', '비주문형'] }) })}
         ${s.billingType === '구독형' && d.billingType === '구독형' && !s.plan ? ui.formRow({ label: '요금제', tip: ['처음 정하는 요금제라 사유 없이 저장해요'], forId: 'sd-plan', control: ui.select({ id: 'sd-plan', value: d.plan, w: 'm', on: 'draft', options: D.plans.map((x) => ({ value: x.name, label: `${x.name} 월 ${fmt.won(x.price)}` })) }) }) : ''}
-        ${ui.formRow({ label: '결제 시점', tip: ['포장하기 및 픽업도 매장이 원하면 후불로 바꿀 수 있어요. 가입 때 포장이나 픽업을 고른 매장은 선불이 기본이에요'], forId: 'sd-payTiming', control: timingOpts.length ? ui.select({ id: 'sd-payTiming', value: d.payTiming, w: 's', on: 'draft', options: timingOpts.map((v) => ({ value: v, label: App.payLabel(v) })), disabled: timingOpts.length < 2 }) : html`<span class="muted">비주문형은 결제가 없어요</span>` })}
+        ${ui.formRow({ label: '결제 시점', tip: s.opForm ? ['사장님사이트 주문 설정에서 바꿔요', '운영팀이 바꾸면 바꾼 사람과 시각이 이력에 남아요'] : ['운영 형태를 처음 정하면 따라 정해져요. 먹고가기는 후불 결제, 포장하기 및 픽업은 선불 결제예요'], control: d.opForm === '비주문형' ? html`<span class="muted">비주문형은 결제가 없어요</span>` : html`<span>${d.payTiming ? App.payLabel(d.payTiming) : '정하기 전'}</span>${s.opForm ? ui.button({ label: '주문 설정 열기', size: 'sm', action: 'ownerAt', value: '/store/order', icon: 'external' }) : ''}` })}
       </div>${!s.opForm && d.payTiming === '주문할 때 결제' && s.stages[5] !== 'done' ? ui.msg('선불 결제 신청을 마치면 손님이 선불 결제할 수 있어요', 'warn') : ''}${extra}`;
     } else {
       org = ui.kv([
@@ -154,7 +155,7 @@
     const pend = s.pendingChange && S.edit !== 'org'
       ? html`<div class="alert-line" style="margin-bottom:var(--sp-12)">${ui.msg(`${fmt.date(s.pendingChange.from)}부터 ${s.pendingChange.text} 바꾸도록 예약했어요 (사유: ${s.pendingChange.reason})`, 'warn')}${ui.button({ label: '예약 취소', size: 'sm', action: 'pendCancel' })}</div>` : '';
     return html`<div class="stack">
-      ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 결제 시점, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
+      ${ui.panel({ title: '소속 및 분류', tip: ['소속 브랜드, 과금 유형, 매장 분류, 영업 귀속, 관리 소속은 사유 및 적용 시작일을 정해서 바꿔요'], actions: editButtons('org'), body: html`${pend}${org}` })}
       ${ui.panel({ title: '기본 정보', tip: ['간판명과 주소는 사장님사이트 보기에서 수정할 수 있어요'], actions: html`${editButtons('basic')}`, body: basic })}
       ${loginPanel(s)}
       ${App.tablePanel(s, { qrOf: (t) => { const q = App.data.qrs.find((x) => x.store === s.code && x.status === '연결됨' && x.target === t.name); return q ? q.code : ''; } })}
@@ -478,7 +479,7 @@
       const admin = App.me().role === 'admin';
       const link = App.payLinkOf(s);
       /* 카드 미등록 매장: 관리자사이트에서 카드 등록 링크를 보낸다. 기업 일괄 청구 매장은 카드가 없어도 된다 (2026-12-14 결정) */
-      const noCard = (!s.payMethod || s.payMethod === '결제수단 등록 전') && App.company(App.brand(s.brandId).companyId).billing !== '기업 일괄 청구';
+      const noCard = (!s.payMethod || s.payMethod === '결제수단 등록 전') && !App.corpBill(s);
       const freeEdit = S.free
         ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>무료 기간 추가</h3><div class="btn-group">${ui.button({ label: '취소', action: 'freeCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'freeApply' })}</div></div><div class="inline-fields">
             ${ui.field({ label: '추가 일수', tip: ['한 번에 90일까지 추가할 수 있어요'], forId: 'free-days', control: ui.input({ id: 'free-days', value: S.free.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'free', bad: !!S.errors.days }), error: S.errors.days })}
@@ -494,7 +495,8 @@
       const corpB = App.corpBill(s);
       const corpP = corpB ? ui.panel({
         title: '구독',
-        tip: ['기업이 소속 매장 이용료를 한꺼번에 내요', '카드, 결제일, 청구 이력은 기업 단위로 관리해요'],
+        tip: ['기업이 소속 매장 이용료를 한꺼번에 내요', '카드, 결제일, 청구 이력은 기업 단위로 관리해요', '이 매장만 따로 청구하려면 매장별 청구로 예외를 둘 수 있어요'],
+        actions: ui.button({ label: '매장별 청구로 예외 두기', action: 'billOwnOpen' }),
         body: ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : `${s.plan.name} 월 ${fmt.won(s.plan.price)}`, num: true },
           { label: '청구 방식', value: `${corpB.name} 일괄 청구` },
@@ -502,10 +504,21 @@
           { label: 'QR카드 추가 제작 결제 카드', value: s.qrCard || '등록 전' },
         ], 3),
       }) : null;
+      /* 기업 일괄 청구 기업 소속이지만 이 매장만 매장별 청구로 예외를 둔 경우 (2026-12-16 결정) */
+      const corpO = !corpB && s.billOwn && App.corpOf(s);
+      if (corpO) parts.push(ui.panel({
+        title: '청구 방식',
+        actions: ui.button({ label: '기업 일괄 청구로 되돌리기', action: 'billOwnReset' }),
+        body: ui.kv([
+          { label: '청구 방식', value: html`매장별 청구 ${ui.badge('매장 예외', 'brand')}`, tip: [`${corpO.name}은 기업 일괄 청구예요`] },
+          { label: '예외 사유', value: s.billOwn.reason },
+          { label: '정한 날', value: `${fmt.date(s.billOwn.at)} ${s.billOwn.by}`, num: true },
+        ], 3),
+      }));
       parts.push(corpP || ui.panel({
         title: '구독',
-        actions: html`${failed && !noCard && s.payMethod ? ui.button({ label: '등록한 카드로 다시 결제', action: 'opsRepay' }) : ''}${failed ? ui.button({ label: '결제 링크 다시 보내기', action: 'repay' }) : ''}${noCard && !failed ? ui.button({ label: s.cardLink ? '카드 등록 링크 다시 보내기' : '카드 등록 링크 보내기', action: 'cardLink' }) : ''}${failed ? ui.button({ label: '밀린 이용료 면제', action: 'waiveOpen', disabled: !!S.waive || !!S.free || !!S.freeBase }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !!S.waive || !s.nextPay || failed || !admin, why: !admin ? '무료 기간 추가는 관리자만 할 수 있어요' : failed ? '결제 실패 매장은 밀린 이용료 면제로 풀어요' : !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
-        body: html`${App.msgStack(html`${failed ? (App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')) : ''}${link ? ui.msg(html`${link.auto ? `${fmt.date(link.sentOn)} 결제 실패 즉시 사장님에게 결제 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요` : `${fmt.date(link.sentOn)} 결제 링크를 다시 보냈어요 (${link.count}번째)`}<a class="msg-link" href="paylink.html?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">사장님이 받는 화면 보기</a>`, 'info') : ''}${noCard && !failed && s.cardLink ? ui.msg(`${fmt.date(s.cardLink.sentOn)} 카드 등록 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요 (${s.cardLink.count}번째)`, 'info') : ''}${convMsg(s)}${govMsg(s)}`)}${ui.kv([
+        actions: html`${failed && !noCard && s.payMethod ? ui.button({ label: '등록한 카드로 다시 결제', action: 'opsRepay' }) : ''}${failed ? ui.button({ label: '결제 링크 다시 보내기', action: 'repay' }) : ''}${failed && App.isB2C(s) && !App.convGrace(s) ? ui.button({ label: '오늘 자정까지 임시 해제', action: 'tempRel', disabled: App.tempUsed(s), why: App.tempOpen(s) ? '오늘 자정까지 임시 해제했어요' : App.tempUsed(s) ? '이번 결제 실패 건은 이미 임시 해제했어요' : null }) : ''}${noCard && !failed ? ui.button({ label: s.cardLink ? '카드 등록 링크 다시 보내기' : '카드 등록 링크 보내기', action: 'cardLink' }) : ''}${failed ? ui.button({ label: '밀린 이용료 면제', action: 'waiveOpen', disabled: !!S.waive || !!S.free || !!S.freeBase }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !!S.waive || !s.nextPay || failed || !admin, why: !admin ? '무료 기간 추가는 관리자만 할 수 있어요' : failed ? '결제 실패 매장은 밀린 이용료 면제로 풀어요' : !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
+        body: html`${App.msgStack(html`${failed ? (App.tempOpen(s) ? ui.msg(tempMsg(s), 'warn') : App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')) : ''}${link ? ui.msg(html`${link.auto ? `${fmt.date(link.sentOn)} 결제 실패 즉시 사장님에게 결제 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요` : `${fmt.date(link.sentOn)} 결제 링크를 다시 보냈어요 (${link.count}번째)`}<a class="msg-link" href="paylink.html?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">사장님이 받는 화면 보기</a>`, 'info') : ''}${noCard && !failed && s.cardLink ? ui.msg(`${fmt.date(s.cardLink.sentOn)} 카드 등록 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요 (${s.cardLink.count}번째)`, 'info') : ''}${convMsg(s)}${govMsg(s)}`)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
           ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
@@ -637,10 +650,11 @@
       const summary = html`<div class="summary">${[
         ['매장식별코드', s.code], ['사업자등록번호', s.subBizNo ? `${s.bizNo} (종사업장 ${s.subBizNo})` : s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
         ...(App.corpBill(s) ? [['청구 방식', `${App.corpBill(s).name} 일괄 청구`]] : [['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-']]),
+        ...(s.payStatus === '결제 실패' && App.isB2C(s) && !App.convGrace(s) ? [['임시 해제', App.tempOpen(s) ? '오늘 자정까지 임시 해제' : '새 주문 차단 중']] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const coStop = App.coStopped(s);
       const alert = coStop ? html`<div class="alert-line">${ui.msg(`${fmt.date(coStop.stopped.at)}에 ${coStop.level === '매장' ? '이 매장을' : `${coStop.name} ${coStop.level} 소속 매장 전체를`} 사용 중지해 새 주문을 받지 않고 이용료를 청구하지 않아요. 사유: ${coStop.stopped.reason}`, 'bad')}</div>` : s.payStatus === '결제 실패' && tab !== 'fee'
-        ? html`<div class="alert-line">${App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: '링크 다시 보내기', size: 'sm', action: 'repay' })}</div>`
+        ? html`<div class="alert-line">${App.tempOpen(s) ? ui.msg(tempMsg(s), 'warn') : App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지는 새 주문을 받아요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 B2B 매장이라 새 주문은 막지 않아요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 새 주문을 받지 않고 있어요`, 'bad')}${ui.button({ label: '링크 다시 보내기', size: 'sm', action: 'repay' })}</div>`
         : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
       /* 직접 등록 매장의 이용 계약: 계약서 발송과 완료 표시는 운영팀이 손으로 한다. 완료로 표시해야 사장님 계정이 열린다 (2026-12-15 결정 73) */
       const agree = App.agreePending(s) && s.serviceStatus !== '해지' ? html`<div style="margin-bottom:var(--sp-24)">${ui.panel({
@@ -777,9 +791,9 @@
         S.errors = {};
         if (key === 'org') {
           if (!d.brandId) S.errors.brandId = '소속 브랜드를 골라 주세요';
-          /* 직접 등록한 매장은 운영 형태/결제 시점/요금제를 처음 정할 때 계약 변경으로 보지 않는다 (2026-12-08 결정) */
+          /* 직접 등록한 매장은 운영 형태/요금제를 처음 정할 때 계약 변경으로 보지 않는다 (2026-12-08 결정) */
           const first = !s.opForm;
-          const cKeys = CONTRACT_KEYS.filter((k) => d[k] !== d.orig[k] && !(first && k === 'payTiming'));
+          const cKeys = CONTRACT_KEYS.filter((k) => d[k] !== d.orig[k]);
           if (cKeys.length) {
             if (!d.from || d.from < App.TODAY) S.errors.from = '오늘 이후 날짜로 골라 주세요';
             if (!d.reason.trim()) S.errors.reason = '바꾸는 사유를 넣어 주세요';
@@ -1123,6 +1137,38 @@
       /* 사장님사이트(owner.html)를 새 탭으로 연다. 가입 화면에서 만든 매장은 그 가입으로, 나머지는 매장 정보를 넘겨 연다 */
       /* 간판명, 주소처럼 매장이 운영하는 정보는 사장님사이트 매장 정보에서 고친다 (기준서 0. 정보별 수정 위치) */
       stageOpen: (el, v) => { S.stageOpen = Number(v); App.render(); },
+      billOwnOpen: async () => {
+        const s = store(); const c = App.corpOf(s);
+        const v = await askReason('이 매장만 매장별 청구로 바꿀까요?', `${c.name} 일괄 청구에서 빠지고, 다음 결제일부터 이 매장 카드로 이용료를 청구해요. 사장님이 카드를 등록하셔야 해요`, '예외 두기');
+        if (!v) return;
+        s.billOwn = { reason: v, at: App.TODAY, by: App.me().name };
+        App.syncPatch(s.code, (p) => { p.fields.billOwn = { ...s.billOwn }; });
+        App.addLog(s, '수정', `청구 방식을 ${c.name} 일괄 청구에서 매장별 청구로 바꿨어요 (매장 예외). 사유: ${v}`);
+        App.toast('매장별 청구로 바꿨어요'); App.render();
+      },
+      billOwnReset: async () => {
+        const s = store(); const c = App.corpOf(s);
+        const ok = await App.modal({ title: `${c.name} 일괄 청구로 되돌릴까요?`, body: '다음 결제일부터 기업이 이 매장 이용료를 한꺼번에 내요', ok: '되돌리기' });
+        if (!ok) return;
+        s.billOwn = null;
+        App.syncPatch(s.code, (p) => { p.fields.billOwn = null; });
+        App.addLog(s, '수정', `청구 방식을 매장 예외에서 ${c.name} 일괄 청구로 되돌렸어요`);
+        App.toast('기업 일괄 청구로 되돌렸어요'); App.render();
+      },
+      /* 결제 실패 당일 임시 해제: 사유를 받고 결제 링크를 함께 보낸다. 오늘 23:59까지, 결제 실패 한 건에 한 번 (2026-12-16 결정) */
+      tempRel: async () => {
+        const s = store();
+        if (s.payStatus !== '결제 실패' || App.tempUsed(s)) return App.render();
+        const ch = App.payChannel(s);
+        const v = await askReason('오늘 자정까지 주문 차단을 풀까요?', `오늘 23:59까지 새 주문을 받아요. 사장님에게 결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 함께 보내요. 이번 결제 실패 건에는 한 번만 풀 수 있어요`, '임시 해제');
+        if (!v) return;
+        const prev = App.payLinkOf(s);
+        s.tempRel = { date: App.TODAY, failedOn: s.failedOn, reason: v, by: App.me().name };
+        s.payLink = { sentOn: App.TODAY, count: (prev ? prev.count : 0) + 1 };
+        App.syncPatch(s.code, (p) => { p.fields.tempRel = { ...s.tempRel }; p.fields.payLink = { ...s.payLink }; });
+        App.addLog(s, '상태 변경', `오늘 자정까지 주문 차단을 임시 해제하고 결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 보냈어요. 사유: ${v}`);
+        App.toast('오늘 자정까지 새 주문을 받아요'); App.render();
+      },
       ownerAt: (el, hash) => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#${hash}`, '_blank', 'noopener'); },
       ownerSite: () => {
         /* 사장님사이트도 같은 매장 데이터를 읽어 매장식별코드만 넘긴다 */
