@@ -82,7 +82,7 @@
       const cn = d.callNo;
       const needCall = d.mode === 'pickup' || (d.mode === 'table' && d.take);
       const q4 = !needCall ? '' : html`<div class="o-q"><h3>호출번호</h3>
-        <div class="o-radios is-row">${radioCard({ name: 'cnType', value: 'phone4', checked: cn.type === 'phone4', label: '휴대폰번호 뒤 4자리', action: 'os.cnType', disabled: off, tip: '고르면 손님 주문 화면에서 휴대폰번호가 필수예요' })}${radioCard({ name: 'cnType', value: 'own', checked: cn.type === 'own', label: '매장이 정한 번호', action: 'os.cnType', disabled: off })}</div>
+        <div class="o-radios is-row">${radioCard({ name: 'cnType', value: 'phone4', checked: cn.type === 'phone4', label: '휴대폰번호 뒤 4자리', sub: '손님이 주문할 때 휴대폰번호를 꼭 넣고, 그 번호 뒤 4자리로 불러요', action: 'os.cnType', disabled: off })}${radioCard({ name: 'cnType', value: 'own', checked: cn.type === 'own', label: '매장이 정한 번호', sub: '주문 순서대로 매긴 번호로 불러요. 휴대폰번호를 꼭 받지는 않아요', action: 'os.cnType', disabled: off })}</div>
         ${cn.type === 'own' ? html`<div class="inline-fields o-gap">
           ${ui.field({ label: '시작 번호', forId: 'cn-start', control: ui.input({ id: 'cn-start', value: cn.start, w: 'xs', num: true, max: 4, on: 'os.cn', disabled: off, bad: !!S.err.cn }) })}
           ${ui.field({ label: '마지막 번호', forId: 'cn-end', control: ui.input({ id: 'cn-end', value: cn.end, w: 'xs', num: true, max: 4, on: 'os.cn', disabled: off, bad: !!S.err.cn }) })}
