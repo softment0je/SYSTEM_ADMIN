@@ -186,6 +186,40 @@
   const targetName = (kind, id) => (kind === '대리점' ? App.agency(id).name : kind === '브랜드' ? App.brand(id).name : App.storeBy(id).name);
   const targetOf = (kind, id) => (kind === '대리점' ? App.agency(id) : kind === '브랜드' ? App.brand(id) : App.storeBy(id));
 
+  /* 매장 수수료 계산 방식: 세 조각을 누가 받고 어디서 정하는지 한 표로 보여 준다. 대리점 몫이 어떻게 더해지는지 담당자마다 다르게 이해해서 화면에 꺼내 둔다 (2026-12-16 팀 미팅)
+     예시는 기본 정책, KICC 국내카드, 일반 구간, 상위 대리점이 있는 대리점이 모집한 매장이다 */
+  function feeFormula() {
+    const cost = App.pgCostOf('KICC', 'card', '일반');
+    const base = App.policySoft(App.policy('p0'), 'KICC', 'card');
+    const soft = base ? base.soft : 0;
+    const ag = D.agencies.find((a) => a.parent && a.status !== '중지') || D.agencies[0];
+    const split = App.salesSplit({ type: 'agency', id: ag.id });
+    const sales = +split.reduce((n, x) => n + x.rate, 0).toFixed(2);
+    const total = +(cost + soft + sales).toFixed(2);
+    const rows = [
+      { key: 'cost', name: 'PG사 원가', who: 'PG사', where: 'PG사 원가 탭', how: 'PG사 계약 값', ex: fmt.pct(cost) },
+      { key: 'soft', name: '소프트페이 매출', who: '소프트먼트', where: '소프트페이 매출(정책) 탭', how: '매장에 걸린 정책 값(없으면 기본 정책)', ex: fmt.pct(soft) },
+      { key: 'sales', name: '영업 지급 수수료', who: '대리점 또는 브랜드', where: '대리점 관리, 브랜드 상세', how: `모집 대리점 + 상위 대리점 (예: ${split.map((x) => `${x.name}${x.role === '상위' ? '(상위)' : ''} ${fmt.pct(x.rate)}`).join(' + ')})`, ex: fmt.pct(sales) },
+      { key: 'total', name: '매장 수수료', who: '매장이 내는 총 수수료', where: '넣지 않음', how: '세 값을 더한 값', ex: html`<b>${fmt.pct(total)}</b>` },
+    ];
+    return ui.panel({
+      title: '매장 수수료 계산 방식',
+      tip: [`예시는 기본 정책, KICC 국내카드, 일반 구간, ${ag.name}이 모집한 매장이에요`, '직영 매장은 영업 지급 수수료가 0%예요', '대리점 몫은 정책이 아니라 대리점 지급률로 더해요. 대리점마다 한 가지 비율이에요'],
+      flush: true,
+      body: ui.table({
+        rows, rowKey: 'key', label: '매장 수수료 계산 방식', noSeq: true,
+        rowClass: (r) => (r.key === 'total' ? 'grp-start' : ''),
+        columns: [
+          { key: 'name', label: '조각', width: 136, render: (r) => html`<b>${r.name}</b>` },
+          { key: 'who', label: '받는 곳', width: 152 },
+          { key: 'where', label: '정하는 곳', width: 184 },
+          { key: 'how', label: '정하는 방법', width: 360, grow: true },
+          { key: 'ex', label: '예시', width: 96, num: true, render: (r) => r.ex },
+        ],
+      }),
+    });
+  }
+
   /* 정책 목록은 왼쪽 세로 목록, 고른 정책의 결제수단별 수수료는 오른쪽에 둔다 (2026-12-08) */
   function policyList() {
     return html`<div class="panel pol-list" role="list">${D.feePolicies.map((p) => {
@@ -419,6 +453,7 @@
       const up = F.upload;
       return html`<div class="page">
         ${ui.pageHead({ title: '수수료 설정', tip: ['매장이 내는 수수료 = 1차 원가 + 소프트페이 매출 + 영업 지급 수수료', '영업 지급 수수료는 소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '사장님사이트 및 비즈사이트에는 결제수단별 총 수수료율만 보여요'] })}
+        ${feeFormula()}
         ${ui.tabs(FEE_TABS.map(([k, l]) => ({ key: k, label: l, href: `#/fees/${k}` })), tab)}
         <div class="stack">
           ${tab === 'policy' ? html`<div class="pol-split">${ui.panel({
