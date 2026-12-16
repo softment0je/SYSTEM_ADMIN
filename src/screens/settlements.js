@@ -152,15 +152,15 @@
           rows: tx, rowKey: 'no', label: '건별 거래',
           empty: ui.empty({ text: '건별 거래가 없어요' }),
           columns: [
-            { key: 'at', label: '거래일시', width: 184, tnum: true, render: (o) => o.at.replace(/-/g, '.') },
+            { key: 'at', label: '거래일시', width: 168, tnum: true, render: (o) => o.at.replace(/-/g, '.') },
             { key: 'no', label: '주문번호', width: 120, tnum: true, render: (o) => html`<a href="#/orders/${o.no}">${o.no}</a>` },
             ...(x.parts ? [{ key: 'store', label: '매장', width: 160, render: (o) => nameOf(o.store) }] : []),
             { key: 'pay', label: '결제수단', width: 104, render: (o) => PAY[Number(o.no.slice(-1)) % PAY.length] },
             { key: 'amount', label: '금액', width: 104, num: true, render: (o) => fmt.won(o.amount) },
-            { key: 'cancel', label: '취소일', width: 104, tnum: true, render: (o) => (o.status === '취소' ? fmt.date(o.at.slice(0, 10)) : html`<span class="muted">-</span>`) },
+            { key: 'cancel', label: '취소일', width: 120, tnum: true, render: (o) => (o.status === '취소' ? fmt.date(o.at.slice(0, 10)) : html`<span class="muted">-</span>`) },
           ],
         });
-        await App.modal({ title: `${rowName(x)} ${fmt.date(x.paidOn)} 건별 거래`, content: `<div class="table-scroll" style="max-height:420px">${table}</div>` });
+        await App.modal({ title: `${rowName(x)} ${fmt.date(x.paidOn)} 건별 거래`, content: `<div class="table-scroll${x.parts ? ' modal-wide' : ''}" style="max-height:420px">${table}</div>` });
       },
       stRetry: async (el, id) => {
         const x = D.settlements.find((y) => y.id === id);

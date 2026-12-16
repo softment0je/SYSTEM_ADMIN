@@ -463,3 +463,4 @@ input.input[type=number] { text-align: right; }
 .modal-content .input, .modal-content .select, .modal-content .textarea, .modal-content .input-wrap, .modal-content .input-search { max-width: 100%; }
 .modal-content .input-wrap .input { min-width: 0; }
 .modal-content .field > .input, .modal-content .field > .select, .modal-content .field > .input-wrap, .modal-content .field > .textarea { width: 100%; }
+.modal:has(.modal-content .modal-wide) { width: 920px; }
