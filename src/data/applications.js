@@ -132,12 +132,13 @@
       const ways = x.ways || [];
       const opForm = App.goalOpForm(ways);
       const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
-      a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.docs.length === DOCS.length ? '승인 대기' : '작성 중',
+      /* 셀프 가입은 사장님이 가입을 마치면 승인 대기로 들어오고, 운영팀이 사장님과 소통한 뒤 승인하면 매장이 된다 (2026-12-16 결정). 서류는 나중에 올려도 된다 */
+      a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.instant || x.docs.length === DOCS.length ? '승인 대기' : '작성 중', signup: x.instant ? x : null,
         owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 매장이에요',
         loginId: x.account ? x.account.loginId : null,
-        ways, opForm, payTiming: opForm === '먹고가기' ? '나중에 결제' : '주문할 때 결제',
+        ways, opForm, payTiming: opForm === '비주문형' ? null : opForm === '먹고가기' ? '나중에 결제' : '주문할 때 결제',
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
-        assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
+        assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: x.plan && x.plan.name ? x.plan.name : '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
         tierVerified: false, wantBilling: null };
     }
     App.appLog(a, '신청', '홈페이지 가입으로 신청했어요', '사장님', at);
@@ -147,12 +148,12 @@
   App.goalOpForm = (w) => w.includes('QR로 주문 및 결제 받기') || w.includes('카운터 주문 개선하기') || w.includes('카운터 줄 줄이기') ? '포장하기' : w.includes('QR로 메뉴판만 보여 주기') || w.includes('메뉴판 개선하기') || w.includes('메뉴만 보여 주기') ? '비주문형' : w.includes('자리에서 주문받기') || w.includes('매장에서 먹고 가요') || !w.length ? '먹고가기' : '포장하기';
   /* 사장님사이트 초기 설정은 먹고가기/포장 여부로 읽으므로 새 답을 그 형태로 옮긴다 */
   App.legacyWays = (w) => w.includes('자리에서 주문받기') ? ['매장에서 먹고 가요'] : w.includes('QR로 주문 및 결제 받기') || w.includes('카운터 주문 개선하기') || w.includes('카운터 줄 줄이기') ? ['포장해 가요'] : w.includes('QR로 메뉴판만 보여 주기') || w.includes('메뉴판 개선하기') || w.includes('메뉴만 보여 주기') ? [] : w;
-  function instantStore(x) {
+  /* 셀프 가입 신청을 승인할 때 가입 때 받은 값(요금제, 카드, 서류)으로 매장을 만든다 */
+  App.signupStore = function instantStore(x, code) {
     const st = x.store;
     const ways = x.ways || [];
     const opForm = App.goalOpForm(ways);
     const plan = D.plans.find((p) => p.name === x.plan.name) || D.plans[0];
-    const code = App.nextStoreCode();
     const at = `${App.TODAY} ${x.time}`;
     const s = {
       code, name: st.storeName, signName: st.storeName, bizNo: st.bizNo, subBizNo: st.subNo || '', brandId: b0.id, groupIds: [], cls: '매장용', billingType: '구독형',
@@ -170,10 +171,11 @@
       /* 선불로 가입하며 올린 결제사 심사 서류. 사장님사이트 선불 결제 신청은 '서류 제출'로 시작한다 */
       signupPrepay: opForm !== '비주문형' && ['통장 사본', '대표자 신분증'].every((k) => (x.docs || []).includes(k)) ? { '통장 사본': (x.docFiles || {})['통장 사본'] || '통장 사본', '대표자 신분증': (x.docFiles || {})['대표자 신분증'] || '대표자 신분증' } : null,
     };
-    s.logs.unshift({ id: App.nextLogId(), kind: '상태 변경', at, text: `홈페이지에서 가입하고 ${plan.name} 구독을 시작했어요 (신청 번호 ${x.id})`, by: '사장님' });
-    D.stores.unshift(s);
-    App.saveSignupStore(x.id, s);
-  }
+    s.logs.unshift({ id: App.nextLogId(), kind: '신청', at, text: `홈페이지에서 가입하고 ${plan.name} 요금제 및 카드를 등록했어요 (신청 번호 ${x.id})`, by: '사장님' });
+    return s;
+  };
+  /* 승인 전인 셀프 가입 아이디: 사장님사이트 로그인에서 확인 중이라고 알린다 */
+  App.pendingSignupLogin = (loginId) => readLS(App.SIGNUP_KEY).some((x) => x.instant && x.account && x.account.loginId === String(loginId).trim() && !readLS(App.SIGNUP_STORE_KEY).some((y) => y.appId === x.id));
   /* 새로 들어온 신청 수를 돌려준다. 가입 화면에서 지운 신청은 목록에서도 뺀다 */
   App.loadSignups = () => {
     const list = readLS(App.SIGNUP_KEY);
@@ -183,8 +185,6 @@
     let added = 0;
     list.forEach((x) => {
       if (done.has(x.id) || D.applications.some((a) => a.id === x.id)) return;
-      /* 후불만 쓰는 매장은 사장님이 요금제 및 카드 등록까지 마치면 심사 없이 바로 매장이 된다 (2026-12-08) */
-      if (x.instant) { instantStore(x); added++; return; }
       D.applications.unshift(fromSignup(x));
       added++;
     });

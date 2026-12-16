@@ -242,7 +242,7 @@
     /* 여기서 정한 아이디와 비밀번호가 앞으로 사장님사이트 로그인 계정이 된다 (2026-12-08 결정 45) */
     account: () => ({
       title: '로그인할 아이디 및 비밀번호를 정해 주세요',
-      lead: '가입을 마치면 이 아이디로 사장님사이트에 들어가요',
+      lead: '가입이 승인되면 이 아이디로 사장님사이트에 로그인할 수 있어요',
       body: field('account', 'loginId', '아이디', { max: 20, ac: 'username', hint: '영문 소문자와 숫자로 4~20자' }) + field('account', 'pw', '비밀번호', { type: 'password', max: 20, ac: 'new-password', hint: '영문과 숫자를 섞어 8~20자' }) + field('account', 'pw2', '비밀번호 확인', { type: 'password', max: 20, ac: 'new-password' }),
       ok: true,
     }),
@@ -318,7 +318,7 @@
         title: '서류를 올려 주세요',
         lead: '지금 올리지 않아도 가입할 수 있고, 가입한 뒤 사장님사이트에서 올릴 수 있어요',
         body: `<div class="docs">${docList().map(row).join('')}</div>`,
-        ok: true, nextLabel: all ? '가입하기' : '다음에 첨부하고 가입하기',
+        ok: true, nextLabel: all ? '가입 신청하기' : '다음에 첨부하고 신청하기',
       };
     },
     pay: () => {
@@ -329,7 +329,7 @@
       return {
         title: '이용료를 낼 카드를 등록해 주세요',
         /* 받는 것(QR카드)을 먼저, 결제 시점을 다음, 요금제를 마지막에 보여 준다 (2026-12-10) */
-        body: `<div class="gift">${GIFT}<div><b>카드를 등록하면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
+        body: `<div class="gift">${GIFT}<div><b>가입이 승인되면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
           <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">
           <div class="pay-notes">${checks(dupBiz() ? ['같은 사업자로 먼저 연 매장이 있어 무료 기간이 없어요', '첫 이용료는 설치한 날 결제돼요', '그 뒤로 매달 같은 날짜에 결제돼요'] : ['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
           <div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
@@ -350,7 +350,7 @@
     const i = f.indexOf(S.step);
     const v = VIEWS[S.step]();
     const last = i === f.length - 1;
-    const nextLabel = v.nextLabel || (last ? (isConsult() ? '상담 신청하기' : '가입하기') : '다음');
+    const nextLabel = v.nextLabel || (last ? (isConsult() ? '상담 신청하기' : '가입 신청하기') : '다음');
     const btn = (b, cls) => (b.forFile ? `<label class="btn ${cls}" for="${b.forFile}">${b.label}</label>` : `<button type="button" class="btn ${cls}" data-a="${b.action}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`);
     const primary = v.primary ? btn(v.primary, 'btn-p') : `<button type="button" class="btn btn-p" data-a="next" ${v.ok ? '' : 'disabled'}>${nextLabel}</button>`;
     card.innerHTML = `<div class="head">${i > 0 ? `<button type="button" class="back" data-a="prev" aria-label="이전 단계">${BACK}</button>` : '<img src="assets/qrorder_logo.png" alt="QR오더">'}<span class="count">${i + 1} / ${f.length}</span></div>
@@ -387,14 +387,14 @@
       : a.instant
         ? [['아이디', a.account.loginId], ['매장명', a.store.storeName], ...(a.store.subNo ? [['종사업장번호', a.store.subNo]] : []), ['요금제', `${a.plan.label} (VAT 별도)`], ['결제 카드', `****${a.card}`]]
         : [['아이디', a.account.loginId], ['매장명', a.store.storeName], ['사업자등록번호', a.store.bizNo]];
-    /* 가입을 마치면 3초 뒤 가입한 아이디로 사장님사이트에 들어간다(기준서 가입 흐름 1번). 상담 신청은 계정이 없어 관리자사이트의 이 신청으로 넘긴다 */
-    const toOwner = a.kind !== 'consult';
+    /* 셀프 가입도 운영팀이 사장님과 소통한 뒤 승인해야 매장이 된다 (2026-12-16 결정). 프로토타입은 3초 뒤 관리자사이트의 이 신청으로 넘긴다 */
+    const toOwner = false;
     const go = toOwner ? `owner.html?id=${encodeURIComponent(a.id)}` : `index.html#/applications/${a.id}`;
     let left = 3;
     card.innerHTML = `<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>
       <div class="body"><div class="done-mark">${CHECK}</div>
-      <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입을 마쳤어요'}</h1>
-      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : 'QR카드를 만들어 보내 드려요' + (prepaid() ? '<br>사장님사이트에서 사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 시작해요' : '') + '<br>사장님사이트에서 매장을 관리할 수 있어요'}</p>
+      <h1>${a.kind === 'consult' ? '상담 신청을 보냈어요' : '가입 신청을 마쳤어요'}</h1>
+      <p class="lead">${a.kind === 'consult' ? '남겨 주신 연락처로 담당자가 연락드릴게요' : '담당자가 확인하고 연락드릴게요<br>승인되면 가입하신 아이디로 사장님사이트에 로그인할 수 있어요'}</p>
       <dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       <p class="move"><b id="left">${left}</b>초 뒤 ${ro(toOwner ? '사장님사이트' : '관리자사이트')} 이동해요</p>
       <div class="move-bar"><i></i></div></div>
