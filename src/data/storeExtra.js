@@ -210,6 +210,8 @@
   /* 결제 안내 경로: B2C 알림톡, B2B 이메일 */
   App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : '이메일');
   /* 예시 데이터: B2B 매장의 세금계산서 이메일. 이용료 이메일 안내 및 링크의 기본 주소로 쓴다 (2026-12-16 A7) */
+  /* 매장 전화는 매장 값 하나(tel)다. 사장님사이트 매장 정보에서 고치고 관리자사이트는 보기만 한다 (2026-12-16 A24) */
+  D.stores.forEach((s) => { if (s.tel === undefined && !s.fromSignup) s.tel = '02-336-' + s.code.slice(-4); });
   D.stores.forEach((s) => { if (!s.taxEmail && !App.isB2C(s)) s.taxEmail = `tax${s.code.slice(2)}@${(App.brand(s.brandId) || {}).id || 'store'}.co.kr`; });
   /* 결제 링크는 결제 실패 즉시 자동으로 한 번 보낸다. 운영팀은 다시 보내기만 한다 */
   /* 대시보드 결제 할 일 (2026-12-14 결정). 칩 이름에 일수를 넣지 않고 상태로 묶는다. 며칠 지났는지는 목록 열로 본다 (2026-12-14) */

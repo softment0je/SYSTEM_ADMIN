@@ -33,13 +33,13 @@
       const basic = e
         ? html`<div class="form-grid">
             ${ui.formRow({ label: '손님이 보는 매장 이름', forId: 'pf-name', control: ui.input({ id: 'pf-name', value: e.displayName, w: 'l', max: 30, on: 'pf.f' }), error: S.err.displayName })}
-            ${ui.formRow({ label: '매장 전화', forId: 'pf-tel', control: ui.input({ id: 'pf-tel', value: e.storePhone, w: 'm', max: 13, on: 'pf.f', num: true }) })}
+            ${ui.formRow({ label: '매장 전화', forId: 'pf-tel', control: ui.input({ id: 'pf-tel', value: e.storePhone, w: 'm', max: 13, on: 'pf.f', num: true, bad: !!S.err.storePhone }), error: S.err.storePhone })}
             ${ui.formRow({ label: '주소', forId: 'pf-addr', control: ui.input({ id: 'pf-addr', value: e.address, w: 'xl', max: 60, on: 'pf.f' }), error: S.err.address })}
             ${ui.formRow({ label: '매장 소개 링크', forId: 'pf-link', control: ui.input({ id: 'pf-link', value: e.link, w: 'xl', max: 120, on: 'pf.f' }), error: S.err.link })}
           </div>${ui.formRow({ label: '매장 소개', forId: 'pf-intro', control: ui.textarea({ id: 'pf-intro', value: e.intro, rows: 3, w: 'xl', max: 200, on: 'pf.f' }) })}`
         : ui.kv([
           { label: '손님이 보는 매장 이름', value: p.displayName },
-          { label: '매장 전화', value: p.storePhone, num: true },
+          { label: '매장 전화', value: O.store().tel || '-', num: true },
           { label: '주소', value: p.address },
           { label: '매장 소개 링크', value: p.link ? html`<a href="${p.link}" target="_blank" rel="noopener">${p.link}</a>` : '' },
           { label: '매장 소개', value: p.intro, span: 2 },
@@ -104,7 +104,7 @@
         O.log('상태 변경', `사장님이 ${v.brandName} 브랜드 소속에 동의하지 않았어요`);
         App.toast('지금 소속 그대로 써요'); App.render();
       },
-      'pf.edit': () => { const p = O.st.profile; S.edit = { displayName: p.displayName, storePhone: p.storePhone, address: p.address, link: p.link, intro: p.intro }; S.err = {}; App.render(); },
+      'pf.edit': () => { const p = O.st.profile; S.edit = { displayName: p.displayName, storePhone: O.store().tel || '', address: p.address, link: p.link, intro: p.intro }; S.err = {}; App.render(); },
       'pf.cancel': () => { S.edit = null; S.err = {}; App.dirty = false; App.render(); },
       'pf.f': (el, v) => { const k = { 'pf-name': 'displayName', 'pf-tel': 'storePhone', 'pf-addr': 'address', 'pf-link': 'link', 'pf-intro': 'intro' }[el.id]; S.edit[k] = v; delete S.err[k]; dirty(); },
       'pf.save': () => {
@@ -112,10 +112,15 @@
         S.err = {};
         if (!e.displayName.trim()) S.err.displayName = '손님이 보는 매장 이름을 넣어 주세요';
         if (!e.address.trim()) S.err.address = '주소를 넣어 주세요';
+        if (e.storePhone.trim() && !/^0\d{1,2}-\d{3,4}-\d{4}$/.test(e.storePhone.trim())) S.err.storePhone = '02-000-0000 형식으로 넣어 주세요';
         if (e.link && !/^https?:\/\//.test(e.link)) S.err.link = 'http:// 또는 https:// 로 시작하는 주소를 넣어 주세요';
         if (Object.keys(S.err).length) return App.render();
         const before = { ...O.st.profile };
-        Object.assign(O.st.profile, e); O.save();
+        const tel = e.storePhone.trim();
+        const { storePhone, ...prof } = e;
+        Object.assign(O.st.profile, prof); O.save();
+        /* 매장 전화는 관리자사이트 매장 상세의 일반전화와 같은 값이다 (2026-12-16 A24) */
+        if ((O.store().tel || '') !== tel) O.set({ tel });
         /* 손님이 보는 매장 이름과 주소는 관리자사이트 매장 상세의 간판명, 주소와 같은 값이다 */
         if (before.address !== e.address || before.displayName !== e.displayName) O.set({ address: e.address, signName: e.displayName });
         O.log('수정', '사장님이 매장 기본 정보를 고쳤어요');

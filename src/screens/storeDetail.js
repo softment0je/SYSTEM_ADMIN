@@ -142,7 +142,7 @@
         ${ui.formRow({ label: '상호명', tip: ['사업자등록증에 적힌 상호예요'], forId: 'sd-tradeName', control: ui.input({ id: 'sd-tradeName', value: d.tradeName, w: 'l', max: 30, on: 'draft' }) })}
         ${ui.formRow({ label: '대표자', forId: 'sd-owner', control: ui.input({ id: 'sd-owner', value: d.owner, w: 's', max: 20, on: 'draft', bad: !!e.owner }), error: e.owner })}
         ${ui.formRow({ label: '휴대폰', forId: 'sd-phone', control: ui.input({ id: 'sd-phone', value: d.phone, w: 's', max: 13, on: 'draft', bad: !!e.phone }), error: e.phone })}
-        ${ui.formRow({ label: '일반전화', forId: 'sd-tel', control: ui.input({ id: 'sd-tel', value: d.tel, w: 's', max: 13, on: 'draft', bad: !!e.tel }), error: e.tel })}
+        ${ui.formRow({ label: '일반전화', tip: ['사장님사이트 매장 정보에서 고칠 수 있어요'], control: html`<span class="tnum">${s.tel || '-'}</span>` })}
         ${ui.formRow({ label: '실운영자', tip: ['대표자와 실제로 매장을 운영하는 분이 다를 때 넣어요'], forId: 'sd-operator', control: ui.input({ id: 'sd-operator', value: d.operator, w: 's', max: 20, on: 'draft' }) })}
         ${ui.formRow({ label: '실운영자 휴대폰', forId: 'sd-opPhone', control: ui.input({ id: 'sd-opPhone', value: d.opPhone, w: 's', max: 13, on: 'draft', bad: !!e.opPhone }), error: e.opPhone })}
         ${ui.formRow({ label: '세금계산서 이메일', forId: 'sd-taxEmail', control: ui.input({ id: 'sd-taxEmail', value: d.taxEmail || '', w: 'l', max: 60, on: 'draft' }) })}
@@ -152,7 +152,7 @@
     } else {
       basic = ui.kv([
         { label: '매장명', value: s.name }, { label: '상호명', value: s.tradeName || s.name }, { label: '간판명', value: s.signName }, { label: '사업자등록번호', value: s.bizNo, num: true }, { label: '종사업장번호', value: s.subBizNo || '없음', num: true }, { label: '대표자', value: s.owner },
-        { label: '휴대폰', value: s.phone, num: true }, { label: '일반전화', value: s.tel || '-', num: true }, { label: '실운영자', value: s.operator ? `${s.operator}${s.opPhone ? ` ${s.opPhone}` : ''}` : '대표자와 같음' }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결하셔야 해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
+        { label: '휴대폰', value: s.phone, num: true }, { label: '일반전화', value: s.tel || '-', num: true, tip: ['사장님사이트 매장 정보에서 고칠 수 있어요'] }, { label: '실운영자', value: s.operator ? `${s.operator}${s.opPhone ? ` ${s.opPhone}` : ''}` : '대표자와 같음' }, { label: '연락 가능 시간', value: s.contactHours, num: true }, { label: 'POS 연동', value: s.pos }, { label: '네이버 플레이스', value: s.naver ? `${s.naver.status}, ${s.naver.placeName}${s.naver.show === false ? ', 리뷰 버튼 숨김' : ''}` : '연결 전', tip: ['사장님이 사장님사이트에서 연결하셔야 해요', '연결하면 손님이 주문 뒤 영수증 없이 네이버 리뷰를 쓸 수 있어요'] }, { label: '매장 생성일', value: fmt.date(s.createdAt), num: true },
         { label: '사장님 아이디', value: s.loginId || '-', tip: ['사장님이 가입하실 때 정하신 사장님사이트 로그인 아이디예요', '비밀번호는 운영팀도 볼 수 없어요'] }, { label: '세금계산서 이메일', value: s.taxEmail || '-' }, { label: '주소', value: s.address, span: 2 },
       ], 4);
     }
@@ -778,7 +778,7 @@
           const orig = { brandId: s.brandId, billingType: s.billingType, cls: s.cls, payTiming: s.payTiming || '', attr: attrKey(s), manageOrg: s.manageOrg };
           startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, talkSet: App.talkSetOf(s).id, talkReason: '', from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
         }
-        if (key === 'basic') startEdit('basic', { tradeName: s.tradeName || s.name, tel: s.tel || '', operator: s.operator || '', opPhone: s.opPhone || '', bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
+        if (key === 'basic') startEdit('basic', { tradeName: s.tradeName || s.name, operator: s.operator || '', opPhone: s.opPhone || '', bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
@@ -918,10 +918,9 @@
           if (bizChanged && !/^\d{3}-\d{2}-\d{5}$/.test(d.bizNo)) S.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
           if (bizChanged && !d.bizReason.trim()) S.errors.bizReason = '고치는 사유를 넣어 주세요';
           if (d.subBizNo && !/^\d{4}$/.test(d.subBizNo)) S.errors.subBizNo = '4자리 숫자로 넣어 주세요';
-          if (d.tel && !/^0\d{1,2}-\d{3,4}-\d{4}$/.test(d.tel)) S.errors.tel = '02-000-0000 형식으로 넣어 주세요';
           if (d.opPhone && !/^01\d-\d{3,4}-\d{4}$/.test(d.opPhone)) S.errors.opPhone = '010-0000-0000 형식으로 넣어 주세요';
           if (Object.keys(S.errors).length) return App.render();
-          const LABEL = { name: '매장명', tradeName: '상호명', subBizNo: '종사업장번호', owner: '대표자', phone: '휴대폰', tel: '일반전화', operator: '실운영자', opPhone: '실운영자 휴대폰', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
+          const LABEL = { name: '매장명', tradeName: '상호명', subBizNo: '종사업장번호', owner: '대표자', phone: '휴대폰', operator: '실운영자', opPhone: '실운영자 휴대폰', contactHours: '연락 가능 시간', pos: 'POS 연동', taxEmail: '세금계산서 이메일' };
           const changed = Object.keys(LABEL).filter((k) => d[k] !== (k === 'tradeName' ? (s.tradeName || s.name) : (s[k] ?? '')));
           changed.forEach((k) => { s[k] = d[k]; });
           if (changed.length) App.addLog(s, '수정', josa(changed.map((k) => LABEL[k]).join(', '), '을', '를') + ' 고쳤어요');
