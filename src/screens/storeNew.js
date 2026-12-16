@@ -159,7 +159,7 @@
       S.d = blank(); S.errors = {}; S.from = null; S.mode = 'one'; S.m = blankMany();
       /* 매장 사장님 상담에서 넘어오면 상담에서 받은 값을 채워 둔다. 등록을 마쳐야 상담 건이 목록에서 빠진다 (2026-12-15 결정) */
       const p = App.storePrefill;
-      if (p) { Object.assign(S.d, { name: p.name, owner: p.owner, phone: p.phone }); S.from = p.from; App.storePrefill = null; }
+      if (p) { Object.assign(S.d, { name: p.name, owner: p.owner, phone: p.phone }, p.billingType ? { billingType: p.billingType } : {}); S.from = p.from; App.storePrefill = null; }
     },
     render() {
       if (!S.d) S.d = blank();

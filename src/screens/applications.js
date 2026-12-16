@@ -274,13 +274,15 @@
 
   /* 상담 신청 승인: 운영팀이 승인하면서 브랜드를 만든다. 매장은 그 브랜드 아래로 따로 들어온다 (2026-12-08 결정)
      브랜드가 먼저이고 기업은 고르지 않아도 된다. 기업을 정하지 않으면 브랜드명과 같은 이름으로 기업을 함께 만든다 (2026-12-15) */
+  /* 이동형(옮겨 다니는 매장) 상담: 수수료형으로 받는다 (2026-12-16 결정) */
+  App.isMobileConsult = (a) => /옮겨 다/.test(a.answer || '');
   function consultApprove(a) {
     /* 매장 사장님 상담(옮겨 다니는 매장)은 브랜드를 만들지 않고 매장 등록 화면으로 넘긴다 (2026-12-15 결정) */
     if (/^매장 사장님/.test(a.answer || '')) {
       return ui.panel({
         title: '매장 등록',
         actions: html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject })}${ui.button({ label: '매장 등록으로 넘기기', variant: 'primary', action: 'consultToStore' })}`,
-        body: html`<p class="up-what">상담을 마치면 매장명, 사장님 이름, 연락처가 채워진 매장 등록 화면으로 넘겨 매장을 바로 등록해요</p>${rejectBox()}`,
+        body: html`<p class="up-what">${App.isMobileConsult(a) ? '이동형 매장은 수수료형으로 받고, 넘기면 매장명, 사장님 이름, 연락처, 과금 유형이 채워져 있어요' : '상담을 마치면 매장명, 사장님 이름, 연락처가 채워진 매장 등록 화면으로 넘겨 매장을 바로 등록해요'}</p>${rejectBox()}`,
       });
     }
     const b = S.cb;
@@ -360,7 +362,7 @@
           : ui.empty({ text: `신청 번호 ${App.josa(ctx.params.id, '은', '는')} 가입 신청 목록에 없고 지웠거나 다른 브라우저에서 보낸 신청일 수 있어요`, action: ui.button({ label: '가입 신청 목록 보기', href: '#/applications' }) });
         return html`<div class="page">${ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: '가입 신청 상세' })}<div class="panel state-panel">${body}</div></div>`;
       }
-      const head = ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: a.storeName, badges: html`${ui.badge(a.status)}${a.hidden ? ui.badge('숨김') : ''}` });
+      const head = ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: a.storeName, badges: html`${ui.badge(a.status)}${App.isMobileConsult(a) ? ui.badge('이동형', 'brand') : ''}${a.hidden ? ui.badge('숨김') : ''}` });
       const summary = html`<div class="summary" style="--cols:${a.loginId ? 7 : 6}">${[
         ['신청 번호', a.id], ['경로', a.route], ['신청일', fmt.date(a.appliedAt)], ['대표자', a.owner], ['연락처', a.phone], ['사업자등록번호', a.bizNo], ...(a.subBizNo ? [['종사업장번호', a.subBizNo]] : []),
         ...(a.loginId ? [['사장님 아이디', a.loginId]] : []),
@@ -408,7 +410,7 @@
       cbMode: (el, v) => { S.cb.mode = v; S.errors = {}; App.render(); },
       consultToStore: () => {
         const a = app();
-        App.storePrefill = { from: a.id, name: a.consult.org || a.name || '', owner: a.owner || '', phone: a.consult.contact || '' };
+        App.storePrefill = { from: a.id, name: a.consult.org || a.name || '', owner: a.owner || '', phone: a.consult.contact || '', billingType: App.isMobileConsult(a) ? '수수료형' : null };
         App.dirty = false;
         location.hash = '#/stores/new';
       },
@@ -531,7 +533,15 @@
         /* 먹고가기 매장이 선불을 원해도 후불로 시작한다. 포장하기 및 픽업은 선불만 되므로 선불 결제 신청 단계를 대기로 둔다 (2026-12-15 결정 75) */
         /* 후불 결제 흐름 개발 전에는 새 매장에 후불을 열지 않는다. 선불을 원한 신청은 선불로 승인하고 선불 결제 신청 단계를 대기로 둔다 (2026-12-16 결정) */
         const preLater = false;
-        const s = {
+        /* 셀프 가입은 가입 때 받은 요금제, 카드, 서류로 매장을 만들고 운영팀이 정한 소속 및 과금만 덮는다 (2026-12-16 결정) */
+        const self = a.signup && a.signup.instant ? App.signupStore(a.signup, code) : null;
+        const s = self ? Object.assign(self, {
+          brandId: d.brandId, cls: d.cls, tier: d.tier, manageOrg: d.manageOrg, billingType: d.billingType,
+          salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId },
+          plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? self.payMethod : null,
+          stages: self.stages.map((x, i) => (i === 4 && d.billingType !== '구독형' ? 'na' : x)),
+          contract: d.billingType !== '구독형' ? { start: d.start, end: d.end, reason: d.reason.trim(), approver: App.me().name, prepaid: d.billingType === '단기 계약' ? App.prepaidVal(d.prepaid) : null } : undefined,
+        }) : {
           code, name: a.storeName, signName: a.storeName, bizNo: a.bizNo, subBizNo: a.subBizNo || '', brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
           opForm: a.opForm, payTiming: preLater ? '나중에 결제' : a.payTiming, stages: a.stages.map((x, i) => (i === 4 ? (d.billingType !== '구독형' ? 'na' : 'wait') : i === 5 ? (preLater || a.payTiming !== '주문할 때 결제' ? 'na' : 'wait') : x)),
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? '결제수단 등록 전' : null,
@@ -543,6 +553,7 @@
         };
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
+        if (self) App.addLog(s, '보낸 메시지', '가입 승인 알림톡을 보냈고 사장님이 가입 때 정한 아이디로 사장님사이트에 로그인할 수 있어요');
         if (preLater) App.addLog(s, '상태 변경', '선불을 원한 매장이라 후불로 먼저 승인했고 선불은 사장님사이트에서 선불 결제 신청을 받아 진행해요');
         /* 대리점 신청과 브랜드 요청은 승인할 때 사장님 계정을 만든다. 직접 등록과 같은 규칙 (2026-12-14 결정) */
         if (s.pwTemp) App.addLog(s, '보낸 메시지', `사장님 계정 ${App.josa(s.loginId, "을", "를")} 만들고 접속 안내 알림톡을 보냈어요`);

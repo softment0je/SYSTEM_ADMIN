@@ -721,11 +721,15 @@
       { key: 'talk', label: '알림톡 세트', width: 176, render: (b) => (b.talkSetId ? App.talkSetById(b.talkSetId).name : html`<span class="muted">매장 분류 기본</span>`) },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
       payeeCol('brand'),
+      { key: 'acct', label: '브랜드 계정', width: 144, tip: ['비즈사이트에 로그인하는 계정이에요', '브랜드마다 계정 1개예요'], render: (b) => (b.account ? html`<span class="tnum">${b.account.loginId}</span>` : html`<span class="muted">없음</span>`) },
       { key: 'stopped', label: '사용 상태', width: 112, render: (b) => (b.stopped ? ui.badge('사용 중지') : ui.badge('사용')) },
     ],
     /* 행마다 같은 버튼을 달지 않고, 행을 고른 뒤 표 위 버튼으로 바꾼다 (2026-12-14) */
     rowActions: () => [
       payAction('brand'),
+      /* 브랜드 계정: 관리자사이트에서 만들고 처음 비밀번호를 준다. 로그인해서 쓰는 화면은 비즈사이트(4차) (2026-12-16 결정) */
+      { label: '브랜드 계정 만들기', action: 'brAcct', disabled: (b) => !App.canEdit('brands') || !!b.account || b.id === 'b0', why: (b) => (!App.canEdit('brands') ? '보기만 할 수 있어요' : b.id === 'b0' ? 'QR오더 브랜드는 계정을 만들지 않아요' : b.account ? '이미 계정이 있어요' : null) },
+      { label: '브랜드 계정 비밀번호 초기화', action: 'brAcctReset', disabled: (b) => !App.canEdit('brands') || !b.account, why: (b) => (!App.canEdit('brands') ? '보기만 할 수 있어요' : !b.account ? '계정이 없는 브랜드예요' : null) },
       { label: '결제 PG사 바꾸기', action: 'bpgOpen', disabled: () => !App.canPgAdmin() || !!BPG.id, why: () => (App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요') },
       { label: '기본 설정 보기', action: 'bsOpen', disabled: () => !!BS.id || !!BFD.id },
       /* 비즈사이트를 열기 전에는 운영팀이 관리자사이트에서 기준 매장 설정 복사를 대신 실행한다 (2026-12-16 결정) */
@@ -740,6 +744,25 @@
     ],
     actions: {
       cpGo: (el, id) => { location.hash = `#/brands/${id}/copy`; },
+      brAcct: async (el, id) => {
+        const b = App.brand(id);
+        const loginId = App.orgCode('brand', b).toLowerCase();
+        const pw = 'qr' + Math.random().toString(36).slice(2, 8);
+        const ok = await App.modal({ title: `${b.name} 브랜드 계정을 만들까요?`, body: `아이디 ${loginId}, 처음 비밀번호 ${pw}로 만들고 첫 로그인 때 비밀번호를 바꾸게 해요`, ok: '계정 만들기', cancel: '닫기' });
+        if (!ok) return;
+        b.account = { loginId, at: App.TODAY, mustPw: true };
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), account: { ...b.account } }; });
+        App.toast(`${b.name} 브랜드 계정을 만들었어요`); App.render();
+      },
+      brAcctReset: async (el, id) => {
+        const b = App.brand(id);
+        const pw = 'qr' + Math.random().toString(36).slice(2, 8);
+        const ok = await App.modal({ title: `${b.name} 브랜드 계정 비밀번호를 초기화할까요?`, body: `처음 비밀번호 ${pw}로 바꾸고 다음 로그인 때 새 비밀번호를 정하게 해요`, ok: '초기화', cancel: '닫기' });
+        if (!ok) return;
+        b.account = { ...b.account, mustPw: true, resetAt: App.TODAY };
+        App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), account: { ...b.account } }; });
+        App.toast('비밀번호를 초기화했어요'); App.render();
+      },
       brStop: async (el, id) => {
         const b = App.brand(id);
         const list = storesOfBrand(id).filter((s) => s.serviceStatus !== '해지');
