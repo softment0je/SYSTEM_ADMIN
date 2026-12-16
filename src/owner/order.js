@@ -262,9 +262,10 @@
   };
 
   /* ---------- 매장 설정: 레거시 매장 설정 항목을 사장님사이트 한 곳에 모은다.
+     수락 방식은 주문 처리 단계, 호출번호는 주문 설정 한 곳에서만 정한다 (2026-12-16 A23)
      운영팀은 관리자사이트 '사장님사이트 보기'로 같은 화면을 열어 대신 고친다. 값은 하나라 양쪽이 같은 값을 본다 ---------- */
-  const SET_DEF = { autoAccept: false, autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, callNo: '주문번호', distance: '제한 없음', locCheck: false, guest: false, enSms: false, talkType: '일반', fReq: true, fCoupon: true, fVisit: false, fPhone: false };
-  const SET_LABEL = { autoAccept: '자동 수락', autoDone: '자동 준비 완료', autoDoneMin: '준비 완료까지 걸리는 시간', sound: '주문 알림음', soundRepeat: '알림음 반복', autoPrint: '주문서 출력', receipt: '영수증 출력', copies: '주문서 출력 매수', multiLang: '외국어 메뉴판', review: '리뷰 받기', webPush: '웹 알림', callNo: '손님을 부를 때 쓰는 번호', distance: '주문 받는 거리', locCheck: '손님 위치 확인', guest: '회원 가입 없이 주문하기', enSms: '영문 문자', talkType: '알림톡 유형', fReq: '요청사항 칸', fCoupon: '쿠폰 쓰기', fVisit: '방문 인원 칸', fPhone: '휴대폰 번호 칸' };
+  const SET_DEF = { autoDone: false, autoDoneMin: '20', sound: '기본', soundRepeat: true, autoPrint: true, receipt: false, copies: '1', multiLang: true, review: true, webPush: false, distance: '제한 없음', locCheck: false, guest: false, enSms: false, talkType: '일반', fReq: true, fCoupon: true, fVisit: false, fPhone: false };
+  const SET_LABEL = { autoDone: '자동 준비 완료', autoDoneMin: '준비 완료까지 걸리는 시간', sound: '주문 알림음', soundRepeat: '알림음 반복', autoPrint: '주문서 출력', receipt: '영수증 출력', copies: '주문서 출력 매수', multiLang: '외국어 메뉴판', review: '리뷰 받기', webPush: '웹 알림', distance: '주문 받는 거리', locCheck: '손님 위치 확인', guest: '회원 가입 없이 주문하기', enSms: '영문 문자', talkType: '알림톡 유형', fReq: '요청사항 칸', fCoupon: '쿠폰 쓰기', fVisit: '방문 인원 칸', fPhone: '휴대폰 번호 칸' };
   App.SET_DEF = SET_DEF; App.SET_LABEL = SET_LABEL;
   const setOf = () => { const b = App.brand(O.store().brandId); return { ...SET_DEF, ...((b && b.settings) || {}), ...(O.st.settings || {}) }; };
   const show = (v) => (v === true ? '켬' : v === false ? '끔' : v);
@@ -311,10 +312,10 @@
         title: '매장 설정',
         tip: '바꾼 값은 주문접수앱 및 손님 주문 화면에 바로 적용해요',
         body: html`${lockLine}<div class="two-col o-even"><div class="stack">
-          ${ui.panel({ title: '주문 접수', body: html`${tg('autoAccept', '들어온 주문 자동으로 수락하기')}${tg('autoDone', '수락 후 정한 시간이 지나면 준비 완료로 바꾸기')}${sl('autoDoneMin', '준비 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
+          ${ui.panel({ title: '주문 접수', body: html`${tg('autoDone', '수락 후 정한 시간이 지나면 준비 완료로 바꾸기')}${sl('autoDoneMin', '준비 완료까지 걸리는 시간', ['10', '15', '20', '30', '40'].map((v) => ({ value: v, label: v + '분' })), { dis: !c.autoDone })}${sl('sound', '주문 알림음', ['기본', '짧게', '길게', '끄기'])}${tg('soundRepeat', '수락할 때까지 알림음 반복하기', { dis: c.sound === '끄기' })}` })}
           ${ui.panel({ title: '출력', body: html`${tg('autoPrint', '주문이 들어오면 주문서 출력하기')}${tg('receipt', '결제하면 영수증 출력하기')}${sl('copies', '주문서 출력 매수', ['1', '2', '3'].map((v) => ({ value: v, label: v + '장' })))}` })}
         </div><div class="stack">
-          ${ui.panel({ title: '손님 주문 화면', body: html`${tg('multiLang', '외국어 메뉴판 보여 주기')}${tg('review', '주문 후 리뷰 받기')}${tg('webPush', '주문 상태를 웹 알림으로 보내기')}${sl('callNo', '손님을 부를 때 쓰는 번호', ['주문번호', '진동벨 번호'])}` })}
+          ${ui.panel({ title: '손님 주문 화면', body: html`${tg('multiLang', '외국어 메뉴판 보여 주기')}${tg('review', '주문 후 리뷰 받기')}${tg('webPush', '주문 상태를 웹 알림으로 보내기')}` })}
           ${fixedPanel}
         </div></div>`,
       });

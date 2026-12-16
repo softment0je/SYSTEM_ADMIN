@@ -167,7 +167,7 @@
     const s = O.store();
     const by = (App.brand(s.brandId) || {}).name || '브랜드';
     const l = { by, at: App.TODAY };
-    O.set({ locks: { autoAccept: l, receipt: l, multiLang: l } });
+    O.set({ locks: { autoDone: l, receipt: l, multiLang: l } });
     O.log('상태 변경', `${by}에서 매장 설정 3개를 바꿀 수 없게 정했어요`);
     App.state.popover = null; App.toast('브랜드 설정 제한을 걸었어요'); App.render();
   };
