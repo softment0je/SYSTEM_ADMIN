@@ -499,19 +499,22 @@
       const why = m.soon ? '준비 중' : !pgOk ? '받는 PG사 없음' : m.key === 'cardnum' && !keyinOk ? '수기결제 Key 없음' : '';
       return { why, on: !why && !tOff[m.key] && m.fee.some((k) => hasPg(k) && !off[k]) };
     };
+    /* 스위치를 이름 바로 왼쪽에 두고 칸을 좁게 묶어 고르는 거리를 줄인다 (2026-12-16) */
     const tile = (m) => {
       const { why, on } = state(m);
-      return html`<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--sp-8);padding:var(--sp-12) var(--sp-16);border-radius:var(--r-card);background:${on ? 'var(--brand-050)' : 'var(--canvas)'}">
-        <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="white-space:nowrap;color:${why ? 'var(--text-500)' : 'var(--text-900)'}">${m.name}</b><span class="sub">${why || m.group}</span></div>
+      return html`<label class="cm-item${why ? ' is-off' : ''}">
         ${ui.toggle({ id: 'cm-' + m.key, checked: on, action: 'cmToggle', value: m.key, disabled: !can || !!why, label: `${m.name} 사용` })}
-      </div>`;
+        <span class="cm-text"><b>${m.name}</b><span class="sub">${why || m.group}</span></span>
+      </label>`;
     };
+    const avail = App.data.checkoutMethods.filter((m) => !state(m).why);
     const n = App.data.checkoutMethods.filter((m) => state(m).on).length;
+    const allOn = avail.length > 0 && avail.every((m) => state(m).on);
     return ui.panel({
       title: '손님 결제수단',
       tip: ['손님 결제 화면의 결제수단을 매장마다 켜고 꺼요', '받는 PG사가 없는 결제수단은 켤 수 없어요'],
-      actions: html`<span class="sub">${n}개 사용 중</span>`,
-      body: html`<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--sp-8)">${App.data.checkoutMethods.map(tile)}</div>`,
+      actions: html`<span class="sub">${n}개 사용 중</span>${ui.button({ label: allOn ? '전체 끄기' : '전체 켜기', action: 'cmAll', value: allOn ? 'off' : 'on', size: 'sm', disabled: !can || !avail.length, why: !can ? '관리자 및 서비스운영 역할만 수정할 수 있어요' : !avail.length ? '켤 수 있는 결제수단이 없어요' : null })}`,
+      body: html`<div class="cm-grid">${App.data.checkoutMethods.map(tile)}</div>`,
     });
   }
 
@@ -827,6 +830,20 @@
         App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...off }; p.fields.checkoutOff = { ...tOff }; });
         App.addLog(s, '결제 설정', `손님 결제수단 ${App.josa(m.name, '을', '를')} ${turnOn ? '켰어요' : '껐어요'}`);
         App.toast(`${App.josa(m.name, '을', '를')} ${turnOn ? '켰어요' : '껐어요'}`); App.render();
+      },
+      /* 전체 켜기/끄기: 켤 수 있는 결제수단(준비 중, 받는 PG사 없음, 수기결제 Key 없음 제외)만 한 번에 바꾼다 */
+      cmAll: (el, v) => {
+        const s = App.storeBy(S.code);
+        const on = v === 'on';
+        const tOff = { ...(s.checkoutOff || {}) };
+        const off = { ...(s.methodOff || {}) };
+        const ids = [...document.querySelectorAll('[data-action="cmToggle"]:not([disabled])')].map((x) => x.dataset.value);
+        ids.forEach((key) => { const m = App.checkout(key); if (on) { delete tOff[key]; m.fee.forEach((k) => { delete off[k]; }); } else tOff[key] = true; });
+        App.data.checkoutMethods.forEach((m) => m.fee.forEach((k) => { if (App.data.checkoutMethods.filter((x) => x.fee.includes(k)).every((x) => tOff[x.key])) off[k] = true; }));
+        s.checkoutOff = tOff; s.methodOff = off;
+        App.syncPatch(s.code, (p) => { p.fields.methodOff = { ...off }; p.fields.checkoutOff = { ...tOff }; });
+        App.addLog(s, '결제 설정', `손님 결제수단 ${ids.length}개를 모두 ${on ? '켰어요' : '껐어요'}`);
+        App.toast(`결제수단 ${ids.length}개를 모두 ${on ? '켰어요' : '껐어요'}`); App.render();
       },
       methodUse: (el, v) => { const [m, st] = String(v).split(':'); S.feeDraft.off[m] = st === 'off'; App.dirty = true; App.render(); },
       feeRow: (el, v) => {

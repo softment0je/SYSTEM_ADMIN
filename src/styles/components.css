@@ -451,3 +451,10 @@ body.is-sorting, body.is-sorting * { cursor: grabbing !important; user-select: n
 .form-grid.is-single .form-row:last-child { border-bottom: 0; }
 input.input[type=number] { text-align: right; }
 .flow-lock { display: inline-flex; align-items: center; gap: var(--sp-4, 4px); }
+
+/* 손님 결제수단: 스위치와 이름을 붙이고 칸을 좁게 묶는다 */
+.cm-grid { display: grid; grid-template-columns: repeat(5, max-content); gap: var(--sp-12) var(--sp-32); }
+.cm-item { display: inline-flex; align-items: center; gap: var(--sp-8); min-width: 0; cursor: pointer; }
+.cm-item.is-off { cursor: default; }
+.cm-item.is-off b { color: var(--text-400); }
+.cm-text { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }
