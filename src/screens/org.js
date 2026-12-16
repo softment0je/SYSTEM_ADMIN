@@ -632,21 +632,6 @@
       </div>`,
     });
   }
-  function brandRateBox() {
-    const b = App.brand(BRT.id);
-    const d = BRT.d;
-    const e = BRT.errors;
-    return ui.panel({
-      title: `${b.name} 영업 지급 수수료율`,
-      actions: html`${ui.button({ label: '취소', action: 'brtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'brtSave' })}`,
-      body: html`<div class="inline-fields">
-        ${ui.field({ label: '지급률', tip: ['영업 귀속이 이 브랜드인 매장에서 이 브랜드에 지급해요', '총 수수료가 아니라 매장 수수료(1차 원가 + 소프트페이 매출)에 더해지는 비율이에요'], forId: 'bt-rate', control: ui.input({ id: 'bt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'brtF', bad: !!e.rate }), error: e.rate })}
-        ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'bt-from', control: ui.input({ id: 'bt-from', type: 'date', value: d.from, w: 's', on: 'brtF', bad: !!e.from }), error: e.from })}
-        ${ui.field({ label: '사유', forId: 'bt-reason', control: ui.input({ id: 'bt-reason', value: d.reason, w: 'l', max: 100, on: 'brtF', bad: !!e.reason }), error: e.reason })}
-      </div>`,
-    });
-  }
-
   /* 브랜드 결제 PG사 일괄 변경 (2026-12-10 결정): 바꿀 PG사 키가 있는 매장만 바꾸고, 없는 매장은 남은 목록으로 보여 준다. 매장마다 매장 이력에 남긴다 */
   const BPG = { id: null, to: 'KICC', reason: '', errors: {}, result: null };
   function brandPgPlan(id, to) {
@@ -699,7 +684,7 @@
     rows: () => D.brands,
     emptyText: '등록한 브랜드가 없어요',
     headActions: () => ui.button({ label: '브랜드 추가', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: NB.on }),
-    above: () => (BPG.id ? brandPgBox() : BS.id ? html`<div class="stack">${brandSetBox()}${b0Login()}${brandPayBox()}</div>` : BFD.id ? brandFreeBox() : BRT.id ? brandRateBox() : NB.on ? ui.panel({
+    above: () => (BPG.id ? brandPgBox() : BS.id ? html`<div class="stack">${brandSetBox()}${b0Login()}${brandPayBox()}</div>` : BFD.id ? brandFreeBox() : NB.on ? ui.panel({
       title: '브랜드 추가',
       actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'newSave' })}`,
       body: html`<div class="inline-fields">
@@ -738,9 +723,8 @@
       { label: '기본 설정 보기', action: 'bsOpen', disabled: () => !!BS.id || !!BFD.id },
       /* 비즈사이트를 열기 전에는 운영팀이 관리자사이트에서 기준 매장 설정 복사를 대신 실행한다 (2026-12-16 결정) */
       { label: '기준 매장 설정 복사', action: 'cpGo', disabled: (b) => b.id === 'b0', why: (b) => (b.id === 'b0' ? 'QR오더 브랜드 매장은 서로 다른 사장님 매장이라 복사하지 않아요' : null) },
-      { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || !!BRT.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
+      { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '알림톡 세트 지정', action: 'btalkOpen', disabled: () => !App.canEdit('brands'), why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
-      { label: '지급률 수정', action: 'brtOpen', disabled: () => !App.canFeeAdmin() || !!BRT.id || NB.on, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
       /* 관리자가 브랜드 소속 매장 전체를 사용 중지한다 (2026-12-15 결정 78) */
       { label: '소속 매장 전체 사용 중지', action: 'brStop', disabled: (b) => App.me().role !== 'admin' || !!b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : b.stopped ? '이미 사용 중지한 브랜드예요' : null) },
       /* 브랜드를 다른 기업 아래로 옮긴다. 조직은 바로 옮기고, 이용료 청구는 매장마다 다음 결제일부터 새 기업 기준으로 바꾼다 (2026-12-15 결정 87) */
@@ -880,29 +864,6 @@
         App.toast('무료 기간 일수를 바꿨어요');
         App.render();
       },
-      brtOpen: (el, id) => { const b = App.brand(id); BRT.id = id; BRT.d = { rate: String(b.salesRate || 0), from: App.TODAY, reason: '' }; BRT.errors = {}; App.render(); },
-      brtCancel: () => { BRT.id = null; BRT.errors = {}; App.dirty = false; App.render(); },
-      brtF: (el, v) => { const k = el.id.slice(3); BRT.d[k] = v; delete BRT.errors[k]; App.dirty = true; App.render(); },
-      brtSave: async () => {
-        const b = App.brand(BRT.id);
-        const d = BRT.d;
-        const e = {};
-        if (d.rate === '' || isNaN(Number(d.rate)) || Number(d.rate) < 0 || Number(d.rate) > 10) e.rate = '0에서 10 사이 숫자로 넣어 주세요';
-        if (!d.from || d.from < App.TODAY) e.from = '오늘 이후 날짜로 골라 주세요';
-        if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
-        BRT.errors = e;
-        if (Object.keys(e).length) return App.render();
-        const rate = Number(d.rate);
-        const n = D.stores.filter((s) => s.serviceStatus !== '해지' && s.salesAttr.type === 'brand' && s.salesAttr.id === b.id).length;
-        if (!(await App.confirmOverwrite(b.ratePending))) return;
-        const ok = await App.modal({ title: '지급률을 바꿀까요?', body: `${fmt.date(d.from)} 결제분부터 영업 귀속이 ${b.name}인 매장 ${n}곳의 영업 지급 수수료가 바뀌어요`, ok: '저장' });
-        if (!ok) return;
-        (b.rateLog = b.rateLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text: `지급률 ${fmt.pct(b.salesRate || 0)}에서 ${fmt.pct(rate)}`, from: d.from, reason: d.reason.trim() });
-        if (d.from === App.TODAY) { b.salesRate = rate; b.ratePending = null; } else b.ratePending = { rate, from: d.from, reason: d.reason.trim() };
-        BRT.id = null; App.dirty = false;
-        App.toast(d.from === App.TODAY ? '지급률을 바꿨어요' : '지급률 변경을 예약했어요');
-        App.render();
-      },
       newOpen: () => { Object.assign(NB, { on: true, name: '', companyId: '', cls: '매장용', sameV: '', sameFor: '', bizNo: '', errors: {} }); App.render(); },
       newCancel: () => { NB.on = false; App.dirty = false; App.render(); },
       newF: (el, v) => { NB[el.id.slice(3)] = v; delete NB.errors[el.id.slice(3)]; App.dirty = true; if (el.tagName === 'SELECT') App.render(); },
@@ -945,29 +906,8 @@
   const GRADES = ['총판', '대리점', '딜러'];
   function gradeLine() {
     const g = D.gradeRates;
-    return html`<div class="alert-line"><p>등급 기본 지급률 <span class="sub">${GRADES.map((k) => `${k} ${fmt.pct(g[k].rate)}${k === '딜러' ? '' : `(하위 ${fmt.pct(g[k].subRate)})`}`).join(', ')}</span>${D.gradePending ? html` <span class="sub">${fmt.date(D.gradePending.from)}부터 변경 예약</span>` : ''}</p>${ui.button({ label: '기본값 수정', size: 'sm', action: 'grOpen', disabled: !App.canFeeAdmin() || !!RT.id || !!GR.d, title: App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요' })}</div>`;
+    return html`<div class="alert-line"><p>등급 기본 지급률 <span class="sub">${GRADES.map((k) => `${k} ${fmt.pct(g[k].rate)}${k === '딜러' ? '' : `(하위 ${fmt.pct(g[k].subRate)})`}`).join(', ')}</span>${D.gradePending ? html` <span class="sub">${fmt.date(D.gradePending.from)}부터 변경 예약</span>` : ''}</p><a class="cell-link" href="#/fees/payout">지급률은 수수료 설정에서 고쳐요</a></div>`;
   }
-  function gradeBox() {
-    const d = GR.d;
-    const e = GR.errors;
-    const inp = (k, f, label) => ui.field({ label, forId: `gr-${k}-${f}`, control: ui.input({ id: `gr-${k}-${f}`, value: d[k][f], w: 'xs', max: 5, num: true, suffix: '%', on: 'grF', bad: !!e[`${k}-${f}`] }) });
-    const n = D.agencies.filter((a) => !App.agCustom(a)).length;
-    return ui.panel({
-      title: '등급 기본 지급률',
-      tip: [`개별값이 없는 대리점 ${n}곳이 이 값을 따라요`, '개별값을 둔 대리점은 그대로예요'],
-      actions: html`${ui.button({ label: '취소', action: 'grCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'grSave' })}`,
-      body: html`<div class="inline-fields">
-        ${inp('총판', 'rate', '총판 직접 모집')}${inp('총판', 'subRate', '총판 하위 모집')}
-        ${inp('대리점', 'rate', '대리점 직접 모집')}${inp('대리점', 'subRate', '대리점 하위 모집')}
-        ${inp('딜러', 'rate', '딜러 직접 모집')}
-      </div>
-      <div class="inline-fields" style="margin-top:var(--sp-12)">
-        ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'gr-from', control: ui.input({ id: 'gr-from', type: 'date', value: d.from, w: 's', on: 'grF', bad: !!e.from }), error: e.from })}
-        ${ui.field({ label: '사유', forId: 'gr-reason', control: ui.input({ id: 'gr-reason', value: d.reason, w: 'l', max: 100, on: 'grF', bad: !!e.reason }), error: e.reason })}
-      </div>`,
-    });
-  }
-
   App.screens.agencies = App.listScreen({
     id: 'ag', menu: 'agencies', title: '대리점 관리', rowKey: 'id',
     tip: ['전용 가입 링크로 들어온 매장은 영업 귀속을 그 대리점으로 자동 지정해요'],
@@ -992,32 +932,7 @@
           </div>`,
         });
       }
-      if (GR.d) return gradeBox();
-      if (!RT.id) return gradeLine();
-      const a = App.agency(RT.id);
-      const d = RT.d;
-      const e = RT.errors;
-      return ui.panel({
-        title: `${a.name} 영업 지급 수수료율`,
-        actions: html`${ui.button({ label: '취소', action: 'rtCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'rtSave' })}`,
-        body: html`<div class="inline-fields">
-          ${ui.field({ label: '값', control: ui.segmented({ items: [{ value: '등급 기본값', label: '등급 기본값' }, { value: '개별값', label: '개별값' }], value: d.custom ? '개별값' : '등급 기본값', action: 'rtCustom', label: '지급률 값' }) })}
-          ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['매장 수수료에 더해지는 비율이에요. 총 수수료가 아니에요', '대리점마다 한 가지 비율만 둬요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
-          ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 따로 지급해요', '매장 수수료에 더해지는 비율이에요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
-          ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'rt-from', control: ui.input({ id: 'rt-from', type: 'date', value: d.from, w: 's', on: 'rtF', bad: !!e.from }), error: e.from })}
-          ${ui.field({ label: '사유', forId: 'rt-reason', control: ui.input({ id: 'rt-reason', value: d.reason, w: 'l', max: 100, on: 'rtF', bad: !!e.reason }), error: e.reason })}
-        </div>${(() => {
-          /* 지급률이 매장 수수료에 어떻게 더해지는지 바로 보여 준다 (2026-12-16 팀 미팅) */
-          const cost = App.pgCostOf('KICC', 'card', '일반');
-          const b = App.policySoft(App.policy('p0'), 'KICC', 'card'); const soft = b ? b.soft : 0;
-          const r = Number(d.custom ? d.rate : App.agRate({ ...a, rate: null }));
-          const up = []; let p = a; while (p.parent) { p = App.agency(p.parent); if (App.agSub(p)) up.push(App.agSub(p)); }
-          const upSum = +up.reduce((n, x) => n + x, 0).toFixed(2);
-          if (isNaN(r)) return '';
-          const total = +(cost + soft + r + upSum).toFixed(2);
-          return html`<div style="margin-top:var(--sp-16)">${ui.msg(`모집한 매장 예시: PG사 원가 ${fmt.pct(cost)} + 소프트페이 매출 ${fmt.pct(soft)} + 대리점 ${fmt.pct(r)}${upSum ? ` + 상위 대리점 ${fmt.pct(upSum)}` : ''} = 매장 수수료 ${fmt.pct(total)}`, 'info')}</div>`;
-        })()}`,
-      });
+      return gradeLine();
     },
     filters: [
       { key: 'code', label: '대리점식별코드', type: 'text', get: (a) => App.orgCode('agency', a) },
@@ -1043,7 +958,6 @@
     ],
     rowActions: () => [
       { label: '정보 수정', action: 'agOpen', disabled: () => !!AG.d || !!RT.id },
-      { label: '지급률 수정', action: 'rtOpen', disabled: () => !App.canFeeAdmin() || !!RT.id, why: () => (App.canFeeAdmin() ? null : '관리자 역할만 고칠 수 있어요') },
     ],
     actions: {
       agNew: () => { AG.d = { id: null, name: '', grade: '대리점', parent: '', bizNo: '', manager: '', phone: '', status: '활성' }; AG.errors = {}; App.render(); },
@@ -1072,59 +986,6 @@
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         a.link = 'qrorder.ai.kr/join/' + Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
         App.toast('전용 가입 링크를 만들었어요');
-        App.render();
-      },
-      rtCustom: (el, v) => { RT.d.custom = v === '개별값'; App.dirty = true; App.render(); },
-      grOpen: () => { const g = D.gradeRates; GR.d = { ...Object.fromEntries(Object.entries(g).map(([k, x]) => [k, { rate: String(x.rate), subRate: String(x.subRate) }])), from: App.TODAY, reason: '' }; GR.errors = {}; App.render(); },
-      grCancel: () => { GR.d = null; GR.errors = {}; App.dirty = false; App.render(); },
-      grF: (el, v) => { const [, k, f] = el.id.split('-'); if (f) GR.d[k][f] = v; else GR.d[k] = v; delete GR.errors[f ? `${k}-${f}` : k]; App.dirty = true; App.render(); },
-      grSave: async () => {
-        const d = GR.d;
-        const e = {};
-        const bad = (v) => v === '' || isNaN(Number(v)) || Number(v) < 0 || Number(v) > 10;
-        ['총판', '대리점', '딜러'].forEach((k) => ['rate', 'subRate'].forEach((f) => { if (!(k === '딜러' && f === 'subRate') && bad(d[k][f])) e[`${k}-${f}`] = true; }));
-        if (!d.from || d.from < App.TODAY) e.from = '오늘 이후 날짜로 골라 주세요';
-        if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
-        GR.errors = e;
-        if (Object.keys(e).length) return App.render();
-        const next = Object.fromEntries(['총판', '대리점', '딜러'].map((k) => [k, { rate: Number(d[k].rate), subRate: k === '딜러' ? 0 : Number(d[k].subRate) }]));
-        const n = D.agencies.filter((a) => !App.agCustom(a)).length;
-        if (!(await App.confirmOverwrite(D.gradePending))) return;
-        const ok = await App.modal({ title: '기본 지급률을 바꿀까요?', body: `${fmt.date(d.from)} 결제분부터 개별값이 없는 대리점 ${n}곳의 지급률이 바뀌어요`, ok: '저장' });
-        if (!ok) return;
-        if (d.from === App.TODAY) { D.gradeRates = next; D.gradePending = null; } else D.gradePending = { rates: next, from: d.from, reason: d.reason.trim() };
-        GR.d = null; App.dirty = false;
-        App.toast(d.from === App.TODAY ? '기본 지급률을 바꿨어요' : '기본 지급률 변경을 예약했어요');
-        App.render();
-      },
-      rtOpen: (el, id) => { const a = App.agency(id); RT.id = id; RT.d = { custom: App.agCustom(a), rate: String(App.agRate(a)), subRate: String(App.agSub(a)), from: App.TODAY, reason: '' }; RT.errors = {}; App.render(); },
-      rtCancel: () => { RT.id = null; RT.errors = {}; App.dirty = false; App.render(); },
-      rtF: (el, v) => { const k = el.id.slice(3); RT.d[k] = v; delete RT.errors[k]; App.dirty = true; App.render(); },
-      rtSave: async () => {
-        const a = App.agency(RT.id);
-        const d = RT.d;
-        const e = {};
-        const bad = (v) => v === '' || isNaN(Number(v)) || Number(v) < 0 || Number(v) > 10;
-        if (d.custom && bad(d.rate)) e.rate = '0에서 10 사이 숫자로 넣어 주세요';
-        if (d.custom && a.grade !== '딜러' && bad(d.subRate)) e.subRate = '0에서 10 사이 숫자로 넣어 주세요';
-        if (!d.from || d.from < App.TODAY) e.from = '오늘 이후 날짜로 골라 주세요';
-        if (!d.reason.trim()) e.reason = '사유를 넣어 주세요';
-        RT.errors = e;
-        if (Object.keys(e).length) return App.render();
-        const def = D.gradeRates[a.grade];
-        const rate = d.custom ? Number(d.rate) : null;
-        const subRate = !d.custom ? null : a.grade === '딜러' ? 0 : Number(d.subRate);
-        const nr = rate != null ? rate : def.rate;
-        const ns = a.grade === '딜러' ? 0 : subRate != null ? subRate : def.subRate;
-        const n = D.stores.filter((s) => s.serviceStatus !== '해지' && App.salesSplit(s.salesAttr).some((x) => x.name === a.name)).length;
-        if (!(await App.confirmOverwrite(a.ratePending))) return;
-        const ok = await App.modal({ title: '지급률을 바꿀까요?', body: `${fmt.date(d.from)} 결제분부터 ${a.name}에 지급하는 매장 ${n}곳의 영업 지급 수수료가 바뀌어요`, ok: '저장' });
-        if (!ok) return;
-        const text = [!d.custom && App.agCustom(a) && '등급 기본값으로 되돌림', nr !== App.agRate(a) && `직접 모집 지급률 ${fmt.pct(App.agRate(a))}에서 ${fmt.pct(nr)}`, a.grade !== '딜러' && ns !== App.agSub(a) && `하위 모집 지급률 ${fmt.pct(App.agSub(a))}에서 ${fmt.pct(ns)}`].filter(Boolean).join(', ') || '값 그대로';
-        if (d.from === App.TODAY) { a.rate = rate; a.subRate = subRate; a.ratePending = null; } else a.ratePending = { rate: nr, subRate: ns, custom: { rate, subRate }, from: d.from, reason: d.reason.trim() };
-        (a.rateLog = a.rateLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text, from: d.from, reason: d.reason.trim() });
-        RT.id = null; App.dirty = false;
-        App.toast(d.from === App.TODAY ? '지급률을 바꿨어요' : '지급률 변경을 예약했어요');
         App.render();
       },
       copy: (el, id) => { const a = App.agency(id); if (navigator.clipboard) navigator.clipboard.writeText('https://' + a.link).catch(() => {}); App.toast('링크를 복사했어요'); },
