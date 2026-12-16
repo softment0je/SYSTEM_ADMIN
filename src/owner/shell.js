@@ -102,8 +102,8 @@
       ['o.rvBrand', '브랜드 소속 요청', !!s.brandInvite],
       ['o.rvLock', '브랜드 설정 제한', !!(s.locks && Object.keys(s.locks).length)],
     ];
-    if (localStorage.getItem('qro.reviewFold') === '1') return html`<div class="review is-folded">${ui.button({ title: '검토용 운영팀 처리 펼치기', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '0' })}</div>`;
-    return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '운영팀 처리 흉내', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),
+    if (localStorage.getItem('qro.reviewFold') === '1') return html`<div class="review is-folded">${ui.button({ title: '검토용 관리자 처리 펼치기', icon: 'sliders', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '0' })}</div>`;
+    return html`<div class="review"><span class="review-label">검토용</span>${ui.popover({ key: 'rv', align: 'right', trigger: ui.button({ label: '관리자 처리 적용', size: 'sm', icon: 'chevronUp', action: 'app.popover', value: 'rv' }),
       body: html`<p class="popover-title">관리자사이트에서 운영팀이 하는 처리</p>${items.map(([a, l, dis]) => html`<button ${attrs({ type: 'button', class: 'menu-item', 'data-action': a, disabled: dis })}>${l}</button>`)}<a class="menu-item" href="${App.adminHref()}" target="_blank" rel="noopener">관리자사이트에서 이 매장 보기</a><button type="button" class="menu-item" data-action="o.rvReset">처음 가입한 상태로 되돌리기</button>` })}${ui.button({ title: '접기', icon: 'chevronDown', size: 'sm', variant: 'ghost', action: 'o.rvFold', value: '1' })}</div>`;
   }
   /* 검토용 막대는 접어 둘 수 있고, 접은 상태는 이 브라우저에 기억한다 */
@@ -173,7 +173,7 @@
   };
   App.actions['o.rvDone'] = () => { O.inProgress().forEach((o) => { o.status = '전달 완료'; }); App.state.popover = null; App.toast('진행 중 주문을 모두 마쳤어요'); App.render(); };
   App.actions['o.rvReset'] = async () => {
-    const ok = await App.modal({ title: '처음 가입한 상태로 되돌릴까요?', body: '이 매장에서 바꾼 값과 운영팀 처리 흉내를 모두 지워요', ok: '되돌리기', irreversible: true });
+    const ok = await App.modal({ title: '처음 가입한 상태로 되돌릴까요?', body: '이 매장에서 바꾼 값과 검토용으로 적용한 관리자 처리를 모두 지워요', ok: '되돌리기', irreversible: true });
     if (ok) O.reset();
   };
 
