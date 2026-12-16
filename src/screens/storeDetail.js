@@ -60,6 +60,11 @@
   }
   App.applyContract = applyContract;
   /* 해지는 예약 방식. 구독형은 이미 결제한 기간 끝, 그 밖의 과금 유형은 계약 종료일에 끝난다 (2026-12-08 결정) */
+  /* 링크를 이메일로 보낼 때 받을 주소 칸: 세금계산서 이메일을 기본으로 채우고 바꿀 수 있다. 보낸 주소를 돌려준다 (2026-12-16 A7) */
+  const mailBox = (s) => {
+    const f = ui.field({ label: '받을 이메일', forId: 'lk-email', control: ui.input({ id: 'lk-email', value: s.taxEmail || '', w: 'xl', max: 60 }) });
+    return { content: f.s || f, onOk: (root) => { const el = root.querySelector('#lk-email'); const v = el.value.trim(); const bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); el.classList.toggle('is-bad', bad); if (bad) { App.toast(v ? '이메일 형식을 확인해 주세요' : '받을 이메일을 넣어 주세요', 'info'); return false; } return v; } };
+  };
   const cancelEnd = (s) => (s.billingType === '구독형' ? (s.nextPay ? App.addDays(s.nextPay, -1) : null) : s.contract ? s.contract.end : null);
   const resetEdit = () => { S.visit = null; S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; App.dirty = false; };
   const startEdit = (key, draft) => { S.edit = key; S.draft = draft; S.errors = {}; };
@@ -984,6 +989,7 @@
         App.addLog(s, '상태 변경', '모두싸인 이용 계약을 마쳤어요');
         App.toast('이용 계약 완료로 표시했어요'); App.render();
       },
+      /* B2B(이메일) 링크는 세금계산서 이메일로 보낸다. 받을 주소는 보내기 전에 다른 주소로 바꿀 수 있다 (2026-12-16 A7) */
       /* 결제 실패 건은 운영팀이 대신 결제 완료로 바꾸지 않고 사장님에게 결제 링크를 보낸다.
          사장님이 링크에서 결제하면 결제 완료로 바뀌고 새 주문 차단이 풀린다 (2026-12-11) */
       repay: async () => {
@@ -992,10 +998,10 @@
         if (s.payStatus !== '결제 실패') { App.toast('이미 결제한 매장이에요'); return App.render(); }
         const prev = App.payLinkOf(s);
         const ch = App.payChannel(s);
-        const ok = await App.modal({ title: '결제 링크를 다시 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 결제 링크를 알림톡으로 보내요. 사장님이 로그인 없이 결제하시면 새 주문 차단이 바로 풀려요` : '사장님 이메일로 결제 링크를 보내요. 로그인 없이 링크에서 결제할 수 있어요', ok: '다시 보내기' });
+        const ok = await App.modal({ title: '결제 링크를 다시 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 결제 링크를 알림톡으로 보내요. 사장님이 로그인 없이 결제하시면 새 주문 차단이 바로 풀려요` : '아래 이메일로 결제 링크를 보내요. 로그인 없이 링크에서 결제할 수 있어요', ...(ch === '이메일' ? mailBox(s) : {}), ok: '다시 보내기' });
         if (!ok) return;
         s.payLink = { sentOn: App.TODAY, count: (prev ? prev.count : 0) + 1 };
-        App.addLog(s, '상태 변경', `결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 다시 보냈어요 (${s.payLink.count}번째)`);
+        App.addLog(s, '상태 변경', ch === '이메일' ? `결제 링크를 이메일로 다시 보냈어요 (받는 주소 ${ok}, ${s.payLink.count}번째)` : `결제 링크를 알림톡으로 다시 보냈어요 (${s.payLink.count}번째)`);
         App.toast('결제 링크를 보냈어요');
         App.render();
       },
@@ -1021,10 +1027,10 @@
         if (App.agreePending(s)) return App.toast('이용 계약을 마치면 카드 등록 링크를 보낼 수 있어요');
         const ch = App.payChannel(s);
         const again = !!s.cardLink;
-        const ok = await App.modal({ title: again ? '카드 등록 링크를 다시 보낼까요?' : '카드 등록 링크를 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 카드 등록 링크를 알림톡으로 보내요` : '사장님 이메일로 카드 등록 링크를 보내요', ok: again ? '다시 보내기' : '보내기' });
+        const ok = await App.modal({ title: again ? '카드 등록 링크를 다시 보낼까요?' : '카드 등록 링크를 보낼까요?', body: ch === '알림톡' ? `사장님 휴대폰 ${App.ro(s.phone || '')} 카드 등록 링크를 알림톡으로 보내요` : '아래 이메일로 카드 등록 링크를 보내요', ...(ch === '이메일' ? mailBox(s) : {}), ok: again ? '다시 보내기' : '보내기' });
         if (!ok) return;
         s.cardLink = { sentOn: App.TODAY, count: (s.cardLink ? s.cardLink.count : 0) + 1 };
-        App.addLog(s, '상태 변경', `카드 등록 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 보냈어요 (${s.cardLink.count}번째)`);
+        App.addLog(s, '상태 변경', ch === '이메일' ? `카드 등록 링크를 이메일로 보냈어요 (받는 주소 ${ok}, ${s.cardLink.count}번째)` : `카드 등록 링크를 알림톡으로 보냈어요 (${s.cardLink.count}번째)`);
         App.toast('카드 등록 링크를 보냈어요');
         App.render();
       },
