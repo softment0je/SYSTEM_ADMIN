@@ -183,8 +183,6 @@
   App.brand('b8').policyId = 'p1';
   App.brand('b9').policyId = 'p1';
   App.brand('b5').policyId = 'p3';
-  App.agency('a4').policyId = 'p2';
-  App.agency('a5').policyId = 'p2';
   D.stores.filter((s, i) => i % 23 === 7 && s.brandId === 'b5').slice(0, 1).concat(D.stores.filter((s, i) => i % 29 === 3 && s.brandId !== 'b0').slice(0, 3)).forEach((s) => {
     s.overrides = { card: { soft: 0.6 } };
     s.overrideLog = { from: '2026-10-01', reason: '배달 연동 추가 지원으로 소프트페이 매출 상향 합의', by: '정하늘' };

@@ -1036,7 +1036,6 @@
       { key: 'count', label: '모집 매장 수', width: 112, num: true, render: (a) => html`<a class="cell-link" href="#/stores">${recruited(a)}곳</a>` },
       { key: 'rate', label: '직접 모집 지급률', width: 136, num: true, render: (a) => html`${fmt.pct(App.agRate(a))}${App.agCustom(a) ? html` ${ui.badge('개별', 'brand')}` : ''}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.rate)}</div>` : ''}` },
       { key: 'subRate', label: '하위 모집 지급률', width: 136, num: true, render: (a) => (a.grade === '딜러' ? html`<span class="muted">-</span>` : html`${fmt.pct(App.agSub(a))}${a.ratePending ? html`<div class="sub">${fmt.date(a.ratePending.from)}부터 ${fmt.pct(a.ratePending.subRate)}</div>` : ''}`) },
-      { key: 'policy', label: '수수료 정책', width: 160, render: (a) => (a.policyId ? App.policy(a.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'status', label: '상태', width: 80, render: (a) => ui.badge(a.status) },
       { key: 'link', label: '전용 가입 링크', width: 304, render: (a) => (a.link
         ? html`<div class="btn-group"><span class="tnum" title="${a.link}">${a.link}</span>${ui.button({ label: '복사', size: 'sm', variant: 'ghost', action: 'copy', value: a.id })}</div>`

@@ -2,7 +2,8 @@
    수수료 정책(2026-12-08 결정)
    결제수단마다 PG사를 따로 붙인다. 같은 국내카드라도 정책에 따라 KICC나 나이스페이먼츠로 나눈다
    정책 행 = 결제수단, PG사, 소프트페이 매출. 1차 원가는 PG사 원가표에서 따라온다(매출구간별 또는 정률)
-   어느 정책을 쓰는지는 대리점 > 브랜드 > 매장 > 기본 정책 순서로 정한다. 브랜드 값은 매장에 그대로 따라간다
+   어느 정책을 쓰는지는 브랜드 > 매장 > 기본 정책 순서로 정한다. 브랜드 값은 매장에 그대로 따라간다
+   대리점에는 정책을 걸지 않는다. 대리점 몫은 대리점 지급률로만 더한다 (2026-12-16 결정)
    특정 매장만 다르게 받으려면 매장에서 행을 직접 수정한다(관리자 역할, 사유, 적용 시작 결제일자)
    원가표는 이 사이트가 단일 기준이다. 처음 값은 노션에서 옮겼고 PG 담당 확인 전이다 */
 (function () {
@@ -257,10 +258,8 @@
     return App.methodPg(App.pgOf(s), m);
   };
 
-  /* 매장에 걸리는 정책과 출처: 대리점 > 브랜드 > 매장 > 기본 */
+  /* 매장에 걸리는 정책과 출처: 브랜드 > 매장 > 기본. 대리점에는 정책을 걸지 않는다 (2026-12-16 결정) */
   App.policyOf = (s) => {
-    const ag = s.salesAttr && s.salesAttr.type === 'agency' ? App.agency(s.salesAttr.id) : null;
-    if (ag && ag.policyId) return { policy: App.policy(ag.policyId), source: '대리점', by: ag.name };
     const br = D.brands.find((b) => b.id === s.brandId);
     if (br && br.policyId) return { policy: App.policy(br.policyId), source: '브랜드', by: br.name };
     if (s.policyId) return { policy: App.policy(s.policyId), source: '매장', by: s.name };
