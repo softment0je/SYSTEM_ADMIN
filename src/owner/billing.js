@@ -14,7 +14,7 @@
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
   const corpOf = (s) => O.corp(s);
   const inFree = (s) => subs(s) && !paidStarted(s);
-  const endLine = (s) => (inFree(s) ? `무료 기간이 끝나는 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요. 이용료는 결제되지 않고, 등록하신 카드는 신청하실 때 삭제돼요` : `${fmt.date(periodEnd(s))}까지 쓰고 끝나요`);
+  const endLine = (s) => (inFree(s) ? `무료 기간이 끝나는 ${fmt.date(periodEnd(s))}까지 쓰고 끝나며, 이용료는 결제되지 않고 등록하신 카드는 신청하실 때 삭제돼요` : `${fmt.date(periodEnd(s))}까지 쓰고 끝나요`);
   const periodEnd = (s) => (s.nextPay ? App.addDays(s.nextPay, -1) : s.contract ? s.contract.end : App.TODAY);
 
   /* 해지를 받을 수 있는지: 매장 상태별 제한 표 */
@@ -61,7 +61,7 @@
     const shown = D.plans.filter((p) => p.name === '베이직' || p.name === '프리미엄' || p.name === cur.name);
     return ui.panel({
       title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제는 다음 결제일부터, 무료 기간엔 바로 바뀌어요'],
-      body: html`<div class="o-plans">${shown.map(card)}</div>${corpOf(s) ? html`<div class="o-line">${ui.icon('building', 16)}<span>요금제 변경은 ${corpOf(s).name} 담당자에게 문의할 수 있어요</span></div>` : linked ? html`<div class="o-line">${ui.icon('help', 16)}<span>${cur.name} 요금제는 연동 계약으로 정해져 있어요. 요금제 변경은 고객센터에 문의할 수 있어요</span></div>` : ''}${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
+      body: html`<div class="o-plans">${shown.map(card)}</div>${corpOf(s) ? html`<div class="o-line">${ui.icon('building', 16)}<span>요금제 변경은 ${corpOf(s).name} 담당자에게 문의할 수 있어요</span></div>` : linked ? html`<div class="o-line">${ui.icon('help', 16)}<span>${cur.name} 요금제는 연동 계약으로 정해져 있어 요금제 변경은 고객센터에 문의할 수 있어요</span></div>` : ''}${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
     });
   }
 
@@ -74,7 +74,7 @@
     const cardNow = corp ? s.qrCard : feeL ? s.feeCard : s.payMethod;
     const form = !c ? '' : html`<div class="o-form o-gap">
       <div class="o-radios is-row">${['개인카드', '법인카드'].map((k) => html`<label class="o-radio${c.kind === k ? ' is-on' : ''}"><input type="radio" name="cardKind" value="${k}" ${c.kind === k ? 'checked' : ''} data-change="cd.kind"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${k}</b></span></label>`)}</div>
-      ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣어요. QR오더에는 카드 뒤 4자리만 남아요</p>`}
+      ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣고, QR오더에는 카드 뒤 4자리만 남아요</p>`}
       <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail && !corp ? (s.payMethod ? '바꾸고 결제' : '등록하고 결제') : cardNow ? '카드 바꾸기' : '카드 등록', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
     </div>`;
     /* 기업 일괄 청구는 카드 정기결제 대상이 아니다. 세금계산서와 입금 확인으로 처리 (2026-12-15 결정)
@@ -104,7 +104,7 @@
         { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? App.freeLine(s) : s.serviceStatus === '해지 예약' ? '결제되지 않아요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약한 내용대로 내요' }], 1)}
-      ${s.conv && !fail && (!s.conv.signedAt || App.TODAY <= s.conv.graceEnd) && !App.lastPaid(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제돼요. 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요. ${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받아요`}</span></div>` : ''}
+      ${s.conv && !fail && (!s.conv.signedAt || App.TODAY <= s.conv.graceEnd) && !App.lastPaid(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제되고, 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받지만 ${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제되니 카드를 등록해 주세요`}</span></div>` : ''}
       ${s.gov && !fail ? html`<div class="o-line${App.govState(s).soon && !App.govState(s).ready ? ' tone-bad' : ''}">${ui.icon('alert', 16)}<span>${App.govState(s).ready ? `${fmt.date(App.addDays(s.gov.to, 1))}부터 이용료가 결제돼요` : `지자체 사업으로 ${fmt.date(s.gov.to)}까지 이용료 없이 쓰고, 계속 쓰려면 그 전에 서비스 계약서 작성 및 카드 등록을 마쳐 주세요`}</span></div>` : ''}
       ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0))}이 있어요</span><span class="btn-group">${s.payMethod ? ui.button({ label: '카드 바꾸고 결제', size: 'sm', action: 'cd.open' }) : ''}${ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</span></div>` : ''}${form}`,
     });
@@ -143,7 +143,7 @@
       actions: f ? '' : ui.button({ label: '신청하기', size: 'sm', variant: 'primary', action: 'pr.open' }),
       body: f ? html`<div class="o-form">
         ${O.PRE_ALL.map((k) => { const d = O.preDoc(k); return ui.field({ label: k, tip: k === '대표자 신분증' ? '주민등록번호 뒷자리는 저장할 때 저절로 가려요' : null, control: html`<div class="o-doc">${d && !O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('check', 16)}올렸어요</span>` : O.needFix(k) ? html`<span class="o-doc-text">${ui.icon('alert', 16)}다시 올려 주세요</span>` : ''}<label class="btn btn-secondary btn-sm o-file">${ui.icon('upload', 14)}<span>${d ? '다시 올리기' : '파일 올리기'}</span><input type="file" accept="image/*,.pdf" data-change="pr.doc" data-value="${k}"></label></div>`, error: f.err && !d ? `${App.josa(k, '을', '를')} 올려 주세요` : null }); })}
-        <p class="o-help">올린 서류는 바로 저장돼요. 닫았다가 이어서 올릴 수 있어요</p>
+        <p class="o-help">올린 서류는 바로 저장되니 닫았다가 이어서 올릴 수 있어요</p>
         <div class="btn-group">${ui.button({ label: '닫기', action: 'pr.close' })}${ui.button({ label: '서류 내기', variant: 'primary', action: 'pr.save' })}</div>
       </div>` : ui.kv([{ label: '지금 결제 방식', value: s.payTiming === '주문할 때 결제' ? '결제사 심사 전이라 아직 주문을 받지 않아요' : '손님이 매장에서 직접 계산' }, { label: '필요한 서류', value: '사업자등록증, 통장 사본, 대표자 신분증' }], 1),
     });
@@ -153,7 +153,7 @@
     const why = cancelBlock(s);
     const c = B.cancel;
     if (s.serviceStatus === '해지 예약') {
-      return ui.panel({ title: '해지', body: html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>${fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요. 그 뒤로는 이용료가 결제되지 않아요</span>${ui.button({ label: '해지 철회', size: 'sm', action: 'cn.undo' })}</div>${ui.kv([{ label: '신청일', value: fmt.date(s.cancelReq), num: true }, { label: '사유', value: s.cancelReason }, ...(s.cancelCardDel ? [{ label: '결제 카드', value: '삭제했어요' }] : [])], 1)}` });
+      return ui.panel({ title: '해지', body: html`<div class="o-line tone-warn">${ui.icon('alert', 16)}<span>${fmt.date(s.cancelAt)}까지 쓰고 이용을 마치고, 그 뒤로는 이용료가 결제되지 않아요</span>${ui.button({ label: '해지 철회', size: 'sm', action: 'cn.undo' })}</div>${ui.kv([{ label: '신청일', value: fmt.date(s.cancelReq), num: true }, { label: '사유', value: s.cancelReason }, ...(s.cancelCardDel ? [{ label: '결제 카드', value: '삭제했어요' }] : [])], 1)}` });
     }
     return ui.panel({
       title: '해지',
@@ -164,7 +164,7 @@
         ${c.reason === '기타(직접 입력)' ? ui.field({ label: '이유', forId: 'cn-etc', control: ui.textarea({ id: 'cn-etc', value: c.etc, rows: 3, max: 200, on: 'cn.etc', label: '해지 이유' }) }) : ''}
         ${c.err ? ui.msg(c.err) : html`<p class="o-help">${endLine(s)}</p>`}
         <div class="btn-group">${ui.button({ label: '해지 신청', variant: 'danger-line', action: 'cn.save' })}${ui.button({ label: '닫기', action: 'cn.close' })}</div>
-      </div>` : ui.kv([{ label: '해지 신청', value: why || (inFree(s) ? `지금 신청하시면 무료 기간이 끝나는 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요. 이용료는 결제되지 않아요` : `지금 신청하면 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요`) }], 1),
+      </div>` : ui.kv([{ label: '해지 신청', value: why || (inFree(s) ? `지금 신청하시면 무료 기간이 끝나는 ${fmt.date(periodEnd(s))}까지 쓰고 끝나며 이용료는 결제되지 않아요` : `지금 신청하면 ${fmt.date(periodEnd(s))}까지 쓰고 끝나요`) }], 1),
     });
   }
 
@@ -181,8 +181,8 @@
     if (App.stopOf(s) && s.payStatus !== '결제 실패') return O.hero({ lead: '이용료', big: '사용이 중지된 동안에는 결제되지 않아요', sub: '사용 중지가 풀리면 다시 결제돼요' });
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 결제되지 않아요' });
     if (!s.installDate) return O.hero({ lead: '이용료', big: App.freeDaysOf(s).days === 0 ? '설치한 날 첫 이용료를 내요' : `설치한 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
-    if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0)), sub: App.tempOpen(s) ? '오늘 자정까지 주문을 받을 수 있어요. 이용료를 결제하시면 계속 받을 수 있어요' : App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요` : !App.isB2C(s) ? `새 주문은 계속 받아요. ${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요'}` : `${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요. ' : ''}결제하면 새 주문을 바로 다시 받아요`, side: ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', variant: 'primary', action: 'bl.repay' }) });
-    if (s.conv && !s.conv.signedAt) return O.hero({ lead: '첫 결제는 이용 계약을 마친 날이에요', big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요. 계약 전에는 결제되지 않아요` });
+    if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0)), sub: App.tempOpen(s) ? '오늘 자정까지 주문을 받을 수 있고, 이용료를 결제하시면 계속 받을 수 있어요' : App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 결제하면 계속 주문을 받아요` : !App.isB2C(s) ? `새 주문은 계속 받고, ${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요'}` : `${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나 카드를 바꿔 결제할 수 있고, ' : ''}결제하면 새 주문을 바로 다시 받아요`, side: ui.button({ label: s.payMethod ? '다시 결제' : '카드 등록하고 결제', variant: 'primary', action: 'bl.repay' }) });
+    if (s.conv && !s.conv.signedAt) return O.hero({ lead: '첫 결제는 이용 계약을 마친 날이에요', big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액으로, 계약 전에는 결제되지 않아요` });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     return O.hero({ lead: `다음 결제는 ${App.josa(dayName(s.nextPay), '이에요', '예요')}`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
   }
@@ -222,7 +222,7 @@
         if (!amt || s.payStatus !== '결제 실패') { App.toast('이미 결제했어요'); return App.render(); }
         const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: App.failOpen(s) ? `${App.ro(s.payMethod)} 결제해요` : `${App.ro(s.payMethod)} 결제하고 바로 새 주문을 다시 받아요`, ok: '결제하기', cancel: '닫기' });
         if (!ok) return;
-        const grace = App.failOpen(s); repay(s, s.payMethod); App.toast(grace ? '결제했어요' : '결제했어요. 새 주문을 다시 받아요'); App.render();
+        const grace = App.failOpen(s); repay(s, s.payMethod); App.toast(grace ? '결제했어요' : '결제했고 새 주문을 다시 받아요'); App.render();
       },
       'cd.open': () => { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); },
       'cd.close': () => { B.card = null; App.render(); },
@@ -258,7 +258,7 @@
           O.log('상태 변경', `사장님이 결제 카드를 ${App.ro(m)} ${had ? '바꿨어요' : '등록했어요'}`);
           const grace = App.failOpen(O.store());
           if (fail) repay(O.store(), m);
-          B.card = null; App.toast(!fail ? (had ? '결제 카드를 바꿨어요. 다음 결제부터 바꾼 카드로 결제돼요' : '결제 카드를 등록했어요') : `카드를 ${had ? '바꾸고' : '등록하고'} 밀린 이용료를 결제했어요. ${grace ? '다음 결제부터 이 카드로 결제돼요' : '새 주문을 다시 받아요'}`); App.render();
+          B.card = null; App.toast(!fail ? (had ? '결제 카드를 바꿨고 다음 결제부터 바꾼 카드로 결제돼요' : '결제 카드를 등록했어요') : `카드를 ${had ? '바꾸고' : '등록하고'} 밀린 이용료를 결제했고, ${grace ? '다음 결제부터 이 카드로 결제돼요' : '새 주문을 다시 받아요'}`); App.render();
         }, 1200);
       },
       'pr.open': () => { B.pre = { docs: {}, err: false }; App.render(); },

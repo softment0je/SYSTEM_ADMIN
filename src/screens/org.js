@@ -26,7 +26,7 @@
     id: 'gr', menu: 'groups', title: '그룹관 관리', rowKey: 'id', rowHref: (g) => `#/groups/${g.id}`,
     tip: ['그룹관은 매장 동작을 바꾸지 않아요', '이름, 설명, 배너, 그룹관 매장 및 노출 순서, 그룹관 전용 표시 정보만 가져요'],
     rows: () => D.groups,
-    emptyText: '아직 만든 그룹관이 없어요. 푸드코트나 행사처럼 여러 매장을 한 화면에 묶을 때 만들어 주세요',
+    emptyText: '아직 만든 그룹관이 없지만 푸드코트나 행사처럼 여러 매장을 한 화면에 묶을 때 만들 수 있어요',
     emptyAction: bizBtn('비즈사이트에서 만들기', null, '#/pick'),
     headActions: () => bizBtn('비즈사이트에서 만들기', null, '#/pick'),
     above: () => (NEW.on ? ui.panel({
@@ -120,13 +120,13 @@
     return [
       { label: '결제 받는 곳 고르기', ok: !!up, left: '' },
       /* 결제 받는 곳이 해지되거나 사용 중지되면 받을 곳 없는 결제가 생긴다 (2026-12-16 결정 89) */
-      { label: '결제 받는 곳이 이용 중', ok: !!up && !App.payeeStop(up), left: !up ? '' : `${App.josa(up.name, '이', '가')} ${App.payeeStop(up)} 상태예요. 다른 결제 받는 곳을 고르거나 ${App.payeeStop(up) === '사용 중지' ? '사용 중지를 풀어' : '해지를 취소해'} 주세요` },
+      { label: '결제 받는 곳이 이용 중', ok: !!up && !App.payeeStop(up), left: !up ? '' : `${App.josa(up.name, '이', '가')} ${App.payeeStop(up)} 상태라 다른 결제 받는 곳을 고르거나 ${App.payeeStop(up) === '사용 중지' ? '사용 중지를 풀어' : '해지를 취소해'} 주세요` },
       { label: '결제 받는 곳의 결제 연동 마치기', ok: !!up && up.pgDone, left: !up ? '' : up.store ? html`<a href="${up.href}">${up.name} 결제 연동으로 가기</a>` : html`<a href="${up.href}">${up.kind} 목록</a>에서 ${up.name}의 '결제 연동 및 정산 계좌'로 넣을 수 있어요` },
       /* 정산 계좌: 매장은 사장님이 사장님사이트에서 등록한다. 브랜드 및 기업은 관리자사이트에서 넣는다 (부록 3 조건 3) */
       { label: '결제 받는 곳의 정산 계좌 등록하기', ok: !!up && up.accDone, left: !up ? '' : up.store ? `${up.name} 사장님이 사장님사이트 내 정보에서 등록할 수 있어요` : html`<a href="${up.href}">${up.kind} 목록</a>에서 ${up.name}의 '결제 연동 및 정산 계좌'로 넣을 수 있어요` },
-      { label: '그룹관 매장 모두 결제 연동 마치기', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관에 매장이 없어요' : `통합결제를 끄면 매장마다 다시 직접 받아요. 남은 매장 ${noPg.length}곳: ${few(noPg)}` },
+      { label: '그룹관 매장 모두 결제 연동 마치기', ok: members.length > 0 && !noPg.length, left: !members.length ? '그룹관에 매장이 없어요' : `통합결제를 끄면 매장마다 다시 직접 받아요 (남은 매장 ${noPg.length}곳: ${few(noPg)})` },
       { label: '다른 그룹관에 함께 들어간 매장 빼기', ok: !multi.length, left: `남은 매장 ${multi.length}곳: ${few(multi)}` },
-      { label: '그룹관 매장 모두 영업 끝내기', ok: !open.length, left: `영업 중에는 켜고 끌 수 없어요. 영업 중 ${open.length}곳: ${few(open)}` },
+      { label: '그룹관 매장 모두 영업 끝내기', ok: !open.length, left: `영업 중에는 켜고 끌 수 없어요 (영업 중 ${open.length}곳: ${few(open)})` },
     ];
   }
   /* 매장 상세 결제 연동에서 쓴다: 이 매장이 통합결제 중인 그룹관 */
@@ -211,7 +211,7 @@
             flush: true,
             body: html`${G.adding ? html`<div style="padding:var(--sp-16) var(--sp-24)">${addRow}</div>` : ''}${ui.table({
               rows: members, rowKey: 'code', label: '그룹관 매장',
-              empty: ui.empty({ text: '넣은 매장이 없어요. 비즈사이트에서 소속 브랜드 매장을 넣을 수 있어요' }),
+              empty: ui.empty({ text: '넣은 매장이 없지만 비즈사이트에서 소속 브랜드 매장을 넣을 수 있어요' }),
               columns: [
                 { key: 'order', label: '순서', width: 64, num: true, seq: true },
                 ...ui.storeCols((s) => s.code, (s) => `#/stores/${s.code}`),
@@ -320,7 +320,7 @@
       tip: ['가장 많은 매장이 쓰는 값과 다르면 줄에 색을 칠해요', '매장 수가 같으면 결제 받는 곳 매장 값이 기준이에요'],
       /* 설정이 달라도 그룹관 QR을 막지 않고 항상 보여 준다. 불일치는 안내만 한다 (2026-12-16 결정) */
       flush: true,
-      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라 손님이 매장마다 다른 방식으로 주문해요. 그룹관 QR은 그대로 쓸 수 있어요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
+      body: html`<div class="flush-msg">${off ? ui.msg(`${members.length}곳 중 ${off}곳의 설정이 달라 손님이 매장마다 다른 방식으로 주문하지만 그룹관 QR은 그대로 쓸 수 있어요`, 'warn') : ui.msg(`${members.length}곳 모두 같은 설정이에요`, 'ok')}</div><div class="table-scroll" style="max-height:none">${ui.table({
         rows, rowKey: 'code', label: '매장 설정 일치 확인',
         /* 설정이 다른 매장은 줄 전체를 칠해 바로 눈에 띄게 한다 (2026-12-16 팀 미팅) */
         rowClass: (r) => (cols.some(([k]) => bad(r, k)) ? 'row-diff' : ''),
@@ -516,7 +516,7 @@
           if (v.billing === '매장별 청구' && (!s.payMethod || s.payMethod === '결제수단 등록 전')) noCard += 1;
           App.addLog(s, '상태 변경', `${v.name} 기업의 청구 방식을 ${oldBill}에서 ${App.ro(v.billing)} 바꿨어요${s.billPend ? `. 이용료는 ${fmt.date(s.nextPay)} 결제분부터 ${App.ro(v.billing)} 청구해요` : ''}`);
         });
-        App.toast(oldBill !== v.billing ? `기업 정보를 고쳤어요. ${changed ? `${changed}곳은 다음 결제일부터 ${App.ro(v.billing)} 청구해요` : '청구 방식을 바꿨어요'}${noCard ? `. 카드가 없는 ${noCard}곳은 카드 등록이 필요해요` : ''}` : '기업 정보를 고쳤어요'); App.render();
+        App.toast(oldBill !== v.billing ? `기업 정보를 고쳤고 ${changed ? `${changed}곳은 다음 결제일부터 ${App.ro(v.billing)} 청구${noCard ? '하며' : '해요'}` : `청구 방식을 바꿨${noCard ? '으며' : '어요'}`}${noCard ? ` 카드가 없는 ${noCard}곳은 카드 등록이 필요해요` : ''}` : '기업 정보를 고쳤어요'); App.render();
       },
       coResume: async (el, id) => {
         const c = App.company(id);
@@ -596,7 +596,7 @@
         { label: '기본값과 다른 매장', value: `${fmt.num(list.length - same)}곳`, num: true },
       ], 4);
     } else {
-      body = html`<span class="muted">브랜드 기본값을 정하지 않았어요. 새 매장은 로그인을 받지 않는 값으로 시작해요</span>`;
+      body = html`<span class="muted">브랜드 기본값을 정하지 않아 새 매장은 로그인을 받지 않는 값으로 시작해요</span>`;
     }
     return ui.panel({
       title: '손님 로그인 기본값',
@@ -781,7 +781,7 @@
             App.addLog(s, '상태 변경', `${b.name} 브랜드의 소속 기업을 ${from.name}에서 ${App.ro(to.name)} 바꿨어요`);
           }
         });
-        App.toast(changed ? `옮겼어요. ${changed}곳은 다음 결제일부터 바뀐 기준으로 청구해요${noCard ? `. 카드가 없는 ${noCard}곳은 그 전에 카드 등록이 필요해요` : ''}` : '옮겼어요');
+        App.toast(changed ? `옮겼고 ${changed}곳은 다음 결제일부터 바뀐 기준으로 청구${noCard ? `하니 카드가 없는 ${noCard}곳은 그 전에 카드 등록이 필요해요` : '해요'}` : '옮겼어요');
         App.render();
       },
       brResume: async (el, id) => {
@@ -841,7 +841,7 @@
         if (before && App.loginSame(before, login)) { BL.d = null; App.dirty = false; App.render(); return; }
         App.adminPatch((a) => { a.brands[id] = { ...(a.brands[id] || {}), login }; });
         BL.d = null; App.dirty = false;
-        App.toast('손님 로그인 기본값을 저장했어요. 새로 만드는 매장부터 적용해요');
+        App.toast('손님 로그인 기본값을 저장했고 새로 만드는 매장부터 적용해요');
         App.render();
       },
       bsT: (el, k) => { BS.d[k] = !BS.d[k]; App.dirty = true; App.render(); },
@@ -884,7 +884,7 @@
         const sameV = sameCo && NB.sameFor === NB.name.trim() ? NB.sameV : '';
         if (sameCo && !sameV) NB.errors.same = '이 기업의 브랜드인지 골라 주세요';
         else if (sameCo && sameV === 'new' && !/^\d{3}-\d{2}-\d{5}$/.test(NB.bizNo)) NB.errors.bizNo = '000-00-00000 형식으로 넣어 주세요';
-        else if (sameCo && sameV === 'new' && D.companies.some((c) => c.bizNo === NB.bizNo)) NB.errors.bizNo = sameCo.bizNo === NB.bizNo ? '이미 등록한 기업이에요. 이 기업 아래에 두기를 골라 주세요' : `${D.companies.find((c) => c.bizNo === NB.bizNo).name} 기업의 사업자등록번호예요`;
+        else if (sameCo && sameV === 'new' && D.companies.some((c) => c.bizNo === NB.bizNo)) NB.errors.bizNo = sameCo.bizNo === NB.bizNo ? '이미 등록한 기업이니 이 기업 아래에 두기를 골라 주세요' : `${D.companies.find((c) => c.bizNo === NB.bizNo).name} 기업의 사업자등록번호예요`;
         else if (sameCo && sameV === 'use' && D.brands.some((x) => x.companyId === sameCo.id && x.name === NB.name.trim())) NB.errors.name = '이 기업에 같은 이름의 브랜드가 있어요';
         if (Object.keys(NB.errors).length) return App.render();
         let companyId = NB.companyId;

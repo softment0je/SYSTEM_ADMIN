@@ -42,7 +42,7 @@
     if (!list.length) return '';
     const names = list.slice(0, 3).map((s) => `${s.name}(${[App.subLabel(s), s.serviceStatus || '이용 중'].filter(Boolean).join(', ')})`).join(', ') + (list.length > 3 ? ` 외 ${list.length - 3}곳` : '');
     const churned = list.some((s) => s.serviceStatus === '해지');
-    return App.ui.msg(`같은 사업자등록번호로 등록한 매장이 ${list.length}곳 있어요: ${names}. ${tail}${churned ? ' 해지한 매장을 다시 여는 경우라면 무료 기간을 주지 않아요' : ''}`, 'info');
+    return App.ui.msg(`같은 사업자등록번호로 등록한 매장이 ${list.length}곳(${names}) 있${churned ? '고 해지한 매장을 다시 여는 경우라면 무료 기간을 주지 않' : ''}으니 ${tail}`, 'info');
   };
 
   App.govState = (s) => {

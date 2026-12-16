@@ -55,8 +55,8 @@
         ],
       });
       const empty = ctx.view === 'empty' && activeCount() === 0
-        ? ui.empty({ icon: 'inbox', text: '새로 들어온 가입 신청이 없어요. 홈페이지, 사장님사이트, 대리점, 비즈사이트에서 들어오면 여기에 쌓여요' })
-        : ui.empty({ icon: 'search', text: '조건에 맞는 신청이 없어요. 조건을 하나씩 풀어 보세요', action: ui.button({ label: '조건 초기화', action: 'reset' }) });
+        ? ui.empty({ icon: 'inbox', text: '새로 들어온 가입 신청이 없지만 홈페이지, 사장님사이트, 대리점, 비즈사이트에서 들어오면 여기에 쌓여요' })
+        : ui.empty({ icon: 'search', text: '조건에 맞는 신청이 없으니 조건을 하나씩 풀어 보세요', action: ui.button({ label: '조건 초기화', action: 'reset' }) });
       return html`<div class="page">
         ${ui.pageHead({ title: '가입 신청', tip: ['홈페이지, 사장님사이트, 대리점, 비즈사이트 신청이 모두 들어와요', '관리자사이트에서 직접 등록한 매장은 거치지 않아요'], actions: ui.button({ label: '사장님 가입 화면 열기', href: 'signup.html', target: '_blank' }) })}
         ${panel}
@@ -126,7 +126,7 @@
 
     const fee = feeApplies ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>결제 수수료</h3></div>
       ${row('매출구간', ui.select({ id: 'as-tier', value: d.tier, w: 's', on: 'd', disabled: dis, options: D.feeTiers.map((x) => x.tier) }), null, ['반기마다 들어오는 구간 파일에서 사업자등록번호로 찾아 넣어요'], 'as-tier')}
-      ${!a.tierVerified ? html`<div class="form-row"><span></span>${ui.msg('구간 파일에서 이 사업자등록번호를 찾지 못했어요. 일반 구간으로 두었으니 서류로 확인해 주세요', 'warn')}</div>` : ''}
+      ${!a.tierVerified ? html`<div class="form-row"><span></span>${ui.msg('구간 파일에서 이 사업자등록번호를 찾지 못해 일반 구간으로 두었으니 서류로 확인해 주세요', 'warn')}</div>` : ''}
       ${row('수수료 정책', html`<b>${pf.policy.name}</b> <span class="sub">${pf.source === '기본' ? '대리점/브랜드에 건 정책 없음' : `${pf.by} ${pf.source} 정책`}</span>`, null, ['정책은 수수료 설정에서 대리점/브랜드에 걸어요', '특정 매장만 다르게 받으려면 승인 뒤 매장 상세에서 직접 수정해요'])}
       ${row('받는 PG사', html`<span>승인 뒤 매장 결제 연동에서 정해요</span>`, null, ['1차 원가 및 총 수수료율은 PG사를 정한 뒤 매장 상세에서 볼 수 있어요'])}
       ${row('국내카드 소프트페이 매출', html`<span class="tnum">${card && card.soft != null ? fmt.pct(card.soft) : '-'}</span>`)}
@@ -216,7 +216,7 @@
       title: '반려',
       tip: ['반려 칩에 보관해요', '사장님이 반려 건을 고쳐 다시 제출하시면 같은 신청 번호로 승인 대기에 돌아와요'],
       actions: a.hidden ? ui.button({ label: '다시 보이기', action: 'unhide' }) : ui.button({ label: '숨기기', action: 'hideOpen', disabled: !!S.hide }),
-      body: html`${ui.msg(`반려 사유: ${a.rejectReason}`, 'bad')}${a.hidden ? ui.msg('목록에서 숨긴 신청이에요. 가입 신청 목록에서 숨긴 신청도 보기를 켜면 보여요', 'warn') : ''}${hideBox}`,
+      body: html`${ui.msg(`반려 사유: ${a.rejectReason}`, 'bad')}${a.hidden ? ui.msg('목록에서 숨긴 신청이라 가입 신청 목록에서 숨긴 신청도 보기를 켜면 보여요', 'warn') : ''}${hideBox}`,
     });
   }
 
@@ -260,7 +260,7 @@
       tip: ['승인해야 매장식별코드가 나오고 설치를 시작해요', '빠진 서류가 있어도 승인은 막지 않아요'],
       actions: closed ? '' : html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject || !!S.fix })}${ui.button({ label: '보완 요청', action: 'fixOpen', disabled: !!S.fix || !!S.reject || !a.docs.length, why: !a.docs.length ? '받은 서류가 있어야 보완을 요청할 수 있어요' : null })}${ui.button({ label: '승인', variant: 'primary', action: 'approve', disabled: blocked })}`,
       body: html`
-        ${!closed && drafting ? ui.msg('사장님이 아직 신청을 마치지 않으셨어요. 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
+        ${!closed && drafting ? ui.msg('사장님이 신청을 마쳐 승인 대기가 되면 승인할 수 있어요', 'warn') : ''}
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니니 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
@@ -280,7 +280,7 @@
       return ui.panel({
         title: '매장 등록',
         actions: html`${ui.button({ label: '반려', variant: 'danger-line', action: 'rejectOpen', disabled: !!S.reject })}${ui.button({ label: '매장 등록으로 넘기기', variant: 'primary', action: 'consultToStore' })}`,
-        body: html`<p class="up-what">상담을 마치면 매장 등록 화면으로 넘겨 매장을 바로 등록해요. 매장명, 사장님 이름, 연락처는 채워져 있어요</p>${rejectBox()}`,
+        body: html`<p class="up-what">상담을 마치면 매장명, 사장님 이름, 연락처가 채워진 매장 등록 화면으로 넘겨 매장을 바로 등록해요</p>${rejectBox()}`,
       });
     }
     const b = S.cb;
@@ -357,7 +357,7 @@
         if (made && made.code && App.storeBy(made.code)) { setTimeout(() => location.replace(`#/stores/${made.code}`), 0); return html`<div class="page"></div>`; }
         const body = made
           ? ui.empty({ text: `이 신청은 승인해서 ${made.name} 매장이 됐어요`, action: ui.button({ label: '매장 상세 보기', variant: 'primary', href: `#/stores/${made.code}` }) })
-          : ui.empty({ text: `신청 번호 ${App.josa(ctx.params.id, '은', '는')} 가입 신청 목록에 없어요. 지웠거나 다른 브라우저에서 보낸 신청일 수 있어요`, action: ui.button({ label: '가입 신청 목록 보기', href: '#/applications' }) });
+          : ui.empty({ text: `신청 번호 ${App.josa(ctx.params.id, '은', '는')} 가입 신청 목록에 없고 지웠거나 다른 브라우저에서 보낸 신청일 수 있어요`, action: ui.button({ label: '가입 신청 목록 보기', href: '#/applications' }) });
         return html`<div class="page">${ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: '가입 신청 상세' })}<div class="panel state-panel">${body}</div></div>`;
       }
       const head = ui.pageHead({ back: { href: '#/applications', label: '가입 신청' }, title: a.storeName, badges: html`${ui.badge(a.status)}${a.hidden ? ui.badge('숨김') : ''}` });
@@ -366,7 +366,7 @@
         ...(a.loginId ? [['사장님 아이디', a.loginId]] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       if (a.consult) return html`<div class="page">${head}${summary}<div class="stack">${consultBody(a)}${historyPanel(a)}</div></div>`;
-      const same = a.status === '승인' ? '' : App.sameBizMsg(App.sameBiz(a.bizNo), '새 매장 추가인지, 중복 신청인지 확인하고 승인 또는 반려해 주세요.');
+      const same = a.status === '승인' ? '' : App.sameBizMsg(App.sameBiz(a.bizNo), '새 매장 추가인지, 중복 신청인지 확인하고 승인 또는 반려해 주세요');
       return html`<div class="page">${head}${summary}${same}<div class="stack">${assignPanel(a, a.status === '반려')}${docsPanel(a)}${approvePanel(a)}${historyPanel(a)}</div></div>`;
     },
     actions: {
@@ -429,7 +429,7 @@
         if (b.companyId === 'new') {
           if (!b.companyName.trim()) e.companyName = '기업명을 넣어 주세요';
           if (!/^\d{3}-\d{2}-\d{5}$/.test(b.bizNo)) e.bizNo = '000-00-00000 형식으로 넣어 주세요';
-          else if (D.companies.some((c) => c.bizNo === b.bizNo)) e.bizNo = '이미 등록한 기업이에요. 목록에서 골라 주세요';
+          else if (D.companies.some((c) => c.bizNo === b.bizNo)) e.bizNo = '이미 등록한 기업이니 목록에서 골라 주세요';
         }
         if (!b.brandName.trim()) e.brandName = '브랜드명을 넣어 주세요';
         else if (b.companyId && b.companyId !== 'new' && D.brands.some((x) => x.companyId === b.companyId && x.name === b.brandName.trim())) e.brandName = '이 기업에 같은 이름의 브랜드가 있어요';
@@ -438,7 +438,7 @@
         const sameV = sameCo && b.sameFor === b.brandName.trim() ? b.sameV : '';
         if (sameCo && !sameV) e.same = '이 기업의 브랜드인지 골라 주세요';
         else if (sameCo && sameV === 'new' && !/^\d{3}-\d{2}-\d{5}$/.test(b.bizNo)) e.bizNo = '000-00-00000 형식으로 넣어 주세요';
-        else if (sameCo && sameV === 'new' && D.companies.some((c) => c.bizNo === b.bizNo)) e.bizNo = sameCo.bizNo === b.bizNo ? '이미 등록한 기업이에요. 이 기업 아래에 두기를 골라 주세요' : `${D.companies.find((c) => c.bizNo === b.bizNo).name} 기업의 사업자등록번호예요`;
+        else if (sameCo && sameV === 'new' && D.companies.some((c) => c.bizNo === b.bizNo)) e.bizNo = sameCo.bizNo === b.bizNo ? '이미 등록한 기업이니 이 기업 아래에 두기를 골라 주세요' : `${D.companies.find((c) => c.bizNo === b.bizNo).name} 기업의 사업자등록번호예요`;
         else if (sameCo && sameV === 'use' && D.brands.some((x) => x.companyId === sameCo.id && x.name === b.brandName.trim())) e.brandName = '이 기업에 같은 이름의 브랜드가 있어요';
         S.errors = e;
         if (Object.keys(e).length) return App.render();
@@ -549,7 +549,7 @@
         if (a.fromSignup) App.saveSignupStore(a.id, s);
         D.applications.splice(D.applications.indexOf(a), 1);
         App.dirty = false;
-        App.toast(`승인했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);
+        App.toast(`승인하고 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요`);
         location.hash = `#/stores/${code}`;
       },
     },

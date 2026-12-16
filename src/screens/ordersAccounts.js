@@ -186,7 +186,7 @@
         if (Object.keys(NA.errors).length) return App.render();
         D.accounts.push({ id: 'u' + (D.accounts.length + 1), email: d.email, name: d.name.trim(), org: d.org, role: d.role, last: null });
         NA.on = false; App.dirty = false;
-        App.toast('계정을 추가했어요. 첫 로그인 안내를 보냈어요');
+        App.toast('계정을 추가하고 첫 로그인 안내를 보냈어요');
         App.render();
       },
       roleSet: async (el, v) => {

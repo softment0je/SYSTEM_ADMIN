@@ -69,7 +69,7 @@
         const noFilter = count() === 0 && (!cfg.chips || L.chip === cfg.chips.items[0]);
         const emptyState = ctx.view === 'empty' && noFilter
           ? ui.empty({ icon: cfg.emptyIcon || 'inbox', text: cfg.emptyText, action: cfg.emptyAction })
-          : ui.empty({ icon: 'search', text: '조건에 맞는 항목이 없어요. 조건을 하나씩 풀어 보세요', action: ui.button({ label: '조건 초기화', action: 'list.reset' }) });
+          : ui.empty({ icon: 'search', text: '조건에 맞는 항목이 없으니 조건을 하나씩 풀어 보세요', action: ui.button({ label: '조건 초기화', action: 'list.reset' }) });
         return html`<div class="page">
           ${ui.pageHead({ title: cfg.title, tip: cfg.tip, actions: cfg.headActions ? cfg.headActions(ctx) : null })}
           ${cfg.above ? cfg.above(ctx) : ''}

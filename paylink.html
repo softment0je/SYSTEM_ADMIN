@@ -106,12 +106,12 @@
     if (S.result) return done(s);
     if (corp(s)) return shell(`<div class="done-mark neutral">${INFO}</div><h1>기업이 한꺼번에 내는 매장이에요</h1><p class="lead">${esc(s.name)}의 이용료는 소속 기업이 세금계산서로 내요</p>`, ownerBtn());
     if (s.payStatus !== '결제 실패' || !failedBills(s).length) {
-      return shell(`<div class="done-mark">${CHECK}</div><h1>이미 결제했어요</h1><p class="lead">${esc(s.name)}의 밀린 이용료가 없어요. 이 링크로는 더 결제되지 않아요</p>
+      return shell(`<div class="done-mark">${CHECK}</div><h1>이미 결제했어요</h1><p class="lead">${esc(s.name)}의 밀린 이용료가 없어 이 링크로는 더 결제되지 않아요</p>
         <dl class="sum"><dt>결제 카드</dt><dd>${esc(hasCard(s) ? s.payMethod : '-')}</dd><dt>다음 결제일</dt><dd>${s.nextPay ? fmt.date(s.nextPay) : '-'}</dd></dl>`, ownerBtn());
     }
     const amt = failedBills(s).reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
     const card = hasCard(s);
-    const lead = card ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요. 다음 결제부터 이 카드로 결제돼요';
+    const lead = card ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제되고, 다음 결제부터 이 카드로 결제돼요';
     const after = App.failOpen(s) ? '' : '<p class="note">결제하면 새 주문을 바로 다시 받아요</p>';
     const state = S.wait ? `<div class="doc-state"><span class="spin" aria-hidden="true"></span><div><b>${S.wait === 'card' ? '결제사 인증창에서 카드를 확인하고 있어요' : '결제하고 있어요'}</b><small>잠시만 기다려 주세요</small></div></div>`
       : S.err ? `<div class="doc-state bad" role="alert"><div><b>${esc(S.err)}</b><small>카드를 확인한 뒤 다시 결제하거나, 다른 카드로 바꿔 결제할 수 있어요</small></div></div>` : '';
@@ -125,7 +125,7 @@
 
   function done(s) {
     const r = S.result;
-    shell(`<div class="done-mark">${CHECK}</div><h1>결제했어요</h1><p class="lead">${App.failOpen(s) ? '' : '새 주문을 다시 받아요. '}${r.changed ? '다음 결제부터 바꾼 카드로 결제돼요' : '다음 결제도 이 카드로 결제돼요'}</p>
+    shell(`<div class="done-mark">${CHECK}</div><h1>결제했어요</h1><p class="lead">${App.failOpen(s) ? '' : '새 주문을 다시 받고, '}${r.changed ? '다음 결제부터 바꾼 카드로 결제돼요' : '다음 결제도 이 카드로 결제돼요'}</p>
       <dl class="sum"><dt>결제 금액</dt><dd>${fmt.won(r.amt)}</dd><dt>결제 카드</dt><dd>${esc(r.method)}</dd><dt>다음 결제일</dt><dd>${fmt.date(r.next)}</dd></dl>
       <p class="note">매출전표는 사장님사이트 결제 내역에서 내려받을 수 있어요</p>`, ownerBtn());
   }

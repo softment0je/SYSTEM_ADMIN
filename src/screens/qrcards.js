@@ -16,7 +16,7 @@
     id: 'qr', menu: 'qr', title: 'QR 관리', rowKey: 'code',
     tip: ['QR카드는 미리 만들어 재고로 둬요', '테이블을 만들어도 QR이 저절로 생기지 않아요'],
     rows: () => D.qrs,
-    emptyText: '만든 QR카드가 없어요. QR 묶음 생성으로 재고를 만들어 주세요',
+    emptyText: '만든 QR카드가 없으니 QR 묶음 생성으로 재고를 만들어 주세요',
     emptyAction: ui.button({ label: 'QR 묶음 생성', variant: 'primary', icon: 'plus', action: 'mkOpen' }),
     headActions: () => ui.button({ label: 'QR 묶음 생성', variant: 'primary', icon: 'plus', action: 'mkOpen', disabled: !!Q.mk }),
     chips: { items: ['전체', '재고', '배정만 됨', '연결됨'], test: (q, c) => c === '전체' || q.status === c },
@@ -136,7 +136,7 @@
     id: 'dl', menu: 'deliveries', title: '배송 관리', rowKey: 'id',
     rows: () => D.deliveries,
     onEnter(ctx, L) { if (ctx.query.q) { L.f.store = ctx.query.q; L.open = true; } },
-    emptyText: '등록한 배송이 없어요. QR카드를 배정한 매장에 배송을 등록해 주세요',
+    emptyText: '등록한 배송이 없으니 QR카드를 배정한 매장에 배송을 등록해 주세요',
     headActions: () => ui.button({ label: '배송 등록', variant: 'primary', icon: 'plus', action: 'newOpen', disabled: N.on }),
     chips: { items: ['전체', '배송준비', '배송중', '배송완료'], test: (x, c) => c === '전체' || x.status === c },
     above: () => {
@@ -213,9 +213,9 @@
         if (k === 'store') {
           const s = App.storeBy(v);
           N.d.address = s ? s.address : '';
-          N.warn = s && inProgress(v) ? `이 매장에 진행 중인 배송(${inProgress(v).status})이 있어요. 중복 발송인지 확인해 주세요` : null;
+          N.warn = s && inProgress(v) ? `이 매장에 진행 중인 배송(${inProgress(v).status})이 있으니 중복 발송인지 확인해 주세요` : null;
           if (s && blockMsg(s)) N.errors.store = blockMsg(s);
-          else if (s && !D.qrs.some((q) => q.store === v)) N.errors.store = '배정한 QR카드가 없어요. QR 관리에서 먼저 배정해 주세요';
+          else if (s && !D.qrs.some((q) => q.store === v)) N.errors.store = '배정한 QR카드가 없으니 QR 관리에서 먼저 배정해 주세요';
         }
         App.dirty = true;
         if (el.tagName === 'SELECT' || el.type === 'date') App.render();
@@ -227,7 +227,7 @@
         const s = App.storeBy(d.store);
         if (!s) e.store = '매장을 골라 주세요';
         else if (blockMsg(s)) e.store = blockMsg(s);
-        else if (!D.qrs.some((q) => q.store === d.store)) e.store = '배정한 QR카드가 없어요. QR 관리에서 먼저 배정해 주세요';
+        else if (!D.qrs.some((q) => q.store === d.store)) e.store = '배정한 QR카드가 없으니 QR 관리에서 먼저 배정해 주세요';
         if (d.invoice && !/^\d{10,14}$/.test(d.invoice)) e.invoice = '숫자 10~14자리로 넣어 주세요';
         if (d.status === '배송중' && !d.invoice) e.invoice = '배송중으로 두려면 송장번호를 넣어 주세요';
         if (!d.shipDate) e.shipDate = '발송 예정일을 넣어 주세요';

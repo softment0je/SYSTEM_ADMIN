@@ -78,9 +78,9 @@
           <p class="o-help">총 ${calc.people}명이 함께 만드는 것으로 계산해요</p>` }) : ''}
         ${time ? ui.panel({ title: '얼마나 넉넉하게 보여 줄까요?', body: html`${row('여유 시간', '계산한 시간에 더해 범위로 보여 줘요', stepper('buffer', d.buffer, '분'))}` }) : ''}</div>`;
       const right = html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>손님에게 이렇게 보여요</h2></div></header><div class="block-body">
-        ${time ? html`<p class="o-help">실제로는 만들고 있는 주문을 함께 계산해요. 아래는 주문 하나만 있을 때의 예시예요</p>${row('예시 주문 수량', '', stepper('qty', W.qty, '개'))}` : d.display === 'queue' ? html`<p class="o-help">건수는 주문접수앱에서 만들고 있는 주문 수를 그대로 보여 줘요</p>` : ''}
+        ${time ? html`<p class="o-help">실제로는 만들고 있는 주문을 함께 계산하지만 아래는 주문 하나만 있을 때의 예시예요</p>${row('예시 주문 수량', '', stepper('qty', W.qty, '개'))}` : d.display === 'queue' ? html`<p class="o-help">건수는 주문접수앱에서 만들고 있는 주문 수를 그대로 보여 줘요</p>` : ''}
         ${phone(d, calc)}
-        ${notify().phone ? '' : html`<p class="o-help">손님 휴대폰 번호를 받지 않는 매장이라 준비 알림톡은 보내지 않아요. 대기 안내는 번호 없이도 보여 줘요</p>`}
+        ${notify().phone ? '' : html`<p class="o-help">손님 휴대폰 번호를 받지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 번호 없이도 보여 줘요</p>`}
         ${time ? ui.kv([
           { label: '판 나눔', value: calc.plates === 1 ? '한 판에 다 만들어요' : `${calc.plates}판에 나눠 만들어요` },
           { label: '조리 시간', value: `${calc.min}분`, num: true },
@@ -112,7 +112,7 @@
         O.set({ waitGuide: { ...W.d } }); /* 관리자사이트 매장 상세에서도 보도록 매장 값으로 저장 */
         const m = MODES.find((x) => x.value === W.d.display).label;
         O.log('수정', `사장님이 손님 대기 안내를 ${App.ro(m)} 저장했어요`);
-        App.dirty = false; App.toast('저장했어요. 지금부터 손님 화면에 적용해요'); App.render();
+        App.dirty = false; App.toast('저장했고 지금부터 손님 화면에 적용해요'); App.render();
       },
     },
   };

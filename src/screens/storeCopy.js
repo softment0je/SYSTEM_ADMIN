@@ -1,7 +1,7 @@
 /* 기준 매장 설정 복사 (기준서 '설정 변경 안전 기준', '개발 전달 정리' 2026-12-16)
    브랜드 소속 매장 중 기준 매장 한 곳의 메뉴와 설정을 다른 소속 매장에 복사한다. 비즈사이트를 열기 전에는 운영팀이 관리자사이트에서 대신 실행한다
    범위는 메뉴만, 설정까지 중 고른다. 기준 매장과 다른 값만 항목별로 먼저 보여 주고, 매장마다 적용 여부를 고른다. 전체 덮어쓰기는 하지 않는다
-   진행 중인 주문의 흐름을 바꾸지 않는 항목은 바로 적용한다. 주문 흐름을 바꾸는 항목은 영업중이 아니고 진행 중 주문 0건인 매장에만 적용하고,
+   진행 중인 주문의 흐름을 바꾸지 않는 항목은 바로 적용한다. 주문 흐름을 바꾸는 항목은 일시중지이고 끝나지 않은 주문 0건인 매장에만 적용하고,
    나머지 매장은 그 항목만 빼고 '일시중지 후 적용할 매장'으로 따로 보여 준다
    프로토타입은 매장 데이터에 값이 있는 항목만 다룬다. 받을 주문, 호출번호 규칙, 사용 PG, 출력은 실제 개발 때 같은 방식으로 더한다 */
 (function () {
@@ -17,12 +17,10 @@
   const ITEMS = [
     { key: 'menu', label: '메뉴 및 이미지', scope: 'menu', when: 'now', get: (s) => menuOf(s), show: (v) => `메뉴 ${v.count}개 (${v.ver})`, same: (a, b) => a.ver === b.ver },
     { key: 'lang', label: '다국어', scope: 'menu', when: 'now', get: (s) => langsOf(s), show: (v) => (v.length ? v.join(', ') : '쓰지 않음'), same: (a, b) => a.join() === b.join() },
-    { key: 'accept', label: '수락 방식', scope: 'set', when: 'now', get: (s) => App.flowOf(s).accept, show: (v) => (v === 'auto' ? '자동 수락' : '직접 수락') },
     { key: 'login', label: '손님 로그인', scope: 'set', when: 'now', get: (s) => App.loginOf(s), show: (v) => App.loginText(v), same: (a, b) => App.loginText(a) === App.loginText(b) },
     { key: 'opForm', label: '운영 형태', scope: 'set', when: 'lock', get: (s) => s.opForm || '', show: (v) => v || '정하기 전' },
     { key: 'payTiming', label: '결제 시점', scope: 'set', when: 'lock', get: (s) => s.payTiming || '', show: (v) => (v ? App.payLabel(v) : '정하기 전') },
-    { key: 'steps', label: '주문 처리 단계', scope: 'set', when: 'lock', get: (s) => App.flowOf(s).steps, show: (v) => App.flowStepsLabel(v) },
-    { key: 'call', label: '손님 호출', scope: 'set', when: 'lock', get: (s) => { const f = App.flowOf(s); return `${f.callEat}|${f.callTake}`; }, show: (v) => { const [e, t] = v.split('|'); return `먹고가기 ${App.flowCallLabel(e)}, 포장 ${App.flowCallLabel(t)}`; } },
+    { key: 'flow', label: '주문 처리 단계', scope: 'set', when: 'lock', get: (s) => App.flowOf(s), show: (v) => `${App.flowStepsLabel(v)} (${App.flowModeText(v)})`, same: (a, b) => App.flowSame(a, b) },
   ];
   const itemsIn = () => ITEMS.filter((it) => S.scope === 'set' || it.scope === 'menu');
   const same = (it, a, b) => (it.same ? it.same(a, b) : a === b);
@@ -44,7 +42,7 @@
       let state = 'now';
       let why = '';
       if (it.when === 'lock') {
-        if ((it.key === 'steps' || it.key === 'call') && fixed) { state = 'no'; why = `${fixed} 매장은 지금 흐름 그대로 써요`; }
+        if (it.key === 'flow' && fixed) { state = 'no'; why = `${fixed} 매장은 지금 흐름 그대로 써요`; }
         else if (it.key === 'payTiming' && to === '주문할 때 결제' && (!s.stages || s.stages[5] !== 'done')) { state = 'no'; why = '주문할 때 결제 신청을 마친 매장만 바꿀 수 있어요'; }
         else if (lock) { state = 'later'; why = lock.reason; }
       }
@@ -86,7 +84,7 @@
     const pickable = rows.filter((r) => r.d.length);
     return ui.panel({
       title: '복사할 매장',
-      tip: ['기준 매장과 값이 다른 매장만 고를 수 있어요', '영업중이거나 진행 중 주문이 있는 매장은 주문 흐름을 바꾸는 항목만 빼고 적용해요'],
+      tip: ['기준 매장과 값이 다른 매장만 고를 수 있어요', '영업중이거나 끝나지 않은 주문이 있는 매장은 주문 흐름을 바꾸는 항목만 빼고 적용해요'],
       flush: true,
       body: ui.table({
         columns: cols, rows, rowKey: 'code', label: '복사할 매장',
@@ -153,7 +151,7 @@
         const later = plans.filter((x) => x.d.some((y) => y.state === 'later'));
         const ok = await App.modal({
           title: `매장 ${fmt.num(plans.length)}곳에 복사할까요?`,
-          body: `${b.name}의 값으로 바꾸고 매장마다 이력에 남겨요${later.length ? `. 영업중이거나 진행 중 주문이 있는 ${fmt.num(later.length)}곳은 주문 흐름을 바꾸는 항목을 빼고 바꿔요` : ''}`,
+          body: `${b.name}의 값으로 바꾸고 매장마다 이력에 남겨요${later.length ? `. 영업중이거나 끝나지 않은 주문이 있는 ${fmt.num(later.length)}곳은 주문 흐름을 바꾸는 항목을 빼고 바꿔요` : ''}`,
           ok: '복사',
         });
         if (!ok) return;
@@ -161,25 +159,20 @@
           const apply = d.filter((x) => x.state === 'now');
           if (!apply.length) return;
           App.syncPatch(s.code, (p) => {
-            const flow = { ...App.flowOf(s) };
-            let flowOn = false;
             apply.forEach(({ it, to }) => {
               if (it.key === 'menu') p.fields.menuCopy = { ...to };
               if (it.key === 'lang') p.fields.langCopy = to.slice();
               if (it.key === 'login') p.fields.login = { ...to, kinds: to.kinds.slice() };
               if (it.key === 'opForm') p.fields.opForm = to || null;
               if (it.key === 'payTiming') p.fields.payTiming = to || null;
-              if (it.key === 'accept') { flow.accept = to; flowOn = true; }
-              if (it.key === 'steps') { flow.steps = to; flowOn = true; }
-              if (it.key === 'call') { const [e, t] = to.split('|'); flow.callEat = e; flow.callTake = t; flowOn = true; }
+              if (it.key === 'flow') p.fields.orderFlow = App.flowOf(null, to);
             });
-            if (flowOn) p.fields.orderFlow = flow;
             const left = d.filter((x) => x.state === 'later').map((x) => x.it.label);
             p.logs.push({ id: `CP-${s.code}-${Date.now()}`, kind: '수정', at: App.nowStamp(), text: `기준 매장 ${b.name}(${b.code})의 ${apply.map((x) => x.it.label).join(', ')}을 복사했어요${left.length ? `. ${left.join(', ')}은 일시중지 후 적용해요` : ''}`, by: App.me().name });
           });
         });
         S.picked = new Set();
-        App.toast(later.length ? `${fmt.num(plans.length)}곳에 복사했어요. 일시중지 후 적용할 매장 ${fmt.num(later.length)}곳은 표에 남아 있어요` : `${fmt.num(plans.length)}곳에 복사했어요`);
+        App.toast(later.length ? `${fmt.num(plans.length)}곳에 복사했고 일시중지 후 적용할 매장 ${fmt.num(later.length)}곳은 표에 남아 있어요` : `${fmt.num(plans.length)}곳에 복사했어요`);
         App.render();
       },
     },

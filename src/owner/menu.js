@@ -174,7 +174,7 @@
         const st = O.st;
         if (d.id) { const i = st.menus.findIndex((m) => m.id === d.id); st.menus[i] = d; } else { d.id = nextId('M', st.menus); st.menus.push(d); }
         O.save(); O.remakeOrders(); M.edit = null; M.closeTo(); App.dirty = false;
-        App.toast('저장했어요. 손님 화면에 바로 보여요'); App.render();
+        App.toast('저장해서 손님 화면에 바로 보여요'); App.render();
       },
       'mn.sold': (el, id) => { const m = O.st.menus.find((x) => x.id === id); m.sold = !m.sold; O.save(); App.toast(m.sold ? `${App.josa(m.name, '을', '를')} 품절로 바꿨어요` : `${App.josa(m.name, '을', '를')} 다시 팔아요`); App.render(); },
       'mn.hide': (el, id) => { const m = O.st.menus.find((x) => x.id === id); m.hidden = !m.hidden; O.save(); App.render(); },

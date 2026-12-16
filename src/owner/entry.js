@@ -56,7 +56,7 @@
         title: '주문 설정',
         tip: '손님이 QR을 찍고 처음 보는 화면이에요',
         lines: false,
-        body: html`${O.orderTabs('entry')}<div class="o-line">${ui.icon('lock', 16)}<span>주문 시작 화면은 보기만 할 수 있어요. 바꾸려면 고객센터로 문의할 수 있어요</span></div><div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 시작 화면', body: html`${q1}${more}` })}</div>${preview(d)}</div>`,
+        body: html`${O.orderTabs('entry')}<div class="o-line">${ui.icon('lock', 16)}<span>주문 시작 화면은 보기만 할 수 있고, 바꾸려면 고객센터로 문의할 수 있어요</span></div><div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 시작 화면', body: html`${q1}${more}` })}</div>${preview(d)}</div>`,
       });
     },
     actions: {},

@@ -18,7 +18,7 @@
       O.corp(s) ? { sub: `${O.corp(s).name}에서 이용료를 한꺼번에 내요` } : { sub: s.payMethod ? `${App.josa(s.payMethod, '을', '를')} 등록했어요` : '이용료를 낼 카드를 등록해 주세요', link: s.payMethod ? null : { label: '카드 등록', href: '#/billing' } },
       /* 신청하지 않은 매장에 '확인하고 있어요'를 보이지 않는다. 포장 및 픽업 매장은 신청해야 할 단계로 보여 준다 (2026-12-16 A16) */
       { sub: s.stages[5] === 'na' ? '손님이 주문할 때 결제받으려면 신청할 수 있어요' : st.prepay && st.prepay.status === '계약 완료' ? '손님이 주문할 때 결제할 수 있어요' : st.prepay ? '신청을 확인하고 있어요' : '포장 및 픽업 주문은 주문할 때 결제를 신청하면 받을 수 있어요', link: s.stages[5] === 'na' || !st.prepay ? { label: '신청하기', href: '#/billing?tab=prepay' } : null },
-      { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있어요. 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
+      { sub: s.installDate ? `설치일 ${fmt.date(s.installDate)}` : dl ? `QR카드 ${dl.status}${dl.invoice ? ` (${dl.courier} ${dl.invoice})` : ''}` : s.visit ? `${fmt.date(s.visit.date)} ${s.visit.time}에 설치 및 사용 교육을 해요` : 'QR카드를 준비하고 있고, 배송과 사용 교육 일정이 정해지면 여기에 보여요' },
       { sub: first ? `첫 주문일 ${fmt.date(first.date)}` : s.installDate ? '첫 주문을 기다리고 있어요' : '설치를 마치면 첫 주문을 받을 수 있어요' },
     ];
     const now = App.stageInfo(s.stages).now;
@@ -39,11 +39,11 @@
   /* 진행률 요약: 마친 단계 비율과 응원 문구로 다음 단계를 북돋운다. 해당 없는 단계는 세지 않는다 */
   const cheer = (info) => {
     const pct = Math.round((info.done / info.total) * 100);
-    const msg = pct >= 100 ? '모든 준비를 마쳤어요. 이제 주문을 받을 수 있어요!'
-      : pct >= 75 ? '거의 다 왔어요. 조금만 더 하면 주문을 받을 수 있어요!'
-        : pct >= 50 ? '절반을 넘었어요. 이대로 이어 가 보세요!'
-          : pct >= 25 ? '잘하고 있어요. 하나씩 채워 가 보세요!'
-            : '좋은 출발이에요. 하나씩 함께 채워 가요!';
+    const msg = pct >= 100 ? '모든 준비를 마쳐 이제 주문을 받을 수 있어요!'
+      : pct >= 75 ? '거의 다 왔으니 조금만 더 하면 주문을 받을 수 있어요!'
+        : pct >= 50 ? '절반을 넘었으니 이대로 이어 가 보세요!'
+          : pct >= 25 ? '잘하고 있으니 하나씩 채워 가 보세요!'
+            : '좋은 출발이니 하나씩 함께 채워 가요!';
     return html`<div class="o-cheer${H.anim ? ' is-anim' : ''}${pct >= 100 ? ' is-full' : ''}"><b class="o-cheer-pct tnum"><i class="o-num" data-to="${pct}">${H.anim ? 0 : pct}</i><span>%</span></b><div class="o-cheer-body"><p class="o-cheer-msg">${msg}</p><div class="progress"><i style="width:${pct}%"></i></div><p class="o-cheer-sub tnum">${info.total}단계 중 ${info.done}단계 완료</p></div></div>`;
   };
 

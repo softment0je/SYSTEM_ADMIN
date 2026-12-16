@@ -48,7 +48,7 @@
             { key: 'status', label: '영업 상태', width: 100, render: (r) => ui.badge(r.status) }, { key: 'amount', label: '금액', width: 120, num: true, render: (r) => App.fmt.won(r.amount) },
           ] }),
         })}</div>` })}
-        ${ui.panel({ title: '빈 상태, 로딩 및 권한 없음', body: html`<div class="form-grid">${ui.empty({ text: '조건에 맞는 매장이 없어요. 조건을 풀고 매장명만으로 찾아 주세요' })}${ui.denied()}</div>${ui.loading({ rows: 3 })}` })}
+        ${ui.panel({ title: '빈 상태, 로딩 및 권한 없음', body: html`<div class="form-grid">${ui.empty({ text: '조건에 맞는 매장이 없으니 조건을 풀고 매장명만으로 찾아 주세요' })}${ui.denied()}</div>${ui.loading({ rows: 3 })}` })}
         ${ui.panel({ title: '팝업 및 화면 안 메시지', body: html`<div class="gallery-row">${ui.button({ label: '저장 안 하고 나가기 팝업', action: 'leave' })}${ui.button({ label: '삭제 팝업', action: 'del' })}${ui.button({ label: '화면 안 메시지', action: 'toast' })}</div>` })}
       </div>`;
     },

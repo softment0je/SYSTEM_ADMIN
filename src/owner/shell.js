@@ -27,8 +27,8 @@
     if (s.serviceStatus === '해지') return '다시 이용하려면 고객센터로 문의해 주세요';
     if (!s.installDate) return '설치를 마치면 영업을 시작할 수 있어요';
     const st = App.stopOf(s);
-    if (st) return st.corp ? '본사 이용료가 결제되지 않아 주문을 받을 수 없어요. 본사에 문의해 주세요' : '사용이 중지되어 주문을 받을 수 없어요. 고객센터로 문의해 주세요';
-    if (App.contractExpired(s)) return '계약 기간이 끝나 주문을 받을 수 없어요. 다시 쓰려면 고객센터로 문의해 주세요';
+    if (st) return st.corp ? '본사 이용료가 결제되지 않아 주문을 받을 수 없으니 본사에 문의해 주세요' : '사용이 중지되어 주문을 받을 수 없으니 고객센터로 문의해 주세요';
+    if (App.contractExpired(s)) return '계약 기간이 끝나 주문을 받을 수 없고, 다시 쓰려면 고객센터로 문의해 주세요';
     if (s.payStatus === '결제 실패' && !App.failOpen(s)) return '이용료를 결제하시면 다시 주문을 받을 수 있어요';
     return null;
   };
@@ -125,7 +125,7 @@
     if (O.st.setup.mode === 'table' && !O.st.tables.length) O.st.tables = Array.from({ length: 6 }, (_, i) => ({ id: 'T' + (i + 1), name: `테이블 ${i + 1}`, area: i < 4 ? '1층' : '2층', seats: 4 }));
     O.save(); O.remakeOrders();
     O.log('상태 변경', '설치 완료로 처리했어요');
-    App.state.popover = null; App.toast(`설치 완료로 바꿨어요. 오늘부터 ${free} 무료 기간이 시작돼요`); App.render();
+    App.state.popover = null; App.toast(`설치 완료로 바꿨고 오늘부터 ${free} 무료 기간이 시작돼요`); App.render();
   };
   App.actions['o.rvContract'] = () => {
     const s = O.store();
@@ -244,7 +244,7 @@
       return html`<div class="o-login"><div class="o-login-card">
         <div class="o-login-brand">${App.logo(28)}<span>사장님사이트</span></div>
         <h1>새 비밀번호를 정해 주세요</h1>
-        <p class="o-help">앞으로 로그인할 때 쓸 비밀번호예요. 영문과 숫자를 섞어 8~20자로 정해요</p>
+        <p class="o-help">앞으로 로그인할 때 쓸 비밀번호로, 영문과 숫자를 섞어 8~20자로 정해요</p>
         ${ui.field({ label: '새 비밀번호', forId: 'pf-a', control: ui.input({ id: 'pf-a', value: F.a, w: 'xl', type: 'password', max: 20, on: 'pf.a', bad: !!F.err.a }), error: F.err.a })}
         ${ui.field({ label: '새 비밀번호 한 번 더', forId: 'pf-b', control: ui.input({ id: 'pf-b', value: F.b, w: 'xl', type: 'password', max: 20, on: 'pf.b', enter: 'pf.go', bad: !!F.err.b }), error: F.err.b })}
         ${ui.button({ label: '바꾸고 들어가기', variant: 'primary', action: 'pf.go' })}

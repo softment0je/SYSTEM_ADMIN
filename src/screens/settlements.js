@@ -99,7 +99,7 @@
     },
     listBarRight: () => {
       const can = App.canEdit ? App.canEdit('settlements') : true;
-      return html`<div class="btn-group">${T.sel.size ? (() => { const sel = D.settlements.filter((x) => T.sel.has(x.id)); return html`<span class="sub">${T.sel.size}건 골랐어요. 거래 금액 ${fmt.won(sum(sel, (x) => x.amount))}, 결제대금 지급 ${fmt.won(sum(sel, (x) => x.store_.payout))}</span>`; })() : ''}
+      return html`<div class="btn-group">${T.sel.size ? (() => { const sel = D.settlements.filter((x) => T.sel.has(x.id)); return html`<span class="sub">${T.sel.size}건 골랐어요 (거래 금액 ${fmt.won(sum(sel, (x) => x.amount))}, 결제대금 지급 ${fmt.won(sum(sel, (x) => x.store_.payout))})</span>`; })() : ''}
         ${ui.button({ label: '정산 완료로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 완료', disabled: !can || !T.sel.size, why: !can ? '편집 권한이 있는 계정만 쓸 수 있어요' : '바꿀 정산을 골라 주세요' })}
         ${ui.button({ label: '정산 대기로 바꾸기', size: 'sm', action: 'stBulk', value: '정산 대기', disabled: !can || !T.sel.size, why: !can ? '편집 권한이 있는 계정만 쓸 수 있어요' : '바꿀 정산을 골라 주세요' })}
         ${ui.button({ label: '엑셀 내려받기', icon: 'download', size: 'sm', action: 'stExcel' })}</div>`;
@@ -203,7 +203,7 @@
         const kv = [['매장', nameOf(x.store)], ['에러 내용', x.msg], ['발생 일시', fmt.dt(x.at)]].map(([k, v]) => `<div class="err-kv"><span>${App.esc(k)}</span><b>${App.esc(v)}</b></div>`).join('');
         const ok = await App.modal({ title: `주문 ${x.no} 에러 원문`, content: `${kv}<pre class="err-raw">${App.esc(x.raw)}</pre>`, ok: '원문 복사', cancel: '닫기' });
         if (!ok) return;
-        try { await navigator.clipboard.writeText(x.raw); App.toast('원문을 복사했어요'); } catch (e) { App.toast('복사하지 못했어요. 원문을 직접 골라 복사해 주세요', 'bad'); }
+        try { await navigator.clipboard.writeText(x.raw); App.toast('원문을 복사했어요'); } catch (e) { App.toast('복사하지 못했으니 원문을 직접 골라 복사해 주세요', 'bad'); }
       },
     },
   });

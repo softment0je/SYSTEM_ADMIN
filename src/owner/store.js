@@ -139,7 +139,7 @@
         else if (S.hours.some((x) => !x.open || !x.close)) S.err.hours = '여는/닫는 시간을 넣어 주세요';
         if (S.err.hours) return App.render();
         O.st.profile.hours = S.hours; O.save();
-        S.hours = null; App.dirty = false; App.toast('영업시간을 저장했어요. 손님 화면에 바로 보여요'); App.render();
+        S.hours = null; App.dirty = false; App.toast('영업시간을 저장해서 손님 화면에 바로 보여요'); App.render();
       },
       'hol.d': (el, v) => { S.hol = v; App.render(); },
       'hol.add': () => { const p = O.st.profile; if (!p.holidays.includes(S.hol)) p.holidays.push(S.hol); p.holidays.sort(); O.save(); S.hol = ''; App.toast('휴무일을 추가했어요'); App.render(); },
@@ -164,7 +164,7 @@
     const on = others.filter((r) => r.on);
     const off = others.length - on.length;
     if (!others.length) return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: '혼자 쓰고 있어요', sub: '직원 계정을 만들면 직원도 주문을 받을 수 있어요' });
-    return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: `${on.length}명`, sub: `직원 ${on.length}명이 쓰고 있어요${off ? `. 사용을 끈 계정이 ${off}개 있어요` : ''}` });
+    return O.hero({ lead: '주문접수앱을 함께 쓰는 사람', big: `${on.length}명`, sub: `직원 ${on.length}명이 쓰고 ${off ? `있고, 사용을 끈 계정이 ${off}개 있어요` : '있어요'}` });
   }
   App.screens.staff = {
     title: '직원 계정',

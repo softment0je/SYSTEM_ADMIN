@@ -51,15 +51,15 @@
     'tb.save': (el, by) => {
       const nos = T.d.map((t) => String(t.no).trim());
       if (T.d.some((t) => !String(t.no).trim() || !t.name.trim())) { T.err = '번호와 테이블명을 모두 넣어 주세요'; return App.render(); }
-      if (new Set(nos).size !== nos.length) { T.err = '같은 번호가 있어요. 번호를 다르게 넣어 주세요'; return App.render(); }
-      if (new Set(T.d.map((t) => t.name.trim())).size !== T.d.length) { T.err = '같은 테이블명이 있어요. 이름을 다르게 넣어 주세요'; return App.render(); }
+      if (new Set(nos).size !== nos.length) { T.err = '같은 번호가 있으니 번호를 다르게 넣어 주세요'; return App.render(); }
+      if (new Set(T.d.map((t) => t.name.trim())).size !== T.d.length) { T.err = '같은 테이블명이 있으니 이름을 다르게 넣어 주세요'; return App.render(); }
       const s = store();
       const before = App.tablesOf(s).length;
       const tables = T.d.map((t) => ({ id: t.id, no: Number(t.no), name: t.name.trim(), area: t.area.trim(), on: t.on !== false })).sort((a, b) => a.no - b.no);
       App.syncPatch(s.code, (p) => { p.fields.tables = tables; p.logs.push({ id: 'TL-' + s.code + '-' + Date.now(), kind: '수정', at: App.nowStamp(), text: `테이블 목록을 고쳤어요 (${before}개에서 ${tables.length}개)`, by: by === 'owner' ? '사장님' : App.me().name }); });
       if (App.onTablesSaved) App.onTablesSaved(s, tables);
       T.code = null; T.d = null; App.dirty = false;
-      App.toast(by === 'owner' ? '테이블을 저장했어요' : '테이블을 저장했어요. 사장님사이트에도 같게 보여요'); App.render();
+      App.toast(by === 'owner' ? '테이블을 저장했어요' : '테이블을 저장했고 사장님사이트에도 같게 보여요'); App.render();
     },
   });
 })();

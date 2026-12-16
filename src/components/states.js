@@ -10,5 +10,5 @@
     Array.from({ length: rows }, () => html`<div class="sk-row"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>`)
   }</div>`;
 
-  ui.denied = () => ui.empty({ icon: 'lock', text: '이 메뉴를 볼 권한이 없어요. 필요하면 계정 관리 담당자에게 역할 변경을 요청해 주세요' });
+  ui.denied = () => ui.empty({ icon: 'lock', text: '이 메뉴를 볼 권한이 없으니 필요하면 계정 관리 담당자에게 역할 변경을 요청해 주세요' });
 })();

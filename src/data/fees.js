@@ -84,7 +84,7 @@
       ...each(['naver_m', 'kakao_m', 'toss_m'], () => c(2.3, true, '2차PG')),
     },
     다날: {
-      phone: c(2.95, true, '2차PG', '정산주기별로 달라요. 익주 수요일 2.90%, 익월 5일 2.65%, 익월 25일 2.35%, 익월 말일 2.30%'),
+      phone: c(2.95, true, '2차PG', '정산주기별로 달라요 (익주 수요일 2.90%, 익월 5일 2.65%, 익월 25일 2.35%, 익월 말일 2.30%)'),
       card: c(tier(DANAL_T), false, '2차PG'),
       ...each(['naver_c', 'kakao_c'], () => c(tier(DANAL_T), false, '2차PG', '별도 부수계약 필요')),
       ...each(['naver_m', 'kakao_m'], () => c(2.35, false, '2차PG', '별도 부수계약 필요')),
@@ -176,29 +176,101 @@
   App.loginLabel = (list) => list.map((k) => (App.LOGIN_KINDS.find((x) => x.key === k) || {}).label).join(', ');
   App.loginAskLabel = (v) => (App.LOGIN_ASK.find((x) => x.value === v) || App.LOGIN_ASK[0]).label;
 
-  /* 주문 처리 단계 (기준서 '주문 처리 단계 설정', 2026-12-16): 설정 자리는 관리자사이트 매장 설정 한 곳이다
-     처리 구성과 호출은 영업중이 아니고 진행 중 주문 0건일 때만 바꾼다. 수락 방식은 언제든 바꾸고 새 주문부터 적용한다
-     비연동 후불 매장과 POS 연동 매장은 지금 흐름을 그대로 쓰고 잠가 보여 준다. 단계 이름은 바꿀 수 없다. 손님 호출은 한 주문에 5회까지다 */
-  App.FLOW_STEPS = [
-    { value: 'ready', label: '수락/준비완료', flow: ['주문', '수락', '준비완료'] },
-    { value: 'deliver', label: '수락/전달완료', flow: ['주문', '수락', '전달완료'] },
-    { value: 'both', label: '수락/준비완료/전달완료', flow: ['주문', '수락', '준비완료', '전달완료'] },
-  ];
-  App.FLOW_CALLS = [{ value: 'none', label: '부르지 않음' }, { value: 'button', label: '호출 버튼' }, { value: 'auto', label: '준비완료 시 자동' }];
+  /* 주문 처리 단계 (QR-75 확정, 2026-12-16): 관리자사이트와 사장님사이트가 같은 값을 공유한다
+     단계는 주문, 수락, 준비완료, 전달완료. 주문/수락은 항상 쓰고, 준비완료/전달완료는 켜고 끄되 하나는 꼭 켠다. 켜진 마지막 단계가 주문 끝
+     수락과 준비완료는 직접/자동, 전달완료는 직접만. 호출은 단계가 아닌 별도 동작이고 준비완료만 쓰는 매장은 호출이 없다
+     모든 항목은 매장이 일시중지이고 끝나지 않은 주문이 0건일 때만 바꾼다. 비연동 후불 및 POS 연동 매장은 지금 흐름 그대로
+     후불은 범위 밖이고, 나중에 맨 끝에 '결제' 단계를 붙일 수 있게 단계 목록을 배열로 둔다 */
   App.CALL_MAX = 5;
-  App.FLOW_DEFAULT = { steps: 'ready', accept: 'manual', callEat: 'none', callTake: 'auto' };
-  App.flowOf = (s, fallback) => ({ ...App.FLOW_DEFAULT, ...(fallback || {}), ...((s && s.orderFlow) || {}) });
-  App.flowStepsLabel = (v) => (App.FLOW_STEPS.find((x) => x.value === v) || App.FLOW_STEPS[0]).label;
-  App.flowCallLabel = (v) => (App.FLOW_CALLS.find((x) => x.value === v) || App.FLOW_CALLS[0]).label;
+  App.FLOW_DEFAULT = { ready: true, deliver: false, accept: 'manual', readyMode: 'manual', readyMin: null, eat: { talk: false, withReady: false }, take: { talk: true, withReady: true }, callMax: App.CALL_MAX };
+  /* 옛 값(steps, callEat/callTake 문자열)을 새 구조로 옮긴다. 준비완료 때 알림톡이 자동으로 나가던 매장(auto)은 함께 호출을 켠 상태로 옮긴다 */
+  const oldCall = (v) => (v === 'auto' ? { talk: true, withReady: true } : v === 'button' ? { talk: true, withReady: false } : { talk: false, withReady: false });
+  const normFlow = (o) => {
+    if (!o) return {};
+    const r = { ...o };
+    if (r.steps) { r.ready = r.steps !== 'deliver'; r.deliver = r.steps !== 'ready'; delete r.steps; }
+    if (typeof r.callEat === 'string') { r.eat = oldCall(r.callEat); delete r.callEat; }
+    if (typeof r.callTake === 'string') { r.take = oldCall(r.callTake); delete r.callTake; }
+    return r;
+  };
+  App.flowOf = (s, fallback) => {
+    const f = { ...App.FLOW_DEFAULT, ...normFlow(fallback), ...normFlow(s && s.orderFlow) };
+    return { ...f, eat: { ...f.eat }, take: { ...f.take } };
+  };
+  App.flowStepList = (f) => ['주문', '수락', f.ready && '준비완료', f.deliver && '전달완료'].filter(Boolean);
+  App.flowStepsLabel = (f) => App.flowStepList(f).join(', ');
+  /* 준비완료만 쓰는 매장(서빙 매장)은 호출이 없다 */
+  App.flowNoCall = (f) => f.ready && !f.deliver;
+  App.flowWithReadyOn = (f, t) => !App.flowNoCall(f) && f[t].talk && f[t].withReady && f.ready && f.readyMode !== 'auto';
+  App.flowCallText = (f, t) => (App.flowNoCall(f) ? '호출 없음' : !f[t].talk ? '호출 알림톡 보내지 않음' : App.flowWithReadyOn(f, t) ? '호출 알림톡, 준비완료할 때 함께 호출' : '호출 알림톡');
+  App.flowModeText = (f) => [`수락 ${f.accept === 'auto' ? '자동' : '직접'}`, f.ready ? `준비완료 ${f.readyMode === 'auto' ? `자동(${f.readyMin == null ? '-' : f.readyMin}분)` : '직접'}` : null, f.deliver ? '전달완료 직접' : null].filter(Boolean).join(', ');
   /* 지금 흐름 그대로 쓰는 매장: POS 연동, 비연동 후불 */
   App.flowFixed = (s) => (s.pos === '사용' ? 'POS 연동' : s.payTiming === '나중에 결제' ? '비연동 후불' : null);
-  /* n: 진행 중 주문 수. 설치 전 매장은 주문이 없어 바로 바꾼다 */
+  /* n: 끝나지 않은 주문 수. 설치 전 매장은 주문이 없어 바로 바꾼다 */
   App.flowLockOf = (s, n) => {
     if (!s.installDate) return null;
-    if (s.bizStatus === '영업중') return { reason: '영업중이 아닐 때 바꿀 수 있어요', n };
-    if (n) return { reason: `진행 중 주문 ${n}건을 주문접수앱에서 마치면 바꿀 수 있어요`, n };
+    if (s.bizStatus !== '일시중지') return { reason: '영업을 잠시 멈춘 상태에서 바꿀 수 있어요', n };
+    if (n) return { reason: `끝나지 않은 주문 ${n}건을 주문접수앱에서 마치면 바꿀 수 있어요`, n };
     return null;
   };
+  /* 값 바꾸기: 준비완료/전달완료 중 하나는 늘 켜 둔다. 숫자는 1~99 */
+  App.flowSet = (d, key, v) => {
+    if (key === 'ready' || key === 'deliver') { const other = key === 'ready' ? 'deliver' : 'ready'; if (!v && !d[other]) return false; d[key] = !!v; return true; }
+    if (key === 'readyMin' || key === 'callMax') { const t = String(v).replace(/[^0-9]/g, ''); d[key] = t === '' ? null : Math.min(99, Math.max(1, +t)); return true; }
+    if (key === 'eatTalk' || key === 'takeTalk') { d[key.slice(0, -4)].talk = !!v; return true; }
+    if (key === 'eatWith' || key === 'takeWith') { d[key.slice(0, -4)].withReady = !!v; return true; }
+    d[key] = v; return true;
+  };
+  App.flowErrors = (d) => {
+    const e = {};
+    if (d.ready && d.readyMode === 'auto' && (d.readyMin == null || d.readyMin < 1)) e.readyMin = '1~99분 사이로 넣어 주세요';
+    if (d.callMax == null || d.callMax < 1) e.callMax = '1~99번 사이로 넣어 주세요';
+    return e;
+  };
+  /* 공용 편집 화면: 두 사이트가 같은 칸을 쓴다. canSteps/canCallMax가 없으면 회색으로 잠가 보여 준다
+     액션 이름은 두 사이트 모두 fx.로 시작한다. types: 받는 주문 유형 */
+  App.flowEditor = ({ d, off, why, canSteps, canCallMax, types = ['먹고가기', '포장하기'], errors = {}, ownerTips }) => {
+    const { html, attrs, ui } = App;
+    const wrap = (x, t) => (t ? html`<span class="btn-why" title="${t}">${x}</span>` : x);
+    const stepLock = off ? why : !canSteps ? (ownerTips ? '매장 운영 형태에 맞춰 정해진 값이에요' : null) : null;
+    const step = (no, name, key) => {
+      const locked = !key;
+      const on = locked ? true : d[key];
+      const last = key && on && !d[key === 'ready' ? 'deliver' : 'ready'];
+      const t = locked ? '주문과 수락은 항상 써요' : stepLock || (last ? '준비완료와 전달완료 중 하나는 켜 둬야 해요' : null);
+      return html`<span class="flow-step"><span class="tnum muted">${no}</span><b>${name}</b>${wrap(ui.toggle({ checked: on, action: 'fx.step', value: key || '', label: `${name} 사용`, disabled: locked || !!stepLock || last }), t)}</span>`;
+    };
+    const seg = (key, items, label) => wrap(ui.segmented({ items, value: d[key], action: 'fx.' + key, label, disabled: off }), off ? why : null);
+    const num = (key, unit, label, dis) => html`<span class="input-wrap"><input ${attrs({ id: 'fx-' + key, class: `input w-xs num${errors[key] ? ' is-bad' : ''}`, type: 'number', min: 1, max: 99, value: d[key] == null ? '' : d[key], disabled: !!dis, 'aria-label': label, 'data-input': 'fx.num', autocomplete: 'off' })}><span class="input-suffix">${unit}</span></span>`;
+    const noCall = App.flowNoCall(d);
+    const callRow = (t) => {
+      const k = t === '먹고가기' ? 'eat' : 'take';
+      const withDis = off || !d[k].talk || d.readyMode === 'auto';
+      const withWhy = d.readyMode === 'auto' ? '준비완료를 자동으로 넘기면 함께 호출할 수 없어요.' : off ? why : null;
+      return ui.formRow({ label: `${t} 호출`, control: html`<div class="flow-call">
+        <label class="flow-call-on">${wrap(ui.toggle({ checked: d[k].talk, action: 'fx.talk', value: k, label: `${t} 호출 알림톡을 보내요`, disabled: off }), off ? why : null)}<span>호출 알림톡을 보내요</span></label>
+        ${d.ready ? wrap(ui.checkbox({ id: `fx-with-${k}`, checked: d[k].withReady && d.readyMode !== 'auto', label: '준비완료할 때 함께 호출해요', on: 'fx.with', value: k, disabled: withDis }), withWhy) : ''}
+      </div>` });
+    };
+    return html`<div class="form-grid is-single">
+      ${ui.formRow({ label: '단계', tip: ['켜진 단계 중 마지막 단계에서 주문이 끝나요', '단계 이름은 바꿀 수 없어요'], control: html`<div class="flow-steps">${step(1, '주문')}${step(2, '수락')}${step(3, '준비완료', 'ready')}${step(4, '전달완료', 'deliver')}</div>` })}
+      ${ui.formRow({ label: '수락', control: seg('accept', [{ value: 'manual', label: '직접' }, { value: 'auto', label: '자동' }], '수락 처리 방식') })}
+      ${d.ready ? ui.formRow({ label: '준비완료', tip: ['자동이면 수락하고 정한 시간 뒤에 넘어가요'], error: errors.readyMin, control: html`<div class="flow-inline">${seg('readyMode', [{ value: 'manual', label: '직접' }, { value: 'auto', label: '자동' }], '준비완료 처리 방식')}${d.readyMode === 'auto' ? html`<span>수락하고</span>${wrap(num('readyMin', '분', '자동 준비완료 시간', off), off ? why : null)}<span>뒤</span>` : ''}</div>` }) : ''}
+      ${d.deliver ? ui.formRow({ label: '전달완료', control: html`<span class="muted">직접 처리해요</span>` }) : ''}
+      ${noCall ? ui.formRow({ label: '호출', control: html`<span class="btn-why" title="준비완료만 쓰는 매장은 호출을 쓰지 않아요"><span class="muted">${ui.icon('lock', 14)} 준비완료만 쓰는 매장은 호출을 쓰지 않아요</span></span>` }) : types.map(callRow)}
+      ${noCall ? '' : ui.formRow({ label: '호출 횟수', tip: ['한 주문에 첫 호출을 포함한 횟수예요', '두 번째부터 버튼 이름은 재호출이에요'], error: errors.callMax, control: canCallMax ? wrap(num('callMax', '번', '호출 횟수', off), off ? why : null) : wrap(html`<span class="muted tnum">${ui.icon('lock', 14)} ${d.callMax}번</span>`, ownerTips ? '늘리려면 고객센터로 문의할 수 있어요' : null) })}
+    </div>`;
+  };
+  /* 공용 액션: 두 화면이 같은 이름으로 연결한다. get()은 편집 중 값, done()은 다시 그리기 */
+  App.flowActions = (get, done) => ({
+    'fx.step': (el, v) => { const d = get(); if (App.flowSet(d, v, !d[v])) done(); },
+    'fx.accept': (el, v) => { App.flowSet(get(), 'accept', v); done(); },
+    'fx.readyMode': (el, v) => { const d = get(); App.flowSet(d, 'readyMode', v); if (v === 'auto' && d.readyMin == null) d.readyMin = null; done(); },
+    'fx.talk': (el, v) => { const d = get(); App.flowSet(d, v + 'Talk', !d[v].talk); done(); },
+    'fx.with': (el) => { App.flowSet(get(), el.dataset.value + 'With', el.checked); done(); },
+    'fx.num': (el) => { App.flowSet(get(), el.id.slice(3), el.value); done(true); },
+  });
+  App.flowSame = (a, b) => JSON.stringify(App.flowOf(null, a)) === JSON.stringify(App.flowOf(null, b));
 
   /* 영업 지급 수수료: 소프트먼트 몫이 아니라 내줘야 하는 비용이다. 상한은 두지 않는다 (2026-12-08 결정)
      대리점이 모집한 매장은 모집한 대리점에 rate를, 그 위 상위 대리점마다 subRate(하위 모집 지급률)를 따로 지급한다

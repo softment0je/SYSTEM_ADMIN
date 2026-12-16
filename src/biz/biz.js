@@ -93,7 +93,7 @@
           key: 'bz-groups',
           table: ui.table({
             rows, rowKey: 'id', label: '그룹관', rowHref: (g) => `#/groups/${g.id}`,
-            empty: ui.empty({ text: '아직 만든 그룹관이 없어요. 푸드코트나 행사처럼 여러 매장을 한 화면에 묶을 때 만들어 주세요', action: ui.button({ label: '그룹관 만들기', action: 'ng.open' }) }),
+            empty: ui.empty({ text: '푸드코트나 행사처럼 여러 매장을 한 화면에 묶을 때 그룹관을 만들어 주세요', action: ui.button({ label: '그룹관 만들기', action: 'ng.open' }) }),
             columns: [
               { key: 'name', label: '그룹관명', width: 240, render: (g) => html`<a class="cell-link" href="#/groups/${g.id}">${g.name}</a>` },
               { key: 'period', label: '운영 기간', width: 216, tnum: true },
@@ -118,7 +118,7 @@
     const g = { id: 'g' + Date.now().toString(36), name, brandId: b.id, period: NG.period.trim() || '상시', alimtalk: b.defaultClass === '행사용' ? '행사 세트' : '기본 세트', unified: false, desc: '', display: '', banner: null };
     App.bizPatch((x) => { x.newGroups.push(g); });
     NG.on = false; App.dirty = false;
-    App.toast(`${name} 그룹관을 만들었어요. 그룹관 매장을 넣어 주세요`);
+    App.toast(`${name} 그룹관을 만들었으니 그룹관 매장을 넣어 주세요`);
     App.go(`#/groups/${g.id}`);
   };
 
@@ -157,7 +157,7 @@
       const pool = storesOfBrand().filter((s) => !s.groupIds.includes(g.id) && s.serviceStatus !== '해지' && !inUnified(s, g.id));
       const lock = g.unified;
       const addBar = lock
-        ? ui.msg('통합결제 중에는 그룹관 매장을 넣거나 뺄 수 없어요. 노출 순서는 바꿀 수 있어요', 'info')
+        ? ui.msg('통합결제 중에는 그룹관 매장을 넣거나 뺄 수 없지만 노출 순서는 바꿀 수 있어요', 'info')
         : html`<div class="biz-add">${pool.length
           ? html`${ui.select({ id: 'gd-pick', value: G.pick, w: 'l', on: 'gd.pick', placeholder: '매장 선택', label: '넣을 매장', options: pool.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) })}${ui.button({ label: '그룹관에 넣기', variant: 'primary', action: 'gd.add', disabled: !G.pick })}`
           : html`<span class="muted">더 넣을 수 있는 ${B.brand().name} 매장이 없어요</span>`}</div>`;
@@ -184,7 +184,7 @@
             flush: true,
             body: html`<div class="flush-msg">${addBar}</div>${ui.table({
               rows: members, rowKey: 'code', label: '그룹관 매장', pick: 'gd-members',
-              empty: ui.empty({ text: '넣은 매장이 없어요. 위에서 매장을 골라 넣어 주세요' }),
+              empty: ui.empty({ text: '넣은 매장이 없으니 위에서 매장을 골라 넣어 주세요' }),
               columns: [
                 { key: 'order', label: '순서', width: 64, num: true, seq: true },
                 { key: 'code', label: '매장식별코드', width: 120, tnum: true },
@@ -197,7 +197,7 @@
           ${ui.panel({
             title: '통합결제',
             body: html`<p class="up-now${g.unified ? ' is-on' : ''}">${g.unified && ps ? html`지금은 그룹관 매장 ${members.length}곳의 주문 돈을 모두 결제 받는 곳 <b>${ps.name}</b>(${ps.kind})에서 받아요` : '지금은 손님이 주문한 매장이 각자 돈을 받아요'}</p>
-              <p class="up-what">통합결제를 켜고 끄는 일은 QR오더 운영팀이 해요. 필요하면 고객센터로 알려 주세요</p>`,
+              <p class="up-what">통합결제를 켜고 끄는 일은 QR오더 운영팀이 하니, 필요하면 고객센터로 알려 주세요</p>`,
           })}
         </div>
       </div>`;
@@ -325,7 +325,7 @@
           key: 'bz-stores', viewport: true,
           table: ui.table({
             rows: pg.rows, rowKey: 'code', label: '소속 매장',
-            empty: ui.empty({ icon: 'search', text: all.length ? '찾는 매장이 없어요. 매장명 일부만 넣어 보세요' : '아직 소속 매장이 없어요' }),
+            empty: ui.empty({ icon: 'search', text: all.length ? '찾는 매장이 없으니 매장명 일부만 넣어 보세요' : '아직 소속 매장이 없어요' }),
             columns: [
               { key: 'code', label: '매장식별코드', width: 120, tnum: true },
               { key: 'name', label: '매장명', width: 220 },

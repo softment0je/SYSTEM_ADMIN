@@ -33,7 +33,7 @@
       body: html`<div class="form-grid">
         ${row('매장명', ui.input({ id: 'sn-name', value: d.name, w: 'l', max: 30, on: 'snF', bad: !!e.name }), e.name, null, 'sn-name')}
         ${row('사업자등록번호', ui.input({ id: 'sn-bizNo', value: d.bizNo, w: 'm', max: 12, on: 'snF', bad: !!e.bizNo }), e.bizNo, null, 'sn-bizNo')}
-        ${App.sameBizMsg(App.sameBiz(d.bizNo), '종사업장이나 샵인샵이면 그대로 등록하고, 같은 매장을 두 번 넣는 중이면 기존 매장을 써 주세요.')}
+        ${App.sameBizMsg(App.sameBiz(d.bizNo), '종사업장이나 샵인샵이면 그대로 등록하고, 같은 매장을 두 번 넣는 중이면 기존 매장을 써 주세요')}
         ${row('상호명', ui.input({ id: 'sn-tradeName', value: d.tradeName, w: 'l', max: 30, on: 'snF' }), null, ['사업자등록증에 적힌 상호예요', '비워 두면 매장명과 같게 넣어요'], 'sn-tradeName')}
         ${row('대표자', ui.input({ id: 'sn-owner', value: d.owner, w: 'm', max: 20, on: 'snF', bad: !!e.owner }), e.owner, null, 'sn-owner')}
         ${row('휴대폰', ui.input({ id: 'sn-phone', value: d.phone, w: 'm', max: 13, on: 'snF', bad: !!e.phone }), e.phone, null, 'sn-phone')}
@@ -173,7 +173,7 @@
           actions: html`${ui.button({ label: '취소', href: '#/stores' })}${ui.button({ label: S.mode === 'many' ? '한 번에 등록' : '등록', variant: 'primary', action: S.mode === 'many' ? 'smSave' : 'snSave', disabled: !can, title: can ? null : '편집 권한이 있어야 등록할 수 있어요' })}`,
         })}
         ${S.from ? '' : ui.tabs([{ key: 'one', label: '한 매장씩', action: 'snMode' }, { key: 'many', label: '여러 매장 한 번에', action: 'snMode' }], S.mode)}
-        ${S.from ? ui.msg(`상담 신청 ${S.from}에서 넘어왔어요. 등록하면 상담 신청은 목록에서 빠져요`, 'info') : ''}
+        ${S.from ? ui.msg(`상담 신청 ${S.from}에서 넘어왔고 등록하면 상담 신청은 목록에서 빠져요`, 'info') : ''}
         <div class="stack">${S.mode === 'many' ? many() : form()}</div>
       </div>`;
     },
@@ -212,7 +212,7 @@
         const m = S.m;
         const ok = m.rows.filter((r) => !r.errs.length);
         if (!m.brandId) { m.error = '소속 브랜드를 골라 주세요'; App.render(); App.toast('소속 브랜드를 골라 주세요', 'bad'); return; }
-        if (!ok.length) { App.toast('등록할 수 있는 매장이 없어요. 매장 정보를 붙여 넣어 주세요', 'bad'); return; }
+        if (!ok.length) { App.toast('등록할 수 있는 매장이 없으니 매장 정보를 붙여 넣어 주세요', 'bad'); return; }
         const go = await App.modal({ title: `매장 ${fmt.num(ok.length)}곳을 등록할까요?`, body: `매장마다 매장식별코드를 발급하고 매장 목록에 올려요. 사장님 계정은 매장마다 이용 계약을 마치면 열려요${m.rows.length > ok.length ? `. 고칠 매장 ${fmt.num(m.rows.length - ok.length)}곳은 등록하지 않아요` : ''}`, ok: '한 번에 등록', irreversible: true });
         if (!go) return;
         const brand = App.brand(m.brandId);
@@ -225,7 +225,7 @@
         });
         S.m = blankMany();
         App.dirty = false;
-        App.toast(`매장 ${fmt.num(ok.length)}곳을 등록했어요. 매장마다 이용 계약서를 보내 주세요`);
+        App.toast(`매장 ${fmt.num(ok.length)}곳을 등록했으니 매장마다 이용 계약서를 보내 주세요`);
         location.hash = '#/stores';
       },
       snSave: async () => {
@@ -264,7 +264,7 @@
         }
         S.d = null;
         App.dirty = false;
-        App.toast(`등록했어요. 매장식별코드 ${App.josa(code, '을', '를')} 발급했어요. 이용 계약서를 보내 주세요`);
+        App.toast(`등록하고 매장식별코드 ${App.josa(code, '을', '를')} 발급했으니 이용 계약서를 보내 주세요`);
         location.hash = `#/stores/${code}`;
       },
     },

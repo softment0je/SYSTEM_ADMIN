@@ -337,7 +337,7 @@
         { key: 'total', label: '매장 수수료 예시', width: 144, grow: true, num: true, render: (m) => (totalOf(m) != null ? html`<b class="tnum">${fmt.pct(totalOf(m))}</b>` : html`<span class="muted">-</span>`) },
       ],
     });
-    const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24)">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요. 사유: ${p.pending.reason}`, 'warn')}</div>` : '';
+    const pend = p.pending ? html`<div style="padding:var(--sp-12) var(--sp-24)">${ui.msg(`${fmt.date(p.pending.from)} 결제분부터 정책 값을 바꾸도록 예약했어요 (사유: ${p.pending.reason})`, 'warn')}</div>` : '';
     return ui.panel({
       title: d && d.isNew ? '새 정책 소프트페이 매출' : `${p.name} 소프트페이 매출`,
       tip: ['PG사마다 결제수단별 소프트페이 매출을 정해요', '매장 PG사를 바꿔도 수수료가 이어져요'],
@@ -444,7 +444,7 @@
       flush: true,
       body: html`${assignBox()}${F.pol === 'p0' ? html`<div class="flush-msg">${ui.msg('대리점, 브랜드, 매장 어디에도 정책을 걸지 않은 매장은 모두 기본 정책을 따르고, 아래는 그중 일부 값을 따로 정한 매장이에요', 'info')}</div>` : ''}${ui.table({
         rows, rowKey: 'key', label: '이 정책을 쓰는 대상',
-        empty: ui.empty({ text: F.pol === 'p0' ? '따로 값을 정한 매장이 없어요' : '이 정책을 건 대상이 없어요. 정책 적용으로 대리점, 브랜드, 매장에 걸 수 있어요' }),
+        empty: ui.empty({ text: F.pol === 'p0' ? '따로 값을 정한 매장이 없어요' : '이 정책을 건 대상이 없지만 정책 적용으로 대리점, 브랜드, 매장에 걸 수 있어요' }),
         columns: [
           { key: 'kind', label: '구분', width: 72 },
           { key: 'name', label: '대상', width: 200, render: (r) => html`<a class="cell-link" href="${r.href}">${r.name}</a>${r.pend ? html`<div class="sub">${fmt.date(r.pend.from)}부터 ${r.pend.policyId ? App.policy(r.pend.policyId).name : '정책 해제'} 예약</div>` : ''}` },
@@ -573,7 +573,7 @@
                 { key: 'tier', label: '현재 구간', width: 112 },
                 { key: 'set', label: '구간 지정', width: 160, render: (s) => ui.select({ id: 'mt-' + s.code, value: F.tierDraft[s.code] || s.tier, w: 's', on: 'setTier', options: D.tiers, label: '구간 지정' }) },
               ],
-            })}` : html`<p class="sub">2026.07.01에 상반기 파일을 대조했어요. 다음 파일은 2027년 1월에 들어와요</p>`,
+            })}` : html`<p class="sub">2026.07.01에 상반기 파일을 대조했고 다음 파일은 2027년 1월에 들어와요</p>`,
           }) : ''}
         </div>
       </div>`;
@@ -686,7 +686,7 @@
           F.history.unshift(`${App.nowStamp()} ${App.me().name}: ${App.josa(App.policy(F.pol).name, '을', '를')} 복사해 ${d.name.trim()} 정책을 만들었어요. 사유: ${d.reason.trim()}`);
           F.pol = id;
           F.pEdit = null; App.dirty = false;
-          App.toast('새 정책을 만들었어요. 정책 적용 대상에서 걸 수 있어요');
+          App.toast('새 정책을 만들었고 정책 적용 대상에서 걸 수 있어요');
           return App.render();
         }
         const n = reach(F.pol);
@@ -764,7 +764,7 @@
         const id = x.kind === '매장' ? x.id.trim().toUpperCase() : x.id;
         const t = id ? targetOf(x.kind, id) : null;
         if (!t) e.asId = x.kind === '매장' ? '매장식별코드를 확인해 주세요' : `${App.josa(x.kind, '을', '를')} 골라 주세요`;
-        else if (x.kind === '매장') { const src = App.policyOf({ ...t, policyId: null }).source; if (src !== '기본') e.asId = `${src}에 건 정책을 따르는 매장이에요. 특정 값만 다르게 받으려면 매장 상세에서 직접 수정해 주세요`; }
+        else if (x.kind === '매장') { const src = App.policyOf({ ...t, policyId: null }).source; if (src !== '기본') e.asId = `${src}에 건 정책을 따르는 매장이라 특정 값만 다르게 받으려면 매장 상세에서 직접 수정해 주세요`; }
         if (!x.from || x.from < App.TODAY) e.asFrom = '오늘 이후 날짜로 골라 주세요';
         if (!x.reason.trim()) e.asReason = '사유를 넣어 주세요';
         F.errors = e;

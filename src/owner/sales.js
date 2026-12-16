@@ -223,7 +223,7 @@
     const s = O.store();
     const up = upOf(s);
     if (up && up.u.store !== s) return null;
-    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '주문할 때 결제를 쓰면 정산 내역을 볼 수 있어요. 지금은 손님이 매장에서 직접 계산하고 있어요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
+    if (s.payTiming !== '주문할 때 결제') return ui.empty({ icon: 'card', text: '지금은 손님이 매장에서 직접 계산하고 있고, 주문할 때 결제를 쓰면 정산 내역을 볼 수 있어요', action: ui.button({ label: '신청하기', href: '#/billing?tab=prepay' }) });
     if (!s.installDate) return notInstalled();
     return null;
   }
@@ -347,7 +347,7 @@
         title: '정산 계좌', tip: ['계좌번호는 뒤 4자리만 보여 드려요', '바꾼 계좌는 다음 입금부터 써요'],
         actions: A.open ? '' : ui.button({ label: a ? '계좌 바꾸기' : '계좌 등록', size: 'sm', variant: a ? 'secondary' : 'primary', action: 'ac.open' }),
         body: a ? ui.kv([{ label: '은행', value: a.bank }, { label: '계좌번호', value: `****${a.last4}`, num: true }, { label: '예금주', value: a.holder }, { label: '등록일', value: fmt.date(a.at), num: true }, { label: '확인', value: ui.badge(a.verified ? '예금주 확인 완료' : '확인 중', a.verified ? 'ok' : 'warn') }], 1)
-          : ui.empty({ icon: 'card', text: s.payTiming === '주문할 때 결제' ? '정산 받을 계좌를 등록해 주세요' : '주문할 때 결제를 쓰면 정산 받을 계좌가 필요해요. 미리 등록해 둘 수 있어요' }),
+          : ui.empty({ icon: 'card', text: s.payTiming === '주문할 때 결제' ? '정산 받을 계좌를 등록해 주세요' : '주문할 때 결제를 쓰면 정산 받을 계좌가 필요하니 미리 등록해 둘 수 있어요' }),
       });
       const form = !A.open ? '' : ui.panel({
         title: a ? '새 정산 계좌' : '정산 계좌 등록',
@@ -385,7 +385,7 @@
         if (!A.bank) A.err.bank = '은행을 골라 주세요';
         const digits = A.no.replace(/\D/g, '');
         if (!digits) A.err.no = '계좌번호를 넣어 주세요';
-        else if (digits.length < 10) A.err.no = '계좌번호가 짧아요. 다시 확인해 주세요';
+        else if (digits.length < 10) A.err.no = '계좌번호가 짧으니 다시 확인해 주세요';
         if (!A.holder.trim()) A.err.holder = '예금주를 넣어 주세요';
         if (!A.doc) A.err.doc = '통장 사본을 올려 주세요';
         if (Object.keys(A.err).length) return App.render();
