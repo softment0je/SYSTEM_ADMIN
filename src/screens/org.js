@@ -137,7 +137,7 @@
   /* 결제 받는 곳 결제 연동 및 정산 계좌: 브랜드 및 기업에 넣는다. 결제 받는 곳으로 지정한 통합결제에만 쓴다 (2026-12-15 결정 88)
      결제 받는 곳으로 지정된 동안에는 비울 수 없다. 칸을 모두 채워야 저장한다 */
   const payeeCol = (type) => ({ key: 'payee', label: '결제 받는 곳', width: 136, render: (x) => { const n = App.payeeGroups(type, x.id).length; return n ? html`<a class="cell-link" href="#/groups">그룹관 ${n}곳</a>` : html`<span class="muted">-</span>`; } });
-  const payAction = (type) => ({ label: '결제 연동 및 정산 계좌', action: 'payOpen', disabled: (x) => !App.canPgAdmin() || (type === 'brand' && x.id === 'b0') || (type === 'company' && x.id === 'c0'), why: (x) => (!App.canPgAdmin() ? '관리자 및 서비스운영 역할만 넣을 수 있어요' : '소프트먼트 직영은 결제 받는 곳으로 쓰지 않아요') });
+  const payAction = (type) => ({ label: '결제 연동 및 정산 계좌', action: 'payOpen', disabled: (x) => !App.canPgKey() || (type === 'brand' && x.id === 'b0') || (type === 'company' && x.id === 'c0'), why: (x) => (!App.canPgKey() ? '관리자 역할만 넣을 수 있어요' : '소프트먼트 직영은 결제 받는 곳으로 쓰지 않아요') });
   async function payOpen(type, id) {
     const ent = type === 'brand' ? App.brand(id) : App.company(id);
     const p = { use: 'KICC', kicc: '', nice: '', bizNo: '', bank: '', acct: '', holder: '', ...(ent.pay || {}) };
@@ -607,7 +607,7 @@
     return ui.panel({
       title: '결제 연동',
       tip: ['통합결제 그룹관의 결제 받는 곳이 이 브랜드일 때 써요', '키와 계좌 값은 이 화면에 보여 주지 않아요'],
-      actions: b.id === 'b0' ? '' : ui.button({ label: '결제 연동 및 정산 계좌', action: 'payOpen', value: b.id, disabled: !App.canPgAdmin(), why: '관리자 및 서비스운영 역할만 넣을 수 있어요' }),
+      actions: b.id === 'b0' ? '' : ui.button({ label: '결제 연동 및 정산 계좌', action: 'payOpen', value: b.id, disabled: !App.canPgKey(), why: '관리자 역할만 넣을 수 있어요' }),
       body: ui.kv([
         { label: '브랜드 PG Key', value: st(keyOn) },
         { label: '정산 계좌', value: st(!!p.acct) },

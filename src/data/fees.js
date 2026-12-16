@@ -139,6 +139,8 @@
   App.canFeeAdmin = () => !!App.roleOf(App.me()).feeAdmin;
   /* PG Key는 관리자사이트 관리자 역할만 넣고 고친다 (2026-12-09 결정) */
   App.canPgAdmin = () => ['admin', 'ops'].includes(App.me().role);
+  /* PG Key 및 결제 인증키 입력과 조회는 관리자 역할만 한다 (기준서 권한표, 2026-12-16 확정) */
+  App.canPgKey = () => App.me().role === 'admin';
   /* 손님 로그인 수단은 외부 연동이라 관리자사이트가 정한다. 한 번 로그인하면 그룹관 안 다른 매장에서 다시 묻지 않는다 */
   /* 로그인 수단은 이 넷뿐이다. 네이버와 FC서울은 연동 전이라 고를 수 없다 */
   App.LOGIN_KINDS = [
