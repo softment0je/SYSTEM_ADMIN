@@ -210,7 +210,7 @@
           { key: 'grade', label: '등급', width: 64, render: (r) => r.a.grade },
           { key: 'cost', label: 'PG사 원가', width: 88, num: true, render: () => fmt.pct(cost) },
           { key: 'soft', label: '소프트페이 매출', width: 112, num: true, render: () => fmt.pct(soft) },
-          { key: 'rate', label: '이 대리점', width: 88, num: true, render: (r) => html`<b>${fmt.pct(App.agRate(r.a))}</b>` },
+          { key: 'rate', label: '대리점', width: 88, num: true, render: (r) => html`<b>${fmt.pct(App.agRate(r.a))}</b>` },
           { key: 'up', label: '상위 대리점', width: 216, grow: true, render: (r) => (r.up.length ? r.up.map((x) => `${x.name} ${fmt.pct(x.rate)}`).join(', ') : html`<span class="muted">없음</span>`) },
           { key: 'total', label: '매장 수수료', width: 96, num: true, render: (r) => html`<b>${fmt.pct(r.total)}</b>` },
           { key: 'sub', label: '하위 모집', width: 88, num: true, render: (r) => (r.a.grade === '딜러' ? html`<span class="muted">-</span>` : fmt.pct(App.agSub(r.a))) },
@@ -425,7 +425,7 @@
         columns: [
           { key: 'kind', label: '구분', width: 72 },
           { key: 'name', label: '지급 대상', width: 176 },
-          { key: 'role', label: '지급 기준', width: 104, tip: ['직접 모집: 이 대리점이 모집한 매장', '하위 모집: 아래 대리점이 모집한 매장'] },
+          { key: 'role', label: '지급 기준', width: 104, tip: ['직접 모집: 대리점이 직접 모집한 매장', '하위 모집: 아래 대리점이 모집한 매장'] },
           { key: 'rate', label: '지급률', width: 80, num: true, render: (r) => fmt.pct(r.rate) },
           { key: 'n', label: '대상 매장 수', width: 112, num: true, render: (r) => html`<button type="button" class="cell-link" data-action="payStores" data-value="${r.key}">${Object.keys(r.stores).length}곳</button>` },
           { key: 'amount', label: '대상 결제 금액', width: 144, num: true, render: (r) => fmt.won(r.amount) },

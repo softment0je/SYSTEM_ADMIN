@@ -1003,7 +1003,7 @@
         body: html`<div class="inline-fields">
           ${ui.field({ label: '값', control: ui.segmented({ items: [{ value: '등급 기본값', label: '등급 기본값' }, { value: '개별값', label: '개별값' }], value: d.custom ? '개별값' : '등급 기본값', action: 'rtCustom', label: '지급률 값' }) })}
           ${d.custom ? ui.field({ label: '직접 모집 지급률', tip: ['매장 수수료에 더해지는 비율이에요. 총 수수료가 아니에요', '대리점마다 한 가지 비율만 둬요'], forId: 'rt-rate', control: ui.input({ id: 'rt-rate', value: d.rate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.rate }), error: e.rate }) : ''}
-          ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 이 대리점에 따로 지급해요', '매장 수수료에 더해지는 비율이에요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
+          ${d.custom && a.grade !== '딜러' ? ui.field({ label: '하위 모집 지급률', tip: ['하위 대리점/딜러가 모집한 매장에서 따로 지급해요', '매장 수수료에 더해지는 비율이에요'], forId: 'rt-subRate', control: ui.input({ id: 'rt-subRate', value: d.subRate, w: 'xs', max: 5, num: true, suffix: '%', on: 'rtF', bad: !!e.subRate }), error: e.subRate }) : ''}
           ${ui.field({ label: '적용 시작 결제일자', tip: ['이날 결제분부터 적용해요', '지난 결제분에는 소급하지 않아요'], forId: 'rt-from', control: ui.input({ id: 'rt-from', type: 'date', value: d.from, w: 's', on: 'rtF', bad: !!e.from }), error: e.from })}
           ${ui.field({ label: '사유', forId: 'rt-reason', control: ui.input({ id: 'rt-reason', value: d.reason, w: 'l', max: 100, on: 'rtF', bad: !!e.reason }), error: e.reason })}
         </div>${(() => {
@@ -1015,7 +1015,7 @@
           const upSum = +up.reduce((n, x) => n + x, 0).toFixed(2);
           if (isNaN(r)) return '';
           const total = +(cost + soft + r + upSum).toFixed(2);
-          return html`<div style="margin-top:var(--sp-16)">${ui.msg(`이 대리점이 모집한 매장 예시: PG사 원가 ${fmt.pct(cost)} + 소프트페이 매출 ${fmt.pct(soft)} + 이 대리점 ${fmt.pct(r)}${upSum ? ` + 상위 대리점 ${fmt.pct(upSum)}` : ''} = 매장 수수료 ${fmt.pct(total)}`, 'info')}</div>`;
+          return html`<div style="margin-top:var(--sp-16)">${ui.msg(`모집한 매장 예시: PG사 원가 ${fmt.pct(cost)} + 소프트페이 매출 ${fmt.pct(soft)} + 대리점 ${fmt.pct(r)}${upSum ? ` + 상위 대리점 ${fmt.pct(upSum)}` : ''} = 매장 수수료 ${fmt.pct(total)}`, 'info')}</div>`;
         })()}`,
       });
     },
