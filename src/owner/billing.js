@@ -51,15 +51,17 @@
     }
     const pend = O.st.planChange;
     const cur = s.plan;
+    /* 연동형 요금제(캐치 연동형, 브랜드 연동형)는 연동 계약으로 정해져 사장님이 바꾸지 않고 조회만 한다 (2026-12-16 A8) */
+    const linked = /연동형$/.test(cur.name);
     const card = (p) => {
       const on = cur.name === p.name;
       const sale = p.name === '베이직';
-      return html`<div class="o-plan${on ? ' is-on' : ''}${!sale && !on ? ' is-disabled' : ''}"><div class="o-plan-head"><b>${p.name}</b>${on ? ui.badge('쓰는 중', 'brand') : !sale ? ui.badge('판매 준비 중', 'neutral') : ''}</div><span class="o-plan-price tnum">월 ${fmt.won(on ? cur.price : p.price)}</span><span class="o-help">VAT 별도</span>${!on && sale && !corpOf(s) ? ui.button({ label: pend ? '바꾸기 예약함' : `${App.ro(p.name)} 바꾸기`, size: 'sm', action: 'bl.plan', value: p.id, disabled: !!pend }) : ''}</div>`;
+      return html`<div class="o-plan${on ? ' is-on' : ''}${!sale && !on ? ' is-disabled' : ''}"><div class="o-plan-head"><b>${p.name}</b>${on ? ui.badge('쓰는 중', 'brand') : !sale ? ui.badge('판매 준비 중', 'neutral') : ''}</div><span class="o-plan-price tnum">월 ${fmt.won(on ? cur.price : p.price)}</span><span class="o-help">VAT 별도</span>${!on && sale && !corpOf(s) && !linked ? ui.button({ label: pend ? '바꾸기 예약함' : `${App.ro(p.name)} 바꾸기`, size: 'sm', action: 'bl.plan', value: p.id, disabled: !!pend }) : ''}</div>`;
     };
     const shown = D.plans.filter((p) => p.name === '베이직' || p.name === '프리미엄' || p.name === cur.name);
     return ui.panel({
       title: '요금제', tip: ['지금은 베이직만 가입할 수 있어요', '낮은 요금제로 바꾸면 다음 결제일부터 바뀌어요', '무료 기간에는 바로 바뀌어요'],
-      body: html`<div class="o-plans">${shown.map(card)}</div>${corpOf(s) ? html`<div class="o-line">${ui.icon('building', 16)}<span>요금제 변경은 ${corpOf(s).name} 담당자에게 문의할 수 있어요</span></div>` : ''}${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
+      body: html`<div class="o-plans">${shown.map(card)}</div>${corpOf(s) ? html`<div class="o-line">${ui.icon('building', 16)}<span>요금제 변경은 ${corpOf(s).name} 담당자에게 문의할 수 있어요</span></div>` : linked ? html`<div class="o-line">${ui.icon('help', 16)}<span>${cur.name} 요금제는 연동 계약으로 정해져 있어요. 요금제 변경은 고객센터에 문의할 수 있어요</span></div>` : ''}${pend ? html`<div class="o-line tone-brand">${ui.icon('calendar', 16)}<span>${fmt.date(pend.from)}부터 ${pend.name} 요금제(월 ${fmt.won(pend.price)})로 바뀌어요</span>${ui.button({ label: '예약 취소', size: 'sm', action: 'bl.planCancel' })}</div>` : ''}`,
     });
   }
 
@@ -190,6 +192,7 @@
     },
     actions: {
       'bl.plan': async (el, id) => {
+        if (/연동형$/.test(O.store().plan.name)) return;
         const s = O.store();
         const p = D.plans.find((x) => x.id === id);
         const now = s.payStatus === '무료 기간' || !s.installDate;
