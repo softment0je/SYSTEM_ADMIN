@@ -321,7 +321,7 @@
     const softOf = (m) => { if (d) return d.byPg[pg][m.key]; const r = App.policySoft(p, pg, m.key); return r ? r.soft : null; };
     const costOf = (m) => App.pgCostOf(pg, m.key, '일반');
     const totalOf = (m) => { const v = softOf(m); return v === '' || v == null || isNaN(Number(v)) ? null : +(costOf(m) + Number(v)).toFixed(2); };
-    const pgTabs = html`<div style="padding:var(--sp-12) var(--sp-24) 0">${ui.segmented({ items: D.pgs.map((x) => ({ value: x, label: x })), value: pg, action: 'polPg', label: 'PG사' })}</div>`;
+    const pgTabs = html`<div style="padding:var(--sp-12) var(--sp-24) var(--sp-16)">${ui.segmented({ items: D.pgs.map((x) => ({ value: x, label: x })), value: pg, action: 'polPg', label: 'PG사' })}</div>`;
     const first = (m) => { const i = methods.indexOf(m); return i === 0 || methods[i - 1].group !== m.group; };
     const table = ui.table({
       rows: methods, rowKey: 'key', label: `${p.name} 결제수단`,
