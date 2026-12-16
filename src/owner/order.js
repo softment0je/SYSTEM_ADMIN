@@ -17,6 +17,24 @@
   const NO_LATER = '나중에 결제는 지금 쓰고 있는 매장만 고를 수 있어요';
   const NO_CONTRACT = '주문할 때 결제를 신청하면 고를 수 있어요. 이용료 및 결제에서 신청할 수 있어요';
 
+  /* 손님 화면 미리 보기: 실제 손님 주문 화면(메뉴판)과 같은 구성으로 휴대폰 비율(약 9:19.5)에 줄여 보여 준다 */
+  function custPhone(tab, pv, d) {
+    const st = O.st;
+    const cats = st.cats.length ? st.cats : [{ id: 'C1', name: '대표 메뉴' }, { id: 'C2', name: '사이드' }];
+    const menus = st.menus.filter((m) => !m.hidden);
+    const list = menus.length ? menus : [{ id: 'x1', cat: 'C1', name: '메뉴를 등록하면 여기에 보여요', price: 0 }];
+    const order = tab !== '비주문형 QR';
+    const now = (tab === '포장 QR' ? d.payTake : tab === '픽업 QR' ? (d.take ? d.payTake : d.payEat) : d.payEat) === 'now';
+    const sec = (c) => { const ms = list.filter((m) => m.cat === c.id).slice(0, 3); return ms.length ? html`<div class="o-cp-sec">${c.name}</div>${ms.map((m) => html`<div class="o-cp-card"><span class="o-cp-img"></span><span class="o-cp-info"><b>${m.name}</b>${m.price ? html`<span class="tnum">${fmt.won(m.price)}</span>` : ''}</span>${order ? html`<span class="o-cp-plus">+</span>` : ''}</div>`)}` : ''; };
+    return html`<div class="o-cp"><div class="o-cp-screen">
+      <div class="o-cp-cover"></div>
+      <div class="o-cp-head"><b>${st.profile.displayName}</b><span class="o-cp-open"><i></i>영업 중</span>${order ? html`<span class="o-cp-mode">${pv.head}</span>` : ''}</div>
+      <div class="o-cp-tabs">${cats.slice(0, 4).map((c, i) => html`<span class="${i === 0 ? 'is-on' : ''}">${c.name}</span>`)}</div>
+      <div class="o-cp-list">${cats.map(sec)}</div>
+      ${order ? html`<div class="o-cp-bar"><span class="o-cp-cnt tnum">2</span><span>${now ? '주문하고 결제하기' : '주문하기'}</span><span class="tnum">${fmt.won(list.slice(0, 2).reduce((a, m) => a + (m.price || 0), 0))}</span></div>` : ''}
+    </div></div>`;
+  }
+
   /* 운영 형태에 맞는 QR만 보여 준다 (US-11) */
   O.qrKinds = (setup) => {
     const s = setup || O.st.setup;
@@ -87,7 +105,7 @@
       const cards = d.mode === 'table' ? (tables ? tables : 0) + (d.take ? 1 : 0) : 1;
       const preview = html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>손님 화면 미리 보기</h2></div></header><div class="block-body">
         ${kinds.length > 1 ? ui.tabs(kinds.map((k) => ({ key: k, label: k, action: 'os.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
-        <div class="o-phone"><div class="o-phone-head"><span class="o-phone-store">${O.st.profile.displayName}</span><b>${pv.head}</b></div>${pv.lines.map((l) => html`<p>${l}</p>`)}${tab !== '비주문형 QR' ? html`<span class="o-phone-btn">주문하기</span>` : ''}</div>
+        ${custPhone(tab, pv, d)}
         ${ui.kv([{ label: '주문 받는 곳 표시', value: pv.where, num: true }, { label: '필요한 QR카드', value: d.mode === 'table' ? (tables ? `${cards}장 (테이블 ${tables}개${d.take ? ', 포장 1장' : ''})` : `테이블 수만큼${d.take ? ', 포장 1장' : ''}`) : '매장에 1장' }], 1)}
       </div></section>`;
 

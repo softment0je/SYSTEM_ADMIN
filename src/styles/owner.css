@@ -96,12 +96,29 @@ a.o-list-row .o-list-title { display: block; white-space: nowrap; overflow: hidd
 /* 미리 보기 */
 .o-setup { grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); }
 .o-sticky { position: sticky; top: 0; }
-.o-phone { margin: var(--sp-16) auto; width: 260px; min-height: 300px; padding: var(--sp-16); border: 8px solid var(--text-900); border-radius: 28px; display: flex; flex-direction: column; gap: var(--sp-8); background: var(--surface); }
-.o-phone-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: var(--sp-12); border-bottom: 1px solid var(--line-100); }
-.o-phone-store { font-size: var(--fs-label); color: var(--text-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.o-phone-head b { font-size: var(--fs-section); }
-.o-phone p { font-size: var(--fs-table); }
-.o-phone-btn { margin-top: auto; display: flex; align-items: center; justify-content: center; height: 40px; border-radius: var(--r-control); background: var(--brand-600); color: var(--surface); font-weight: 700; }
+/* 손님 화면 미리 보기: 휴대폰 비율(약 9:19.5). 손님 주문 화면의 구성과 색을 따른다 */
+.o-cp { margin: var(--sp-16) auto; width: 272px; aspect-ratio: 9 / 19.5; padding: 10px; border-radius: 40px; background: #191f28; box-shadow: 0 12px 32px rgba(25, 31, 40, .18); }
+.o-cp-screen { position: relative; height: 100%; border-radius: 30px; overflow: hidden; background: #fff; display: flex; flex-direction: column; color: #191f28; font-size: 12px; }
+.o-cp-cover { height: 84px; flex: none; background: linear-gradient(135deg, #5c8cda, #3a6fc9); }
+.o-cp-head { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.o-cp-head b { font-size: 17px; font-weight: 800; letter-spacing: -.02em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-cp-open { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #3aa79c; }
+.o-cp-open i { width: 6px; height: 6px; border-radius: 50%; background: #64c8be; }
+.o-cp-mode { margin-top: 4px; font-size: 11px; font-weight: 800; color: #3a6fc9; background: #eef4fd; padding: 4px 10px; border-radius: 20px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-cp-tabs { display: flex; gap: 5px; padding: 8px 12px; border-top: 1px solid #f1f3f5; border-bottom: 1px solid #e5e8eb; overflow: hidden; flex: none; }
+.o-cp-tabs span { flex: none; font-size: 11px; font-weight: 700; color: #8b95a1; background: #f2f4f6; padding: 5px 11px; border-radius: 14px; white-space: nowrap; }
+.o-cp-tabs span.is-on { background: #191f28; color: #fff; }
+.o-cp-list { flex: 1; overflow: hidden; padding-bottom: 64px; }
+.o-cp-sec { padding: 12px 14px 4px; font-size: 12.5px; font-weight: 800; }
+.o-cp-card { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #f1f3f5; }
+.o-cp-img { flex: none; width: 56px; height: 42px; border-radius: 9px; background: #f1f3f5; }
+.o-cp-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.o-cp-info b { font-size: 12.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o-cp-info span { font-size: 12px; font-weight: 700; }
+.o-cp-plus { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #eef4fd; color: #5c8cda; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.o-cp-bar { position: absolute; left: 10px; right: 10px; bottom: 12px; display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 12px; background: #5c8cda; color: #fff; font-size: 12.5px; font-weight: 800; box-shadow: 0 6px 16px rgba(92, 140, 218, .35); }
+.o-cp-bar span:last-child { margin-left: auto; }
+.o-cp-cnt { min-width: 20px; height: 20px; border-radius: 10px; background: #fff; color: #5c8cda; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
 .o-flow { display: flex; flex-direction: column; margin-top: var(--sp-12); }
 .o-flow-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--sp-12); align-items: center; padding: var(--sp-12) 0; border-bottom: 1px solid var(--line-100); }
 .o-flow-row:last-child { border-bottom: 0; }
