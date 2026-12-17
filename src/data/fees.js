@@ -143,12 +143,12 @@
   };
   App.policySoftOf = (policy, s, key) => { const label = App.storePg(s, key); return App.policySoft(policy, label ? App.KEY_PG[label] : null, key); };
 
-  /* 관리자만 정책을 걸고, 정책 행과 매장 행을 고친다 (2026-12-08 결정) */
-  App.canFeeAdmin = () => !!App.roleOf(App.me()).feeAdmin;
-  /* 주문 처리 단계, 손님 로그인, 손님 결제수단은 관리자 및 서비스운영이 고친다 */
-  App.canPgAdmin = () => ['admin', 'ops'].includes(App.me().role);
+  /* 관리자 표시 계정만 정책을 걸고, 정책 행과 매장 행을 고친다 (2026-12-08 결정, 2026-12-17 관리자 표시로 바꿈) */
+  App.canFeeAdmin = () => App.isAdmin();
+  /* 주문 처리 단계, 손님 로그인, 손님 결제수단은 1차 권한 하나로 모든 계정이 고친다 */
+  App.canPgAdmin = () => true;
   /* PG Key(결제 연동)는 관리자 표시 계정만 넣고 고친다 (2026-12-17 결정 15) */
-  App.canPgKey = () => App.me().role === 'admin';
+  App.canPgKey = () => App.isAdmin();
   /* 손님 로그인 수단은 외부 연동이라 관리자사이트가 정한다. 한 번 로그인하면 그룹관 안 다른 매장에서 다시 묻지 않는다 */
   /* 로그인 수단은 이 넷뿐이다. 네이버와 FC서울은 연동 전이라 고를 수 없다 */
   App.LOGIN_KINDS = [

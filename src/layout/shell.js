@@ -81,7 +81,7 @@
     })}</div>`;
   }
   App.actions['app.skip'] = () => { const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); };
-  App.actions['app.account'] = (el, v) => { App.state.accountId = v; App.toast(`${App.me().name}(${App.roleOf(App.me()).name})로 보고 있어요`, 'info'); App.render(); };
+  App.actions['app.account'] = (el, v) => { App.state.accountId = v; App.toast(`${App.me().name}(${App.isAdmin() ? '관리자' : '관리자 표시 없음'})로 보고 있어요`, 'info'); App.render(); };
   App.actions['app.view'] = (el, v) => { location.hash = App.withQuery({ view: v === 'normal' ? null : v }); };
 
   const titleOf = (scr, ctx) => (typeof scr.title === 'function' ? scr.title(ctx) : scr.title);

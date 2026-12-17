@@ -290,6 +290,8 @@
   App.can = (menu) => !menu || menu === 'dashboard' || !!App.roleOf(App.me()).menus[menu];
   App.canEdit = (menu) => !menu || menu === 'dashboard' || App.roleOf(App.me()).menus[menu] === 'edit';
   App.canDocs = () => !!App.roleOf(App.me()).docs;
+  /* 1차 관리자 표시: 역할 대신 계정마다 관리자 표시 하나로 가른다 (2026-12-17 결정) */
+  App.isAdmin = () => !!(App.me() && App.me().admin);
   /* 보기만인 화면에서도 쓰는 조회용 동작: 검색, 칩, 쪽 넘김, 탭, 정렬, 서류 열람(사유 입력) */
   const READ_ACTIONS = /^(app\.|list\.)|^(f|chip|page|toggle|reset|tab|polPick|cePg|logKind|showHidden|docOpen|docClose|docDown|docView|docEtc|ntMode|colEye|colQ|qk|calMove|calToday|calShow|holOpen|holClose|oeView|stExcel|stSel|stSelAll|reason|contract|copy|ownerSite|leave|stay)$/;
   App.readOnlyNow = () => { const scr = App.ctx && App.screens[App.ctx.screen]; return !!(scr && scr.menu && App.can(scr.menu) && !App.canEdit(scr.menu)); };
