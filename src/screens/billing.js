@@ -15,7 +15,7 @@
   const planUsers = (p) => D.stores.filter((s) => s.serviceStatus !== '해지' && s.plan && s.plan.id === p.id);
   function planPanel() {
     const can = App.canFeeAdmin();
-    const tip = can ? null : '관리자 역할만 고칠 수 있어요';
+    const tip = can ? null : '관리자만 고칠 수 있어요';
     const d = PL.d;
     const e = PL.errors;
     const plan = d && !d.isNew ? D.plans.find((p) => p.id === d.id) : null;
@@ -171,9 +171,9 @@
 
   /* ---------- 12. 수수료 설정 ----------
      수수료 정책(2026-12-08 결정): 정책마다 결제수단별 PG사와 소프트페이 매출을 둔다. 1차 원가는 PG사 원가표에서 따라온다
-     정책은 브랜드, 매장에 걸고 브랜드 > 매장 > 기본 정책 순서로 따른다. 대리점에는 걸지 않고 지급률만 둔다 (2026-12-16 결정). 관리자 역할만 걸고 고친다 */
+     정책은 브랜드, 매장에 걸고 브랜드 > 매장 > 기본 정책 순서로 따른다. 대리점에는 걸지 않고 지급률만 둔다 (2026-12-16 결정). 관리자만 걸고 고친다 */
   const F = { pol: 'p0', polPg: 'KICC', pEdit: null, cEdit: null, cPg: null, assign: null, errors: {}, upload: null, history: [], tierDraft: {} };
-  const ADMIN_TIP = '관리자 역할만 고칠 수 있어요';
+  const ADMIN_TIP = '관리자만 고칠 수 있어요';
   /* 대리점 또는 브랜드에 건 정책을 지금 따르는 매장 (해지 제외) */
   const reachOf = (name) => D.stores.filter((s) => s.serviceStatus !== '해지' && App.policyOf(s).by === name);
   const roOf = App.ro;

@@ -137,7 +137,7 @@
   /* 결제 받는 곳 결제 연동 및 정산 계좌: 브랜드 및 기업에 넣는다. 결제 받는 곳으로 지정한 통합결제에만 쓴다 (2026-12-15 결정 88)
      결제 받는 곳으로 지정된 동안에는 비울 수 없다. 칸을 모두 채워야 저장한다 */
   const payeeCol = (type) => ({ key: 'payee', label: '결제 받는 곳', width: 136, render: (x) => { const n = App.payeeGroups(type, x.id).length; return n ? html`<a class="cell-link" href="#/groups">그룹관 ${n}곳</a>` : html`<span class="muted">-</span>`; } });
-  const payAction = (type) => ({ label: '결제 연동 및 정산 계좌', action: 'payOpen', disabled: (x) => !App.canPgAdmin() || (type === 'brand' && x.id === 'b0') || (type === 'company' && x.id === 'c0'), why: (x) => (!App.canPgAdmin() ? '관리자 및 서비스운영 역할만 넣을 수 있어요' : '소프트먼트 직영은 결제 받는 곳으로 쓰지 않아요') });
+  const payAction = (type) => ({ label: '결제 연동 및 정산 계좌', action: 'payOpen', disabled: (x) => !App.canPgKey() || (type === 'brand' && x.id === 'b0') || (type === 'company' && x.id === 'c0'), why: (x) => (!App.canPgKey() ? '관리자만 넣을 수 있어요' : '소프트먼트 직영은 결제 받는 곳으로 쓰지 않아요') });
   async function payOpen(type, id) {
     const ent = type === 'brand' ? App.brand(id) : App.company(id);
     const p = { use: 'KICC', kicc: '', nice: '', bizNo: '', bank: '', acct: '', holder: '', ...(ent.pay || {}) };
@@ -239,7 +239,7 @@
         const on = v === 'on';
         const g = group();
         const members = storesOfGroup(g.id);
-        if (App.me().role !== 'admin') { App.toast('관리자 역할만 통합결제를 켜고 끌 수 있어요', 'info'); return; }
+        if (App.me().role !== 'admin') { App.toast('관리자만 통합결제를 켜고 끌 수 있어요', 'info'); return; }
         const checks = upayChecks(g);
         if (on ? checks.some((c) => !c.ok) : !checks[checks.length - 1].ok) { App.toast(on ? '켜려면 위 항목을 모두 마쳐 주세요' : '그룹관 매장이 영업 중이라 끌 수 없어요', 'info'); return App.render(); }
         if (!G.reason.trim()) { G.errors.reason = '바꾸는 이유를 넣어 주세요'; return App.render(); }
@@ -463,11 +463,11 @@
     rowActions: () => {
       const admin = App.me().role === 'admin';
       return [{ label: '소속 매장 전체 사용 중지', action: 'coStop', disabled: (c) => !admin || !!c.stopped,
-        why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : c.stopped ? '이미 사용 중지한 기업이에요' : null) },
+        why: (c) => (!admin ? '관리자만 할 수 있어요' : c.stopped ? '이미 사용 중지한 기업이에요' : null) },
       /* 기업명과 사업자등록번호를 고친다. 브랜드명으로 자동 생성한 기업을 실제 기업명으로 바로잡는 용도 (2026-12-15 결정 86) */
       payAction('company'),
       { label: '기업 정보 수정', action: 'coEdit', disabled: () => !App.canEdit('companies'), why: () => (App.canEdit('companies') ? null : '보기만 할 수 있어요') },
-      { label: '사용 중지 해제', action: 'coResume', disabled: (c) => !admin || !c.stopped, why: (c) => (!admin ? '관리자 역할만 할 수 있어요' : !c.stopped ? '사용 중지한 기업이 아니에요' : null) }];
+      { label: '사용 중지 해제', action: 'coResume', disabled: (c) => !admin || !c.stopped, why: (c) => (!admin ? '관리자만 할 수 있어요' : !c.stopped ? '사용 중지한 기업이 아니에요' : null) }];
     },
     actions: {
       coStop: async (el, id) => {
@@ -617,7 +617,7 @@
     return ui.panel({
       title: '결제 연동',
       tip: ['통합결제 그룹관의 결제 받는 곳이 이 브랜드일 때 써요', '키와 계좌 값은 이 화면에 보여 주지 않아요'],
-      actions: b.id === 'b0' ? '' : ui.button({ label: '결제 연동 및 정산 계좌', action: 'payOpen', value: b.id, disabled: !App.canPgAdmin(), why: '관리자 및 서비스운영 역할만 넣을 수 있어요' }),
+      actions: b.id === 'b0' ? '' : ui.button({ label: '결제 연동 및 정산 계좌', action: 'payOpen', value: b.id, disabled: !App.canPgKey(), why: '관리자만 넣을 수 있어요' }),
       body: ui.kv([
         { label: '브랜드 PG Key', value: st(keyOn) },
         { label: '정산 계좌', value: st(!!p.acct) },
@@ -730,17 +730,17 @@
       /* 브랜드 계정: 관리자사이트에서 만들고 처음 비밀번호를 준다. 로그인해서 쓰는 화면은 비즈사이트(4차) (2026-12-16 결정) */
       { label: '브랜드 계정 만들기', action: 'brAcct', disabled: (b) => !App.canEdit('brands') || !!b.account || b.id === 'b0', why: (b) => (!App.canEdit('brands') ? '보기만 할 수 있어요' : b.id === 'b0' ? 'QR오더 브랜드는 계정을 만들지 않아요' : b.account ? '이미 계정이 있어요' : null) },
       { label: '브랜드 계정 비밀번호 초기화', action: 'brAcctReset', disabled: (b) => !App.canEdit('brands') || !b.account, why: (b) => (!App.canEdit('brands') ? '보기만 할 수 있어요' : !b.account ? '계정이 없는 브랜드예요' : null) },
-      { label: '결제 PG사 바꾸기', action: 'bpgOpen', disabled: () => !App.canPgAdmin() || !!BPG.id, why: () => (App.canPgAdmin() ? null : '관리자 및 서비스운영 역할만 바꿀 수 있어요') },
+      { label: '결제 PG사 바꾸기', action: 'bpgOpen', disabled: () => !App.canPgKey() || !!BPG.id, why: () => (App.canPgKey() ? null : '관리자만 바꿀 수 있어요') },
       { label: '기본 설정 보기', action: 'bsOpen', disabled: () => !!BS.id || !!BFD.id },
       /* 비즈사이트를 열기 전에는 운영팀이 관리자사이트에서 기준 매장 설정 복사를 대신 실행한다 (2026-12-16 결정) */
       { label: '기준 매장 설정 복사', action: 'cpGo', disabled: (b) => b.id === 'b0', why: (b) => (b.id === 'b0' ? 'QR오더 브랜드 매장은 서로 다른 사장님 매장이라 복사하지 않아요' : null) },
       { label: '무료 기간 수정', action: 'bfdOpen', disabled: () => !App.canEdit('brands') || !!BFD.id || NB.on, why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       { label: '알림톡 세트 지정', action: 'btalkOpen', disabled: () => !App.canEdit('brands'), why: () => (App.canEdit('brands') ? null : '보기만 할 수 있어요') },
       /* 관리자가 브랜드 소속 매장 전체를 사용 중지한다 (2026-12-15 결정 78) */
-      { label: '소속 매장 전체 사용 중지', action: 'brStop', disabled: (b) => App.me().role !== 'admin' || !!b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : b.stopped ? '이미 사용 중지한 브랜드예요' : null) },
+      { label: '소속 매장 전체 사용 중지', action: 'brStop', disabled: (b) => App.me().role !== 'admin' || !!b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자만 할 수 있어요' : b.stopped ? '이미 사용 중지한 브랜드예요' : null) },
       /* 브랜드를 다른 기업 아래로 옮긴다. 조직은 바로 옮기고, 이용료 청구는 매장마다 다음 결제일부터 새 기업 기준으로 바꾼다 (2026-12-15 결정 87) */
       { label: '소속 기업 바꾸기', action: 'brMove', disabled: (b) => !App.canEdit('brands') || b.id === 'b0', why: (b) => (!App.canEdit('brands') ? '보기만 할 수 있어요' : b.id === 'b0' ? 'QR오더 브랜드는 옮길 수 없어요' : null) },
-      { label: '사용 중지 해제', action: 'brResume', disabled: (b) => App.me().role !== 'admin' || !b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자 역할만 할 수 있어요' : !b.stopped ? '사용 중지한 브랜드가 아니에요' : null) },
+      { label: '사용 중지 해제', action: 'brResume', disabled: (b) => App.me().role !== 'admin' || !b.stopped, why: (b) => (App.me().role !== 'admin' ? '관리자만 할 수 있어요' : !b.stopped ? '사용 중지한 브랜드가 아니에요' : null) },
     ],
     actions: {
       cpGo: (el, id) => { location.hash = `#/brands/${id}/copy`; },

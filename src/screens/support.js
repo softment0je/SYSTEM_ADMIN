@@ -221,7 +221,7 @@
       const tab = DEV[ctx.params.tab] ? ctx.params.tab : 'batch';
       const c = DEV[tab];
       const cols = [...c.cols.map(([key, label, width]) => ({ key, label, width, render: ['since', 'linked', 'date'].includes(key) ? (x) => fmt.date(x[key]) : key === 'at' || key === 'last' ? (x) => (String(x[key]).includes(':') ? fmt.dt(x[key]) : x[key]) : key === 'result' || key === 'level' ? (x) => ui.badge(x[key], x[key] === '실패' || x[key] === '오류' ? 'bad' : x[key] === '실행 중' ? 'warn' : 'ok') : undefined }))];
-      return html`<div class="page">${ui.pageHead({ title: '개발 전용 메뉴', tip: ['내부관리자 서버 관리 메뉴를 옮긴 화면이에요', '관리자 역할만 들어와요'] })}
+      return html`<div class="page">${ui.pageHead({ title: '개발 전용 메뉴', tip: ['내부관리자 서버 관리 메뉴를 옮긴 화면이에요', '관리자만 들어와요'] })}
         ${ui.tabs(Object.entries(DEV).map(([k, x]) => ({ key: k, label: x.pending ? `${x.label}(결정 전)` : x.label, href: `#/dev/${k}` })), tab)}
         ${ui.panel({ title: c.label, actions: c.run ? ui.pickBar({ id: 'dev-' + tab, rows: c.rows, rowKey: 'name', actions: [{ label: '다시 실행', action: 'devRun' }] }) : '', body: html`${c.pending ? html`<div style="margin-bottom:var(--sp-12)">${ui.msg('용도와 유지 여부를 정할 때까지 그대로 옮긴 메뉴예요', 'warn')}</div>` : ''}${ui.table({ rowKey: c.run ? 'name' : 'id', rows: c.rows, columns: cols, pick: c.run ? 'dev-' + tab : null })}` })}
       </div>`;
