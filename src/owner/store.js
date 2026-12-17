@@ -235,7 +235,7 @@
       return O.page({
         title: '내 정보', lines: false,
         body: html`<div class="stack">
-          ${ui.panel({ title: '사장님 계정', body: ui.kv([{ label: '아이디', value: s.loginId || '-', num: true }, { label: '이름', value: s.owner }, { label: '휴대폰', value: s.phone, num: true }], 3) })}
+          ${ui.panel({ title: '사장님 계정', body: ui.kv([{ label: '아이디', value: s.loginId || '-', num: true }, { label: '이름', value: s.owner }, { label: '휴대폰', value: s.phone, num: true, tip: '휴대폰 번호는 고객센터에 요청해 바꿀 수 있어요' }], 3) })}
           ${ui.panel({ title: '비밀번호', actions: pw ? html`${ui.button({ label: '취소', action: 'pw.cancel' })}${ui.button({ label: '바꾸기', variant: 'primary', action: 'pw.save' })}` : ui.button({ label: '비밀번호 바꾸기', action: 'pw.open' }),
             body: pw ? html`<div class="inline-fields">
               ${ui.field({ label: '지금 비밀번호', forId: 'pw-now', control: ui.input({ id: 'pw-now', type: 'password', value: pw.now, w: 'm', on: 'pw.f', bad: !!M.err.now }), error: M.err.now })}
