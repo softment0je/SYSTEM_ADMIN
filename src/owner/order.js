@@ -175,7 +175,7 @@
 
   /* ---------- 주문 처리 단계 (QR-75 확정, 2026-12-16): 관리자사이트와 같은 값을 공유한다
      단계 사용 여부와 호출 횟수는 보기만(회색 잠금), 수락 및 준비완료 처리 방식, 호출 알림톡, 함께 호출은 사장님이 바꾼다
-     모든 항목은 영업을 잠시 멈추고 끝나지 않은 주문이 0건일 때만 저장한다 ---------- */
+     모든 항목은 영업중이 아니고(일시중지 또는 영업종료) 끝나지 않은 주문이 0건일 때만 저장한다 ---------- */
   const F = { d: null, tab: '먹고가기' };
   /* 기존 매장 이전: 매장 설정의 자동 준비완료를 쓰던 매장은 준비완료 자동(같은 시간)으로 옮긴다 */
   const savedFlow = () => {
@@ -237,7 +237,7 @@
         : setup.mode === 'menu' ? '' : lock ? html`<div class="o-line">${ui.icon('lock', 16)}<span>${lock.reason}</span></div>` : '';
       return O.page({
         title: '주문 설정',
-        tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '영업을 잠시 멈추고 끝나지 않은 주문이 없을 때 바꿀 수 있어요'],
+        tip: ['주문접수앱에서 직원이 누르는 버튼과 손님 알림톡이 이 설정대로 바뀌어요', '영업을 멈추거나 마치고 끝나지 않은 주문이 없을 때 바꿀 수 있어요'],
         actions: fixed || setup.mode === 'menu' ? '' : html`${isChanged ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'fl.reset', disabled: !isChanged })}${ui.button({ label: '저장', variant: 'primary', action: 'fl.save', disabled: !isChanged || !!lock })}`,
         body: html`${O.orderTabs('flow')}${line}<div class="two-col o-setup">${left}${right}</div>`,
       });

@@ -201,7 +201,7 @@
     const editWhy = noOrder ? '비주문형은 주문을 받지 않아요' : fixed ? `${fixed} 매장은 지금 흐름을 그대로 써요` : !can ? '권한이 있는 계정만 수정할 수 있어요' : null;
     return ui.panel({
       title: '주문 처리 단계',
-      tip: ['사장님사이트 주문 설정과 같은 값을 써요', '영업을 잠시 멈추고 끝나지 않은 주문이 없을 때 바꿔요'],
+      tip: ['사장님사이트 주문 설정과 같은 값을 써요', '영업을 멈추거나 마치고 끝나지 않은 주문이 없을 때 바꿔요'],
       actions: F
         ? html`${ui.button({ label: '취소', action: 'flCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'flSave', disabled: !!lock, why: lock ? lock.reason : null })}`
         : ui.button({ label: '수정', action: 'flOpen', disabled: !!editWhy || !!S.edit || !!S.login, why: editWhy }),
@@ -737,7 +737,7 @@
         const s = App.storeBy(S.code);
         const cur = App.flowOf(s);
         const d = App.flowOf(null, S.flow);
-        if (App.flowLockOf(s, inProgressOf(s))) { App.toast('영업을 잠시 멈추고 끝나지 않은 주문이 없을 때 저장할 수 있어요', 'bad'); return; }
+        if (App.flowLockOf(s, inProgressOf(s))) { App.toast('영업을 멈추거나 마치고 끝나지 않은 주문이 없을 때 저장할 수 있어요', 'bad'); return; }
         const errs = App.flowErrors(d);
         if (Object.keys(errs).length) { S.errors = errs; App.render(); App.shake(); return; }
         const what = [];
