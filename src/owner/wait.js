@@ -33,13 +33,21 @@
     if (w.display === 'off') return '';
     return w.display === 'queue' ? html`지금 앞에 <b class="tnum">3건</b>을 만들고 있어요` : html`지금 주문하면 <b class="tnum">${App.waitCalc(w, 1).text}</b> 정도 걸려요`;
   };
-  /* 준비 알림은 손님 휴대폰 번호가 있어야 보낸다. 번호를 받는지는 주문 시작 화면(관리자사이트에서 정함)과 호출번호 설정을 따른다 */
+  /* 준비 알림톡은 두 조건이 모두 맞을 때만 보낸다 (QR-75 호출 설정 연결, 2026-12-17)
+     1. 손님 휴대폰 번호를 받는다: 주문 시작 화면(관리자사이트에서 정함) 또는 호출번호 휴대폰번호 뒤 4자리
+     2. 받는 주문 유형 중 호출 알림톡이 켜진 것이 있다. 준비완료만 쓰는 매장은 호출이 없다 */
   const notify = () => {
     const L = App.loginOf(O.store());
     const s = O.st.setup;
-    const needCall = s.mode === 'pickup' || (s.mode === 'table' && s.take);
+    const f = App.flowOf(O.store(), O.st.flow);
+    const noCall = App.flowNoCall(f);
+    const needCall = !noCall && (s.mode === 'pickup' || (s.mode === 'table' && s.take));
     const phone = (needCall && s.callNo.type === 'phone4') || (L.ask === 'phone' && !L.phoneSkip) || (L.ask === 'login' && !L.guest);
-    return { phone, line: phone ? '준비되면 알림톡으로 알려 드려요' : needCall ? '준비되면 호출번호로 불러요' : '준비되면 자리로 가져다 드려요' };
+    const talk = !noCall && ((s.eat && f.eat.talk) || (s.take && f.take.talk));
+    const why = noCall ? '준비완료만 쓰는 매장이라 호출 알림톡이 없지만 대기 안내는 그대로 보여 줘요'
+      : !phone ? '손님 휴대폰 번호를 받지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 번호 없이도 보여 줘요'
+      : !talk ? '호출 알림톡을 쓰지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 그대로 보여 줘요' : '';
+    return { send: phone && talk, why, line: phone && talk ? '준비되면 알림톡으로 알려 드려요' : needCall ? '준비되면 호출번호로 불러요' : '준비되면 자리로 가져다 드려요' };
   };
 
   const radio = (m, on) => html`<label class="o-radio${on ? ' is-on' : ''}"><input ${attrs({ type: 'radio', name: 'wg-mode', value: m.value, checked: on, 'data-change': 'wg.mode' })}><span class="o-radio-mark"></span><span class="o-radio-text"><b>${m.label}</b><span>${m.sub}</span></span></label>`;
@@ -80,7 +88,7 @@
       const right = html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>손님에게 이렇게 보여요</h2></div></header><div class="block-body">
         ${time ? html`<p class="o-help">실제로는 만들고 있는 주문을 함께 계산하지만 아래는 주문 하나만 있을 때의 예시예요</p>${row('예시 주문 수량', '', stepper('qty', W.qty, '개'))}` : d.display === 'queue' ? html`<p class="o-help">건수는 주문접수앱에서 만들고 있는 주문 수를 그대로 보여 줘요</p>` : ''}
         ${phone(d, calc)}
-        ${notify().phone ? '' : html`<p class="o-help">손님 휴대폰 번호를 받지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 번호 없이도 보여 줘요</p>`}
+        ${notify().why ? html`<p class="o-help">${notify().why}</p>` : ''}
         ${time ? ui.kv([
           { label: '판 나눔', value: calc.plates === 1 ? '한 판에 다 만들어요' : `${calc.plates}판에 나눠 만들어요` },
           { label: '조리 시간', value: `${calc.min}분`, num: true },
