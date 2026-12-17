@@ -264,7 +264,7 @@
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니니 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
-          { label: '결제 시점', value: !wantPre ? '후불' : a.opForm === '먹고가기' ? '후불로 시작 (선불 희망)' : '선불 (승인 뒤 선불 결제 신청 필요)' },
+          { label: '결제 시점', value: a.opForm === '비주문형' ? '결제 없음' : wantPre ? '선불 (승인 뒤 선불 신청 페이지에서 서류 제출)' : '선불 (후불 결제 흐름 개발 전이라 선불로 승인)' },
           { label: '지금 할 일', value: info.nowName ? html`${info.nowName} <span class="muted tnum">전체 ${info.total}단계 중 ${info.done}단계 마침</span>` : '모두 마침' },
         ], 3)}
         <div class="inline-edit"><div class="inline-edit-head"><h3>동의 이력</h3></div>${a.consents.map((c) => html`<div class="consent-row"><span>${c.name}</span><span class="tnum ${c.at ? '' : 'muted'}">${c.at ? fmt.dt(c.at) : '미동의'}</span></div>`)}</div>
@@ -530,7 +530,6 @@
         if (!ok) return;
         const plan = D.plans.find((p) => p.name === d.plan);
         const [attrType, attrId] = d.salesAttr.split(':');
-        /* 먹고가기 매장이 선불을 원해도 후불로 시작한다. 포장하기 및 픽업은 선불만 되므로 선불 결제 신청 단계를 대기로 둔다 (2026-12-15 결정 75) */
         /* 후불 결제 흐름 개발 전에는 새 매장에 후불을 열지 않는다. 선불을 원한 신청은 선불로 승인하고 선불 결제 신청 단계를 대기로 둔다 (2026-12-16 결정) */
         const preLater = false;
         /* 셀프 가입은 가입 때 받은 요금제, 카드, 서류로 매장을 만들고 운영팀이 정한 소속 및 과금만 덮는다 (2026-12-16 결정) */
@@ -554,7 +553,7 @@
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
         if (self) App.addLog(s, '보낸 메시지', '가입 승인 알림톡을 보냈고 사장님이 가입 때 정한 아이디로 사장님사이트에 로그인할 수 있어요');
-        if (preLater) App.addLog(s, '상태 변경', '선불을 원한 매장이라 후불로 먼저 승인했고 선불은 사장님사이트에서 선불 결제 신청을 받아 진행해요');
+        if (s.stages[5] === 'wait') App.addLog(s, '보낸 메시지', '선불 신청 페이지 링크를 알림톡으로 보냈고 사장님이 사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 진행해요');
         /* 대리점 신청과 브랜드 요청은 승인할 때 사장님 계정을 만든다. 직접 등록과 같은 규칙 (2026-12-14 결정) */
         if (s.pwTemp) App.addLog(s, '보낸 메시지', `사장님 계정 ${App.josa(s.loginId, "을", "를")} 만들고 접속 안내 알림톡을 보냈어요`);
         if (a.fromSignup) App.saveSignupStore(a.id, s);

@@ -82,7 +82,7 @@
     if (corp && subs(s)) return ui.panel({
       title: '결제', actions: c ? '' : ui.button({ label: s.qrCard ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.qrCard ? 'secondary' : 'primary', action: 'cd.open' }),
       body: html`${ui.kv([
-        { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
+        { label: '이용료 상태', value: s.installDate ? ui.badge(App.payState(s)) : '설치 전' },
         { label: '이용료 내는 곳', value: corp.name },
         { label: '결제 방식', value: '기업이 세금계산서로 한꺼번에 내요' },
         { label: 'QR카드 추가 제작 결제 카드', value: s.qrCard || '등록 전', tip: ['QR카드 추가 제작 비용은 매장에서 내요', '이 카드로 이용료가 결제되지는 않아요'] },
@@ -100,7 +100,7 @@
     return ui.panel({
       title: '결제', actions: subs(s) && !c && !fail ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
       body: html`${subs(s) ? ui.kv([
-        { label: '이용료 상태', value: s.installDate ? ui.badge(s.payStatus) : '설치 전' },
+        { label: '이용료 상태', value: s.installDate ? ui.badge(App.payState(s)) : '설치 전' },
         { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? App.freeLine(s) : s.serviceStatus === '해지 예약' ? '결제되지 않아요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약한 내용대로 내요' }], 1)}

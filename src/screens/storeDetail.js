@@ -438,7 +438,7 @@
       actions,
       body: html`${ug ? ui.msg(html`<a href="#/groups/${ug.g.id}">${ug.g.name}</a> 통합결제 중이라 ${ug.up && ug.up.store === s ? '그룹관 매장의 주문 돈을 모두 이 매장에서 받아요' : ug.up ? `결제 및 정산은 결제 받는 곳 ${ug.up.name}(${ug.up.kind})${App.josa(ug.up.kind, '이', '가').slice(ug.up.kind.length)} 받아요` : ''}`, 'ok') : ''}${k || d || ug ? '' : ui.msg('결제에 쓸 PG사를 고르고 그 PG사 키를 넣으면 선불 결제를 받을 수 있어요', 'warn')}${pend}
         <div class="facts">
-          <span><em>선불 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>
+          <span><em>선불 결제 신청</em>${ui.badge(k ? '완료' : '진행 중', k ? 'ok' : 'warn')}</span>${!k && s.stages[5] === 'wait' ? html`<span><em>선불 서류</em>${s.prepayAt ? `${fmt.date(s.prepayAt)} 제출` : '제출 전'} <a class="cell-link" href="prepay.html?code=${s.code}" target="_blank" rel="noopener">선불 신청 페이지</a></span>` : ''}
           ${f.applies ? html`<span><em>수수료 정책</em>${policyVal}</span><span><em>매출구간</em>${s.tier}</span><span><em>영업 지급</em>${App.salesText(s.salesAttr)}</span>` : ''}
         </div>
         ${fdHead}
@@ -580,7 +580,7 @@
           { label: '결제일', value: s.payDay ? `매월 ${s.payDay}일` : s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
           { label: '다음 결제일', value: App.stopOf(s) ? '사용 중지 동안 청구하지 않아요' : s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
           { label: '결제수단', value: s.payMethod },
-          { label: '결제 상태', value: ui.badge(s.payStatus) },
+          { label: '결제 상태', value: html`${ui.badge(App.payState(s))}${App.payFreeLine(s) ? html` <span class="sub">${App.payFreeLine(s)}</span>` : ''}` },
           { label: '무료 기간', value: s.conv ? `${fmt.date(App.addDays(s.conv.firstPay, -1))}까지 (사유: ${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : fd.days === 0 ? `없음 (${fd.first ? `같은 사업자로 먼저 연 ${fd.first.name}` : fd.src})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
         ], 3)}${waiveEdit}${freeEdit}`,
       }));

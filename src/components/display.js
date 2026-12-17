@@ -5,7 +5,7 @@
 
   /* 상태 색은 ok/warn/bad/brand/neutral 다섯 가지만 */
   const TONE = {
-    영업중: 'ok', 정상: 'ok', 완료: 'ok', 연결됨: 'ok', 배송완료: 'ok', 결제완료: 'ok', '결제 완료': 'ok',
+    영업중: 'ok', 정상: 'ok', 완료: 'ok', 연결됨: 'ok', 배송완료: 'ok', 결제완료: 'ok', '결제 완료': 'ok', '카드 미등록': 'warn', '결제 전': 'neutral', '결제 중': 'brand',
     일시중지: 'warn', '승인 대기': 'warn', '서류 보완': 'warn', '배정만 됨': 'warn', 배송준비: 'warn', 대기: 'neutral',
     '무료 기간': 'brand', '첫 결제 전': 'brand', '상담 필요': 'brand', 배송중: 'brand', '지금 할 일': 'brand',
     '결제 실패': 'bad', 해지: 'bad', 반려: 'bad',

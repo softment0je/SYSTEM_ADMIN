@@ -50,7 +50,7 @@
     { key: 'bizStatus', label: '영업 상태', width: 96, render: (s) => ui.badge(s.bizStatus) },
     { key: 'stages', label: '운영 단계', width: 232, render: (s) => ui.stageText(s.stages, `#/stores/${s.code}/stages`) },
     { key: 'installDate', label: '설치일', width: 104, tnum: true, render: (s) => fmt.date(s.installDate) },
-    { key: 'payStatus', label: '이용료 상태', width: 104, render: (s) => ui.badge(s.payStatus) },
+    { key: 'payStatus', label: '이용료 상태', width: 104, render: (s) => html`${ui.badge(App.payState(s))}${App.payFreeLine(s) ? html`<div class="sub">${App.payFreeLine(s)}</div>` : ''}` },
     { key: 'fee', label: '수수료율', width: 96, num: true, render: feeText },
   ];
   /* 결제 할 일 칩에서는 며칠 지났는지 보는 열을 매장명 뒤에 붙이고, 급한 매장부터 줄 세운다 (2026-12-14) */
@@ -90,7 +90,7 @@
         if (f.stage === 'all-done' ? info.now !== -1 : info.nowName !== f.stage) return false;
       }
       if (f.tid && (f.tid === '있음') !== !!((App.pgOf(s) || {}).kiccTid)) return false;
-      if (f.pay && (f.pay === '해당 없음' ? s.payStatus !== '-' : s.payStatus !== f.pay)) return false;
+      if (f.pay && (f.pay === '해당 없음' ? App.payState(s) !== '-' : App.payState(s) !== f.pay)) return false;
       if (f.installFrom && (!s.installDate || s.installDate < f.installFrom)) return false;
       if (f.installTo && (!s.installDate || s.installDate > f.installTo)) return false;
       if (fmin != null || fmax != null) {
@@ -130,7 +130,7 @@
       ${sel('svc', '이용 상태', ['이용 중', '해지 예약', '해지'], 's')}
       ${ui.field({ label: '운영 단계', tip: ['지금 할 일 단계로 찾아요', '끝나지 않은 첫 단계가 지금 할 일이에요'], forId: 'sl-stage', control: ui.select({ id: 'sl-stage', value: f.stage, w: 'm', placeholder: '전체', on: 'f', options: [...App.STAGE_ORDER.map((i, k) => ({ value: App.STAGES[i], label: `${k + 1}. ${App.STAGES[i]}` })), { value: 'all-done', label: '모든 단계 완료' }] }) })}
       ${sel('tid', 'OffPG TID', ['있음', '없음'], 's')}
-      ${sel('pay', '이용료 상태', ['정상', '결제 실패', '무료 기간', '해당 없음'], 's')}
+      ${sel('pay', '이용료 상태', [...App.PAY_STATES, '해당 없음'], 's')}
       ${sel('payWay', '결제 방식', ['선불', '후불', '정하기 전'], 's')}
       ${sel('regKind', '등록구분', ['가입 신청', '직접 등록'], 's')}
       ${sel('regBy', '등록주체', ['사장님', '대리점', '운영팀'], 's')}

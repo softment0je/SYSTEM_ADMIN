@@ -170,6 +170,18 @@
   App.billPending = (s) => (s.billPend && s.billPend.from && App.TODAY < s.billPend.from ? s.billPend : null);
   App.corpOf = (s) => { const c = App.billCompany(s); if (!c) return null; const bp = App.billPending(s); return (bp ? bp.prev : c.billing) === '기업 일괄 청구' ? c : null; };
   App.corpBill = (s) => (s.billOwn ? null : App.corpOf(s));
+  /* 이용료 상태값은 카드 미등록, 결제 전, 결제 중, 결제 완료, 결제 실패 다섯 개다 (2026-12-17 결정 6)
+     내부 값 payStatus(무료 기간, 정상, 결제 실패)는 흐름 판단에만 쓰고 화면에는 이 값을 보여 준다. 무료 기간은 상태가 아니라 따로 표시한다 */
+  App.PAY_STATES = ['카드 미등록', '결제 전', '결제 중', '결제 완료', '결제 실패'];
+  App.payState = (s) => {
+    if (!s || s.billingType !== '구독형' || !s.payStatus || s.payStatus === '-') return '-';
+    if (s.payStatus === '결제 실패') return '결제 실패';
+    if (s.paying) return '결제 중';
+    if ((!s.payMethod || s.payMethod === '결제수단 등록 전') && !App.corpBill(s)) return '카드 미등록';
+    const paid = (s.bills || []).some((b) => b.status === '결제 완료' && /이용료/.test(b.item));
+    return paid && s.payStatus === '정상' ? '결제 완료' : '결제 전';
+  };
+  App.payFreeLine = (s) => (s && s.payStatus === '무료 기간' && s.freeEnd ? `무료 기간 ~${App.fmt.date(App.addDays(s.freeEnd, -1))}` : '');
   /* 알림톡 세트: 주문용(매장용 및 행사용 공통)과 예약용 2벌. 세트마다 카카오톡 채널이 다르고, 행사 매장이 요청하면 그 채널로 보낸다
      매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 주문용 기본 세트 순으로 따른다. 예약용은 예약 기능을 개발할 때 지정해서 쓴다 (2026-12-17 결정, 알림톡 정리안) */
   App.TALK_TYPES = ['주문용', '예약용'];

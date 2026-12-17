@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>QR오더 선불 신청</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="src/styles/tokens.css">
+  <link rel="stylesheet" href="src/styles/owner-tone.css">
+  <style>
+    /* 선불 신청 페이지: 운영팀이 가입을 승인한 뒤 알림톡으로 보내는 링크. 로그인 없이 연다 (2026-12-17 결정)
+       1차 A는 기존 사장님사이트를 그대로 쓰므로 선불 서류 3종(사업자등록증, 통장 사본, 대표자 신분증)을 이 페이지에서 받는다
+       새 사장님사이트(2차)에서는 매장 정보 안에서 서류를 올린다. 올린 파일은 관리자사이트에만 보관한다 */
+    .doc-row { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: var(--canvas); margin-top: 12px; }
+    .doc-row > div { flex: 1; min-width: 0; }
+    .doc-row b { display: block; font-size: 16px; }
+    .doc-row small { display: block; font-size: 14px; color: var(--text-600); overflow-wrap: anywhere; }
+    .doc-row small.ok { color: var(--ok-600); }
+    .doc-row label { flex: none; height: 40px; padding: 0 16px; border-radius: 10px; background: var(--surface); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; cursor: pointer; }
+    .doc-row input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; font-family: var(--font); color: var(--text-900); background: var(--canvas); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+    .shell { min-height: 100%; display: flex; flex-direction: column; align-items: center; padding: 32px 16px; }
+    .card { width: 100%; max-width: 440px; min-height: 640px; background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: clip; }
+    .head { height: 56px; flex: none; display: flex; align-items: center; padding: 0 20px; }
+    .head img { height: 20px; width: auto; display: block; }
+    .body { flex: 1; padding: 20px 24px 24px; }
+    h1 { font-size: 24px; line-height: 1.4; margin: 0; font-weight: 700; letter-spacing: -0.02em; word-break: keep-all; }
+    .lead { margin: 8px 0 0; font-size: 16px; color: var(--text-600); word-break: keep-all; }
+    .amount { margin: 28px 0 0; font-size: 32px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .amount small { display: block; font-size: 14px; font-weight: 400; color: var(--text-600); letter-spacing: 0; }
+    .sum { margin: 24px 0 0; display: grid; grid-template-columns: 104px 1fr; row-gap: 12px; font-size: 16px; padding: 20px; border-radius: 14px; background: var(--canvas); }
+    .sum dt { color: var(--text-600); }
+    .sum dd { margin: 0; font-weight: 600; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .doc-state { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-radius: 14px; background: var(--canvas); margin-top: 20px; }
+    .doc-state b { display: block; font-size: 16px; }
+    .doc-state > div { min-width: 0; flex: 1; }
+    .doc-state small { display: block; font-size: 14px; color: var(--text-600); }
+    .doc-state.bad { background: var(--bad-050, #fdecec); }
+    .doc-state.bad b { color: var(--bad-600, #d92d20); }
+    .spin { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 3px solid var(--line-100, #e5e8eb); border-top-color: var(--brand-600); animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .note { margin: 16px 2px 0; font-size: 14px; color: var(--text-600); word-break: keep-all; }
+    .done-mark { width: 64px; height: 64px; border-radius: 50%; background: var(--ok-050); color: var(--ok-600); display: flex; align-items: center; justify-content: center; margin-bottom: 20px; }
+    .done-mark.neutral { background: var(--canvas); color: var(--text-600); }
+    .done-mark svg { width: 32px; height: 32px; }
+    .foot-btns { flex: none; position: sticky; bottom: 0; padding: 12px 20px 20px; background: var(--surface); display: grid; gap: 4px; }
+    .btn { height: 56px; border-radius: 14px; border: 0; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; padding: 0 20px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1; transition: transform .1s ease, background .15s ease; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
+    .btn-p { background: var(--brand-600); color: var(--surface); }
+    .btn-p:hover { background: var(--brand-700); }
+    .btn-p:disabled { background: var(--brand-200); cursor: default; }
+    .btn-s { background: var(--canvas); color: var(--text-900); }
+    .btn-s:hover:not(:disabled) { background: var(--line-100); }
+    .btn-s:disabled { color: var(--text-400); cursor: default; }
+    .btn-t { background: none; color: var(--text-600); font-weight: 500; height: 44px; font-size: 15px; }
+    .demo { margin-top: 16px; font-size: 13px; color: var(--text-400); display: flex; gap: 8px; align-items: center; }
+    .demo select { font: inherit; font-size: 13px; color: var(--text-600); border: 1px solid var(--line-100); border-radius: 8px; padding: 4px 8px; background: var(--surface); }
+    @media (max-width: 480px) { .shell { padding: 0; } .card { border-radius: 0; min-height: 100vh; box-shadow: none; } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .btn { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="shell"><div class="card" id="card"></div></main>
+
+  <script src="src/core/app.js"></script>
+  <script src="src/core/overlay.js"></script>
+  <script src="src/components/icons.js"></script>
+  <script src="src/components/controls.js"></script>
+  <script src="src/components/display.js"></script>
+  <script src="src/components/table.js"></script>
+  <script src="src/components/tables.js"></script>
+  <script src="src/components/states.js"></script>
+  <script src="src/data/org.js"></script>
+  <script src="src/data/fees.js"></script>
+  <script src="src/data/accounts.js"></script>
+  <script src="src/data/stores.js"></script>
+  <script src="src/data/storeExtra.js"></script>
+  <script src="src/data/applications.js"></script>
+  <script src="src/data/qr.js"></script>
+  <script src="src/data/orders.js"></script>
+  <script src="src/data/settlements.js"></script>
+  <script src="src/data/notices.js"></script>
+  <script src="src/data/ownerSync.js"></script>
+<script>
+(function () {
+  const fmt = App.fmt;
+  const code = new URLSearchParams(location.search).get('code') || '';
+  const el = document.getElementById('card');
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>';
+  const DOCS = [['사업자등록증', '사업자 확인에 필요해요'], ['통장 사본', '손님 결제 금액을 받을 계좌예요'], ['대표자 신분증', '주민등록번호 뒷자리는 저장할 때 저절로 가려요']];
+  const S = { files: {}, sending: false };
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const store = () => App.storeBy(code);
+  const head = '<div class="head"><img src="assets/qrorder_logo.png" alt="QR오더"></div>';
+  function shell(body, foot) { el.innerHTML = `${head}<div class="body">${body}</div>${foot ? `<div class="foot-btns">${foot}</div>` : ''}`; }
+
+  function render() {
+    const s = store();
+    if (!s) return shell(`<div class="done-mark neutral">${INFO}</div><h1>신청 링크를 찾을 수 없어요</h1><p class="lead">받은 알림톡의 링크를 다시 눌러 주세요</p>`);
+    if (s.opForm === '비주문형' || s.stages[5] === 'na') return shell(`<div class="done-mark neutral">${INFO}</div><h1>선불을 쓰지 않는 매장이에요</h1><p class="lead">${esc(s.name)}는 손님이 매장에서 직접 계산해요</p>`);
+    if (s.stages[5] === 'done') return shell(`<div class="done-mark">${CHECK}</div><h1>선불 신청을 마쳤어요</h1><p class="lead">${esc(s.name)}는 손님이 주문할 때 결제해요</p>`);
+    if (s.prepayAt) return shell(`<div class="done-mark">${CHECK}</div><h1>서류를 냈어요</h1><p class="lead">결제사 심사를 마치면 카카오 알림톡으로 알려드려요</p>
+      <dl class="sum"><dt>매장</dt><dd>${esc(s.name)}</dd><dt>낸 날</dt><dd>${fmt.date(s.prepayAt)}</dd></dl>`);
+    const all = DOCS.every(([k]) => S.files[k]);
+    shell(`<h1>선불 신청 서류를 올려 주세요</h1><p class="lead">세 가지를 모두 올리면 결제사 심사를 시작해요</p>
+      <dl class="sum"><dt>매장</dt><dd>${esc(s.name)} (${esc(s.code)})</dd></dl>
+      ${DOCS.map(([k, why], i) => `<div class="doc-row"><div><b>${k}</b>${S.files[k] ? `<small class="ok">${esc(S.files[k])}</small>` : `<small>${why}</small>`}</div><label for="pf-${i}">${S.files[k] ? '다시 올리기' : '올리기'}</label><input type="file" id="pf-${i}" data-doc="${k}" accept="image/*,.pdf"></div>`).join('')}
+      <p class="note">사진이나 PDF 파일을 올릴 수 있어요</p>`,
+      `<button type="button" class="btn btn-p" data-a="send" ${all && !S.sending ? '' : 'disabled'}>${S.sending ? '서류를 내는 중이에요' : '서류 내기'}</button>`);
+  }
+
+  el.addEventListener('change', (e) => {
+    const f = e.target.closest('input[type=file]');
+    if (!f || !f.files[0]) return;
+    S.files[f.dataset.doc] = f.files[0].name;
+    render();
+  });
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a="send"]');
+    if (!b || S.sending) return;
+    S.sending = true; render();
+    setTimeout(() => {
+      App.syncPatch(code, (p, s) => {
+        Object.assign(p.fields, { prepayAt: App.TODAY, bizDocAt: App.TODAY, signupPrepay: { '통장 사본': S.files['통장 사본'], '대표자 신분증': S.files['대표자 신분증'] } });
+        p.logs.push({ id: `PP-${code}-${Date.now()}`, kind: '상태 변경', at: App.nowStamp(), text: '사장님이 선불 신청 페이지에서 사업자등록증, 통장 사본, 대표자 신분증을 냈어요', by: '사장님' });
+      });
+      S.sending = false; render();
+    }, 800);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -146,7 +146,7 @@
     const next = App.addMonths(s.failedOn || App.TODAY, 1);
     App.syncPatch(code, (p) => {
       Object.assign(p.fields, { payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
-      bills.forEach((b) => p.bills.push({ ...b, status: '재결제 완료', method }));
+      bills.forEach((b) => p.bills.push({ ...b, status: '결제 완료', method }));
       log(p, `사장님이 결제 링크에서 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method}). 남은 재시도는 닫았어요`);
     });
     S.wait = null; S.err = ''; S.result = { amt, method, next, changed };
