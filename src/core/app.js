@@ -46,6 +46,10 @@
     if (b && b.freeDays != null) return { days: b.freeDays, label: b.freeDays + '일', src: '브랜드 값' };
     return { days: null, label: App.FREE_LABEL, src: '기본값' };
   };
+  /* 무료 기간 시작 조건: B2C는 카드를 등록해야 무료 기간을 쓴다. B2B는 브랜드 설정을 따르고 기본은 카드 없이 시작. 기업 일괄 청구 매장은 카드가 없어 늘 카드 없이 시작 (2026-12-17 결정) */
+  App.FREE_START = ['카드 없이 시작', '카드 등록 뒤 시작'];
+  App.freeStartOf = (b) => (b && b.id === 'b0' ? '카드 등록 뒤 시작' : (b && b.freeStart) || '카드 없이 시작');
+  App.freeNeedCard = (s) => App.freeStartOf(App.data.brands.find((x) => x.id === s.brandId)) === '카드 등록 뒤 시작' && !(App.corpBill && App.corpBill(s));
   /* 설치 전 안내 문구: 무료 기간이 없으면 설치일에 첫 결제 */
   App.freeLine = (s) => { const f = App.freeDaysOf(s); return f.days === 0 ? '무료 기간 없이 설치일에 첫 결제' : `설치일부터 ${f.label} 무료`; };
   /* 무료 기간이 끝나고 첫 결제하는 날 */

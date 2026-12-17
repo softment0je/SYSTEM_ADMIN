@@ -289,6 +289,7 @@
       body: html`${ui.kv([
         { label: '설치일', value: fmt.date(s.installDate), num: true },
         { label: '무료 기간', value: s.conv ? `${fmt.date(App.addDays(s.conv.firstPay, -1))}까지 (사유: ${s.conv.label})` : freeText, num: true },
+        ...(!installed && !s.conv && fd.days !== 0 && s.billingType === '구독형' ? [{ label: '무료 기간 시작 조건', value: App.freeNeedCard(s) ? `카드 등록 뒤 시작${(!s.payMethod || s.payMethod === '결제수단 등록 전') ? ' (카드 등록 전)' : ''}` : '카드 없이 시작', tip: ['브랜드 무료 기간 설정을 따라요'] }] : []),
         { label: '설치 및 교육 일정', value: html`${s.visit ? html`<span class="tnum">${fmt.date(s.visit.date)} ${s.visit.time}</span> ` : installed ? '-' : ''}${installed || S.visit ? '' : ui.button({ label: s.visit ? '바꾸기' : '일정 잡기', size: 'sm', action: 'visitOpen' })}` },
         { label: '사용 교육', value: s.training ? fmt.date(s.training) : installed ? ui.button({ label: '교육 완료로 기록', size: 'sm', action: 'training' }) : '-' },
         { label: 'QR카드 배송 상태', value: s.qrShip ? html`${ui.badge(s.qrShip)} <a href="#/deliveries?q=${encodeURIComponent(s.name)}">배송 관리에서 보기</a>` : '-' },
