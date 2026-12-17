@@ -181,7 +181,7 @@
   /* 주문 처리 단계 (QR-75 확정, 2026-12-16): 관리자사이트와 사장님사이트가 같은 값을 공유한다
      단계는 주문, 수락, 준비완료, 전달완료. 주문/수락은 항상 쓰고, 준비완료/전달완료는 켜고 끄되 하나는 꼭 켠다. 켜진 마지막 단계가 주문 끝
      수락과 준비완료는 직접/자동, 전달완료는 직접만. 호출은 단계가 아닌 별도 동작이고 준비완료만 쓰는 매장은 호출이 없다
-     모든 항목은 매장이 일시중지이고 끝나지 않은 주문이 0건일 때만 바꾼다. 비연동 후불 및 POS 연동 매장은 지금 흐름 그대로
+     모든 항목은 매장이 영업중이 아니고(일시중지 또는 영업종료) 끝나지 않은 주문이 0건일 때만 바꾼다 (QR-75 답변 2026-12-16). 비연동 후불 및 POS 연동 매장은 지금 흐름 그대로
      후불은 범위 밖이고, 나중에 맨 끝에 '결제' 단계를 붙일 수 있게 단계 목록을 배열로 둔다 */
   App.CALL_MAX = 5;
   App.FLOW_DEFAULT = { ready: true, deliver: false, accept: 'manual', readyMode: 'manual', readyMin: null, eat: { talk: false, withReady: false }, take: { talk: true, withReady: true }, callMax: App.CALL_MAX };
@@ -211,7 +211,7 @@
   /* n: 끝나지 않은 주문 수. 설치 전 매장은 주문이 없어 바로 바꾼다 */
   App.flowLockOf = (s, n) => {
     if (!s.installDate) return null;
-    if (s.bizStatus !== '일시중지') return { reason: '영업을 잠시 멈춘 상태에서 바꿀 수 있어요', n };
+    if (s.bizStatus === '영업중') return { reason: '영업을 멈추거나 마친 뒤 바꿀 수 있어요', n };
     if (n) return { reason: `끝나지 않은 주문 ${n}건을 주문접수앱에서 마치면 바꿀 수 있어요`, n };
     return null;
   };

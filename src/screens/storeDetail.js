@@ -170,7 +170,7 @@
   /* 진행 중 주문: 오늘 들어와 아직 끝나지 않은 주문 (주문접수, 준비완료) */
   const inProgressOf = (s) => (D.orders || []).filter((o) => o.store === s.code && o.at.slice(0, 10) === App.TODAY && (o.status === '주문접수' || o.status === '준비완료')).length;
   /* 주문 처리 단계 (QR-75 확정, 2026-12-16): 관리자사이트와 사장님사이트가 같은 값을 공유한다
-     관리자는 모든 항목을 바꾸고, 모든 항목은 매장이 일시중지이고 끝나지 않은 주문이 0건일 때만 저장한다. 편집 칸은 App.flowEditor를 함께 쓴다 */
+     관리자는 모든 항목을 바꾸고, 모든 항목은 매장이 영업중이 아니고 끝나지 않은 주문이 0건일 때만 저장한다. 편집 칸은 App.flowEditor를 함께 쓴다 */
   function flowPanel(s) {
     const fixed = App.flowFixed(s);
     const noOrder = s.opForm === '비주문형';
