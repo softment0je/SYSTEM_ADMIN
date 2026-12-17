@@ -5,7 +5,7 @@
   D.companies = [
     { id: 'c1', name: '한결푸드', bizNo: '214-81-30217', billing: '기업 일괄 청구' },
     { id: 'c2', name: '다온외식', bizNo: '120-86-55120', billing: '매장별 청구' },
-    { id: 'c3', name: '봄날에프앤비', bizNo: '317-87-01942', billing: '매장별 청구' },
+    { id: 'c3', name: '봄날에프앤비', bizNo: '317-87-01942', billing: '매장별 청구', linkBy: '이메일' },
     { id: 'c4', name: '모아식품', bizNo: '605-81-77213', billing: '기업 일괄 청구' },
     { id: 'c5', name: '해든외식', bizNo: '449-88-00315', billing: '매장별 청구' },
     { id: 'c6', name: '청춘축제조합', bizNo: '503-82-11094', billing: '기업 일괄 청구' },

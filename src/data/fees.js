@@ -333,6 +333,17 @@
   };
 
   /* 매장에 걸리는 정책과 출처: 매장에서 직접 정한 정책 > 브랜드 정책 > 기본 정책. 대리점에는 정책을 걸지 않는다 (2026-12-17 결정) */
+  /* 매장을 만들 때(가입 승인, 직접 등록) 고르는 수수료 정책 선택지. 처음에는 비워 두고 꼭 고른다 (2026-12-17 결정)
+     맨 위는 대리점/브랜드 정책(없으면 기본 정책) 따르기로 모든 계정이 고르고, 다른 정책은 매장 정책으로 저장하므로 관리자 표시 계정만 고른다 */
+  App.policyChoices = (s) => {
+    const inh = App.policyOf({ ...s, policyId: null });
+    return [
+      { value: 'inherit', label: inh.source === '기본' ? '기본 정책 따르기' : `${inh.source} 정책 따르기 (${inh.policy.name})` },
+      ...(App.isAdmin() ? D.feePolicies.filter((x) => x.id !== 'p0').map((x) => ({ value: x.id, label: `${x.name} (매장 정책)` })) : []),
+    ];
+  };
+  App.policyTip = () => (App.isAdmin() ? ['따르기를 고르면 대리점/브랜드 정책이 바뀔 때 함께 바뀌어요', '다른 정책을 고르면 이 매장에만 걸어요'] : ['따르기를 고르면 대리점/브랜드 정책이 바뀔 때 함께 바뀌어요', '다른 정책은 관리자 표시 계정만 고를 수 있어요']);
+  App.policyIdOf = (v) => (v && v !== 'inherit' ? v : null);
   App.policyOf = (s) => {
     const br = D.brands.find((b) => b.id === s.brandId);
     if (s.policyId) return { policy: App.policy(s.policyId), source: '매장', by: s.name };

@@ -219,8 +219,9 @@
   App.settleAccDone = (s) => !s.fromSignup || !!s.settleAcc;
   /* 예시 주문을 만들 수 있는 매장: 계약 만료 매장은 새 주문을 받지 않고(결정 30), 선불 신청을 마치기 전에는 선불 주문을 받지 않는다(결정 24) */
   App.takesOrders = (s) => s.stages[7] === 'done' && !s.churned && !!s.payTiming && s.payStatus !== '결제 실패' && !App.contractExpired(s) && !(s.payTiming === '주문할 때 결제' && s.stages[5] === 'wait');
-  /* 결제 안내 경로: B2C 알림톡, B2B 이메일 */
-  App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : '이메일');
+  /* 결제 안내 경로: B2C는 알림톡. B2B도 알림톡으로 보내고, 그 법인이 알림톡을 받을 수 없으면 기업 정보에서 이메일로 정한다 (2026-12-17 결정) */
+  App.linkByOf = (c) => (c && c.linkBy) || '알림톡';
+  App.payChannel = (s) => (App.isB2C(s) ? '알림톡' : App.linkByOf(App.company(App.brand(s.brandId).companyId)));
   /* 예시 데이터: B2B 매장의 세금계산서 이메일. 이용료 이메일 안내 및 링크의 기본 주소로 쓴다 (2026-12-16 A7) */
   /* 매장 전화는 매장 값 하나(tel)다. 사장님사이트 매장 정보에서 고치고 관리자사이트는 보기만 한다 (2026-12-16 A24) */
   D.stores.forEach((s) => { if (s.tel === undefined && !s.fromSignup) s.tel = '02-336-' + s.code.slice(-4); });

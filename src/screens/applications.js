@@ -122,12 +122,8 @@
        따르기는 모든 계정이 고를 수 있고, 다른 정책을 고르면 매장 정책으로 저장하므로 관리자 표시 계정만 고른다 */
     const [aType, aId] = (d.salesAttr || 'direct').split(':');
     const base = { brandId: d.brandId, salesAttr: aType === 'direct' ? { type: 'direct' } : { type: aType, id: aId }, tier: d.tier, billingType: type, payTiming: a.payTiming, overrides: {} };
-    const inherit = App.feeOf(base);
     const pf = App.feeOf({ ...base, policyId: d.policy && d.policy !== 'inherit' ? d.policy : null });
-    const polOpts = [
-      { value: 'inherit', label: inherit.source === '기본' ? '기본 정책 따르기' : `${inherit.source} 정책 따르기 (${inherit.policy.name})` },
-      ...(App.isAdmin() ? D.feePolicies.filter((x) => x.id !== 'p0').map((x) => ({ value: x.id, label: `${x.name} (매장 정책)` })) : []),
-    ];
+    const polOpts = App.policyChoices(base);
     const card = pf.rows.find((x) => x.key === 'card');
     const dis = locked;
     const row = (label, control, error, tip, forId) => ui.formRow({ label, control, error, tip, forId });
