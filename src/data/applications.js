@@ -130,13 +130,14 @@
       const st = x.store;
       /* 사장님이 고른 바꾸고 싶은 주문은 운영 형태 초깃값으로만 쓴다. 운영 형태는 운영팀이 정한다 */
       const ways = x.ways || [];
-      const opForm = App.goalOpForm(ways);
+      /* 셀프 가입은 쓰는 방식을 묻지 않는다. 운영 형태는 승인한 뒤 매장 상세에서 정한다 (2026-12-17 결정) */
+      const opForm = ways.length ? App.goalOpForm(ways) : null;
       const docs = DOCS.map((d) => ({ name: d, status: x.docs.includes(d) ? '제출' : '미제출', at: x.docs.includes(d) ? App.TODAY : null }));
       /* 셀프 가입은 사장님이 가입을 마치면 승인 대기로 들어오고, 운영팀이 사장님과 소통한 뒤 승인하면 매장이 된다 (2026-12-16 결정). 서류는 나중에 올려도 된다 */
       a = { ...base, storeName: st.storeName, bizNo: st.bizNo, status: x.instant || x.docs.length === DOCS.length ? '승인 대기' : '작성 중', signup: x.instant ? x : null,
         owner: st.owner, phone: st.phone, answer: '매장 사장님이에요 / 한곳에 고정된 매장이에요',
         loginId: x.account ? x.account.loginId : null,
-        ways, opForm, payTiming: opForm === '비주문형' ? null : opForm === '먹고가기' ? '나중에 결제' : '주문할 때 결제',
+        ways, opForm, payTiming: !opForm || opForm === '비주문형' ? null : opForm === '먹고가기' ? '나중에 결제' : '주문할 때 결제',
         stages: ['done', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait', 'wait'], contract: '미요청', docs,
         assign: { companyId: b0.companyId, brandId: b0.id, manageOrg: '서비스운영팀', salesAttr: 'direct', cls: '매장용', billingType: '구독형', plan: x.plan && x.plan.name ? x.plan.name : '베이직', tier: '일반', softpay: '', sales: '', start: '', end: '', reason: '' },
         tierVerified: false, wantBilling: null };
@@ -152,7 +153,7 @@
   App.signupStore = function instantStore(x, code) {
     const st = x.store;
     const ways = x.ways || [];
-    const opForm = App.goalOpForm(ways);
+    const opForm = ways.length ? App.goalOpForm(ways) : null;
     const plan = D.plans.find((p) => p.name === x.plan.name) || D.plans[0];
     const at = `${App.TODAY} ${x.time}`;
     const s = {
@@ -160,7 +161,7 @@
       /* 매장 정보 및 사업자 확인은 가입 때 사업자등록번호 조회로 완료한다. 서류는 이 단계의 조건이 아니다 (2026-12-16 결정) */
       /* 카드 등록까지 마쳐 이용료 결제수단 등록은 끝났다. 새 매장은 비주문형 또는 선불로 시작한다. 후불은 결제 흐름 개발 전까지 열지 않는다 (2026-12-16 결정)
          선불은 가입 서류 첨부 단계에서 통장 사본 및 대표자 신분증을 받았으므로 선불 결제 신청 단계는 결제사 심사를 기다리는 대기다. 비주문형은 선불 결제 신청 및 첫 주문 확인이 해당 없음 */
-      opForm, payTiming: opForm === '비주문형' ? null : '주문할 때 결제', needPrepay: opForm !== '비주문형',
+      opForm, payTiming: !opForm || opForm === '비주문형' ? null : '주문할 때 결제', needPrepay: !!opForm && opForm !== '비주문형',
       stages: ['done', 'done', 'done', 'wait', 'done', opForm === '비주문형' ? 'na' : 'wait', 'wait', opForm === '비주문형' ? 'na' : 'wait'], ways,
       bizCheckedAt: App.TODAY, installDate: null, bizStatus: '영업중', payStatus: '-', plan: { ...plan }, payMethod: `카드 ****${x.card}`,
       tier: '일반', policyId: null, overrides: {}, feePending: null, salesAttr: { type: 'direct' }, manageOrg: '서비스운영팀',

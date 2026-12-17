@@ -115,11 +115,19 @@
       ...(d.brandId && d.brandId !== 'b0' ? [{ value: 'brand:' + d.brandId, label: `${App.brand(d.brandId).name} (브랜드)` }] : []),
     ];
     const needContract = type !== '구독형';
-    const feeApplies = type === '수수료형' || a.payTiming === '주문할 때 결제';
+    /* 운영 형태를 승인 뒤에 정하는 셀프 가입도 선불이 될 수 있어 수수료 정책을 함께 고른다 */
+    const feeApplies = type === '수수료형' || a.payTiming === '주문할 때 결제' || !a.opForm;
     const sales = salesRateOf(d.salesAttr);
-    /* 수수료 정책: 승인할 매장의 대리점/브랜드로 정책을 미리 보여 준다. 특정 매장만 다르게 받으려면 승인 뒤 매장 상세에서 직접 수정한다 (2026-12-08 결정) */
+    /* 수수료 정책: 승인할 때 꼭 고른다. 처음에는 비워 두고, 맨 위에 대리점/브랜드 정책(없으면 기본 정책) 따르기를 둔다 (2026-12-17 결정)
+       따르기는 모든 계정이 고를 수 있고, 다른 정책을 고르면 매장 정책으로 저장하므로 관리자 표시 계정만 고른다 */
     const [aType, aId] = (d.salesAttr || 'direct').split(':');
-    const pf = App.feeOf({ brandId: d.brandId, salesAttr: aType === 'direct' ? { type: 'direct' } : { type: aType, id: aId }, tier: d.tier, billingType: type, payTiming: a.payTiming, overrides: {} });
+    const base = { brandId: d.brandId, salesAttr: aType === 'direct' ? { type: 'direct' } : { type: aType, id: aId }, tier: d.tier, billingType: type, payTiming: a.payTiming, overrides: {} };
+    const inherit = App.feeOf(base);
+    const pf = App.feeOf({ ...base, policyId: d.policy && d.policy !== 'inherit' ? d.policy : null });
+    const polOpts = [
+      { value: 'inherit', label: inherit.source === '기본' ? '기본 정책 따르기' : `${inherit.source} 정책 따르기 (${inherit.policy.name})` },
+      ...(App.isAdmin() ? D.feePolicies.filter((x) => x.id !== 'p0').map((x) => ({ value: x.id, label: `${x.name} (매장 정책)` })) : []),
+    ];
     const card = pf.rows.find((x) => x.key === 'card');
     const dis = locked;
     const row = (label, control, error, tip, forId) => ui.formRow({ label, control, error, tip, forId });
@@ -127,7 +135,7 @@
     const fee = feeApplies ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>결제 수수료</h3></div>
       ${row('매출구간', ui.select({ id: 'as-tier', value: d.tier, w: 's', on: 'd', disabled: dis, options: D.feeTiers.map((x) => x.tier) }), null, ['반기마다 들어오는 구간 파일에서 사업자등록번호로 찾아 넣어요'], 'as-tier')}
       ${!a.tierVerified ? html`<div class="form-row"><span></span>${ui.msg('구간 파일에서 이 사업자등록번호를 찾지 못해 일반 구간으로 두었으니 서류로 확인해 주세요', 'warn')}</div>` : ''}
-      ${row('수수료 정책', html`<b>${pf.policy.name}</b> <span class="sub">${pf.source === '기본' ? '대리점/브랜드에 건 정책 없음' : `${pf.by} ${pf.source} 정책`}</span>`, null, ['정책은 수수료 설정에서 대리점/브랜드에 걸어요', '특정 매장만 다르게 받으려면 승인 뒤 매장 상세에서 직접 수정해요'])}
+      ${row('수수료 정책', ui.select({ id: 'as-policy', value: d.policy || '', w: 'l', on: 'd', disabled: dis, placeholder: '수수료 정책 고르기', bad: !!e.policy, options: polOpts }), e.policy, App.isAdmin() ? ['따르기를 고르면 대리점/브랜드 정책이 바뀔 때 함께 바뀌어요', '다른 정책을 고르면 이 매장에만 걸어요'] : ['따르기를 고르면 대리점/브랜드 정책이 바뀔 때 함께 바뀌어요', '다른 정책은 관리자 표시 계정만 고를 수 있어요'], 'as-policy')}
       ${row('받는 PG사', html`<span>승인 뒤 매장 결제 연동에서 정해요</span>`, null, ['1차 원가 및 총 수수료율은 PG사를 정한 뒤 매장 상세에서 볼 수 있어요'])}
       ${row('국내카드 소프트페이 매출', html`<span class="tnum">${card && card.soft != null ? fmt.pct(card.soft) : '-'}</span>`)}
       ${row('영업 지급 수수료', html`<span class="tnum">${fmt.pct(sales)}</span> <span class="sub">${App.salesText(attrObj(d.salesAttr))}</span>`, null, ['소프트먼트 몫이 아니라 영업 귀속 대상에게 내줘야 하는 비용이에요', '영업 귀속 대상의 수수료율을 따라와요'])}
@@ -153,7 +161,7 @@
         ${row('요금제', type === '수수료형'
           ? ui.select({ id: 'as-plan', value: '', w: 'm', disabled: true, placeholder: '수수료형은 요금제가 없어요', options: [] })
           : ui.select({ id: 'as-plan', value: d.plan, w: 'm', on: 'd', disabled: dis, options: D.plans.map((p) => ({ value: p.name, label: `${p.name} 월 ${fmt.won(p.price)}` })) }), null, null, 'as-plan')}
-        ${row('운영 형태', html`<span>${a.opForm} / ${App.payLabel(a.payTiming)}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청하실 때 고르신 값이에요'])}
+        ${row('운영 형태', !a.opForm ? html`<span>승인 뒤 매장 상세에서 정해요</span>` : html`<span>${a.opForm} / ${App.payLabel(a.payTiming)}</span>${a.ways && a.ways.length ? html` <span class="sub">사장님 답: ${a.ways.join(', ')}</span>` : ''}`, null, ['사장님이 신청하실 때 고르신 값이에요'])}
       </div>${fee}${contract}`,
     });
   }
@@ -264,7 +272,7 @@
         ${!closed && !blocked && missing.length ? ui.msg(`${App.josa(missing.map((x) => x.name).join(', '), '이', '가')} 아직 제출 상태가 아니니 확인한 뒤 승인해 주세요`, 'warn') : ''}
         ${ui.kv([
           { label: '발급할 매장식별코드', value: closed ? '-' : App.nextStoreCode(), num: true, tip: ['승인하는 순간 발급해요'] },
-          { label: '결제 시점', value: a.opForm === '비주문형' ? '결제 없음' : wantPre ? '선불 (승인 뒤 선불 신청 페이지에서 서류 제출)' : '선불 (후불 결제 흐름 개발 전이라 선불로 승인)' },
+          { label: '결제 시점', value: !a.opForm ? '승인 뒤 매장 상세에서 정해요' : a.opForm === '비주문형' ? '결제 없음' : wantPre ? '선불 (승인 뒤 선불 신청 페이지에서 서류 제출)' : '선불 (후불 결제 흐름 개발 전이라 선불로 승인)' },
           { label: '지금 할 일', value: info.nowName ? html`${info.nowName} <span class="muted tnum">전체 ${info.total}단계 중 ${info.done}단계 마침</span>` : '모두 마침' },
         ], 3)}
         <div class="inline-edit"><div class="inline-edit-head"><h3>동의 이력</h3></div>${a.consents.map((c) => html`<div class="consent-row"><span>${c.name}</span><span class="tnum ${c.at ? '' : 'muted'}">${c.at ? fmt.dt(c.at) : '미동의'}</span></div>`)}</div>
@@ -517,6 +525,7 @@
         const d = S.d;
         const e = {};
         if (!d.brandId) e.brandId = '소속 브랜드를 골라 주세요';
+        if ((d.billingType === '수수료형' || a.payTiming === '주문할 때 결제' || !a.opForm) && !d.policy) e.policy = '수수료 정책을 골라 주세요';
         if (d.billingType !== '구독형') {
           if (!d.start || !d.end) e.start = '시작일 및 종료일을 넣어 주세요';
           else if (d.start > d.end) e.start = '시작일이 종료일보다 늦어요';
@@ -535,7 +544,7 @@
         /* 셀프 가입은 가입 때 받은 요금제, 카드, 서류로 매장을 만들고 운영팀이 정한 소속 및 과금만 덮는다 (2026-12-16 결정) */
         const self = a.signup && a.signup.instant ? App.signupStore(a.signup, code) : null;
         const s = self ? Object.assign(self, {
-          brandId: d.brandId, cls: d.cls, tier: d.tier, manageOrg: d.manageOrg, billingType: d.billingType,
+          brandId: d.brandId, cls: d.cls, tier: d.tier, manageOrg: d.manageOrg, billingType: d.billingType, policyId: d.policy && d.policy !== 'inherit' ? d.policy : null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId },
           plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? self.payMethod : null,
           stages: self.stages.map((x, i) => (i === 4 && d.billingType !== '구독형' ? 'na' : x)),
@@ -544,7 +553,7 @@
           code, name: a.storeName, signName: a.storeName, bizNo: a.bizNo, subBizNo: a.subBizNo || '', brandId: d.brandId, groupIds: [], cls: d.cls, billingType: d.billingType,
           opForm: a.opForm, payTiming: preLater ? '나중에 결제' : a.payTiming, stages: a.stages.map((x, i) => (i === 4 ? (d.billingType !== '구독형' ? 'na' : 'wait') : i === 5 ? (preLater || a.payTiming !== '주문할 때 결제' ? 'na' : 'wait') : x)),
           installDate: null, bizStatus: '영업중', payStatus: '-', plan: d.billingType === '구독형' ? { ...plan } : null, payMethod: d.billingType === '구독형' ? '결제수단 등록 전' : null,
-          tier: d.tier, policyId: null, overrides: {}, feePending: null,
+          tier: d.tier, policyId: d.policy && d.policy !== 'inherit' ? d.policy : null, overrides: {}, feePending: null,
           salesAttr: attrType === 'direct' ? { type: 'direct' } : { type: attrType, id: attrId }, manageOrg: d.manageOrg,
           owner: a.owner, phone: a.phone, contactHours: '-', address: '-', pos: '사용 안 함', loginId: a.loginId || code.toLowerCase(), pwTemp: !a.loginId,
           createdAt: App.TODAY, training: null, qrShip: null, serviceStatus: '이용 중', bills: [], logs: [],
@@ -553,7 +562,7 @@
         D.stores.unshift(s);
         App.addLog(s, '상태 변경', `가입 신청 ${App.josa(a.id, '을', '를')} 승인했어요`);
         if (self) App.addLog(s, '보낸 메시지', '가입 승인 알림톡을 보냈고 사장님이 가입 때 정한 아이디로 사장님사이트에 로그인할 수 있어요');
-        if (s.stages[5] === 'wait') App.addLog(s, '보낸 메시지', '선불 신청 페이지 링크를 알림톡으로 보냈고 사장님이 사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 진행해요');
+        if (s.stages[5] === 'wait' && s.payTiming === '주문할 때 결제') App.addLog(s, '보낸 메시지', '선불 신청 페이지 링크를 알림톡으로 보냈고 사장님이 사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 진행해요');
         /* 대리점 신청과 브랜드 요청은 승인할 때 사장님 계정을 만든다. 직접 등록과 같은 규칙 (2026-12-14 결정) */
         if (s.pwTemp) App.addLog(s, '보낸 메시지', `사장님 계정 ${App.josa(s.loginId, "을", "를")} 만들고 접속 안내 알림톡을 보냈어요`);
         if (a.fromSignup) App.saveSignupStore(a.id, s);

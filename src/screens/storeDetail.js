@@ -918,6 +918,8 @@
             changed.push(`운영 형태를 ${roOf(d.opForm)}`); s.opForm = d.opForm; if (first) s.payTiming = d.payTiming || null;
             /* 비주문형은 주문할 때 결제 신청과 첫 주문 확인이 해당 없음이다 */
             [5, 7].forEach((k) => { if (s.opForm === '비주문형') s.stages[k] = 'na'; else if (s.stages[k] === 'na') s.stages[k] = 'wait'; });
+            /* 운영 형태를 처음 정해 선불이 되면 선불 신청 페이지 링크를 보낸다 (2026-12-17 결정) */
+            if (first && s.payTiming === '주문할 때 결제' && s.stages[5] === 'wait' && !s.prepayAt) App.addLog(s, '보낸 메시지', '선불 신청 페이지 링크를 알림톡으로 보냈어요');
           }
           if (s.billingType === '구독형' && !s.plan && d.plan) { const p = D.plans.find((x) => x.name === d.plan); s.plan = { ...p }; changed.push(`요금제를 ${p.name} 월 ${roOf(fmt.won(p.price))}`); }
           if (s.opForm && (s.billingType !== '구독형' || s.plan) && s.stages[2] !== 'done') s.stages[2] = 'done';
