@@ -281,16 +281,16 @@
     if (panel && ev.target.matches('input')) { const btn = panel.querySelector('[data-action="search"], [data-action="list.search"]'); if (btn) { ev.preventDefault(); ev.target.dispatchEvent(new Event('change', { bubbles: true })); btn.click(); } }
   });
 
-  /* 권한: 로그인한 계정의 역할에 허용된 메뉴만 연다. 보기만 허용한 메뉴에서는 조회 말고는 막는다 (2026-12-08 결정) */
+  /* 권한: 관리자사이트는 권한 하나다. 화면 권한 판단 구조(menus)는 내부 값으로만 둔다 */
   /* 결제 시점은 데이터 값(주문할 때 결제/나중에 결제)을 그대로 두고, 관리자사이트 화면에는 선불 결제/후불 결제로 보여 준다 (2026-12-11) */
   App.payLabel = (v) => ({ '주문할 때 결제': '선불 결제', '나중에 결제': '후불 결제' }[v] || v);
   App.me = () => App.data.accounts.find((a) => a.id === App.state.accountId);
   App.roleOf = (acc) => App.data.roles.find((r) => r.id === acc.role);
-  /* 대시보드는 모든 역할이 본다. 안의 숫자는 역할에 있는 메뉴만 보인다 */
+  /* 대시보드는 모든 계정이 본다 */
   App.can = (menu) => !menu || menu === 'dashboard' || !!App.roleOf(App.me()).menus[menu];
   App.canEdit = (menu) => !menu || menu === 'dashboard' || App.roleOf(App.me()).menus[menu] === 'edit';
   App.canDocs = () => !!App.roleOf(App.me()).docs;
-  /* 1차 관리자 표시: 역할 대신 계정마다 관리자 표시 하나로 가른다 (2026-12-17 결정) */
+  /* 관리자 표시: 계정마다 관리자 표시 하나로 관리자만 하는 일을 가른다 (2026-12-17 결정) */
   App.isAdmin = () => !!(App.me() && App.me().admin);
   /* 보기만인 화면에서도 쓰는 조회용 동작: 검색, 칩, 쪽 넘김, 탭, 정렬, 서류 열람(사유 입력) */
   const READ_ACTIONS = /^(app\.|list\.)|^(f|chip|page|toggle|reset|tab|polPick|cePg|logKind|showHidden|docOpen|docClose|docDown|docView|docEtc|ntMode|colEye|colQ|qk|calMove|calToday|calShow|holOpen|holClose|oeView|stExcel|stSel|stSelAll|reason|contract|copy|ownerSite|leave|stay)$/;

@@ -35,7 +35,6 @@
   R('/notices/new', 'noticeEdit');
   R('/notices/:id', 'noticeEdit');
   R('/accounts', 'accounts');
-  R('/accounts/roles', 'accountRoles');
   R('/ui', 'gallery');
   App.start();
 })();

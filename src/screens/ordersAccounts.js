@@ -1,5 +1,5 @@
 /* 13. 주문 내역 / 매출 관리 / 14. 계정 및 권한
-   역할별 메뉴 범위는 기준서에 없어 역할 편집은 자리만 잡아 둔다 */
+   관리자사이트는 권한 하나에 계정마다 관리자 표시만 둔다 */
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
@@ -118,32 +118,7 @@
   const PENDING_TIP = '정해야 할 업무 규칙이라 아직 열지 않았어요';
   const NA = { on: false, d: null, errors: {} };
   const ORGS = ['서비스운영팀', '정산팀', '영업팀'];
-  /* 계정 목록과 역할별 메뉴를 탭으로 나눈다 (2026-12-08) */
-  /* 1차는 관리자사이트 권한을 하나로 둔다. 역할 구분과 역할별 메뉴는 2차 이후 (2026-12-15 결정) */
   const accTabs = () => '';
-  /* 역할별 메뉴: 메뉴를 행으로, 역할 셋을 열로 둔다. 메뉴가 많아 좌우 스크롤 없이 읽히게 */
-  const permCell = (v) => (v === 'edit' ? '고치기' : v === 'view' ? html`<span class="sub">보기만</span>` : html`<span class="muted">-</span>`);
-  const rolePanel = () => {
-    const rows = [
-      ...App.MENU.flatMap((g) => g.items.map(([k, label], i) => ({ id: k, group: i === 0 ? g.group : '', label, get: (r) => permCell(r.menus[k]) }))),
-      { id: 'fee', group: '그 밖의 권한', label: '수수료 정책 고치기', get: (r) => (r.feeAdmin ? '고치기' : html`<span class="muted">-</span>`) },
-      { id: 'pg', group: '그 밖의 권한', label: 'PG Key 넣고 고치기', get: (r) => (['admin', 'ops'].includes(r.id) ? '고치기' : html`<span class="muted">-</span>`) },
-      { id: 'docs', group: '', label: '서류 열람', get: (r) => (r.docs ? '가능' : html`<span class="muted">-</span>`) },
-    ];
-    return ui.panel({
-      title: '역할별 메뉴',
-      tip: ['역할은 관리자, 서비스운영, 정산 셋이에요', '메뉴마다 고치기, 보기만, 안 보임 중 하나예요'],
-      flush: true,
-      body: ui.table({
-        rows, rowKey: 'id', label: '역할별 메뉴',
-        columns: [
-          { key: 'group', label: '메뉴 그룹', width: 160, render: (x) => (x.group ? html`<b>${x.group}</b>` : html`<span></span>`) },
-          { key: 'label', label: '메뉴', width: 200 },
-          ...D.roles.map((r) => ({ key: 'role-' + r.id, label: r.name, width: 140, align: 'center', render: (x) => x.get(r) })),
-        ],
-      }),
-    });
-  };
   const accScreen = App.listScreen({
     id: 'ac', menu: 'accounts', title: '계정 및 권한', rowKey: 'id',
     tip: ['돈이나 계약에 닿는 동작은 사유와 함께 이력에 남아요'],
@@ -190,13 +165,6 @@
         App.toast('계정을 추가하고 첫 로그인 안내를 보냈어요');
         App.render();
       },
-      roleSet: async (el, v) => {
-        const a = D.accounts.find((x) => x.id === el.id.slice(3));
-        const to = D.roles.find((r) => r.id === v);
-        const ok = await App.modal({ title: `${a.name}의 역할을 ${to.name}${to.id === 'admin' ? '로' : '으로'} 바꿀까요?`, body: '다음 화면 이동부터 바뀐 메뉴만 보여요', ok: '역할 바꾸기' });
-        if (ok) { a.role = v; App.toast('역할을 바꿨어요'); }
-        App.render();
-      },
       /* 관리자 표시: 관리자 표시 계정만 켜고 끈다. 내 계정은 바꿀 수 없다 (2026-12-17 결정) */
       adminSet: async (el, id) => {
         const a = D.accounts.find((x) => x.id === id);
@@ -218,9 +186,4 @@
     },
   });
   App.screens.accounts = accScreen;
-  App.screens.accountRoles = {
-    menu: 'accounts',
-    title: '계정 및 권한',
-    render: () => html`<div class="page">${ui.pageHead({ title: '계정 및 권한' })}${accTabs('roles')}${rolePanel()}</div>`,
-  };
 })();
