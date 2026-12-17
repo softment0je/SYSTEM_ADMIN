@@ -279,7 +279,7 @@
     });
     const installed = !!s.installDate;
     /* 설치 완료는 운영 형태 및 요금제(구독형)를 정한 이용 중 매장만 한다 (2026-12-08 결정) */
-    const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : App.agreePending(s) ? '이용 계약을 마치면 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
+    const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : App.agreePending(s) ? '이용 계약을 마치면 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && App.freeNeedCard(s) && (!s.payMethod || s.payMethod === '결제수단 등록 전') ? '카드를 등록하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
     const fd = App.freeDaysOf(s);
     const freeText = fd.days === 0 ? `없음 (${fd.src})` : installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
     const install = ui.panel({

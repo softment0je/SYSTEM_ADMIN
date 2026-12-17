@@ -638,7 +638,7 @@
       actions: html`${ui.button({ label: '취소', action: 'bfdCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bfdSave' })}`,
       body: html`<div class="inline-fields">
         ${ui.field({ label: '일수', tip: ['비우면 기본값 1개월을 따라요', '새로 만드는 매장부터 적용해요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
-        ${b.id === 'b0' ? '' : ui.field({ label: '시작 조건', forId: 'bf-start', tip: ['카드 등록 뒤 시작을 고르면 카드를 등록해야 무료 기간을 써요', '기업 일괄 청구 매장은 카드 없이 시작해요'], control: ui.select({ id: 'bf-start', value: d.start, w: 'm', options: App.FREE_START, on: 'bfdF' }) })}
+        ${b.id === 'b0' ? '' : ui.field({ label: '시작 조건', forId: 'bf-start', tip: ['카드 등록 뒤 시작은 카드를 등록해야 설치하고 설치일부터 무료 기간을 써요', '기업 일괄 청구 매장은 카드 없이 시작해요'], control: ui.select({ id: 'bf-start', value: d.start, w: 'm', options: App.FREE_START, on: 'bfdF' }) })}
         ${ui.field({ label: '사유', forId: 'bf-reason', control: ui.input({ id: 'bf-reason', value: d.reason, w: 'l', max: 100, on: 'bfdF', bad: !!e.reason }), error: e.reason })}
       </div>`,
     });
