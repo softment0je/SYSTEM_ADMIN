@@ -1,7 +1,7 @@
 /* 16. 정산 달력 / 17. 정산 내역 / 18. 주문 에러 로그 (2026-12-08, 기존 시스템관리자 화면을 옮김)
    정산 달력은 정산일마다 PG사에서 들어올 돈(입금 예정)과 매장에 내줄 돈(출금 예정)을 보여 준다.
    금액을 누르면 그날 정산 내역으로 간다.
-   공휴일은 개발팀이 시스템에서 처리해 관리자사이트에 관리 화면을 두지 않는다(정해야-할-것 18). 달력에는 이름만 보여 준다 */
+   공휴일은 시스템이 자동으로 반영한다. 달력에서는 임시 공휴일 추가만 한다 (2026-12-17 결정) */
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
@@ -49,7 +49,7 @@
       const [y, m] = C.ym.split('-').map(Number);
       const monthRows = D.settlements.filter((x) => x.settleOn.slice(0, 7) === C.ym);
       return html`<div class="page">
-        ${ui.pageHead({ title: '정산 달력', tip: ['정산일은 결제일자에서 영업일 3일 뒤예요', '금액을 누르면 그날 정산 내역을 봐요'] })}
+        ${ui.pageHead({ title: '정산 달력', tip: ['정산일은 결제일자에서 영업일 3일 뒤예요', '금액을 누르면 그날 정산 내역을 봐요'], actions: ui.button({ label: '임시 공휴일 추가', action: 'holAdd', disabled: !can, why: can ? null : '정산 달력 수정 권한이 있어야 해요' }) })}
         <div class="cal-wrap">
           <div class="cal-bar">
             <div class="cal-month">${ui.button({ icon: 'chevronLeft', size: 'sm', variant: 'ghost', action: 'calMove', value: '-1', title: '지난달' })}<b>${y}년 ${m}월</b>${ui.button({ icon: 'chevronRight', size: 'sm', variant: 'ghost', action: 'calMove', value: '1', title: '다음 달' })}${C.ym !== App.TODAY.slice(0, 7) ? ui.button({ label: '이번 달', size: 'sm', action: 'calToday' }) : ''}</div>
@@ -66,6 +66,26 @@
     actions: {
       calMove: (el, n) => { C.ym = shiftMonth(C.ym, Number(n)); App.render(); },
       calToday: () => { C.ym = App.TODAY.slice(0, 7); App.render(); },
+      /* 임시 공휴일: 정부가 새로 정한 날을 시스템 반영 전에 먼저 넣는다. 넣은 날은 영업일에서 빠져 그날 뒤 정산일이 밀린다 */
+      holAdd: async () => {
+        const content = html`<div style="text-align:left;display:flex;flex-direction:column;gap:var(--sp-12)">
+          <label class="field"><span class="field-label">날짜</span><input id="hol-date" class="input" type="date" min="${App.TODAY}"><span class="field-msg is-bad" id="hol-err" style="display:none"></span></label>
+          <label class="field"><span class="field-label">이름</span><input id="hol-name" class="input" maxlength="20"></label>
+        </div>`;
+        const v = await App.modal({ title: '임시 공휴일을 추가할까요?', content: content.s || content, ok: '추가', onOk: (root) => {
+          const d = root.querySelector('#hol-date').value; const n = root.querySelector('#hol-name').value.trim();
+          const err = root.querySelector('#hol-err');
+          const bad = !d ? '날짜를 골라 주세요' : !n ? '이름을 넣어 주세요' : App.holidayName(d) ? '이미 공휴일인 날이에요' : '';
+          if (bad) { err.textContent = bad; err.style.display = 'flex'; return false; }
+          return { date: d, name: n };
+        } });
+        if (!v) return;
+        D.holidayList.push(v); D.holidayList.sort((a, b) => a.date.localeCompare(b.date));
+        if (!App.holidays.includes(v.date)) App.holidays.push(v.date);
+        C.ym = v.date.slice(0, 7);
+        App.toast('임시 공휴일을 추가했어요');
+        App.render();
+      },
       calShow: (el, on) => { if (el.dataset.value === 'in' || el.id === 'cal-in') C.inOn = on; else C.outOn = on; App.render(); },
     },
   };

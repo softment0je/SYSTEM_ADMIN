@@ -170,22 +170,22 @@
   App.billPending = (s) => (s.billPend && s.billPend.from && App.TODAY < s.billPend.from ? s.billPend : null);
   App.corpOf = (s) => { const c = App.billCompany(s); if (!c) return null; const bp = App.billPending(s); return (bp ? bp.prev : c.billing) === '기업 일괄 청구' ? c : null; };
   App.corpBill = (s) => (s.billOwn ? null : App.corpOf(s));
-  /* 알림톡 세트: 유형(매장용, 행사용, 체험용)마다 여러 세트를 두고, 세트마다 카카오톡 채널과 문구가 다르다
-     매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 매장 분류의 기본 세트 순으로 따른다. 체험용은 지정해야만 쓴다 (2026-12-14 결정) */
-  App.TALK_TYPES = ['매장용', '행사용', '체험용'];
+  /* 알림톡 세트: 주문용(매장용 및 행사용 공통)과 예약용 2벌. 세트마다 카카오톡 채널이 다르고, 행사 매장이 요청하면 그 채널로 보낸다
+     매장은 매장에 지정한 세트 > 브랜드에 지정한 세트 > 주문용 기본 세트 순으로 따른다. 예약용은 예약 기능을 개발할 때 지정해서 쓴다 (2026-12-17 결정, 알림톡 정리안) */
+  App.TALK_TYPES = ['주문용', '예약용'];
+  const ORDER_T = ['결제완료', '주문수락', '준비완료', '선불취소', '후불취소'];
   App.data.talkSets = [
-    { id: 't1', name: '기본 세트', type: '매장용', channel: '@QR오더', base: true, items: ['주문 접수', '준비완료', '주문 취소', '이용료 결제 예정 안내'] },
-    { id: 't2', name: '행사 세트', type: '행사용', channel: '@QR오더', base: true, items: ['주문 접수', '픽업 알림', '주문 취소'] },
-    { id: 't3', name: '체험 세트', type: '체험용', channel: '@QR오더', base: true, items: ['체험 주문 접수', '체험 안내', '주문 취소'] },
-    { id: 't4', name: '청춘야시장 행사 세트', type: '행사용', channel: '@청춘야시장', base: false, items: ['주문 접수', '픽업 알림', '주문 취소', '행사 종료 안내'] },
-    { id: 't5', name: '바다마켓 행사 세트', type: '행사용', channel: '@바다마켓', base: false, items: ['주문 접수', '픽업 알림', '주문 취소'] },
+    { id: 't1', name: '기본 세트', type: '주문용', channel: '@QR오더', base: true, items: ORDER_T.slice() },
+    { id: 't3', name: '예약 세트', type: '예약용', channel: '@QR오더', base: true, items: ['결제완료', '예약등록', '입장호출'] },
+    { id: 't4', name: '청춘야시장 세트', type: '주문용', channel: '@청춘야시장', base: false, items: ORDER_T.slice() },
+    { id: 't5', name: '바다마켓 세트', type: '주문용', channel: '@바다마켓', base: false, items: ORDER_T.slice() },
   ];
   App.talkSetById = (id) => App.data.talkSets.find((t) => t.id === id);
-  App.talkBase = (cls) => App.data.talkSets.find((t) => t.base && t.type === (cls === '행사용' ? '행사용' : '매장용'));
+  App.talkBase = () => App.data.talkSets.find((t) => t.base && t.type === '주문용');
   /* 매장에 따로 지정하지 않았을 때 따르는 세트 */
   App.talkInherit = (s, cls = s.cls, brandId = s.brandId) => { const b = App.brand(brandId); return (b && b.talkSetId && App.talkSetById(b.talkSetId)) || App.talkBase(cls); };
   App.talkSetOf = (s) => (s.talkSetId && App.talkSetById(s.talkSetId)) || App.talkInherit(s);
-  App.talkFrom = (s) => (s.talkSetId ? '매장 지정' : App.brand(s.brandId).talkSetId ? '브랜드 지정' : '매장 분류 기본');
+  App.talkFrom = (s) => (s.talkSetId ? '매장 지정' : App.brand(s.brandId).talkSetId ? '브랜드 지정' : '기본 세트');
   App.talkLabel = (t) => `${t.name} (${t.type}, ${t.channel})`;
   /* 기업 일괄 청구가 결제되지 않으면 자동 차단은 하지 않고, 관리자가 기업 소속 매장 전체를 사용 중지할 수 있다 (2026-12-14 결정) */
   /* 사용 중지는 관리자가 매장, 브랜드, 기업 단위로 건다. 가장 가까운 단위부터 본다 (2026-12-15 결정 78) */

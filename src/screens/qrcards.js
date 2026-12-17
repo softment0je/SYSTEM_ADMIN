@@ -145,7 +145,7 @@
       const e = N.errors;
       return ui.panel({
         title: '배송 등록',
-        tip: ['배정한 QR카드가 있고 사업자등록증을 받은 매장만 등록할 수 있어요', '해지한 매장은 등록할 수 없어요'],
+        tip: ['배정한 QR카드가 있는 매장만 등록할 수 있어요', '해지한 매장은 등록할 수 없어요'],
         actions: html`${ui.button({ label: '취소', action: 'newCancel' })}${ui.button({ label: '등록', variant: 'primary', action: 'newSave' })}`,
         body: html`<div class="form-grid">
           ${ui.formRow({ label: '매장', forId: 'dn-store', control: ui.select({ id: 'dn-store', value: d.store, w: 'l', on: 'newF', placeholder: '매장 선택', bad: !!e.store, options: D.stores.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })) }), error: e.store, warn: N.warn })}

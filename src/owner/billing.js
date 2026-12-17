@@ -10,7 +10,7 @@
   const REASONS = ['폐업/휴업', '이용료 부담', '기능 불편', '기타(직접 입력)'];
   const B = { card: null, cancel: null, pre: null };
   const subs = (s) => s.billingType === '구독형';
-  const paidStarted = (s) => s.bills.some((b) => (b.status === '결제완료' || b.status === '재결제 완료') && /이용료/.test(b.item));
+  const paidStarted = (s) => s.bills.some((b) => b.status === '결제완료' && /이용료/.test(b.item));
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
   const corpOf = (s) => O.corp(s);
   const inFree = (s) => subs(s) && !paidStarted(s);
@@ -34,7 +34,7 @@
   /* 결제 실패 건 다시 결제: 성공하면 바로 새 주문을 다시 받는다 */
   function repay(s, method) {
     const failed = s.bills.filter((b) => b.status === '결제 실패');
-    failed.forEach((b) => O.bill({ ...b, status: '재결제 완료', method }));
+    failed.forEach((b) => O.bill({ ...b, status: '결제완료', retried: true, method }));
     const next = App.addMonths(s.failedOn || App.TODAY, 1);
     O.set({ payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
     O.log('상태 변경', `사장님이 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method}). 남은 재시도와 보낸 결제 링크는 닫았어요`);

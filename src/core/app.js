@@ -41,6 +41,8 @@
     /* 1개월 무료는 사업자등록번호마다 처음 연 매장 하나에만 준다. 두 번째 매장부터(종사업장 포함)는 무료 기간 없음 (2026-12-14 결정 52) */
     const first = App.firstOfBiz ? App.firstOfBiz(s) : null;
     if (first) return { days: 0, label: '없음', src: '같은 사업자 매장 있음', first };
+    /* 브랜드 무료 일수를 바꾸면 새로 만드는 매장에만 적용한다. 이미 있던 매장은 바꾸기 전 값을 그대로 쓴다 (2026-12-17 결정) */
+    if (s.freeDaysKeep) return { days: s.freeDaysKeep.days, label: s.freeDaysKeep.days == null ? App.FREE_LABEL : s.freeDaysKeep.days + '일', src: '브랜드 값' };
     if (b && b.freeDays != null) return { days: b.freeDays, label: b.freeDays + '일', src: '브랜드 값' };
     return { days: null, label: App.FREE_LABEL, src: '기본값' };
   };

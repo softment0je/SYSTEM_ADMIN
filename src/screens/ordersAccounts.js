@@ -180,7 +180,7 @@
       newSave: () => {
         const d = NA.d;
         NA.errors = {};
-        if (!/^[a-z0-9]{3,20}$/.test(d.email)) NA.errors.email = '영문 소문자 및 숫자 3~20자로 넣어 주세요';
+        if (!/^[a-z0-9]{4,20}$/.test(d.email)) NA.errors.email = '영문 소문자 및 숫자 4~20자로 넣어 주세요';
         else if (D.accounts.some((a) => a.email === d.email)) NA.errors.email = '이미 쓰는 계정이에요';
         if (!d.name.trim()) NA.errors.name = '이름을 넣어 주세요';
         if (Object.keys(NA.errors).length) return App.render();

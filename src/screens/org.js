@@ -634,7 +634,7 @@
       title: `${b.name} 무료 기간 일수`,
       actions: html`${ui.button({ label: '취소', action: 'bfdCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'bfdSave' })}`,
       body: html`<div class="inline-fields">
-        ${ui.field({ label: '일수', tip: ['비우면 기본값 1개월을 따라요', '이미 설치한 매장은 바뀌지 않아요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
+        ${ui.field({ label: '일수', tip: ['비우면 기본값 1개월을 따라요', '새로 만드는 매장부터 적용해요'], forId: 'bf-days', control: ui.input({ id: 'bf-days', value: d.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'bfdF', bad: !!e.days }), error: e.days })}
         ${ui.field({ label: '사유', forId: 'bf-reason', control: ui.input({ id: 'bf-reason', value: d.reason, w: 'l', max: 100, on: 'bfdF', bad: !!e.reason }), error: e.reason })}
       </div>`,
     });
@@ -718,7 +718,7 @@
       { key: 'cls', label: '기본 매장 분류', width: 128, render: (b) => b.defaultClass },
       { key: 'policy', label: '수수료 정책', width: 160, render: (b) => (b.policyId ? App.policy(b.policyId).name : html`<span class="muted">없음</span>`) },
       { key: 'salesRate', label: '영업 지급 수수료율', width: 144, num: true, render: (b) => html`${fmt.pct(b.salesRate || 0)}${b.ratePending ? html`<div class="sub">${fmt.date(b.ratePending.from)}부터 ${fmt.pct(b.ratePending.rate)}</div>` : ''}` },
-      { key: 'talk', label: '알림톡 세트', width: 176, render: (b) => (b.talkSetId ? App.talkSetById(b.talkSetId).name : html`<span class="muted">매장 분류 기본</span>`) },
+      { key: 'talk', label: '알림톡 세트', width: 176, render: (b) => (b.talkSetId ? App.talkSetById(b.talkSetId).name : html`<span class="muted">기본 세트</span>`) },
       { key: 'freeDays', label: '무료 기간', width: 112, num: true, render: (b) => html`${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}${b.freeDays != null ? '' : html` <span class="sub">기본</span>`}` },
       payeeCol('brand'),
       { key: 'acct', label: '브랜드 계정', width: 144, tip: ['비즈사이트에 로그인하는 계정이에요', '브랜드마다 계정 1개예요'], render: (b) => (b.account ? html`<span class="tnum">${b.account.loginId}</span>` : html`<span class="muted">없음</span>`) },
@@ -818,12 +818,12 @@
       },
       btalkOpen: async (el, id) => {
         const b = App.brand(id);
-        const opts = [`<option value="">매장 분류 기본 세트를 따름</option>`, ...App.data.talkSets.map((t) => `<option value="${t.id}"${b.talkSetId === t.id ? ' selected' : ''}>${App.esc ? App.esc(App.talkLabel(t)) : App.talkLabel(t)}</option>`)].join('');
+        const opts = [`<option value="">기본 세트를 따름</option>`, ...App.data.talkSets.map((t) => `<option value="${t.id}"${b.talkSetId === t.id ? ' selected' : ''}>${App.esc ? App.esc(App.talkLabel(t)) : App.talkLabel(t)}</option>`)].join('');
         const v = await App.modal({ title: `${b.name} 알림톡 세트를 바꿀까요?`, body: '따로 지정하지 않은 소속 매장은 새 주문부터 이 세트로 보내요', content: `<label class="field-label" for="bt-set">알림톡 세트</label><select id="bt-set" class="select" style="width:100%">${opts}</select>`, ok: '저장', onOk: (root) => root.querySelector('#bt-set').value || '' });
         if (v === false) return;
-        const before = b.talkSetId ? App.talkSetById(b.talkSetId).name : '매장 분류 기본';
+        const before = b.talkSetId ? App.talkSetById(b.talkSetId).name : '기본 세트';
         b.talkSetId = v || null;
-        const after = v ? App.talkSetById(v).name : '매장 분류 기본';
+        const after = v ? App.talkSetById(v).name : '기본 세트';
         if (before !== after) App.toast(`${b.name} 알림톡 세트를 ${App.ro(after)} 바꿨어요`);
         App.render();
       },
@@ -888,6 +888,7 @@
         BFD.errors = e;
         if (Object.keys(e).length) return App.render();
         const before = b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL;
+        App.data.stores.filter((s) => s.brandId === b.id && !s.freeDaysOwn && !s.freeDaysKeep).forEach((s) => { s.freeDaysKeep = { days: b.freeDays != null ? b.freeDays : null }; });
         b.freeDays = raw === '' ? null : n;
         (b.freeLog = b.freeLog || []).unshift({ at: App.nowStamp(), by: App.me().name, text: `무료 기간 ${before}에서 ${b.freeDays != null ? b.freeDays + '일' : App.FREE_LABEL}`, reason: BFD.d.reason.trim() });
         BFD.id = null; App.dirty = false;

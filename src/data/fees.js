@@ -330,11 +330,11 @@
     return App.methodPg(App.pgOf(s), m);
   };
 
-  /* 매장에 걸리는 정책과 출처: 브랜드 > 매장 > 기본. 대리점에는 정책을 걸지 않는다 (2026-12-16 결정) */
+  /* 매장에 걸리는 정책과 출처: 매장에서 직접 정한 정책 > 브랜드 정책 > 기본 정책. 대리점에는 정책을 걸지 않는다 (2026-12-17 결정) */
   App.policyOf = (s) => {
     const br = D.brands.find((b) => b.id === s.brandId);
-    if (br && br.policyId) return { policy: App.policy(br.policyId), source: '브랜드', by: br.name };
     if (s.policyId) return { policy: App.policy(s.policyId), source: '매장', by: s.name };
+    if (br && br.policyId) return { policy: App.policy(br.policyId), source: '브랜드', by: br.name };
     return { policy: App.policy('p0'), source: '기본', by: '기본 정책' };
   };
 
