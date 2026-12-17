@@ -187,7 +187,7 @@
         const ok = await App.modal({ title: `${s.name} QR카드 ${r.qty}장 신청을 승인할까요?`, body: `${App.ro(card)} ${fmt.won(total)}(VAT 포함)을 결제하고 배송준비 건을 만들어요`, ok: '승인' });
         if (!ok) return;
         reqSet(r, '승인');
-        const b = { id: App.nextBillId(), date: App.TODAY, service: 'QR오더', item: `QR카드 추가 제작 ${r.qty}장`, amount: r.amount, method: card, status: '결제완료' };
+        const b = { id: App.nextBillId(), date: App.TODAY, service: 'QR오더', item: `QR카드 추가 제작 ${r.qty}장`, amount: r.amount, method: card, status: '결제 완료' };
         s.bills.unshift(b);
         App.syncPatch(s.code, (p) => { p.bills.push(b); });
         D.deliveries.unshift({ id: App.nextDeliveryId(), store: s.code, courier: D.couriers[0], invoice: '', shipDate: App.addDays(App.TODAY, 3), address: s.address, status: '배송준비', createdAt: App.TODAY });

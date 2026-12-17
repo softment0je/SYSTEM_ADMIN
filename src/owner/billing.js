@@ -10,7 +10,7 @@
   const REASONS = ['폐업/휴업', '이용료 부담', '기능 불편', '기타(직접 입력)'];
   const B = { card: null, cancel: null, pre: null };
   const subs = (s) => s.billingType === '구독형';
-  const paidStarted = (s) => s.bills.some((b) => b.status === '결제완료' && /이용료/.test(b.item));
+  const paidStarted = (s) => s.bills.some((b) => b.status === '결제 완료' && /이용료/.test(b.item));
   /* 기업 일괄 청구 매장: 이용료는 기업이 소속 매장 몫을 한꺼번에 결제한다 (기준서 결제 주체) */
   const corpOf = (s) => O.corp(s);
   const inFree = (s) => subs(s) && !paidStarted(s);
@@ -34,7 +34,7 @@
   /* 결제 실패 건 다시 결제: 성공하면 바로 새 주문을 다시 받는다 */
   function repay(s, method) {
     const failed = s.bills.filter((b) => b.status === '결제 실패');
-    failed.forEach((b) => O.bill({ ...b, status: '결제완료', retried: true, method }));
+    failed.forEach((b) => O.bill({ ...b, status: '결제 완료', retried: true, method }));
     const next = App.addMonths(s.failedOn || App.TODAY, 1);
     O.set({ payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
     O.log('상태 변경', `사장님이 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method}). 남은 재시도와 보낸 결제 링크는 닫았어요`);
@@ -75,7 +75,7 @@
     const form = !c ? '' : html`<div class="o-form o-gap">
       <div class="o-radios is-row">${['개인카드', '법인카드'].map((k) => html`<label class="o-radio${c.kind === k ? ' is-on' : ''}"><input type="radio" name="cardKind" value="${k}" ${c.kind === k ? 'checked' : ''} data-change="cd.kind"><span class="o-radio-mark"></span><span class="o-radio-text"><b>${k}</b></span></label>`)}</div>
       ${c.wait ? html`<p class="o-help o-pg-wait"><span class="spinner"></span>결제사 인증창에서 카드를 확인하고 있어요</p>` : html`<p class="o-help">카드번호는 결제사 인증창에만 넣고, QR오더에는 카드 뒤 4자리만 남아요</p>`}
-      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail && !corp ? (s.payMethod ? '바꾸고 결제' : '등록하고 결제') : cardNow ? '카드 바꾸기' : '카드 등록', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
+      <div class="btn-group">${ui.button({ label: '닫기', action: 'cd.close', disabled: !!c.wait })}${ui.button({ label: fail && !corp ? (s.payMethod ? '카드 바꾸고 결제' : '등록하고 결제') : cardNow ? '카드 바꾸기' : '카드 등록', variant: 'primary', action: 'cd.save', disabled: !!c.wait })}</div>
     </div>`;
     /* 기업 일괄 청구는 카드 정기결제 대상이 아니다. 세금계산서와 입금 확인으로 처리 (2026-12-15 결정)
        QR카드 추가 제작 비용은 매장이 내므로 추가 제작용 카드만 따로 등록한다 (2026-12-15 결정 84) */
@@ -316,7 +316,7 @@
           { key: 'amount', label: '금액', width: 120, num: true, render: (b) => fmt.won(b.amount) },
           { key: 'method', label: '결제수단', width: 168, render: (b) => b.method || '-' },
           { key: 'status', label: '상태', width: 112, render: (b) => ui.badge(b.status) },
-          { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '다시 결제', size: 'sm', variant: 'primary', action: 'bl.repay' }) : b.status === '결제완료' || b.status === '재결제 완료' ? ui.button({ label: '매출전표', size: 'sm', variant: 'ghost', action: 'bh.rcpt', value: rows.indexOf(b) }) : '') },
+          { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '다시 결제', size: 'sm', variant: 'primary', action: 'bl.repay' }) : b.status === '결제 완료' ? ui.button({ label: '매출전표', size: 'sm', variant: 'ghost', action: 'bh.rcpt', value: rows.indexOf(b) }) : '') },
         ],
         rows,
         empty: ui.empty({ text: subs(s) ? '무료 기간이 끝나고 첫 이용료가 결제되면 여기에 보여요' : '결제한 내역이 없어요' }),

@@ -110,7 +110,7 @@
       let d = App.addMonths(base, k);
       s.freeEnd = App.freeEndOf(s, s.installDate);
       while (d <= App.TODAY && (!closedAt || d <= closedAt)) {
-        bills.push({ date: d, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제완료' });
+        bills.push({ date: d, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제 완료' });
         k += 1;
         d = App.addMonths(base, k);
       }
@@ -122,9 +122,9 @@
         s.failedOn = bills[bills.length - 1].date;
         s.nextPay = s.failedOn;
       }
-      if (r() < 0.2 && bills.length) bills.splice(1, 0, { date: App.addDays(s.installDate, 3), item: 'QR카드 추가 제작', amount: 11000, method: s.payMethod, status: '결제완료' });
+      if (r() < 0.2 && bills.length) bills.splice(1, 0, { date: App.addDays(s.installDate, 3), item: 'QR카드 추가 제작', amount: 11000, method: s.payMethod, status: '결제 완료' });
     }
-    if (s.billingType === '단기 계약') bills.push({ date: s.contract.start, item: '단기 이용료 선납', amount: s.contract.prepaid, method: '계좌이체', status: '결제완료' });
+    if (s.billingType === '단기 계약') bills.push({ date: s.contract.start, item: '단기 이용료 선납', amount: s.contract.prepaid, method: '계좌이체', status: '결제 완료' });
     s.bills = bills.map((b) => ({ id: 'B' + String(billSeq++).padStart(6, '0'), code: s.code, service: 'QR오더', ...b })).sort((a, b) => (a.date < b.date ? 1 : -1));
 
     /* 매장 이력: 지우지 않는다. 고칠 때는 고친 사람과 일시를 남긴다 */

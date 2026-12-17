@@ -1093,8 +1093,8 @@
         const amt = failedBills.reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
         const ok = await App.modal({ title: `${fmt.won(amt)}을 다시 결제할까요?`, body: `${App.ro(s.payMethod)} 결제를 한 번 더 요청해요. 결제되면 보낸 결제 링크는 닫히고 새 주문을 바로 다시 받아요`, ok: '결제하기' });
         if (!ok) return;
-        const paid = failedBills.map((b) => ({ ...b, status: '결제완료', retried: true, method: s.payMethod }));
-        failedBills.forEach((b) => { b.status = '결제완료'; b.retried = true; });
+        const paid = failedBills.map((b) => ({ ...b, status: '결제 완료', retried: true, method: s.payMethod }));
+        failedBills.forEach((b) => { b.status = '결제 완료'; b.retried = true; });
         s.nextPay = App.addMonths(s.failedOn || App.TODAY, 1);
         s.payStatus = '정상'; s.failedOn = null; s.payLink = null;
         App.syncPatch(s.code, (p) => { Object.assign(p.fields, { payStatus: '정상', failedOn: null, payLink: null, nextPay: s.nextPay }); paid.forEach((b) => p.bills.push(b)); });

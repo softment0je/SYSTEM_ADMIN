@@ -52,7 +52,7 @@
   App.freeEndOf = (s, start) => { const f = App.freeDaysOf(s); return f.days == null ? App.addMonths(start, 1) : App.addDays(start, f.days); };
   App.addDays = (d, n) => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return App.iso(t); };
   /* 정산 예정일: 실제 결제일에서 영업일 3일 뒤(D+3). 주말 및 공휴일은 세지 않는다 (2026-12-08 사용자 확인)
-     공휴일은 개발팀이 시스템에서 처리한다. 관리자사이트에 공휴일 화면은 두지 않는다 (2026-12-08 결정). 아래 목록은 화면 확인용 목 데이터다 */
+     공휴일은 개발팀이 시스템에서 처리한다. 관리자사이트에는 정산 달력에서 임시 공휴일을 더하는 기능만 둔다 (2026-12-17 결정 28). 아래 목록은 화면 확인용 목 데이터다 */
   App.holidays = ['2026-12-25', '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01'];
   App.isBizDay = (d) => { const w = new Date(d + 'T00:00:00').getDay(); return w !== 0 && w !== 6 && !App.holidays.includes(d); };
   App.settleDate = (d, n = 3) => { let x = d; let k = 0; while (k < n) { x = App.addDays(x, 1); if (App.isBizDay(x)) k += 1; } return x; };

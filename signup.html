@@ -260,7 +260,7 @@
         ok: true, secondary: { label: '다른 파일 올리기', forFile: 'file-0' },
       };
       if (S.ocr === 'manual') return {
-        title: '매장 정보를 알려 주세요', lead: '사업자등록증은 가입한 뒤 사장님사이트에서 올릴 수 있고, 올려야 QR카드를 보내 드려요',
+        title: '매장 정보를 알려 주세요', lead: '사업자등록증은 운영팀이 승인한 뒤 사장님사이트에서 올릴 수 있어요',
         body: fields + file + NOBIZ, ok: true, secondary: { label: '사업자등록증 올리기', forFile: 'file-0' },
       };
       /* 서류는 가입 뒤 사장님사이트에서 받는다. 여기서는 매장 정보를 직접 넣는다 (2026-12-16 팀 미팅) */
@@ -304,14 +304,14 @@
       };
     },
     /* 요금제 및 카드: 요금제를 보여 주는 화면에서 바로 카드를 등록한다. 카드번호는 결제사 인증창에서만 넣고 우리는 뒤 4자리만 남긴다
-       카드를 등록하면 QR카드를 만들어 보내 준다 (2026-12-09 결정 49) */
+       QR카드는 운영팀이 승인한 뒤 보낸다 (2026-12-17 결정 2) */
     /* 서류 첨부: 사업자등록증은 나중에 올려도 된다. 선불을 고르면 결제사 심사에 쓰는 통장 사본 및 대표자 신분증을 꼭 받는다 (2026-12-16 결정) */
     /* 서류 첨부: 지금 올리지 않아도 가입할 수 있다. 빠진 서류는 사장님사이트에서 올린다 (2026-12-16 사용자 결정)
        사업자등록증은 매장 정보, 통장 사본 및 대표자 신분증은 이용료 및 결제의 선불 신청에서 올린다 */
     docs: () => {
       const row = (d, i) => {
         const f = S.docs[d];
-        return `<div class="doc-state${f ? ' ok' : ''}"><span class="ic">${f ? TICK : DOCIC}</span><div><b>${d}</b><small${f ? ` title="${esc(f)}"` : ''}>${f ? esc(f) : d === '사업자등록증' ? 'QR카드 제작에 필요해요' : '결제사 심사에 필요해요'}</small></div><label class="doc-up" for="file-d${i}">${f ? '바꾸기' : '올리기'}</label></div><input class="file" type="file" id="file-d${i}" data-doc="${d}" data-plain="1" accept="image/*,.pdf">`;
+        return `<div class="doc-state${f ? ' ok' : ''}"><span class="ic">${f ? TICK : DOCIC}</span><div><b>${d}</b><small${f ? ` title="${esc(f)}"` : ''}>${f ? esc(f) : d === '사업자등록증' ? '사업자 확인에 필요해요' : '결제사 심사에 필요해요'}</small></div><label class="doc-up" for="file-d${i}">${f ? '바꾸기' : '올리기'}</label></div><input class="file" type="file" id="file-d${i}" data-doc="${d}" data-plain="1" accept="image/*,.pdf">`;
       };
       const all = docList().every((d) => S.docs[d]);
       return {
