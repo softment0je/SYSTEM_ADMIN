@@ -1,6 +1,6 @@
 /* 주문 받는 방식, 주문 처리 단계, 직원 호출, 테이블 및 QR (기준서 '주문 받는 방식과 QR', '주문 처리 단계 설정')
    주문 받는 방식은 영업중이 아니고 진행 중 주문 0건일 때만 저장한다. 사장님이 직접 바꾼다 (2026-12-08 사용자 결정)
-   주문 처리 단계는 관리자사이트 매장 설정에서 정하고 여기서는 보기만 한다. 사장님은 수락 방식만 바꾼다 (2026-12-16 기준서) */
+   주문 처리 단계는 여기 한 곳에서 정한다. 사장님은 처리 방식과 호출을 바꾸고, 단계 사용 여부와 호출 횟수는 마스터만 바꾼다 (2026-12-18) */
 (function () {
   const { html, ui, fmt, attrs } = App;
   const O = App.owner;
@@ -207,7 +207,7 @@
     }
     return rows;
   }
-  /* 받지 못한 주문 자동취소 시간(비연동 15분, POS 연동 1분)은 운영 기준이라 사장님사이트에 보이지 않는다. 관리자사이트 매장 상세에서만 본다 */
+  /* 받지 못한 주문 자동취소 시간(비연동 15분, POS 연동 1분)은 운영 기준이라 사장님에게 보이지 않는다. 마스터로 들어오면 '관리자만'으로 보인다 */
   App.screens.flow = {
     title: '주문 설정',
     menu: 'orderSetup',
@@ -224,7 +224,7 @@
         title: '설정', tip: ['주문과 수락은 항상 써요', '단계 이름은 바꿀 수 없어요'],
         body: setup.mode === 'menu' ? ui.empty({ text: '메뉴만 보여 주는 매장은 주문을 받지 않아요', action: ui.button({ label: '주문 방식 보기', href: '#/store/order' }) })
           : fixed ? html`<div class="o-q"><h3>단계</h3><p class="o-en-kinds">지금 쓰는 주문 흐름 그대로</p></div>`
-          : App.flowEditor({ d, off: !!lock, why: lock ? lock.reason : '', canSteps: false, canCallMax: false, types, errors: F.errors || {}, ownerTips: true }),
+          : html`${App.flowEditor({ d, off: !!lock, why: lock ? lock.reason : '', canSteps: O.master(), canCallMax: O.master(), types, errors: F.errors || {}, ownerTips: !O.master() })}${O.master() ? html`<div class="form-grid is-single">${ui.formRow({ label: '받지 못한 주문 자동취소', control: html`<span class="muted tnum">${s.pos === '사용' ? '1분' : '15분'}</span>${O.adminTag()}` })}</div>` : ''}`,
       });
       const right = !types.length || fixed ? '' : html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>미리 보기</h2></div></header><div class="block-body">
         ${types.length > 1 ? ui.tabs(types.map((t) => ({ key: t, label: t, action: 'fl.tab' })), tab) : html`<p class="sub-title">${tab}</p>`}
@@ -248,11 +248,11 @@
       'fl.reset': () => { F.d = savedFlow(); F.errors = {}; App.dirty = false; App.leaveSave = null; App.render(); },
       'fl.save': () => { App.screens.flow.save(); },
     },
-    /* 저장: 사장님은 단계 사용 여부와 호출 횟수를 바꾸지 못해 저장된 값을 그대로 둔다 */
+    /* 저장: 사장님은 단계 사용 여부와 호출 횟수를 바꾸지 못해 저장된 값을 그대로 둔다. 마스터는 모두 바꾼다 */
     save() {
       if (App.flowFixed(O.store()) || O.stepLock()) { App.render(); return false; }
       const cur = savedFlow();
-      const next = App.flowOf(null, { ...F.d, ready: cur.ready, deliver: cur.deliver, callMax: cur.callMax });
+      const next = App.flowOf(null, O.master() ? { ...F.d } : { ...F.d, ready: cur.ready, deliver: cur.deliver, callMax: cur.callMax });
       const errs = App.flowErrors(next);
       if (Object.keys(errs).length) { F.errors = errs; App.render(); App.shake(); return false; }
       O.st.flow = next; O.save();
@@ -479,6 +479,56 @@
         x.status = '신청 취소'; O.save();
         O.log('상태 변경', `사장님이 QR카드 ${x.qty}장 추가 제작 신청을 취소했어요`);
         App.toast('신청을 취소했어요'); App.render();
+      },
+    },
+  };
+})();
+
+/* 손님 결제수단: 손님 결제 화면에 보일 결제수단 10가지를 매장마다 켜고 끈다. 마스터에게만 보이는 메뉴다 (2026-12-18 매장 설정 한 곳 결정)
+   받는 PG사가 없는 결제수단은 켤 수 없다. PG 연결은 관리자사이트 매장 상세 '결제 연동 및 수수료'에서 한다 */
+(function () {
+  const { html, ui } = App;
+  const O = App.owner;
+  App.screens.payMethods = {
+    title: '손님 결제수단',
+    render() {
+      if (!O.master()) return App.screens.notFound.render();
+      const s = O.store();
+      const st = App.checkoutStates(s);
+      const avail = st.filter((x) => !x.why);
+      const n = st.filter((x) => x.on).length;
+      const allOn = avail.length > 0 && avail.every((x) => x.on);
+      const tile = ({ m, why, on }) => html`<label class="cm-item${why ? ' is-off' : ''}">
+        ${ui.toggle({ id: 'cm-' + m.key, checked: on, action: 'pm.t', value: m.key, disabled: !!why, label: `${m.name} 사용` })}
+        <span class="cm-text"><b>${m.name}</b><span class="sub">${why || m.group}</span></span>
+      </label>`;
+      return O.page({
+        title: '손님 결제수단',
+        badges: O.adminTag(),
+        tip: ['손님 결제 화면의 결제수단을 매장마다 켜고 꺼요', '받는 PG사가 없는 결제수단은 켤 수 없어요'],
+        body: ui.panel({
+          title: '결제수단',
+          actions: html`<span class="sub">${n}개 사용 중</span>${ui.button({ label: allOn ? '전체 끄기' : '전체 켜기', action: 'pm.all', value: allOn ? 'off' : 'on', size: 'sm', disabled: !avail.length, why: !avail.length ? '켤 수 있는 결제수단이 없어요' : null })}`,
+          body: html`<div class="cm-grid">${st.map(tile)}</div>`,
+        }),
+      });
+    },
+    actions: {
+      'pm.t': (el, key) => {
+        const s = O.store();
+        const cur = App.checkoutStates(s).find((x) => x.m.key === key);
+        const on = !cur.on;
+        O.set(App.checkoutApply(s, [key], on));
+        O.log('결제 설정', `손님 결제수단 ${App.josa(cur.m.name, '을', '를')} ${on ? '켰어요' : '껐어요'}`);
+        App.toast(`${App.josa(cur.m.name, '을', '를')} ${on ? '켰어요' : '껐어요'}`); App.render();
+      },
+      'pm.all': (el, v) => {
+        const s = O.store();
+        const on = v === 'on';
+        const ids = App.checkoutStates(s).filter((x) => !x.why).map((x) => x.m.key);
+        O.set(App.checkoutApply(s, ids, on));
+        O.log('결제 설정', `손님 결제수단 ${ids.length}개를 모두 ${on ? '켰어요' : '껐어요'}`);
+        App.toast(`결제수단 ${ids.length}개를 모두 ${on ? '켰어요' : '껐어요'}`); App.render();
       },
     },
   };

@@ -449,3 +449,12 @@ body { font-size: var(--fs-body); }
 .o-wg-steps .is-on { color: #3a6fc9; }
 .o-cp-wait { font-size: 12px; font-weight: 600; color: #4e5968; }
 .o-cp-wait b { color: #3a6fc9; font-weight: 800; }
+
+/* 마스터(관리자로 보는 중) 띠: 화면 맨 위 한 줄. 관리자 전용 항목에는 '관리자만' 표시 (2026-12-18) */
+.o-master { height: 32px; display: flex; align-items: center; justify-content: center; gap: var(--sp-8); background: var(--ink-900, #1f2328); color: #fff; font-size: var(--fs-small, 13px); }
+.o-master a { color: #fff; text-decoration: underline; margin-left: var(--sp-8); }
+.o-master + .app { height: calc(100vh - 32px); }
+.o-admin-tag { margin-left: var(--sp-8); vertical-align: middle; }
+.nav-item .o-admin-tag { margin-left: auto; }
+.nav-item:has(.o-admin-tag) { display: flex; align-items: center; white-space: nowrap; }
+.nav-item .o-admin-tag { padding: 0 var(--sp-4); font-size: 11px; }

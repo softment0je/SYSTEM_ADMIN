@@ -17,7 +17,12 @@
   /* 기능마다 켜고 끈다. 세부 기획 전인 기능은 '준비 중'으로 보이지 않고 메뉴에서 빠진다 (기준서 개발 순서) */
   App.OWNER_FEATURES = { coupon: false, stamp: false, membership: false, review: false, nvReward: false };
   App.ownerOn = (k) => App.OWNER_FEATURES[k] !== false;
-  const MENU = () => App.OWNER_MENU.map((g) => ({ ...g, items: g.items.filter(([k]) => App.ownerOn(k)) })).filter((g) => g.items.length);
+  /* 마스터: 관리자사이트에서 '사장님사이트 보기'로 들어온 관리자. 사장님에게 보이지 않는 설정까지 모두 열린다 (2026-12-18 매장 설정 한 곳 결정)
+     사장님사이트 계정을 만들 때 마스터 권한이 함께 생긴다. 관리자만 쓰는 메뉴는 MASTER_ITEMS에 두고 마스터일 때만 보인다 */
+  O.master = () => O.via === 'admin';
+  O.adminTag = () => html`<span class="badge tone-neutral o-admin-tag">관리자만</span>`;
+  const MASTER_ITEMS = { '매장 운영': [['payMethods', '손님 결제수단', '#/store/pay']] };
+  const MENU = () => App.OWNER_MENU.map((g) => ({ ...g, items: [...g.items, ...(O.master() ? MASTER_ITEMS[g.group] || [] : [])].filter(([k]) => App.ownerOn(k)) })).filter((g) => g.items.length);
   App.menuLabel = (key) => { for (const g of App.OWNER_MENU) for (const [k, l] of g.items) if (k === key) return l; return key === 'me' ? '내 정보' : ''; };
   App.logo = (h = 24) => App.raw(`<img class="brand-logo" src="assets/qrorder_logo.png" alt="" height="${h}" width="${Math.round((h * 332) / 122)}">`);
 
@@ -80,7 +85,7 @@
 
   function sidebar(active) {
     return html`<nav class="sidebar" aria-label="메뉴">${MENU().map((g) => html`<div class="nav-group">${g.group ? html`<div class="nav-group-title">${ui.icon(g.icon, 16)}<span>${g.group}</span></div>` : ''}${
-      g.items.map(([k, label, href, icon]) => html`<a ${attrs({ class: 'nav-item' + (icon ? ' is-top' : '') + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}>${icon ? html`<span class="nav-top">${ui.icon(icon, 16)}<span>${label}</span></span>` : html`<span>${label}</span>`}</a>`)
+      g.items.map(([k, label, href, icon]) => html`<a ${attrs({ class: 'nav-item' + (icon ? ' is-top' : '') + (k === active ? ' is-active' : ''), href, 'aria-current': k === active ? 'page' : null })}>${icon ? html`<span class="nav-top">${ui.icon(icon, 16)}<span>${label}</span></span>` : html`<span>${label}</span>${k === 'payMethods' ? O.adminTag() : ''}`}</a>`)
     }</div>`)}</nav>`;
   }
 
@@ -190,7 +195,8 @@
     const content = ctx.loading
       ? html`<div class="page">${ui.pageHead({ title: scr.titleText })}<div class="panel state-panel">${ui.loading({ rows: 6 })}</div></div>`
       : scr.render(ctx);
-    return html`<a class="skip-link" href="#main" data-action="app.skip">본문으로 건너뛰기</a><div class="app">${topbar(O.store())}${sidebar(scr.menu || ctx.screen)}<main class="main" data-keep-scroll="main" id="main">${content}</main></div>${reviewBar()}`;
+    const band = O.master() ? html`<div class="o-master">${ui.icon('lock', 14)}<span>관리자로 보는 중이라 '관리자만' 표시가 붙은 항목은 사장님에게 보이지 않아요</span><a href="${App.adminHref()}">관리자사이트로 돌아가기</a></div>` : '';
+    return html`<a class="skip-link" href="#main" data-action="app.skip">본문으로 건너뛰기</a>${band}<div class="app">${topbar(O.store())}${sidebar(scr.menu || ctx.screen)}<main class="main" data-keep-scroll="main" id="main">${content}</main></div>${reviewBar()}`;
   };
   App.actions['app.skip'] = () => { const m = document.getElementById('main'); m.setAttribute('tabindex', '-1'); m.focus(); };
 

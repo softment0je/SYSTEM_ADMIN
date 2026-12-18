@@ -197,13 +197,12 @@
         { label: '받지 못한 주문 자동취소', value: '15분' },
       ], 3);
     }
+    /* 매장 설정은 사장님사이트 한 곳에서 고친다. 관리자는 마스터로 들어가 사장님에게 잠긴 칸까지 바꾼다 (2026-12-18 매장 설정 한 곳 결정) */
     const editWhy = noOrder ? '비주문형은 주문을 받지 않아요' : fixed ? `${fixed} 매장은 지금 흐름을 그대로 써요` : !can ? '권한이 있는 계정만 수정할 수 있어요' : null;
     return ui.panel({
       title: '주문 처리 단계',
-      tip: ['사장님사이트 주문 설정과 같은 값을 써요', '영업을 일시중지하고 끝나지 않은 주문이 없을 때 바꿔요'],
-      actions: F
-        ? html`${ui.button({ label: '취소', action: 'flCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'flSave', disabled: !!lock, why: lock ? lock.reason : null })}`
-        : ui.button({ label: '수정', action: 'flOpen', disabled: !!editWhy || !!S.edit || !!S.login, why: editWhy }),
+      tip: ['사장님사이트 주문 처리 단계에서 고쳐요', '영업을 일시중지하고 끝나지 않은 주문이 없을 때 바꿀 수 있어요'],
+      actions: ui.button({ label: '사장님사이트에서 수정', icon: 'external', action: 'ownerAt', value: '/store/flow', disabled: !!editWhy, why: editWhy }),
       body,
     });
   }
@@ -234,10 +233,8 @@
     }
     return ui.panel({
       title: '손님 로그인',
-      tip: ['저장하면 다음에 QR을 찍는 손님부터 바뀌어요', '한 번 로그인한 손님은 그룹관 안 다른 매장에서 다시 로그인하지 않아요'],
-      actions: L
-        ? html`${bl ? ui.button({ label: '브랜드 기본값으로 맞추기', action: 'lgBrand', disabled: App.loginSame(L, bl), why: '이미 브랜드 기본값과 같아요' }) : ''}${ui.button({ label: '취소', action: 'lgCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'lgSave' })}`
-        : ui.button({ label: '수정', action: 'lgOpen', disabled: !can || !!S.edit || !!S.flow, why: can ? null : '권한이 있는 계정만 수정할 수 있어요' }),
+      tip: ['사장님사이트 주문 시작 화면에서 고쳐요', '한 번 로그인한 손님은 그룹관 안 다른 매장에서 다시 로그인하지 않아요'],
+      actions: ui.button({ label: '사장님사이트에서 수정', icon: 'external', action: 'ownerAt', value: '/store/entry', disabled: !can, why: can ? null : '권한이 있는 계정만 수정할 수 있어요' }),
       body,
     });
   }
@@ -481,40 +478,20 @@
     return ui.msg(`${fmt.date(s.conv.graceEnd)}까지 첫 결제를 하면 계속 주문을 받아요`, 'warn');
   }
 
-  /* 손님 결제수단 타일: 손님 결제 화면에 보일 결제수단 10가지를 매장마다 켜고 끈다 (2026-12-11)
-     타일 하나가 결제수단 수수료 키 여러 개를 묶는다(간편결제는 카드/머니). 끄면 묶인 키를 모두 미사용으로 둔다 */
+  /* 손님 결제수단 요약: 켜고 끄기는 사장님사이트 마스터 화면 '손님 결제수단'에서 한다 (2026-12-18 매장 설정 한 곳 결정) */
   function methodsPanel(s) {
     const can = App.canPgAdmin();
-    const off = s.methodOff || {};
-    const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
-    const hasPg = (k) => (ug && ug.up ? !!App.methodPg(ug.up.keys, k) : !!App.methodPg(App.pgOf(s), k));
-    /* 카드번호 입력은 카드를 받는 PG사의 수기결제 Key가 있어야 켤 수 있다 (2026-12-11) */
-    const keys = (ug && ug.up ? ug.up.keys : App.pgOf(s)) || {};
-    const cardPg = hasPg('card') ? App.methodPg(ug && ug.up ? ug.up.keys : App.pgOf(s), 'card') : null;
-    const keyinOk = cardPg === 'KICC' ? !!keys.kiccKeyin : cardPg === 'NICE' ? !!keys.niceKeyin : false;
-    /* 타일마다 따로 켜고 끈다. 같은 수수료 키를 쓰는 타일(신용/체크카드, 카드번호 입력)이 서로 꺼지지 않게 한다 (2026-12-11) */
-    const tOff = s.checkoutOff || {};
-    const state = (m) => {
-      const pgOk = m.fee.some(hasPg);
-      const why = m.soon ? '준비 중' : !pgOk ? '받는 PG사 없음' : m.key === 'cardnum' && !keyinOk ? '수기결제 Key 없음' : '';
-      return { why, on: !why && !tOff[m.key] && m.fee.some((k) => hasPg(k) && !off[k]) };
-    };
-    /* 스위치를 이름 바로 왼쪽에 두고 칸을 좁게 묶어 고르는 거리를 줄인다 (2026-12-16) */
-    const tile = (m) => {
-      const { why, on } = state(m);
-      return html`<label class="cm-item${why ? ' is-off' : ''}">
-        ${ui.toggle({ id: 'cm-' + m.key, checked: on, action: 'cmToggle', value: m.key, disabled: !can || !!why, label: `${m.name} 사용` })}
-        <span class="cm-text"><b>${m.name}</b><span class="sub">${why || m.group}</span></span>
-      </label>`;
-    };
-    const avail = App.data.checkoutMethods.filter((m) => !state(m).why);
-    const n = App.data.checkoutMethods.filter((m) => state(m).on).length;
-    const allOn = avail.length > 0 && avail.every((m) => state(m).on);
+    const st = App.checkoutStates(s);
+    const on = st.filter((x) => x.on).map((x) => x.m.name);
+    const offOk = st.filter((x) => !x.on && !x.why).map((x) => x.m.name);
     return ui.panel({
       title: '손님 결제수단',
-      tip: ['손님 결제 화면의 결제수단을 매장마다 켜고 꺼요', '받는 PG사가 없는 결제수단은 켤 수 없어요'],
-      actions: html`<span class="sub">${n}개 사용 중</span>${ui.button({ label: allOn ? '전체 끄기' : '전체 켜기', action: 'cmAll', value: allOn ? 'off' : 'on', size: 'sm', disabled: !can || !avail.length, why: !can ? '권한이 있는 계정만 수정할 수 있어요' : !avail.length ? '켤 수 있는 결제수단이 없어요' : null })}`,
-      body: html`<div class="cm-grid">${App.data.checkoutMethods.map(tile)}</div>`,
+      tip: ['사장님사이트 손님 결제수단에서 고쳐요', '받는 PG사가 없는 결제수단은 켤 수 없어요'],
+      actions: html`<span class="sub">${on.length}개 사용 중</span>${ui.button({ label: '사장님사이트에서 수정', icon: 'external', action: 'ownerAt', value: '/store/pay', disabled: !can, why: can ? null : '권한이 있는 계정만 수정할 수 있어요' })}`,
+      body: ui.kv([
+        { label: '사용 중', value: on.length ? on.join(', ') : '없음', span: 2 },
+        { label: '켤 수 있지만 끈 결제수단', value: offOk.length ? offOk.join(', ') : '없음', span: 2 },
+      ], 2),
     });
   }
 

@@ -396,3 +396,30 @@
     return { rows: rowsOut, policy, source, by, pg: rep.cost, pgDefault: rep.cost, softpay: rep.soft, sales, total: rep.total, applies };
   };
 })();
+
+/* 손님 결제수단 상태: 사장님사이트 마스터 화면(손님 결제수단)과 관리자사이트 매장 상세 요약이 같은 계산을 쓴다 (2026-12-18 매장 설정 한 곳 결정)
+   타일 하나가 결제수단 수수료 키 여러 개를 묶는다(간편결제는 카드/머니). 끄면 묶인 키를 모두 미사용으로 둔다 */
+(function () {
+  App.checkoutStates = (s) => {
+    const off = s.methodOff || {};
+    const tOff = s.checkoutOff || {};
+    const ug = App.unifiedGroupOf ? App.unifiedGroupOf(s) : null;
+    const keys = (ug && ug.up ? ug.up.keys : App.pgOf(s)) || {};
+    const hasPg = (k) => !!App.methodPg(ug && ug.up ? ug.up.keys : App.pgOf(s), k);
+    /* 카드번호 입력은 카드를 받는 PG사의 수기결제 Key가 있어야 켤 수 있다 (2026-12-11) */
+    const cardPg = hasPg('card') ? App.methodPg(ug && ug.up ? ug.up.keys : App.pgOf(s), 'card') : null;
+    const keyinOk = cardPg === 'KICC' ? !!keys.kiccKeyin : cardPg === 'NICE' ? !!keys.niceKeyin : false;
+    return App.data.checkoutMethods.map((m) => {
+      const why = m.soon ? '준비 중' : !m.fee.some(hasPg) ? '받는 PG사 없음' : m.key === 'cardnum' && !keyinOk ? '수기결제 Key 없음' : '';
+      return { m, why, on: !why && !tOff[m.key] && m.fee.some((k) => hasPg(k) && !off[k]) };
+    });
+  };
+  /* 켜고 끄기: 수수료 키는 그 키를 쓰는 타일이 모두 꺼졌을 때만 미사용으로 둔다 */
+  App.checkoutApply = (s, list, on) => {
+    const tOff = { ...(s.checkoutOff || {}) };
+    const off = { ...(s.methodOff || {}) };
+    list.forEach((key) => { const m = App.checkout(key); if (on) { delete tOff[key]; m.fee.forEach((k) => { delete off[k]; }); } else tOff[key] = true; });
+    App.data.checkoutMethods.forEach((m) => m.fee.forEach((k) => { if (App.data.checkoutMethods.filter((x) => x.fee.includes(k)).every((x) => tOff[x.key])) off[k] = true; }));
+    return { checkoutOff: tOff, methodOff: off };
+  };
+})();

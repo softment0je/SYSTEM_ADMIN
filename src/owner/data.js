@@ -42,7 +42,7 @@
   /* 매장 값 바꾸기: 관리자사이트도 같은 값을 보도록 ownerSync 에 남긴다 */
   let logSeq = 1;
   O.set = (fields) => App.syncPatch(O.code, (p) => { Object.assign(p.fields, JSON.parse(JSON.stringify(fields))); });
-  O.log = (kind, text) => App.syncPatch(O.code, (p) => { p.logs.push({ id: `OL-${O.code}-${Date.now()}-${logSeq++}`, kind, at: App.nowStamp(), text, by: '사장님' }); });
+  O.log = (kind, text) => App.syncPatch(O.code, (p) => { p.logs.push({ id: `OL-${O.code}-${Date.now()}-${logSeq++}`, kind, at: App.nowStamp(), text, by: O.via === 'admin' ? '운영팀' : '사장님' }); });
   O.bill = (b) => App.syncPatch(O.code, (p) => { p.bills.push(b); });
   O.qr = (qc, v) => App.syncPatch(O.code, (p) => { p.qrs[qc] = { ...(p.qrs[qc] || {}), ...v }; });
 

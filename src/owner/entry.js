@@ -1,4 +1,4 @@
-/* 주문 시작 화면: 손님이 QR을 찍고 처음 보는 화면. 관리자사이트 매장 설정 '손님 로그인' 값을 보기만 한다 (2026-12-16 기준서)
+/* 주문 시작 화면: 손님이 QR을 찍고 처음 보는 화면. 사장님은 보기만 하고, 마스터(관리자)가 여기서 '손님 로그인'을 정한다 (2026-12-18 매장 설정 한 곳 결정)
    열 수 있는 로그인 종류, 개인정보 수집 동의 문구는 아직 정하지 않아 프로토타입 값으로 둔다 */
 (function () {
   const { html, ui } = App;
@@ -38,13 +38,38 @@
     return html`<section class="block o-sticky"><header class="block-head"><div class="panel-title"><h2>손님이 처음 보는 화면</h2></div></header><div class="block-body"><div class="o-en-phone">${body}</div></div></section>`;
   }
 
-  /* 로그인을 받을지와 받을 수단은 관리자사이트 매장 설정 '손님 로그인'에서 정한다. 여기서는 보기만 한다 (2026-12-16 기준서 '손님 로그인')
-     로그인 없이 주문하기와 번호 없이 주문하기도 관리자사이트에서 정한 값을 그대로 보여 준다 (2026-12-16 결정) */
+  /* 로그인을 받을지와 받을 수단, 로그인 없이 주문, 번호 없이 주문은 마스터만 바꾼다. 사장님에게는 같은 값을 보기만 하게 둔다 (2026-12-16 기준서 '손님 로그인')
+     매장마다 다른 것이 평범해 사유는 받지 않고 매장 이력에 남긴다. 진행 중 주문에 영향이 없어 바로 적용한다 */
   const current = () => { const L = App.loginOf(O.store()); return { ...saved(), mode: L.ask, guest: L.guest, phoneSkip: L.phoneSkip }; };
+  const E = { d: null, err: '' };
+  const eChanged = () => !!E.d && App.loginText(E.d) + E.d.kinds.join() !== App.loginText(App.loginOf(O.store())) + App.loginOf(O.store()).kinds.join();
+  function masterForm() {
+    const L = E.d;
+    return html`<div class="form-grid is-single">
+      ${ui.formRow({ label: '로그인 받기', control: ui.segmented({ items: App.LOGIN_ASK, value: L.ask, action: 'en.ask', label: '로그인 받기' }) })}
+      ${L.ask === 'login' ? ui.formRow({ label: '받을 수단', error: E.err, control: html`<div class="inline-row">${App.LOGIN_KINDS.map((k) => ui.checkbox({ id: 'en-' + k.key, checked: L.kinds.includes(k.key), label: k.soon ? `${k.label} (${k.soon})` : k.label, on: 'en.kind', value: k.key, disabled: !!k.soon }))}</div>` }) : ''}
+      ${L.ask === 'login' ? ui.formRow({ label: '로그인 없이 주문', tip: ['할 수 있음이면 로그인 화면에 \'로그인 없이 주문하기\' 버튼이 보여요'], control: ui.segmented({ items: App.LOGIN_FREE, value: L.guest ? 'on' : 'off', action: 'en.guest', label: '로그인 없이 주문' }) }) : ''}
+      ${L.ask === 'phone' ? ui.formRow({ label: '번호 없이 주문', tip: ['할 수 있음이면 번호 입력 화면에 \'번호 없이 주문하기\' 버튼이 보여요'], control: ui.segmented({ items: App.LOGIN_FREE, value: L.phoneSkip ? 'on' : 'off', action: 'en.skip', label: '번호 없이 주문' }) }) : ''}
+    </div>`;
+  }
+  const touch = () => { App.dirty = eChanged(); App.render(); };
   App.screens.entry = {
     title: '주문 설정',
     menu: 'orderSetup',
+    onEnter() { E.d = App.loginOf(O.store()); E.err = ''; },
     render() {
+      if (O.master()) {
+        if (!E.d) E.d = App.loginOf(O.store());
+        const pv = { ...saved(), mode: E.d.ask, guest: E.d.guest, phoneSkip: E.d.phoneSkip };
+        const ch = eChanged();
+        return O.page({
+          title: '주문 설정',
+          tip: ['손님이 QR을 찍고 처음 보는 화면이에요', '저장하면 다음에 QR을 찍는 손님부터 바뀌어요'],
+          lines: false,
+          actions: html`${ch ? html`<span class="o-changed">바꾼 내용이 있어요</span>` : ''}${ui.button({ label: '취소', action: 'en.reset', disabled: !ch })}${ui.button({ label: '저장', variant: 'primary', action: 'en.save', disabled: !ch })}`,
+          body: html`${O.orderTabs('entry')}<div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 시작 화면', body: masterForm() })}</div>${preview(pv)}</div>`,
+        });
+      }
       const d = current();
       const L = App.loginOf(O.store());
       const m = MODES.find((x) => x.value === d.mode) || MODES[0];
@@ -59,6 +84,22 @@
         body: html`${O.orderTabs('entry')}<div class="o-line">${ui.icon('lock', 16)}<span>주문 시작 화면은 보기만 할 수 있고, 바꾸려면 고객센터로 문의할 수 있어요</span></div><div class="two-col o-setup"><div class="stack">${ui.panel({ title: '주문 시작 화면', body: html`${q1}${more}` })}</div>${preview(d)}</div>`,
       });
     },
-    actions: {},
+    actions: {
+      'en.ask': (el, v) => { E.d.ask = v; E.err = ''; touch(); },
+      'en.guest': (el, v) => { E.d.guest = v === 'on'; touch(); },
+      'en.skip': (el, v) => { E.d.phoneSkip = v === 'on'; touch(); },
+      'en.kind': (el, checked) => { const k = el.dataset.value; const l = E.d.kinds.filter((x) => x !== k); E.d.kinds = checked ? App.LOGIN_KINDS.map((x) => x.key).filter((x) => x === k || l.includes(x)) : l; E.err = ''; touch(); },
+      'en.reset': () => { E.d = App.loginOf(O.store()); E.err = ''; App.dirty = false; App.render(); },
+      'en.save': () => {
+        const L = E.d;
+        if (L.ask === 'login' && !L.kinds.length) { E.err = '받을 수단을 하나 이상 골라 주세요'; App.render(); return; }
+        const cur = App.loginOf(O.store());
+        const login = { ask: L.ask, kinds: L.kinds.slice(), guest: L.guest, phoneSkip: L.phoneSkip };
+        O.set({ login });
+        O.log('수정', `손님 로그인을 ${App.loginText(cur)}에서 ${App.ro(App.loginText(login))} 바꿨어요`);
+        E.d = App.loginOf(O.store()); App.dirty = false;
+        App.toast('저장했고 다음 손님부터 적용해요'); App.render();
+      },
+    },
   };
 })();

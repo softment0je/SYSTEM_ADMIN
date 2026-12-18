@@ -22,6 +22,7 @@
   R('/store/wait', 'waitGuide');
   R('/store/call', 'staffCall');
   R('/store/settings', 'storeSettings');
+  R('/store/pay', 'payMethods');
   R('/store/naver', 'naver');
   R('/store/qr', 'qr');
   R('/store/staff', 'staff');
