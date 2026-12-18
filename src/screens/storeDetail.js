@@ -169,14 +169,14 @@
 
   /* 진행 중 주문: 오늘 들어와 아직 끝나지 않은 주문 (주문접수, 준비완료) */
   const inProgressOf = (s) => (D.orders || []).filter((o) => o.store === s.code && o.at.slice(0, 10) === App.TODAY && (o.status === '주문접수' || o.status === '준비완료')).length;
-  /* 주문 처리 단계 (QR-75 확정, 2026-12-16): 관리자사이트와 사장님사이트가 같은 값을 공유한다
-     관리자는 모든 항목을 바꾸고, 모든 항목은 매장이 영업중이 아니고 끝나지 않은 주문이 0건일 때만 저장한다. 편집 칸은 App.flowEditor를 함께 쓴다 */
+  /* 주문 처리 단계 (QR-75 확정 기준, 2026-12-18): 관리자사이트와 사장님사이트가 같은 값을 공유한다
+     관리자는 모든 항목을 바꾸고, 모든 항목은 매장이 일시중지이고 끝나지 않은 당일 주문이 0건일 때만 저장한다. 편집 칸은 App.flowEditor를 함께 쓴다 */
   function flowPanel(s) {
     const fixed = App.flowFixed(s);
     const noOrder = s.opForm === '비주문형';
     const cur = App.flowOf(s);
     const F = S.flow;
-    const lock = App.flowLockOf(s, inProgressOf(s));
+    const lock = App.stepLockOf(s, inProgressOf(s));
     const can = App.canPgAdmin();
     const types = [s.eat !== false ? '먹고가기' : null, s.take !== false ? '포장하기' : null].filter(Boolean);
     let body;
@@ -188,20 +188,19 @@
     } else if (fixed) {
       body = ui.kv([{ label: '단계', value: `지금 흐름 그대로 (${fixed})` }, { label: '받지 못한 주문 자동취소', value: s.pos === '사용' ? '1분' : '15분' }], 2);
     } else {
-      const noCall = App.flowNoCall(cur);
       body = ui.kv([
         { label: '단계', value: App.flowStepsLabel(cur) },
         { label: '처리 방식', value: App.flowModeText(cur) },
         { label: '먹고가기 호출', value: App.flowCallText(cur, 'eat') },
         { label: '포장하기 호출', value: App.flowCallText(cur, 'take') },
-        { label: '호출 횟수', value: noCall ? '호출 없음' : `한 주문에 ${cur.callMax}번` },
+        { label: '호출 횟수', value: `한 주문에 ${cur.callMax}번` },
         { label: '받지 못한 주문 자동취소', value: '15분' },
       ], 3);
     }
     const editWhy = noOrder ? '비주문형은 주문을 받지 않아요' : fixed ? `${fixed} 매장은 지금 흐름을 그대로 써요` : !can ? '권한이 있는 계정만 수정할 수 있어요' : null;
     return ui.panel({
       title: '주문 처리 단계',
-      tip: ['사장님사이트 주문 설정과 같은 값을 써요', '영업을 멈추거나 마치고 끝나지 않은 주문이 없을 때 바꿔요'],
+      tip: ['사장님사이트 주문 설정과 같은 값을 써요', '영업을 일시중지하고 끝나지 않은 주문이 없을 때 바꿔요'],
       actions: F
         ? html`${ui.button({ label: '취소', action: 'flCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'flSave', disabled: !!lock, why: lock ? lock.reason : null })}`
         : ui.button({ label: '수정', action: 'flOpen', disabled: !!editWhy || !!S.edit || !!S.login, why: editWhy }),
@@ -738,7 +737,7 @@
         const s = App.storeBy(S.code);
         const cur = App.flowOf(s);
         const d = App.flowOf(null, S.flow);
-        if (App.flowLockOf(s, inProgressOf(s))) { App.toast('영업을 멈추거나 마치고 끝나지 않은 주문이 없을 때 저장할 수 있어요', 'bad'); return; }
+        if (App.stepLockOf(s, inProgressOf(s))) { App.toast('영업을 일시중지하고 끝나지 않은 주문이 없을 때 저장할 수 있어요', 'bad'); return; }
         const errs = App.flowErrors(d);
         if (Object.keys(errs).length) { S.errors = errs; App.render(); App.shake(); return; }
         const what = [];

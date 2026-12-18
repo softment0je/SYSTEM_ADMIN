@@ -88,7 +88,7 @@
         payEat: s.payTiming === '주문할 때 결제' ? 'now' : 'later', payTake: s.payTiming === '주문할 때 결제' ? 'now' : 'later',
         callNo: { type: 'phone4', start: 1, end: 999, digits: 3, reset: '05:00' },
       },
-      flow: { ...App.FLOW_DEFAULT, eat: { ...App.FLOW_DEFAULT.eat }, take: { ...App.FLOW_DEFAULT.take } },
+      flow: null,
       staffCall: { on: true, voice: true, print: false, items: ['물', '앞접시', '수저', '물티슈'] },
       staff: [{ id: 'S1', role: '사장님', loginId: s.loginId || '-', name: s.owner, phone: s.phone, on: true, at: s.createdAt || App.TODAY }]
         .concat(sample ? [{ id: 'S2', role: '직원', loginId: s.code.toLowerCase() + 'st02', name: '김직원', phone: '010-2345-6789', on: true, at: s.createdAt || App.TODAY }, { id: 'S3', role: '직원', loginId: s.code.toLowerCase() + 'st01', name: '이직원', phone: '010-3456-7890', on: true, at: s.createdAt || App.TODAY }] : []),
@@ -163,6 +163,7 @@
   /* 주문 흐름을 바꾸는 설정은 영업중이 아니고 진행 중 주문 0건일 때만 바꾼다 (기준서 설정 변경 안전 기준)
      지금 영업중이 아닌 상태는 일시중지 및 영업종료다. 설치 전 매장은 주문이 들어오지 않으므로 바로 바꿀 수 있다 */
   O.flowLock = () => App.flowLockOf(O.store(), O.inProgress().length);
+  O.stepLock = () => App.stepLockOf(O.store(), O.inProgress().length);
 
   /* 결제 수수료: 사장님사이트에는 결제수단별 합산 한 줄만 보여 준다 (기준서 수수료). 나중에 결제만 쓰는 구독형 매장은 결제 수수료가 없다 */
   O.fee = () => App.feeOf(O.store());

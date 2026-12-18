@@ -35,17 +35,15 @@
   };
   /* 준비 알림톡은 두 조건이 모두 맞을 때만 보낸다 (QR-75 호출 설정 연결, 2026-12-17)
      1. 손님 휴대폰 번호를 받는다: 주문 시작 화면(관리자사이트에서 정함) 또는 호출번호 휴대폰번호 뒤 4자리
-     2. 받는 주문 유형 중 호출 알림톡이 켜진 것이 있다. 준비완료만 쓰는 매장은 호출이 없다 */
+     2. 받는 주문 유형 중 호출 알림톡이 켜진 것이 있다 */
   const notify = () => {
     const L = App.loginOf(O.store());
     const s = O.st.setup;
     const f = App.flowOf(O.store(), O.st.flow);
-    const noCall = App.flowNoCall(f);
-    const needCall = !noCall && (s.mode === 'pickup' || (s.mode === 'table' && s.take));
+    const needCall = (s.mode === 'pickup' || (s.mode === 'table' && s.take));
     const phone = (needCall && s.callNo.type === 'phone4') || (L.ask === 'phone' && !L.phoneSkip) || (L.ask === 'login' && !L.guest);
-    const talk = !noCall && ((s.eat && f.eat.talk) || (s.take && f.take.talk));
-    const why = noCall ? '준비완료만 쓰는 매장이라 호출 알림톡이 없지만 대기 안내는 그대로 보여 줘요'
-      : !phone ? '손님 휴대폰 번호를 받지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 번호 없이도 보여 줘요'
+    const talk = ((s.eat && f.eat.talk) || (s.take && f.take.talk));
+    const why = !phone ? '손님 휴대폰 번호를 받지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 번호 없이도 보여 줘요'
       : !talk ? '호출 알림톡을 쓰지 않는 매장이라 준비 알림톡은 보내지 않지만 대기 안내는 그대로 보여 줘요' : '';
     return { send: phone && talk, why, line: phone && talk ? '준비되면 알림톡으로 알려 드려요' : needCall ? '준비되면 호출번호로 불러요' : '준비되면 자리로 가져다 드려요' };
   };
