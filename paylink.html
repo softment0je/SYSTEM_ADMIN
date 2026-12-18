@@ -119,7 +119,7 @@
       <p class="amount">${fmt.won(amt)}<small>${esc(s.name)} (${esc(s.code)})</small></p>
       <dl class="sum"><dt>결제할 항목</dt><dd>${failedBills(s).map((b) => esc(b.item)).join(', ')}</dd><dt>등록한 카드</dt><dd>${esc(card ? s.payMethod : '등록 전')}</dd></dl>
       ${state}${after}`,
-      card ? `<button type="button" class="btn btn-p" data-a="repay" ${S.wait ? 'disabled' : ''}>${esc(App.ro(s.payMethod))} 다시 결제</button><button type="button" class="btn btn-t" data-a="card" ${S.wait ? 'disabled' : ''}>카드 바꾸고 결제</button>`
+      card ? `<button type="button" class="btn btn-p" data-a="repay" ${S.wait ? 'disabled' : ''}>다시 결제</button><button type="button" class="btn btn-t" data-a="card" ${S.wait ? 'disabled' : ''}>카드 바꾸고 결제</button>`
         : `<button type="button" class="btn btn-p" data-a="card" ${S.wait ? 'disabled' : ''}>카드 등록하고 결제</button>`);
   }
 
