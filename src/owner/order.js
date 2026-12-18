@@ -194,7 +194,7 @@
     const rows = App.flowStepList(d).map((n) => {
       let btn = '';
       let talk = '';
-      if (n === '주문') { btn = '손님이 주문'; talk = pickupLike ? '주문 완료 (호출번호, 주문 내역, 금액)' : ''; }
+      if (n === '주문') { btn = '손님이 주문'; talk = pickupLike ? '주문 완료 (호출번호, 영수증 보기 버튼)' : ''; }
       if (n === '수락') { btn = d.accept === 'manual' ? '직원이 수락 누름' : '자동 수락'; talk = d.accept === 'manual' ? '주문 접수' : pickupLike ? '주문 완료 알림톡에 합쳐요' : ''; }
       if (n === '준비완료') { btn = d.readyMode === 'auto' ? `수락하고 ${d.readyMin == null ? '-' : d.readyMin}분 뒤 자동` : '직원이 준비완료 누름'; talk = withReady ? '호출 (호출번호, 받는 곳)' : ''; }
       if (n === '전달완료') { btn = '직원이 전달완료 누름'; talk = ''; }
