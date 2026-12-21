@@ -301,13 +301,9 @@
   const PG_FIELDS = [
     { key: 'nice', label: 'NICE PG Key', pg: 'NICE' },
     { key: 'kicc', label: 'KICC PG Key', pg: 'KICC' },
-    { key: 'kiccTid', label: 'KICC OffPG TID', of: 'KICC' },
     /* 수기결제(Key in)는 결제 키를 따로 받는다. 쓰는 매장만 넣는다 */
     { key: 'kiccKeyin', label: 'KICC 수기결제 Key', of: 'KICC', keyin: true },
     { key: 'niceKeyin', label: 'NICE 수기결제 Key', of: 'NICE', keyin: true },
-    /* 단말(OffPG) 결제에 찍히는 가맹점 정보. 매장 사업자와 다를 수 있다 (시스템관리자 결제관리, 2026-12-14) */
-    { key: 'termBiz', label: '단말 사업자번호', term: true },
-    { key: 'termTel', label: '가맹점 전화번호', term: true },
   ];
   const PG_USE = PG_FIELDS.filter((f) => f.pg);
   App.PG_FIELDS = PG_FIELDS;
@@ -418,7 +414,6 @@
       { key: 'st', label: '상태', width: 120, render: (r) => keyState(r.pg) },
       { key: 'n', label: '사용 결제수단 수', width: 120, num: true, render: (r) => (usedBy(r.pg).length ? `${usedBy(r.pg).length}개` : html`<span class="muted">없음</span>`) },
       { key: 'key', label: 'PG Key', width: 240, render: (r) => keyCell(PG_USE.find((x) => x.pg === r.pg)) },
-      { key: 'tid', label: 'OffPG TID', width: 200, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && !x.keyin)) },
       { key: 'keyin', label: '수기결제 Key', width: 240, grow: true, render: (r) => keyCell(PG_FIELDS.find((x) => x.of === r.pg && x.keyin)) },
     ] });
     const policyVal = html`${f.policy.name} <span class="sub">${f.source === '기본' ? '' : f.source === '매장' ? '매장에 적용' : html`<a href="#/fees/policy?pol=${f.policy.id}">${f.by} ${f.source}</a>`}</span>`;
@@ -441,7 +436,6 @@
         ${fdHead}
         <h3 class="pg-sec">결제수단별 PG사${f.applies ? ' 및 수수료' : ''}</h3>${modeRow}${ui.fieldMsg(e['pg-methods'])}${methodTable}${!d && !fd && off > 0 && cur ? html`<p class="sub" style="margin-top:var(--sp-8)">받지 않는 결제수단 ${off}개</p>` : ''}
         <h3 class="pg-sec">PG사별 키</h3><div class="table-scroll" style="max-height:none">${keyTable}</div>
-        <h3 class="pg-sec">단말 정보</h3>${d ? html`<div class="inline-fields">${PG_FIELDS.filter((x) => x.term).map((x) => ui.field({ label: x.label, forId: 'pg-' + x.key, control: ui.input({ id: 'pg-' + x.key, value: d[x.key], w: 'm', max: 13, on: 'pg', bad: !!e['pg-' + x.key] }), error: e['pg-' + x.key] }))}</div>` : ui.kv(PG_FIELDS.filter((x) => x.term).map((x) => ({ label: x.label, value: val(k && k[x.key]) })), 2)}
         ${upBlock(s, d)}
         ${needReason ? html`<div class="pg-reason">${ui.field({ label: d.split ? '수정 사유 (결제수단별로 PG사를 지정하는 이유)' : '수정 사유', forId: 'pg-reason', control: ui.input({ id: 'pg-reason', value: d.reason, w: 'xl', max: 100, on: 'pg', bad: !!e['pg-reason'] }), error: e['pg-reason'] })}</div>` : ''}`,
     });
@@ -495,12 +489,30 @@
     });
   }
 
+  /* 오프라인 PG (2026-12-21): 단말기 결제는 온라인 PG와 따로 OFF TID 하나만 넣는다. PG Key와 PG사 선택이 없고,
+     OFF TID는 모두 소프트먼트 사업자번호로 발급돼 매장마다 단말 사업자 정보를 받지 않는다. 매장당 1개 */
+  function offPgPanel(s) {
+    const o = App.offPgOf(s);
+    const d = S.edit === 'offpg' ? S.draft : null;
+    const e = S.errors;
+    const can = App.canPgKey();
+    const actions = d ? editButtons('offpg') : ui.button({ label: o ? '수정' : 'OFF TID 등록', action: 'edit', value: 'offpg', disabled: !!S.edit || !!S.pg || !can, title: can ? null : "'관리자' 표시 계정만 넣고 고칠 수 있어요" });
+    const body = d
+      ? html`<div class="inline-fields">${ui.field({ label: 'OFF TID', tip: ['비우고 저장하면 OFF TID를 지워요'], forId: 'sd-tid', control: ui.input({ id: 'sd-tid', value: d.tid, w: 'm', max: 20, on: 'draft', bad: !!e.tid }), error: e.tid })}${o ? ui.field({ label: '수정 사유', forId: 'sd-reason', control: ui.input({ id: 'sd-reason', value: d.reason, w: 'l', max: 60, on: 'draft', bad: !!e.reason }), error: e.reason }) : ''}</div>`
+      : ui.kv([
+          { label: 'OFF TID', value: o ? html`<span class="tnum">${o.tid}</span>` : html`<span class="muted">없음</span>` },
+          { label: '등록', value: o ? `${fmt.date(o.at)} ${o.by}` : '-', num: true },
+        ], 2);
+    return ui.panel({ title: '오프라인 PG', tip: ['단말기 결제에 쓰는 OFF TID를 넣어요', '온라인 PG Key 없이 넣을 수 있어요', 'OFF TID는 소프트먼트 사업자번호로 발급돼요'], actions, body });
+  }
+
   function feeTab(s) {
     const t = s.billingType;
     const parts = [];
     if (needPg(s)) parts.push(pgPanel(s));
     else if (App.feeOf(s).applies) parts.push(feeOnlyPanel(s));
     if (needPg(s)) parts.push(methodsPanel(s));
+    if (s.opForm && s.opForm !== '비주문형') parts.push(offPgPanel(s));
     if (t === '구독형') {
       const failed = s.payStatus === '결제 실패';
       const waiveEdit = S.waive
@@ -755,6 +767,7 @@
           startEdit('org', { companyId: App.brand(s.brandId).companyId, brandId: s.brandId, opForm: s.opForm, ...orig, orig, talkSet: App.talkSetOf(s).id, talkReason: '', from: App.TODAY, reason: '', plan: D.plans[0].name, end: '', prepaid: '' });
         }
         if (key === 'basic') startEdit('basic', { tradeName: s.tradeName || s.name, operator: s.operator || '', opPhone: s.opPhone || '', bizNo: s.bizNo, subBizNo: s.subBizNo || '', bizReason: '', name: s.name, signName: s.signName, owner: s.owner, phone: s.phone, contactHours: s.contactHours, address: s.address, pos: s.pos, taxEmail: s.taxEmail || '' });
+        if (key === 'offpg') { const o = App.offPgOf(s); startEdit('offpg', { tid: o ? o.tid : '', reason: '' }); }
         if (key === 'fee') {
           const f = App.feeOf(s);
           startEdit('fee', {});
@@ -852,6 +865,22 @@
         const s = store();
         const d = S.draft;
         S.errors = {};
+        if (key === 'offpg') {
+          const o = App.offPgOf(s);
+          const tid = String(d.tid || '').replace(/\s+/g, '');
+          if (!o && !tid) S.errors.tid = 'OFF TID를 넣어 주세요';
+          if (o && tid === o.tid) { resetEdit(); return App.render(); }
+          if (o && !d.reason.trim()) S.errors.reason = '사유를 넣어 주세요';
+          if (Object.keys(S.errors).length) return App.render();
+          const ok = await App.modal(!tid ? { title: 'OFF TID를 지울까요?', body: '이 매장 단말기로 결제를 받을 수 없어요', ok: '삭제', danger: true }
+            : { title: o ? 'OFF TID를 수정할까요?' : 'OFF TID를 등록할까요?', body: '저장한 뒤 들어오는 단말기 결제부터 이 OFF TID로 받아요', ok: '저장' });
+          if (!ok) return;
+          const offPg = tid ? { tid, at: App.TODAY, by: App.me().name } : null;
+          App.syncPatch(s.code, (p) => { p.fields.offPg = offPg; });
+          s.offPg = offPg;
+          App.addLog(s, '수정', !tid ? `OFF TID를 지웠어요 (사유: ${d.reason.trim()})` : o ? `OFF TID를 수정했어요 (사유: ${d.reason.trim()})` : 'OFF TID를 등록했어요');
+          resetEdit(); App.toast(!tid ? 'OFF TID를 지웠어요' : 'OFF TID를 저장했어요'); return App.render();
+        }
         if (key === 'org') {
           if (!d.brandId) S.errors.brandId = '소속 브랜드를 골라 주세요';
           /* 직접 등록한 매장은 운영 형태/요금제를 처음 정할 때 계약 변경으로 보지 않는다 (2026-12-08 결정) */
@@ -1175,8 +1204,6 @@
         const map = Object.fromEntries(PAY_KEYS.map((m) => [m, d.split ? d.methods[m] || null : (App.keyPgMethods(d.use).includes(m) ? d.use : null)]));
         const used = [...new Set(Object.values(map).filter(Boolean))];
         if (!used.length) S.errors['pg-methods'] = '결제를 받을 결제수단을 하나 이상 골라 주세요';
-        if (next.termBiz && !/^\d{3}-?\d{2}-?\d{5}$/.test(next.termBiz)) S.errors['pg-termBiz'] = '000-00-00000 형식으로 넣어 주세요';
-        if (next.termTel && !/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(next.termTel)) S.errors['pg-termTel'] = '02-000-0000 형식으로 넣어 주세요';
         used.forEach((pg) => { const f = PG_USE.find((x) => x.pg === pg); if (!next[f.key]) S.errors['pg-' + f.key] = `${App.ro(pg)} 받는 결제수단이 있어 ${App.josa(f.label, '을', '를')} 넣어야 해요`; });
         const oldMap = k ? Object.fromEntries(PAY_KEYS.map((m) => [m, methodPg(k, m)])) : null;
         const moved = k ? PAY_KEYS.filter((m) => map[m] !== oldMap[m]) : [];

@@ -330,18 +330,22 @@
   App.fakeKey = fakeKey;
   App.needPg = (s) => !!s.opForm && s.opForm !== '비주문형' && (s.payTiming === '주문할 때 결제' || !!s.prepayAt);
   /* 결제 연동 값. 목 데이터는 결제 연동을 마친 주문할 때 결제 매장에 키를 만들어 둔다 */
+  /* 오프라인 PG(OFF TID)는 온라인 PG 키와 따로 둔다 (2026-12-21) */
+  App.offPgOf = (s) => { App.pgOf(s); return s.offPg || null; };
   App.pgOf = (s) => {
     if (s.pgKeys === undefined && s.payTiming === '주문할 때 결제' && s.stages && s.stages[5] === 'done') {
       /* 내부관리자 기준 선불 매장은 대부분 KICC이고 NICE(신규_)는 일부다 */
       const use = parseInt(fakeKey(s.code, 'u').slice(5, 7), 16) % 5 ? 'KICC' : 'NICE';
       /* 일부 매장은 두 PG사 키를 다 갖고 있다. 브랜드 일괄 변경에서 바뀌는 매장과 남는 매장을 함께 보기 위해서다 */
       const both = parseInt(fakeKey(s.code, 'b').slice(5, 7), 16) % 3 === 0;
-      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', kiccTid: use === 'KICC' || both ? '0' + fakeKey(s.code, 't').slice(0, 9) : '', use, methods: null, at: s.installDate || App.TODAY, by: '서비스운영팀' };
+      s.pgKeys = { nice: use === 'NICE' || both ? 'NIC' + fakeKey(s.code, 'n') : '', kicc: use === 'KICC' || both ? 'KIC' + fakeKey(s.code, 'k') : '', use, methods: null, at: s.installDate || App.TODAY, by: '서비스운영팀' };
       /* 수기결제를 쓰는 매장 일부는 수기결제 Key를 따로 둔다 */
       if (parseInt(fakeKey(s.code, 'q').slice(5, 7), 16) % 4 === 0) s.pgKeys[use === 'KICC' ? 'kiccKeyin' : 'niceKeyin'] = (use === 'KICC' ? 'KIK' : 'NIK') + fakeKey(s.code, 'q');
       /* 두 키를 다 가진 매장 일부는 결제수단마다 다르게 받는 특이건으로 둔다 */
       if (both && parseInt(fakeKey(s.code, 'm').slice(5, 7), 16) % 6 === 0) s.pgKeys.methods = Object.fromEntries(App.keyPgMethods('KICC').map((k) => [k, ['naver_c', 'naver_m', 'kakao_c', 'kakao_m'].includes(k) ? 'NICE' : 'KICC']));
     }
+    /* 내부관리자 오프라인 PG 값을 옮긴 목 데이터: KICC 선불 매장 일부에 OFF TID가 있다 */
+    if (s.offPg === undefined) s.offPg = s.pgKeys && s.pgKeys.use === 'KICC' && parseInt(fakeKey(s.code, 't').slice(5, 7), 16) % 2 === 0 ? { tid: '0' + fakeKey(s.code, 't').slice(0, 9), at: s.pgKeys.at, by: '서비스운영팀' } : null;
     return s.pgKeys || null;
   };
   /* 매장이 이 결제수단을 받는 PG사(키 이름). 그룹관 통합결제 중이면 통합결제 PG사 */

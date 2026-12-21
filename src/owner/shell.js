@@ -135,7 +135,7 @@
   App.actions['o.rvContract'] = () => {
     const s = O.store();
     const stages = s.stages.slice(); stages[5] = 'done';
-    O.set({ payTiming: '주문할 때 결제', stages, pgKeys: { nice: 'NIC' + String(Date.now()).slice(-10), kicc: '', kiccTid: '', use: 'NICE', at: App.TODAY, by: '서비스운영팀' } });
+    O.set({ payTiming: '주문할 때 결제', stages, pgKeys: { nice: 'NIC' + String(Date.now()).slice(-10), kicc: '', use: 'NICE', at: App.TODAY, by: '서비스운영팀' } });
     O.st.prepay = { ...O.st.prepay, status: '계약 완료', doneAt: App.TODAY }; O.save();
     O.log('상태 변경', '주문할 때 결제 신청을 마쳐 손님이 주문할 때 결제할 수 있어요');
     App.state.popover = null; App.toast('주문할 때 결제 신청 완료로 바꿨어요'); App.render();
