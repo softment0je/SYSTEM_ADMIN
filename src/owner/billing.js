@@ -37,7 +37,7 @@
     failed.forEach((b) => O.bill({ ...b, status: '결제 완료', retried: true, method }));
     const next = App.addMonths(s.failedOn || App.TODAY, 1);
     O.set({ payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
-    O.log('상태 변경', `사장님이 밀린 이용료를 결제해 새 주문을 다시 받아요 (${method}). 남은 재시도와 보낸 결제 링크는 닫았어요`);
+    O.log('상태 변경', `사장님이 밀린 이용료를 결제해 서비스를 다시 이용할 수 있어요 (${method}). 보낸 결제 링크는 닫았어요`);
     return failed.length;
   }
 
@@ -220,9 +220,9 @@
         const amt = s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
         /* 같은 청구 건은 한 번만 결제한다 (이중 결제 방지) */
         if (!amt || s.payStatus !== '결제 실패') { App.toast('이미 결제했어요'); return App.render(); }
-        const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: App.failOpen(s) ? `${App.ro(s.payMethod)} 결제해요` : `${App.ro(s.payMethod)} 결제하고 바로 새 주문을 다시 받아요`, ok: '결제하기', cancel: '닫기' });
+        const ok = await App.modal({ title: `${fmt.won(amt)}을 결제할까요?`, body: App.failOpen(s) ? `${App.ro(s.payMethod)} 결제해요` : `${App.ro(s.payMethod)} 결제하면 서비스를 바로 다시 이용할 수 있어요`, ok: '결제하기', cancel: '닫기' });
         if (!ok) return;
-        const grace = App.failOpen(s); repay(s, s.payMethod); App.toast(grace ? '결제했어요' : '결제했고 새 주문을 다시 받아요'); App.render();
+        const grace = App.failOpen(s); repay(s, s.payMethod); App.toast(grace ? '결제했어요' : '결제했어요. 서비스를 다시 이용할 수 있어요'); App.render();
       },
       'cd.open': () => { B.card = { kind: '개인카드', no: '', err: '' }; App.render(); },
       'cd.close': () => { B.card = null; App.render(); },

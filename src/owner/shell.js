@@ -145,7 +145,7 @@
     const id = 'OB-' + s.code + '-' + Date.now();
     O.bill({ id, code: s.code, service: 'QR오더', date: App.TODAY, item: `월 이용료 (${s.plan.name})`, amount: s.plan.price, method: s.payMethod, status: '결제 실패' });
     O.set({ payStatus: '결제 실패', failedOn: App.TODAY, nextPay: App.TODAY });
-    O.log('상태 변경', App.convGrace(O.store()) ? `첫 이용료가 결제되지 않았지만 ${O.store().conv.graceEnd}까지는 새 주문을 받아요` : '이용료가 결제되지 않아 새 주문 받기를 멈췄어요');
+    O.log('상태 변경', App.convGrace(O.store()) ? `첫 이용료가 결제되지 않았지만 ${O.store().conv.graceEnd}까지 서비스는 계속 이용할 수 있어요` : '이용료가 결제되지 않아 서비스를 이용할 수 없어요');
     App.state.popover = null; App.toast('이용료 결제 실패로 바꿨어요'); App.render();
   };
   App.actions['o.rvDocFix'] = () => {
