@@ -690,7 +690,7 @@
           ${ui.button({ label: '사장님사이트 보기', icon: 'external', variant: 'primary', action: 'ownerSite' })}
           ${ui.button({ label: '비밀번호 초기화', action: 'resetPw' })}
           ${s.serviceStatus === '해지' ? '' : s.stopped ? ui.button({ label: '사용 중지 해제', action: 'stResume', disabled: !App.isAdmin(), title: !App.isAdmin() ? '관리자만 할 수 있어요' : null }) : ui.button({ label: '사용 중지', variant: 'danger-line', action: 'stStop', disabled: !App.isAdmin(), title: !App.isAdmin() ? '관리자만 할 수 있어요' : null })}
-          ${ui.button({ label: '해지 처리', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? (App.failOpen(s) ? '밀린 이용료를 결제한 뒤 해지할 수 있어요' : '이용료가 결제되지 않아 서비스를 이용할 수 없는 매장이에요. 재결제하면 다시 이용할 수 있어요') : s.serviceStatus === '해지 예약' ? '이미 해지를 접수했어요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지를 접수해요' : '계약 종료일이 지난 매장이에요' })}`,
+          ${ui.button({ label: '해지 처리', variant: 'danger-line', action: 'cancelSvc', disabled: !cancelable, title: cancelable ? null : s.payStatus === '결제 실패' ? (App.failOpen(s) ? '밀린 첫 이용료를 결제한 뒤 해지할 수 있어요' : '이용료가 결제되지 않아 서비스를 이용할 수 없는 매장이에요. 재결제하면 다시 이용할 수 있어요') : s.serviceStatus === '해지 예약' ? '이미 해지 예약한 매장이에요' : s.serviceStatus === '해지' ? '해지한 매장이에요' : s.billingType === '구독형' ? '설치 후 결제가 시작된 매장만 해지할 수 있어요' : '계약 종료일이 지난 매장이에요' })}`,
       });
       const summary = html`<div class="summary">${[
         ['매장식별코드', s.code], ['사업자등록번호', s.subBizNo ? `${s.bizNo} (종사업장 ${s.subBizNo})` : s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
@@ -1297,8 +1297,8 @@
         s.serviceStatus = '해지 예약';
         s.cancelAt = end;
         if (delCard) { s.payMethod = '결제수단 등록 전'; s.cancelCardDel = true; }
-        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지를 접수했고${delCard ? ' 등록한 카드를 삭제했으며' : ''} ${fmt.date(end)}에 종료해요`);
-        App.toast('해지를 접수했어요');
+        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지했고${delCard ? ' 등록한 카드를 삭제했으며' : ''} ${fmt.date(end)}에 종료해요`);
+        App.toast('해지했어요');
         App.render();
       },
       logKind: (el, v) => { S.logKind = v; App.render(); },

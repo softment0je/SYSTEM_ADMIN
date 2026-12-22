@@ -23,7 +23,7 @@
         ${ui.panel({ title: '색', body: html`<div class="swatches">${COLORS.map(([n, v]) => html`<div class="swatch"><i style="background:${v}"></i><b>${n}</b><span class="tnum">${v}</span></div>`)}</div>` })}
         ${ui.panel({ title: '글자', body: TYPE.map(([n, s, ex]) => html`<div class="type-row"><b>${n}</b><span>${s}</span><span style="font:${s.split(' ')[1]} ${s.split(' ')[0]}/1.5 var(--font);color:var(--text-900)">${ex}</span></div>`) })}
         ${ui.panel({ title: '버튼', body: html`
-          <div class="gallery-row">${ui.button({ label: '승인', variant: 'primary' })}${ui.button({ label: '보완 요청' })}${ui.button({ label: '조건 초기화', variant: 'ghost', icon: 'refresh' })}${ui.button({ label: '해지 접수', variant: 'danger-line' })}${ui.button({ label: '삭제', variant: 'danger' })}${ui.button({ label: '승인', variant: 'primary', disabled: true })}</div>
+          <div class="gallery-row">${ui.button({ label: '승인', variant: 'primary' })}${ui.button({ label: '보완 요청' })}${ui.button({ label: '조건 초기화', variant: 'ghost', icon: 'refresh' })}${ui.button({ label: '해지 처리', variant: 'danger-line' })}${ui.button({ label: '삭제', variant: 'danger' })}${ui.button({ label: '승인', variant: 'primary', disabled: true })}</div>
           <div class="gallery-row">${ui.button({ label: '열 설정', icon: 'columns', size: 'sm' })}${ui.button({ label: '재결제', variant: 'primary', size: 'sm' })}${ui.button({ title: '내려받기', icon: 'download' })}</div>` })}
         ${ui.panel({ title: '입력 칸', tip: ['칸 너비는 넣을 수 있는 글자 수에 맞춰요.', '설명은 칸 아래가 아니라 이 물음표에 둬요.'], body: html`<div class="form-grid">
           ${ui.formRow({ label: '사업자등록번호', tip: ['000-00-00000 형식으로 넣어요'], forId: 'g-biz', control: ui.input({ id: 'g-biz', w: 's', max: 12 }) })}
