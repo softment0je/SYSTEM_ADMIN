@@ -16,10 +16,10 @@
   };
 
   /* 입력 칸: 너비(w)는 넣을 수 있는 글자 수에 맞춰 xs/s/m/l/xl 중에서 고른다 */
-  ui.input = ({ id, value = '', w = 'm', max, placeholder, disabled, readonly, on, enter, type = 'text', num, suffix, bad, label }) => {
+  ui.input = ({ id, value = '', w = 'm', max, min, placeholder, disabled, readonly, on, enter, type = 'text', num, suffix, bad, label }) => {
     const el = html`<input ${attrs({
       id, class: `input w-${w}${num ? ' num' : ''}${bad ? ' is-bad' : ''}`, type, value: value == null ? '' : value,
-      maxlength: max, placeholder, disabled: !!disabled, readonly: !!readonly, 'aria-label': label,
+      maxlength: max, min, placeholder, disabled: !!disabled, readonly: !!readonly, 'aria-label': label,
       'data-input': on, 'data-enter': enter, autocomplete: 'off', 'aria-invalid': bad ? 'true' : null,
     })}>`;
     return suffix ? html`<span class="input-wrap">${el}<span class="input-suffix">${suffix}</span></span>` : el;

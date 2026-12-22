@@ -1,6 +1,6 @@
 /* 목 데이터: 관리자사이트 계정
    관리자사이트는 권한을 하나로 두고 계정마다 관리자 표시(admin)만 더한다 (2026-12-15, 2026-12-17 결정)
-   관리자 표시 계정만 무료 기간 추가, PG Key, 재결제 및 관리자만으로 둔 동작을 한다
+   관리자 표시 계정만 무료 이용 기간, PG Key, 재결제 및 관리자만으로 둔 동작을 한다
    menus는 화면 권한 판단에 쓰는 내부 값이고, 모든 계정이 같은 권한 하나를 쓴다 */
 (function () {
   const ALL = ['stores', 'noOrders', 'applications', 'groups', 'companies', 'brands', 'agencies', 'qr', 'deliveries', 'usage', 'billing', 'fees', 'orders', 'orderErrors', 'sales', 'settleCal', 'settlements', 'notices', 'members', 'benefits', 'accounts', 'alimtalk', 'dev'];

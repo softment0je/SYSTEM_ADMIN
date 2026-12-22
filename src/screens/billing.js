@@ -153,7 +153,7 @@
     filters: [
       { key: 'date', label: '결제일자', type: 'date', get: (b) => b.date },
       { key: 'name', label: '매장명', type: 'text', get: (b) => b.store.name + b.code },
-      { key: 'status', label: '상태', type: 'select', options: ['결제 완료', '결제 실패'], get: (b) => b.status, w: 's' },
+      { key: 'status', label: '상태', type: 'select', options: ['결제 완료', '결제 실패', '무료'], get: (b) => b.status, w: 's' },
       { key: 'item', label: '항목', type: 'text', get: (b) => b.item },
       { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (b) => b.amount, w: 's' },
     ],

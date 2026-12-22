@@ -72,7 +72,7 @@
     }
     if (s.gov) {
       s.createdAt = App.addDays(s.installDate, -5); s.training = s.installDate; s.qrShip = '배송완료'; s.serviceStatus = '이용 중';
-      /* 무료 기간 = 면제 기간. 다음 결제일은 면제 종료 다음 날 */
+      /* 지자체 사업 기간은 무료 기간. 다음 결제일은 그 기간 끝 다음 날 */
       s.freeEnd = App.addDays(s.gov.to, 1); s.freeReason = s.gov.label; s.nextPay = s.freeEnd; s.bills = [];
       App.govCheck(s);
       s.logs = [
@@ -211,10 +211,11 @@
   App.coStopped = App.stopOf;
   /* 사용 중지 사유를 받는 팝업. 사유를 넣어야 진행한다 */
   App.stopAsk = (title, body) => { const f = App.ui.field({ label: '사유', forId: 'stop-reason', control: App.ui.input({ id: 'stop-reason', w: 'xl', max: 40 }) }); return App.modal({ title, body, content: f.s || f, ok: '사용 중지', danger: true, onOk: (root) => { const el = root.querySelector('#stop-reason'); const v = el.value.trim(); if (!v) { el.classList.add('is-bad'); return false; } return v; } }); };
-  /* 결제 실패 당일 임시 해제: B2C 매장만, 처리한 날 23:59까지, 결제 실패 한 건에 한 번 (2026-12-16 결정) */
-  App.tempOpen = (s) => s.payStatus === '결제 실패' && !!s.tempRel && s.tempRel.date === App.TODAY && s.tempRel.failedOn === s.failedOn;
-  App.tempUsed = (s) => !!s.tempRel && s.tempRel.failedOn === s.failedOn;
-  App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s) || App.tempOpen(s);
+  App.failOpen = (s) => App.convGrace(s) || !App.isB2C(s);
+  /* 무료 이용 기간: 면제 처리, 무료 기간 추가, 임시 해제를 하나로 합쳤다 (2026-12-22 결정)
+     적용 중인 기간 목록과 오늘이 그 안에 있는지 본다 */
+  App.freeUses = (s) => (s.freeUse || []).filter((f) => f.state === '적용');
+  App.freeUseNow = (s) => App.freeUses(s).find((f) => f.from <= App.TODAY && App.TODAY <= f.to) || null;
   /* 정산 계좌 등록 여부: 예시 매장은 등록해 둔 것으로 보고, 가입 화면으로 들어온 매장은 사장님이 등록해야 생긴다 */
   App.settleAccDone = (s) => !s.fromSignup || !!s.settleAcc;
   /* 예시 주문을 만들 수 있는 매장: 계약 만료 매장은 새 주문을 받지 않고(결정 30), 선불 신청을 마치기 전에는 선불 주문을 받지 않는다(결정 24) */
@@ -250,8 +251,8 @@
   };
   App.feeLater = (s) => s.billingType === '수수료형' && s.payTiming === '나중에 결제';
   App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));
-  App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패' && b.status !== '면제').reduce((t, b) => t + b.amount, 0);
-  App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패' && b.status !== '면제') || null;
+  App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패' && b.status !== '무료').reduce((t, b) => t + b.amount, 0);
+  App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패' && b.status !== '무료') || null;
   App.addLog = (s, kind, text) => { s.logs.unshift({ id: 'L' + logSeq++, kind, at: App.nowStamp(), text, by: App.me().name }); };
   App.nextLogId = () => 'L' + logSeq++;
   App.nextBillId = () => 'B' + String(billSeq++).padStart(6, '0');

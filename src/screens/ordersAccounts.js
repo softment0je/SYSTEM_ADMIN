@@ -145,7 +145,7 @@
       { key: 'email', label: '계정', width: 120 },
       { key: 'name', label: '이름', width: 104 },
       { key: 'org', label: '소속', width: 136 },
-      { key: 'admin', label: '관리자 표시', width: 120, align: 'center', tip: ['켜면 무료 기간 추가, PG Key, 다시 결제처럼 관리자만 하는 일을 할 수 있어요'], render: (a) => ui.toggle({ checked: !!a.admin, action: 'adminSet', value: a.id, label: `${a.name} 관리자 표시`, disabled: !App.isAdmin() || a.id === App.state.accountId }) },
+      { key: 'admin', label: '관리자 표시', width: 120, align: 'center', tip: ['켜면 무료 이용 기간, PG Key, 다시 결제처럼 관리자만 하는 일을 할 수 있어요'], render: (a) => ui.toggle({ checked: !!a.admin, action: 'adminSet', value: a.id, label: `${a.name} 관리자 표시`, disabled: !App.isAdmin() || a.id === App.state.accountId }) },
       { key: 'last', label: '최근 접속', width: 184, tnum: true, render: (a) => (a.stopped ? '사용 중지' : a.last ? fmt.dt(a.last) : '접속 전') },
     ],
     rowActions: () => [{ label: '비밀번호 초기화', action: 'resetPw' }, { label: '사용 중지', action: 'accStop', disabled: (a) => a.id === App.state.accountId || !!a.stopped, why: (a) => (a.id === App.state.accountId ? '내 계정은 사용 중지할 수 없어요' : '이미 사용 중지한 계정이에요') }],
@@ -169,7 +169,7 @@
       adminSet: async (el, id) => {
         const a = D.accounts.find((x) => x.id === id);
         const on = !a.admin;
-        const ok = await App.modal({ title: on ? `${a.name} 계정을 관리자로 표시할까요?` : `${a.name} 계정의 관리자 표시를 끌까요?`, body: on ? '무료 기간 추가, PG Key, 다시 결제를 할 수 있게 돼요' : '관리자만 하는 일은 할 수 없게 돼요', ok: on ? '관리자로 표시' : '표시 끄기' });
+        const ok = await App.modal({ title: on ? `${a.name} 계정을 관리자로 표시할까요?` : `${a.name} 계정의 관리자 표시를 끌까요?`, body: on ? '무료 이용 기간, PG Key, 다시 결제를 할 수 있게 돼요' : '관리자만 하는 일은 할 수 없게 돼요', ok: on ? '관리자로 표시' : '표시 끄기' });
         if (ok) { a.admin = on; App.toast(on ? '관리자로 표시했어요' : '관리자 표시를 껐어요'); }
         App.render();
       },

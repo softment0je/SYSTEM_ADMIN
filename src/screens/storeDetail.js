@@ -4,7 +4,7 @@
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
-  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, free: null, freeBase: null, waive: null, feeDraft: null, pg: null, login: null, flow: null };
+  const S = { code: null, edit: null, draft: null, errors: {}, logKind: '전체', logNew: null, logEdit: null, fu: null, freeBase: null, feeDraft: null, pg: null, login: null, flow: null };
   const TABS = [['info', '매장 정보'], ['stages', '운영 단계'], ['fee', '이용료 및 결제'], ['billing', '청구 이력'], ['history', '매장 이력']];
   const LOG_KINDS = ['전체', '상담', '특이사항', '연락 기록', '상태 변경', '수정', '무료 기간', '보낸 메시지'];
   const MANUAL_KINDS = ['상담', '특이사항', '연락 기록'];
@@ -28,7 +28,22 @@
   const josa = App.josa;
   /* 사유를 받아야 진행하는 팝업 */
   const askReason = (title, body, ok) => { const f = ui.field({ label: '사유', forId: 'ask-reason', control: ui.input({ id: 'ask-reason', w: 'xl', max: 60 }) }); return App.modal({ title, body, content: f.s || f, ok, onOk: (root) => { const el = root.querySelector('#ask-reason'); const v = el.value.trim(); if (!v) { el.classList.add('is-bad'); return false; } return v; } }); };
-  const tempMsg = (s) => `${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 오늘 자정까지 서비스를 이용할 수 있게 임시 해제했어요 (사유: ${s.tempRel.reason})`;
+  /* 무료 이용 기간 (2026-12-22 결정): 면제 처리, 무료 기간 추가, 임시 해제를 하나로 합쳤다. '관리자' 표시 계정만 적용과 취소를 한다
+     시작일 이후 아직 결제하지 않은 첫 결제일을 고른 일수만큼 미룬다. 그 결제일 청구 건이 이미 있으면 무료로 바꾼다
+     시작일이 오늘이면 밀린 청구 건(결제 실패, 납입 대기)도 무료로 바꾼다. 결제 완료 건은 그대로이고 환불은 없다 */
+  const FU_CATS = ['고객 요청', '해지 방어', '프로모션', '보상'];
+  const isFee = (b) => /이용료/.test(b.item);
+  function fuPlan(s, from, to) {
+    const days = App.diffDays(from, to) + 1;
+    const base = s.payStatus === '결제 실패' && s.failedOn ? s.failedOn : s.nextPay;
+    let k = 0; let due = base;
+    while (due < from) { k += 1; due = App.addMonths(base, k); }
+    const dueBill = s.bills.find((b) => isFee(b) && b.date === due && (b.status === '결제 전' || b.status === '결제 실패'));
+    const overdue = from === App.TODAY ? s.bills.filter((b) => isFee(b) && b !== dueBill && (b.status === '결제 실패' || b.status === '납입 대기')) : [];
+    const keep = from !== App.TODAY && s.bills.some((b) => isFee(b) && (b.status === '결제 실패' || b.status === '납입 대기'));
+    return { days, due, newNext: App.addDays(due, days), freeBills: [dueBill, ...overdue].filter(Boolean), keep };
+  }
+  const fuText = (f) => `${fmt.date(f.from)} ~ ${fmt.date(f.to)} (${f.days}일)`;
   const roOf = App.ro;
   const valueText = (k, v) => (k === 'attr' ? attrLabel(v) : k === 'brandId' ? App.brand(v).name : v || '없음');
   function applyContract(st, d) {
@@ -66,7 +81,7 @@
     return { content: f.s || f, onOk: (root) => { const el = root.querySelector('#lk-email'); const v = el.value.trim(); const bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); el.classList.toggle('is-bad', bad); if (bad) { App.toast(v ? '이메일 형식을 확인해 주세요' : '받을 이메일을 넣어 주세요', 'info'); return false; } return v; } };
   };
   const cancelEnd = (s) => (s.billingType === '구독형' ? (s.nextPay ? App.addDays(s.nextPay, -1) : null) : s.contract ? s.contract.end : null);
-  const resetEdit = () => { S.visit = null; S.edit = null; S.draft = null; S.errors = {}; S.free = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; S.flow = null; App.leaveSave = null; S.login = null; App.dirty = false; };
+  const resetEdit = () => { S.visit = null; S.edit = null; S.draft = null; S.errors = {}; S.fu = null; S.feeDraft = null; S.pg = null; S.logNew = null; S.logEdit = null; S.flow = null; App.leaveSave = null; S.login = null; App.dirty = false; };
   const startEdit = (key, draft) => { S.edit = key; S.draft = draft; S.errors = {}; };
   const editButtons = (key) => (S.edit === key
     ? html`${ui.button({ label: '취소', action: 'cancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'save', value: key })}`
@@ -515,26 +530,37 @@
     if (s.opForm && s.opForm !== '비주문형') parts.push(offPgPanel(s));
     if (t === '구독형') {
       const failed = s.payStatus === '결제 실패';
-      const waiveEdit = S.waive
-        ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>면제 처리</h3><div class="btn-group">${ui.button({ label: '취소', action: 'waiveCancel' })}${ui.button({ label: '면제', variant: 'primary', action: 'waiveApply' })}</div></div><div class="inline-fields">
-            ${ui.field({ label: '사유', forId: 'waive-reason', control: ui.input({ id: 'waive-reason', value: S.waive.reason, w: 'l', max: 40, on: 'waive', bad: !!S.errors.waiveReason }), error: S.errors.waiveReason })}
-          </div></div>`
-        : '';
       const admin = App.isAdmin();
       const link = App.payLinkOf(s);
       /* 카드 미등록 매장: 관리자사이트에서 카드 등록 링크를 보낸다. 기업 일괄 청구 매장은 카드가 없어도 된다 (2026-12-14 결정) */
       const noCard = (!s.payMethod || s.payMethod === '결제수단 등록 전') && !App.corpBill(s);
-      const freeEdit = S.free
-        ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>무료 기간 추가</h3><div class="btn-group">${ui.button({ label: '취소', action: 'freeCancel' })}${ui.button({ label: '추가', variant: 'primary', action: 'freeApply' })}</div></div><div class="inline-fields">
-            ${ui.field({ label: '추가 일수', tip: ['한 번에 90일까지 추가할 수 있어요'], forId: 'free-days', control: ui.input({ id: 'free-days', value: S.free.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'free', bad: !!S.errors.days }), error: S.errors.days })}
-            ${ui.field({ label: '사유', forId: 'free-reason', control: ui.input({ id: 'free-reason', value: S.free.reason, w: 'l', max: 40, on: 'free', bad: !!S.errors.freeReason }), error: S.errors.freeReason })}
+      const fuEdit = S.fu
+        ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>무료 이용 기간</h3><div class="btn-group">${ui.button({ label: '취소', action: 'fuCancel' })}${ui.button({ label: '적용', variant: 'primary', action: 'fuApply' })}</div></div><div class="inline-fields">
+            ${ui.field({ label: '기간', tip: ['오늘 이후 날짜만 고를 수 있어요', '시작일은 오늘이 기본값이에요', '최대 기간은 없어요'], forId: 'fu-from', control: html`<div class="range">${ui.input({ id: 'fu-from', type: 'date', value: S.fu.from, min: App.TODAY, w: 's', on: 'fu', label: '시작일', bad: !!S.errors.fuDate })}<span class="range-sep">~</span>${ui.input({ id: 'fu-to', type: 'date', value: S.fu.to, min: S.fu.from || App.TODAY, w: 's', on: 'fu', label: '종료일', bad: !!S.errors.fuDate })}</div>`, error: S.errors.fuDate })}
+            ${ui.field({ label: '사유 구분', forId: 'fu-cat', control: ui.select({ id: 'fu-cat', value: S.fu.cat, options: FU_CATS, placeholder: '선택', w: 's', on: 'fuCat', bad: !!S.errors.fuCat }), error: S.errors.fuCat })}
+            ${ui.field({ label: '상세 사유', forId: 'fu-reason', control: ui.input({ id: 'fu-reason', value: S.fu.reason, w: 'l', max: 40, on: 'fu', bad: !!S.errors.fuReason }), error: S.errors.fuReason })}
           </div></div>`
-        : S.freeBase
+        : '';
+      const fuRows = s.freeUse || [];
+      const fuList = fuRows.length ? html`<div style="margin-top:var(--sp-16)">${ui.table({
+        rows: fuRows, label: '무료 이용 기간', noSeq: true,
+        columns: [
+          { key: 'period', label: '무료 이용 기간', width: 240, tnum: true, render: (f) => fuText(f) },
+          { key: 'cat', label: '사유 구분', width: 96 },
+          { key: 'reason', label: '상세 사유', width: 200 },
+          { key: 'by', label: '적용', width: 180, render: (f) => `${f.by} ${fmt.date(f.at)}` },
+          { key: 'state', label: '상태', width: 96, render: (f) => (f.state === '취소' ? html`<span title="${f.cancel.by} ${fmt.date(f.cancel.at)} (${f.cancel.reason})">취소</span>` : '적용') },
+          { key: 'act', label: '', width: 80, render: (f) => (f.state === '적용' ? ui.button({ label: '취소', size: 'sm', action: 'fuUndo', value: f.id, disabled: !admin, why: '관리자만 취소할 수 있어요' }) : '') },
+        ],
+      })}</div>` : '';
+      const fbEdit = S.freeBase
         ? html`<div class="inline-edit"><div class="inline-edit-head"><h3>무료 기간 일수</h3><div class="btn-group">${ui.button({ label: '취소', action: 'fbCancel' })}${ui.button({ label: '저장', variant: 'primary', action: 'fbSave' })}</div></div><div class="inline-fields">
             ${ui.field({ label: '일수', tip: ['비우면 브랜드 값 또는 기본값 1개월을 따라요'], forId: 'fb-days', control: ui.input({ id: 'fb-days', value: S.freeBase.days, w: 'xs', max: 3, num: true, suffix: '일', on: 'fb', bad: !!S.errors.fbDays }), error: S.errors.fbDays })}
             ${ui.field({ label: '사유', forId: 'fb-reason', control: ui.input({ id: 'fb-reason', value: S.freeBase.reason, w: 'l', max: 40, on: 'fb', bad: !!S.errors.fbReason }), error: S.errors.fbReason })}
           </div></div>`
         : '';
+      const fuNow = App.freeUseNow(s);
+      const fuWhy = !admin ? '관리자만 적용할 수 있어요' : s.paying ? '결제 중이라 잠시 뒤 적용할 수 있어요' : !s.nextPay && !failed ? '결제일이 정해진 뒤 적용할 수 있어요' : null;
       const fd = App.freeDaysOf(s);
       const corpB = App.corpBill(s);
       const corpP = corpB ? ui.panel({
@@ -561,17 +587,18 @@
       }));
       parts.push(corpP || ui.panel({
         title: '구독',
-        actions: html`${failed && !noCard && s.payMethod ? ui.button({ label: '다시 결제', action: 'opsRepay', disabled: !admin, why: '관리자만 다시 결제할 수 있어요' }) : ''}${failed ? ui.button({ label: '링크 보내기', action: 'repay' }) : ''}${failed && App.isB2C(s) && !App.convGrace(s) ? ui.button({ label: '임시 해제', action: 'tempRel', disabled: App.tempUsed(s), why: App.tempOpen(s) ? '오늘 자정까지 임시 해제했어요' : App.tempUsed(s) ? '이번 결제 실패 건은 이미 임시 해제했어요' : null }) : ''}${!failed && !App.corpBill(s) ? ui.button({ label: '링크 보내기', action: 'cardLink' }) : ''}${failed ? ui.button({ label: '면제 처리', action: 'waiveOpen', disabled: !!S.waive || !!S.free || !!S.freeBase }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.free })}${ui.button({ label: '무료 기간 추가', action: 'freeOpen', disabled: !!S.free || !!S.freeBase || !!S.waive || !s.nextPay || failed || !admin, why: !admin ? '무료 기간 추가는 관리자만 할 수 있어요' : failed ? '결제 실패 매장은 면제 처리로 풀어요' : !s.nextPay ? '다음 결제일이 있는 구독형 매장만 무료 기간을 추가할 수 있어요' : null })}`,
-        body: html`${App.msgStack(html`${failed ? (App.tempOpen(s) ? ui.msg(tempMsg(s), 'warn') : App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 서비스는 계속 이용할 수 있어요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 서비스를 이용할 수 없어요`, 'bad')) : ''}${link ? ui.msg(html`${link.auto ? `${fmt.date(link.sentOn)} 결제 실패 즉시 사장님에게 결제 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요` : `${fmt.date(link.sentOn)} 결제 링크를 다시 보냈어요 (${link.count}번째)`}<a class="msg-link" href="paylink.html?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">사장님이 받는 화면 보기</a>`, 'info') : ''}${!failed && s.cardLink ? ui.msg(`${fmt.date(s.cardLink.sentOn)} ${noCard ? '카드 등록' : '카드 변경'} 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요 (${s.cardLink.count}번째)`, 'info') : ''}${convMsg(s)}${govMsg(s)}`)}${ui.kv([
+        actions: html`${failed && !noCard && s.payMethod ? ui.button({ label: '다시 결제', action: 'opsRepay', disabled: !admin, why: '관리자만 다시 결제할 수 있어요' }) : ''}${failed ? ui.button({ label: '링크 보내기', action: 'repay' }) : ''}${!failed && !App.corpBill(s) ? ui.button({ label: '링크 보내기', action: 'cardLink' }) : ''}${s.conv && !s.conv.signedAt ? ui.button({ label: '계약 완료로 표시', action: 'convSign' }) : ''}${s.gov && !s.gov.signedAt ? ui.button({ label: '서비스 계약서 작성 완료로 표시', action: 'govSign' }) : ''}${s.installDate ? '' : ui.button({ label: '무료 기간 일수 수정', action: 'fbOpen', disabled: !!S.freeBase || !!S.fu })}${ui.button({ label: '무료 이용 기간', action: 'fuOpen', disabled: !!S.fu || !!S.freeBase || !!fuWhy, why: fuWhy })}`,
+        body: html`${App.msgStack(html`${fuNow ? ui.msg(`${fmt.date(fuNow.to)}까지 이용료 없이 쓸 수 있어요`, 'info') : ''}${failed ? (App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 서비스는 계속 이용할 수 있어요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 서비스를 이용할 수 없어요`, 'bad')) : ''}${link ? ui.msg(html`${link.auto ? `${fmt.date(link.sentOn)} 결제 실패 즉시 사장님에게 결제 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요` : `${fmt.date(link.sentOn)} 결제 링크를 다시 보냈어요 (${link.count}번째)`}<a class="msg-link" href="paylink.html?code=${encodeURIComponent(s.code)}" target="_blank" rel="noopener">사장님이 받는 화면 보기</a>`, 'info') : ''}${!failed && s.cardLink ? ui.msg(`${fmt.date(s.cardLink.sentOn)} ${noCard ? '카드 등록' : '카드 변경'} 링크를 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요 (${s.cardLink.count}번째)`, 'info') : ''}${convMsg(s)}${govMsg(s)}`)}${ui.kv([
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
           ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
           { label: '결제일', value: s.payDay ? `매월 ${s.payDay}일` : s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
-          { label: '다음 결제일', value: App.stopOf(s) ? '사용 중지 동안 청구하지 않아요' : s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 기간을 추가하면 정한 일수만큼 뒤로 미뤄요', '서비스는 계속 쓸 수 있어요'] },
+          { label: '다음 결제일', value: App.stopOf(s) ? '사용 중지 동안 청구하지 않아요' : s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 이용 기간을 적용하면 그 일수만큼 뒤로 미뤄요', '미룬 날짜가 새 결제일이에요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: html`${ui.badge(App.payState(s))}${App.payFreeLine(s) ? html` <span class="sub">${App.payFreeLine(s)}</span>` : ''}` },
-          { label: '무료 기간', value: s.conv ? `${fmt.date(App.addDays(s.conv.firstPay, -1))}까지 (사유: ${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : fd.days === 0 ? `없음 (${fd.first ? `같은 사업자로 먼저 연 ${fd.first.name}` : fd.src})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 기간 추가로 늘려요'] },
-        ], 3)}${waiveEdit}${freeEdit}`,
+          { label: '무료 기간', value: s.conv ? `${fmt.date(App.addDays(s.conv.firstPay, -1))}까지 (사유: ${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : fd.days === 0 ? `없음 (${fd.first ? `같은 사업자로 먼저 연 ${fd.first.name}` : fd.src})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 이용 기간으로 늘려요'] },
+          { label: '무료 이용 기간', value: App.freeUses(s).length ? App.freeUses(s).map(fuText).join(', ') : '없음', num: true },
+        ], 3)}${fuEdit}${fbEdit}${fuList}`,
       }));
     } else if (t === '수수료형') {
       parts.unshift(ui.panel({
@@ -620,7 +647,7 @@
         { key: 'tries', label: '결제 시도', width: 128, render: (b) => (b.tries ? html`<span title="마지막 시도 ${fmt.date(b.date)} ${b.triedAt}">${b.tries}회 실패 <span class="sub">${b.failReason}</span></span>` : '') },
         { key: 'act', label: '', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '링크 보내기', size: 'sm', action: 'repay' }) : '') },
       ],
-    })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.corpBill(s) ? rows.filter((b) => b.status !== '결제 실패' && b.status !== '면제').reduce((t, b) => t + b.amount, 0) : App.cumBilled(s))}</b></div></div></div>`;
+    })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.corpBill(s) ? rows.filter((b) => b.status !== '결제 실패' && b.status !== '무료').reduce((t, b) => t + b.amount, 0) : App.cumBilled(s))}</b></div></div></div>`;
   }
 
   /* ---------- 매장 이력: 지우지 않는다 ---------- */
@@ -695,12 +722,13 @@
       const summary = html`<div class="summary">${[
         ['매장식별코드', s.code], ['사업자등록번호', s.subBizNo ? `${s.bizNo} (종사업장 ${s.subBizNo})` : s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
         ...(App.corpBill(s) ? [['청구 방식', `${App.corpBill(s).name} 일괄 청구`]] : [['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-']]),
-        ...(s.payStatus === '결제 실패' && App.isB2C(s) && !App.convGrace(s) ? [['서비스 이용', App.tempOpen(s) ? '오늘 자정까지 이용 가능' : '이용 불가']] : []),
+        ...(s.payStatus === '결제 실패' && App.isB2C(s) && !App.convGrace(s) ? [['서비스 이용', '이용 불가']] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const coStop = App.coStopped(s);
       const alert = coStop ? html`<div class="alert-line">${ui.msg(`${fmt.date(coStop.stopped.at)}에 ${coStop.level === '매장' ? '이 매장을' : `${coStop.name} ${coStop.level} 소속 매장 전체를`} 사용 중지해 새 주문을 받지 않고 이용료를 청구하지 않아요 (사유: ${coStop.stopped.reason})`, 'bad')}</div>` : s.payStatus === '결제 실패' && tab !== 'fee'
-        ? html`<div class="alert-line">${App.tempOpen(s) ? ui.msg(tempMsg(s), 'warn') : App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 서비스는 계속 이용할 수 있어요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 서비스를 이용할 수 없어요`, 'bad')}${ui.button({ label: '링크 보내기', size: 'sm', action: 'repay' })}</div>`
-        : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>` : '';
+        ? html`<div class="alert-line">${App.convGrace(s) ? ui.msg(`${fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요`, 'warn') : !App.isB2C(s) ? ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 서비스는 계속 이용할 수 있어요`, 'warn') : ui.msg(`${fmt.date(s.failedOn)} 이용료가 결제되지 않아 서비스를 이용할 수 없어요`, 'bad')}${ui.button({ label: '링크 보내기', size: 'sm', action: 'repay' })}</div>`
+        : expired ? html`<div class="alert-line">${ui.msg(`${fmt.date(s.contract.end)}에 계약이 끝나 새 주문을 받지 않고 있어요`, 'warn')}</div>`
+        : App.freeUseNow(s) && tab !== 'fee' ? html`<div class="alert-line">${ui.msg(`${fmt.date(App.freeUseNow(s).to)}까지 이용료 없이 쓸 수 있어요`, 'info')}</div>` : '';
       /* 직접 등록 매장의 이용 계약: 계약서 발송과 완료 표시는 운영팀이 손으로 한다. 완료로 표시해야 사장님 계정이 열린다 (2026-12-15 결정 73) */
       const agree = App.agreePending(s) && s.serviceStatus !== '해지' ? html`<div style="margin-bottom:var(--sp-24)">${ui.panel({
         title: '이용 계약',
@@ -1122,25 +1150,6 @@
         App.toast(`${kind} 링크를 보냈어요`);
         App.render();
       },
-      /* 밀린 이용료 면제: 결제 실패 매장은 무료 기간 추가가 아니라 면제로 푼다. 사유 필수 (2026-12-14 결정)
-         다음 결제일은 원래 결제일 기준 그대로 둔다 */
-      waiveOpen: () => { S.waive = { reason: '' }; S.errors = {}; App.render(); },
-      waiveCancel: () => { S.waive = null; S.errors = {}; App.dirty = false; App.render(); },
-      waive: (el, v) => { S.waive.reason = v; delete S.errors.waiveReason; App.dirty = true; },
-      waiveApply: () => {
-        const s = store();
-        const reason = S.waive.reason.trim();
-        if (!reason) { S.errors.waiveReason = '사유를 넣어 주세요'; return App.render(); }
-        const failedBills = s.bills.filter((b) => b.status === '결제 실패');
-        const amt = failedBills.reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
-        failedBills.forEach((b) => { b.status = '면제'; });
-        s.nextPay = App.addMonths(s.failedOn || App.TODAY, 1);
-        s.payStatus = '정상'; s.failedOn = null; s.payLink = null;
-        App.addLog(s, '상태 변경', `밀린 이용료 ${fmt.won(amt)}을 면제했어요 (사유: ${reason})`);
-        S.waive = null; App.dirty = false;
-        App.toast('밀린 이용료를 면제했어요. 서비스를 다시 이용할 수 있어요');
-        App.render();
-      },
       fbOpen: () => { const s = store(); S.freeBase = { days: s.freeDaysOwn ? String(s.freeDaysOwn.days) : '', reason: '' }; S.errors = {}; App.render(); },
       fbCancel: () => { S.freeBase = null; S.errors = {}; App.dirty = false; App.render(); },
       fb: (el, v) => { S.freeBase[el.id === 'fb-days' ? 'days' : 'reason'] = v; delete S.errors[el.id === 'fb-days' ? 'fbDays' : 'fbReason']; App.dirty = true; App.render(); },
@@ -1159,23 +1168,62 @@
         App.toast(`무료 기간을 ${App.ro(after.label)} 바꿨어요`);
         App.render();
       },
-      freeOpen: () => { S.free = { days: '', reason: '' }; S.errors = {}; App.render(); },
-      freeCancel: () => { S.free = null; S.errors = {}; App.dirty = false; App.render(); },
-      free: (el, v) => { S.free[el.id === 'free-days' ? 'days' : 'reason'] = v; delete S.errors[el.id === 'free-days' ? 'days' : 'freeReason']; App.dirty = true; App.render(); },
-      freeApply: () => {
-        const s = store();
-        const n = Number(S.free.days);
-        /* 무료 기간 추가: 한 번에 1~90일, 사유 필수. 장애 보상처럼 꼭 필요할 때 관리자만 한다 (2026-12-14 결정) */
-        if (!Number.isInteger(n) || n < 1 || n > 90) S.errors.days = '1에서 90 사이 숫자로 넣어 주세요';
-        if (!S.free.reason.trim()) S.errors.freeReason = '사유를 넣어 주세요';
-        if (S.errors.days || S.errors.freeReason) return App.render();
-        const before = s.nextPay;
-        /* 그다음 결제일부터는 무료 기간이 끝난 다음 날(새 다음 결제일)을 기준으로 한 달씩 돈다 (2026-12-14 결정) */
-        s.nextPay = App.addDays(s.nextPay, n);
-        s.payDay = Number(s.nextPay.slice(8));
-        App.addLog(s, '무료 기간', `${n}일 추가하고 다음 결제일을 ${fmt.date(before)}에서 ${roOf(fmt.date(s.nextPay))} 미뤘으며 그다음부터 매월 ${s.payDay}일에 결제해요 (사유: ${S.free.reason.trim()})`);
-        S.free = null; App.dirty = false;
-        App.toast(`다음 결제일을 ${roOf(fmt.date(s.nextPay))} 미뤘어요`);
+      fuOpen: () => { S.fu = { from: App.TODAY, to: '', cat: '', reason: '' }; S.errors = {}; App.render(); },
+      fuCancel: () => { S.fu = null; S.errors = {}; App.dirty = false; App.render(); },
+      fu: (el, v) => { const k = { 'fu-from': 'from', 'fu-to': 'to', 'fu-reason': 'reason' }[el.id]; S.fu[k] = v; delete S.errors[k === 'reason' ? 'fuReason' : 'fuDate']; App.dirty = true; if (k !== 'reason') App.render(); },
+      fuCat: (el, v) => { S.fu.cat = v; delete S.errors.fuCat; App.dirty = true; App.render(); },
+      fuApply: async () => {
+        const s = store(); const d = S.fu; S.errors = {};
+        if (s.paying) { App.toast('결제 중이라 잠시 뒤 적용할 수 있어요'); return; }
+        if (!d.from || !d.to) S.errors.fuDate = '시작일과 종료일을 골라 주세요';
+        else if (d.from < App.TODAY || d.to < App.TODAY) S.errors.fuDate = '오늘 이후 날짜만 고를 수 있어요';
+        else if (d.to < d.from) S.errors.fuDate = '종료일은 시작일과 같거나 뒤로 골라 주세요';
+        else if (App.freeUses(s).some((f) => !(d.to < f.from || d.from > f.to))) S.errors.fuDate = '이미 무료 이용 기간이 있는 날짜예요';
+        if (!d.cat) S.errors.fuCat = '사유 구분을 골라 주세요';
+        if (!d.reason.trim()) S.errors.fuReason = '상세 사유를 넣어 주세요';
+        if (Object.keys(S.errors).length) return App.render();
+        const p = fuPlan(s, d.from, d.to);
+        const lines = [
+          `다음 결제일은 ${fmt.date(p.newNext)}이고, 이후 매달 ${Number(p.newNext.slice(8))}일에 결제해요`,
+          ...p.freeBills.map((b) => `${fmt.date(b.date)} 이용료 ${fmt.won(b.amount)}을 무료로 바꿔요`),
+          ...(p.keep ? [App.isB2C(s) && !App.convGrace(s) ? '밀린 이용료는 그대로예요. 결제하기 전까지 새 주문을 받을 수 없어요' : '밀린 이용료는 그대로예요'] : []),
+        ];
+        const c = html`${lines.map((t) => html`<p class="modal-body">${t}</p>`)}`;
+        const ok = await App.modal({ title: '무료 이용 기간을 적용할까요?', body: `${fmt.date(d.from)} ~ ${fmt.date(d.to)} (${p.days}일) 이용료 없이 쓸 수 있어요`, content: c.s || c, ok: '적용' });
+        if (!ok) return;
+        const why = `${d.cat}, ${d.reason.trim()}`;
+        const rec = { id: 'F' + Date.now(), from: d.from, to: d.to, days: p.days, cat: d.cat, reason: d.reason.trim(), by: App.me().name, at: App.TODAY, beforeNext: s.nextPay, beforePayDay: s.payDay, afterNext: p.newNext, bills: p.freeBills.map((b) => ({ id: b.id, prev: b.status })), state: '적용' };
+        p.freeBills.forEach((b) => { b.status = '무료'; });
+        s.nextPay = p.newNext; s.payDay = Number(p.newNext.slice(8));
+        if (s.payStatus === '결제 실패' && !s.bills.some((b) => isFee(b) && b.status === '결제 실패')) { s.payStatus = '정상'; s.failedOn = null; s.payLink = null; }
+        (s.freeUse = s.freeUse || []).unshift(rec);
+        App.addLog(s, '무료 기간', `무료 이용 기간을 ${fmt.date(d.from)} ~ ${roOf(fmt.date(d.to))} 적용했어요. 다음 결제일 ${fmt.date(p.newNext)} (${why})`);
+        p.freeBills.forEach((b) => App.addLog(s, '무료 기간', `${fmt.date(b.date)} 이용료 ${fmt.won(b.amount)}을 무료로 바꿨어요 (${why})`));
+        S.fu = null; App.dirty = false;
+        App.toast('무료 이용 기간을 적용했어요');
+        App.render();
+      },
+      /* 무료 이용 기간 취소: 결제하지 않고 되돌린다. 무료로 바꾼 건은 결제 실패(계좌이체는 납입 대기)로 돌아가고, 다음 결제일은 적용 전 기준일로 돌아간다
+         다시 새 주문이 막히는 B2C 매장에는 결제 실패 안내 알림톡(결제 링크)을 한 번 보낸다 */
+      fuUndo: async (el, id) => {
+        const s = store(); const f = (s.freeUse || []).find((x) => x.id === id);
+        if (!f || f.state !== '적용' || !App.isAdmin()) return;
+        const v = await askReason('무료 이용 기간을 취소할까요?', `${fuText(f)} 적용을 취소해요. 무료로 바꾼 이용료는 결제하지 않고 되돌리고, 다음 결제일은 적용 전 날짜로 돌아가요`, '취소하기');
+        if (!v) return;
+        const back = f.bills.map((x) => { const b = s.bills.find((y) => y.id === x.id); if (!b) return null; b.status = x.prev === '결제 전' ? '결제 실패' : x.prev; return b; }).filter(Boolean);
+        s.nextPay = s.nextPay === f.afterNext ? f.beforeNext : App.addDays(s.nextPay, -f.days); s.payDay = f.beforePayDay;
+        f.state = '취소'; f.cancel = { by: App.me().name, at: App.TODAY, reason: v };
+        App.addLog(s, '무료 기간', `무료 이용 기간 ${fmt.date(f.from)} ~ ${fmt.date(f.to)}을 취소했어요 (${v})`);
+        back.forEach((b) => App.addLog(s, '무료 기간', `${fmt.date(b.date)} 이용료 ${fmt.won(b.amount)}을 무료에서 ${roOf(b.status)} 되돌렸어요`));
+        const failedBills = s.bills.filter((b) => isFee(b) && b.status === '결제 실패');
+        if (failedBills.length && s.payStatus !== '결제 실패') {
+          s.payStatus = '결제 실패'; s.failedOn = failedBills[failedBills.length - 1].date; s.nextPay = s.failedOn;
+          if (App.isB2C(s) && !App.convGrace(s)) {
+            s.payLink = { sentOn: App.TODAY, count: 1 };
+            App.addLog(s, '보낸 메시지', `이용료 결제 실패 안내 알림톡(결제 링크)을 ${App.payChannel(s)}${App.payChannel(s) === '이메일' ? '로' : '으로'} 보냈어요`);
+          }
+        }
+        App.toast('무료 이용 기간을 취소했어요');
         App.render();
       },
       pgOpen: () => {
@@ -1252,20 +1300,6 @@
         App.syncPatch(s.code, (p) => { p.fields.billOwn = null; });
         App.addLog(s, '수정', `청구 방식을 매장 예외에서 ${c.name} 일괄 청구로 되돌렸어요`);
         App.toast('기업 일괄 청구로 되돌렸어요'); App.render();
-      },
-      /* 결제 실패 당일 임시 해제: 사유를 받고 결제 링크를 함께 보낸다. 오늘 23:59까지, 결제 실패 한 건에 한 번 (2026-12-16 결정) */
-      tempRel: async () => {
-        const s = store();
-        if (s.payStatus !== '결제 실패' || App.tempUsed(s)) return App.render();
-        const ch = App.payChannel(s);
-        const v = await askReason('오늘 자정까지 서비스를 이용할 수 있게 할까요?', `오늘 23:59까지 서비스를 이용할 수 있어요. 사장님에게 결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 함께 보내요. 이번 결제 실패 건에는 한 번만 풀 수 있어요`, '임시 해제');
-        if (!v) return;
-        const prev = App.payLinkOf(s);
-        s.tempRel = { date: App.TODAY, failedOn: s.failedOn, reason: v, by: App.me().name };
-        s.payLink = { sentOn: App.TODAY, count: (prev ? prev.count : 0) + 1 };
-        App.syncPatch(s.code, (p) => { p.fields.tempRel = { ...s.tempRel }; p.fields.payLink = { ...s.payLink }; });
-        App.addLog(s, '상태 변경', `오늘 자정까지 서비스를 이용할 수 있게 임시 해제하고 결제 링크를 ${ch}${ch === '이메일' ? '로' : '으로'} 보냈어요 (사유: ${v})`);
-        App.toast('오늘 자정까지 서비스를 이용할 수 있어요'); App.render();
       },
       ownerAt: (el, hash) => { window.open(`owner.html?code=${encodeURIComponent(store().code)}#${hash}`, '_blank', 'noopener'); },
       ownerSite: () => {
