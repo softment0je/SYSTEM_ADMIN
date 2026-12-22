@@ -472,6 +472,7 @@
     if (!g || s.payStatus === '결제 실패') return '';
     const need = [!s.gov.signedAt ? '서비스 계약서 작성' : '', s.payMethod === '결제수단 등록 전' ? '카드 등록' : ''].filter(Boolean).join(' 및 ');
     if (!need) return ui.msg(`${fmt.date(App.addDays(s.gov.to, 1))}에 첫 결제해요`, 'ok');
+    if (g.over) return ui.msg(`지자체 사업 무료 기간이 끝나 새 주문을 받을 수 없어요. ${App.josa(need, '을', '를')} 마치면 바로 다시 이용할 수 있어요`, 'bad');
     return ui.msg(`지자체 사업 무료 기간이라 ${fmt.date(s.gov.to)}까지 ${App.josa(need, '을', '를')} 마쳐야 새 주문을 계속 받아요`, g.soon ? 'warn' : 'info');
   }
 
@@ -722,7 +723,7 @@
       const summary = html`<div class="summary">${[
         ['매장식별코드', s.code], ['사업자등록번호', s.subBizNo ? `${s.bizNo} (종사업장 ${s.subBizNo})` : s.bizNo], ['과금 유형', s.billingType], ['설치일', fmt.date(s.installDate)],
         ...(App.corpBill(s) ? [['청구 방식', `${App.corpBill(s).name} 일괄 청구`]] : [['누적 청구액', fmt.won(App.cumBilled(s))], ['최종 결제일', last ? fmt.date(last.date) : '-']]),
-        ...(s.payStatus === '결제 실패' && App.isB2C(s) && !App.convGrace(s) ? [['서비스 이용', '이용 불가']] : []),
+        ...((s.payStatus === '결제 실패' && App.isB2C(s) && !App.convGrace(s)) || s.govBlock ? [['서비스 이용', '이용 불가']] : []),
       ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value" title="${v}">${v}</span></div>`)}</div>`;
       const coStop = App.coStopped(s);
       const alert = coStop ? html`<div class="alert-line">${ui.msg(`${fmt.date(coStop.stopped.at)}에 ${coStop.level === '매장' ? '이 매장을' : `${coStop.name} ${coStop.level} 소속 매장 전체를`} 사용 중지해 새 주문을 받지 않고 이용료를 청구하지 않아요 (사유: ${coStop.stopped.reason})`, 'bad')}</div>` : s.payStatus === '결제 실패' && tab !== 'fee'

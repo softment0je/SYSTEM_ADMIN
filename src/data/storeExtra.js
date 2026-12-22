@@ -15,7 +15,7 @@
     수수료형: ['고정형 행사 매장 수수료 계약'],
   };
 
-  /* 지자체 사업 무료 기간: 종료 30일 전부터 안내, 종료일이 지나도 서비스 계약서 및 카드가 없으면 결제 실패처럼 새 주문을 막는다 */
+  /* 지자체 사업 무료 기간: 종료 30일 전부터 안내, 종료일이 지나도 서비스 계약서 및 카드가 없으면 새 주문을 막는다 (이용료 상태는 그대로) */
   /* 같은 사업자등록번호 매장 (2026-12-11 결정): 종사업장, 샵인샵처럼 한 사업자가 매장을 여러 개 둘 수 있어 막지 않는다.
      운영팀이 보고 새 매장 추가, 해지 뒤 다시 가입, 중복 신청을 가린다 */
   App.sameBiz = (bizNo, except) => {
@@ -54,7 +54,9 @@
   App.govCheck = (s) => {
     const g = App.govState(s);
     if (!g) return;
-    if (g.over && !g.ready) { s.payStatus = '결제 실패'; s.failedOn = App.addDays(s.gov.to, 1); } else if (!g.over) s.payStatus = '무료 기간';
+    /* 무료 기간이 끝났는데 계약서나 카드가 없으면 청구 건 없이 새 주문만 막는다. 이용료 상태는 그대로 (개발명세 6.5) */
+    s.govBlock = g.over && !g.ready;
+    if (!g.over) s.payStatus = '무료 기간';
   };
 
   D.stores.forEach((s) => {
