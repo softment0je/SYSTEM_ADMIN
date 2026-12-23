@@ -32,6 +32,7 @@
      시작일 이후 아직 결제하지 않은 첫 결제일을 고른 일수만큼 미룬다. 그 결제일 청구 건이 이미 있으면 무료로 바꾼다
      시작일이 오늘이면 밀린 청구 건(결제 실패, 납입 대기)도 무료로 바꾼다. 결제 완료 건은 그대로이고 환불은 없다 */
   const FU_CATS = ['고객 요청', '해지 방어', '프로모션', '보상'];
+  const CX_CODES = ['폐업/휴업', '이용료 부담', '기능 불편', '기타'];
   const isFee = (b) => /이용료/.test(b.item);
   function fuPlan(s, from, to) {
     const days = App.diffDays(from, to) + 1;
@@ -484,7 +485,7 @@
        계약 전 매장의 새 주문은 당분간 막지 않는다. 막는 날은 개발 일정을 보고 유예 기간을 두어 정한다 (2026-12-16 A5) */
     if (!s.conv.signedAt) return ui.msg('이용 계약을 마친 날 첫 결제하지만 계약 전에도 새 주문은 막지 않아요', 'warn');
     if (App.TODAY > s.conv.graceEnd) return '';
-    if (App.TODAY < s.conv.firstPay) return ui.msg(noCard ? `카드를 등록하면 ${fmt.date(s.conv.firstPay)}에 첫 결제하고, ${fmt.date(s.conv.graceEnd)}까지는 결제가 안 돼도 새 주문을 받아요` : `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 결제해요`, noCard ? 'warn' : 'ok');
+    if (App.TODAY < s.conv.firstPay) return ui.msg(noCard ? `카드를 등록하면 ${fmt.date(s.conv.firstPay)}에 첫 결제해요` : `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 결제해요`, noCard ? 'warn' : 'ok');
     return ui.msg(`${fmt.date(s.conv.graceEnd)}까지 첫 결제를 하면 계속 주문을 받아요`, 'warn');
   }
 
@@ -640,15 +641,14 @@
       empty: ui.empty({ text: s.conv ? (s.conv.signedAt ? `아직 청구한 내역이 없고 ${fmt.date(s.conv.firstPay)}에 첫 청구가 생겨요` : '아직 청구한 내역이 없고 이용 계약을 마친 날 첫 청구가 생겨요') : s.gov ? `아직 청구한 내역이 없고 지자체 사업 무료 기간이 끝난 ${fmt.date(App.addDays(s.gov.to, 1))}에 첫 청구가 생겨요` : s.billingType === '구독형' ? '아직 청구한 내역이 없고 설치 후 무료 기간이 끝나면 첫 청구가 생겨요' : '이 매장은 월 이용료를 청구하지 않아요' }),
       columns: [
         { key: 'date', label: '결제일자', width: 112, tnum: true, render: (b) => fmt.date(b.date) },
-        { key: 'service', label: '서비스', width: 96 },
         { key: 'item', label: '항목', width: 168 },
-        { key: 'amount', label: '금액', width: 104, num: true, render: (b) => fmt.won(b.amount) },
+        { key: 'amount', label: '금액', width: 104, num: true, render: (b) => fmt.won(b.amount + Math.floor(b.amount * 0.1)) },
         { key: 'method', label: '결제수단', width: 152 },
         { key: 'status', label: '상태', width: 104, render: (b) => ui.badge(b.status) },
-        { key: 'tries', label: '결제 시도', width: 128, render: (b) => (b.tries ? html`<span title="마지막 시도 ${fmt.date(b.date)} ${b.triedAt}">${b.tries}회 실패 <span class="sub">${b.failReason}</span></span>` : '') },
+        { key: 'tries', label: '결제 시도', width: 160, render: (b) => (b.tries ? html`<span title="마지막 시도 ${fmt.date(b.date)} ${b.triedAt}">${b.tries}회 실패 <span class="sub">${b.failReason}</span></span>` : '') },
         { key: 'act', label: '', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '링크 보내기', size: 'sm', action: 'repay' }) : '') },
       ],
-    })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.corpBill(s) ? rows.filter((b) => b.status !== '결제 실패' && b.status !== '무료').reduce((t, b) => t + b.amount, 0) : App.cumBilled(s))}</b></div></div></div>`;
+    })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.corpBill(s) ? App.paidSum(rows) : App.cumBilled(s))}</b></div></div></div>`;
   }
 
   /* ---------- 매장 이력: 지우지 않는다 ---------- */
@@ -1327,12 +1327,21 @@
         /* 무료 기간 해지: 무료 기간 끝까지 쓰고 결제하지 않으며 등록한 카드는 접수할 때 삭제한다 (2026-12-15 결정 76) */
         const free = s.billingType === '구독형' && !App.lastPaid(s);
         const delCard = free && !!s.payMethod && s.payMethod !== '결제수단 등록 전';
-        const ok = await App.modal({ title: '해지할까요?', body: free ? `무료 기간이 끝나는 ${fmt.date(end)}까지 쓰고 종료해요. 이용료는 결제하지 않아요${delCard ? '. 등록한 카드는 바로 삭제해요' : ''}` : s.billingType === '구독형' ? `이미 결제한 기간 끝인 ${fmt.date(end)}까지 쓰고 종료해요` : `계약 종료일인 ${fmt.date(end)}까지 쓰고 종료해요`, ok: '해지 처리', danger: true });
+        const ok = await App.modal({ title: '해지할까요?', body: free ? `무료 기간이 끝나는 ${fmt.date(end)}까지 쓰고 종료해요. 이용료는 결제하지 않아요${delCard ? '. 등록한 카드는 바로 삭제해요' : ''}` : s.billingType === '구독형' ? `이미 결제한 기간 끝인 ${fmt.date(end)}까지 쓰고 종료해요` : `계약 종료일인 ${fmt.date(end)}까지 쓰고 종료해요`, ok: '해지 처리', danger: true,
+          /* 해지 사유 코드 필수. 기타는 직접 입력 (개발명세 7.3) */
+          content: html`${ui.field({ label: '해지 사유', forId: 'cx-code', control: ui.select({ id: 'cx-code', w: 'm', placeholder: '선택해 주세요', options: CX_CODES }) })}${ui.field({ label: '기타 사유', forId: 'cx-etc', control: ui.input({ id: 'cx-etc', w: 'xl', max: 60, placeholder: '기타를 고르면 적어 주세요' }) })}`,
+          onOk: (root) => {
+            const c = root.querySelector('#cx-code'); const e = root.querySelector('#cx-etc');
+            if (!c.value) { c.classList.add('is-bad'); return false; }
+            if (c.value === '기타' && !e.value.trim()) { e.classList.add('is-bad'); return false; }
+            return c.value === '기타' ? `기타: ${e.value.trim()}` : c.value;
+          } });
         if (!ok) return;
         s.serviceStatus = '해지 예약';
         s.cancelAt = end;
         if (delCard) { s.payMethod = '결제수단 등록 전'; s.cancelCardDel = true; }
-        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지했고${delCard ? ' 등록한 카드를 삭제했으며' : ''} ${fmt.date(end)}에 종료해요`);
+        s.cancelReason = ok;
+        App.addLog(s, '상태 변경', `${free ? '무료 기간에 ' : ''}해지했어요 (${fmt.date(end)}까지 사용, ${ok})${delCard ? '. 등록한 카드는 삭제했어요' : ''}`);
         App.toast('해지했어요');
         App.render();
       },

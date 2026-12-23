@@ -98,7 +98,7 @@
       ], 1)}${form}`,
     });
     return ui.panel({
-      title: '결제', actions: subs(s) && !c && !fail ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
+      title: '결제', actions: subs(s) && !fail && !corp ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', href: `subscribe.html?code=${encodeURIComponent(s.code)}` }) : '',
       body: html`${subs(s) ? ui.kv([
         { label: '이용료 상태', value: s.installDate ? ui.badge(App.payState(s)) : '설치 전' },
         { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? App.freeLine(s) : s.serviceStatus === '해지 예약' ? '결제되지 않아요' : App.blockedB2C(s) ? '밀린 이용료를 결제한 뒤 정해져요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
@@ -106,7 +106,7 @@
       ], 1) : ui.kv([{ label: '이용료', value: '계약한 내용대로 내요' }], 1)}
       ${s.conv && !fail && (!s.conv.signedAt || App.TODAY <= s.conv.graceEnd) && !App.lastPaid(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제되고, 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받지만 ${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제되니 카드를 등록해 주세요`}</span></div>` : ''}
       ${s.gov && !fail ? html`<div class="o-line${App.govState(s).soon && !App.govState(s).ready ? ' tone-bad' : ''}">${ui.icon('alert', 16)}<span>${App.govState(s).ready ? `${fmt.date(App.addDays(s.gov.to, 1))}부터 이용료가 결제돼요` : `지자체 사업으로 ${fmt.date(s.gov.to)}까지 이용료 없이 쓰고, 계속 쓰려면 그 전에 서비스 계약서 작성 및 카드 등록을 마쳐 주세요`}</span></div>` : ''}
-      ${fail && !c ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0))}이 있어요</span><span class="btn-group">${s.payMethod ? ui.button({ label: '카드 바꾸고 결제', size: 'sm', action: 'cd.open' }) : ''}${ui.button({ label: s.payMethod ? '다시 결제' : '등록하고 결제', size: 'sm', variant: 'primary', action: 'bl.repay' })}</span></div>` : ''}${form}`,
+      ${fail ? html`<div class="o-line tone-bad">${ui.icon('alert', 16)}<span>${fmt.date(s.failedOn)} 결제하지 못한 ${fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0))}이 있어요</span>${ui.button({ label: '이용료 결제', size: 'sm', variant: 'primary', href: `paylink.html?code=${encodeURIComponent(s.code)}` })}</div>` : ''}${form}`,
     });
   }
 

@@ -175,10 +175,17 @@
   O.blocks = () => {
     const s = O.store();
     const out = [];
+    /* 카드 결제 매장의 카드 미등록: 모든 화면 맨 위 안내 띠 (개발명세 7.10). 기업 일괄 청구, 결제 실패, 지자체 차단 매장은 다른 띠로 안내 */
+    const sub = `subscribe.html?code=${encodeURIComponent(s.code)}`;
+    const noCard = !s.payMethod || s.payMethod === '결제수단 등록 전';
+    if (s.billingType === '구독형' && noCard && !App.corpBill(s) && s.payStatus !== '결제 실패' && !s.govBlock && s.serviceStatus !== '해지' && s.serviceStatus !== '해지 예약') {
+      out.push({ all: true, tone: 'warn', text: s.conv ? `${App.fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요. 카드를 등록해 주세요` : '이용료 카드를 등록해 주세요. 무료 기간이 끝나면 등록한 카드로 결제돼요', action: { label: '카드 등록', href: sub } });
+    }
+    if (s.govBlock) out.push({ tone: 'bad', text: `지자체 사업 무료 기간이 끝나 새 주문을 받을 수 없어요. ${[!s.gov.signedAt ? '서비스 계약서 작성' : '', noCard ? '카드 등록' : ''].filter(Boolean).join('과 ')}을 마치면 바로 다시 이용할 수 있어요`, action: noCard ? { label: '카드 등록', href: sub } : null });
     if (!s.installDate) out.push({ tone: 'brand', text: '설치를 마치면 주문을 받을 수 있고, 그 전에 메뉴와 주문 설정을 미리 준비할 수 있어요' });
-    if (s.payStatus === '결제 실패' && !App.convGrace(s) && !App.isB2C(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 서비스는 계속 이용할 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
-    else if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았지만 ${App.fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
-    else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 서비스를 이용할 수 없어요. 결제하면 바로 다시 이용할 수 있어요`, action: { label: '이용료 결제', href: '#/billing' } });
+    if (s.payStatus === '결제 실패' && !App.convGrace(s) && !App.isB2C(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않았지만 서비스는 계속 이용할 수 있어요`, action: { label: '이용료 결제', href: `paylink.html?code=${encodeURIComponent(s.code)}` } });
+    else if (s.payStatus === '결제 실패' && App.convGrace(s)) out.push({ tone: 'warn', text: `${App.fmt.date(s.failedOn)} 첫 이용료가 결제되지 않았어요`, action: { label: '이용료 결제', href: `paylink.html?code=${encodeURIComponent(s.code)}` } });
+    else if (s.payStatus === '결제 실패') out.push({ tone: 'bad', text: `${App.fmt.date(s.failedOn)} 이용료가 결제되지 않아 서비스를 이용할 수 없어요. 결제하면 바로 다시 이용할 수 있어요`, action: { label: '이용료 결제', href: `paylink.html?code=${encodeURIComponent(s.code)}` } });
     /* 전자결제 계약 전에는 주문을 받지 않는다. 후불은 결제 흐름 개발 전까지 새 매장에 열지 않아 '나중에 결제로 먼저 받기'는 두지 않는다 (2026-12-16 결정) */
     if (O.prepayWait(s)) out.push({ tone: 'warn', text: O.st.prepay ? '결제사 심사를 마치면 주문할 때 결제로 주문을 받을 수 있어요' : '사업자등록증, 통장 사본, 대표자 신분증을 올리면 결제사 심사를 시작하고, 심사를 마치면 주문을 받을 수 있어요', action: { label: O.st.prepay ? '신청 내용 보기' : '서류 올리기', href: '#/billing?tab=prepay' } });
     if (s.serviceStatus === '해지 예약') out.push({ tone: 'warn', text: `${App.fmt.date(s.cancelAt)}까지 쓰고 이용을 마쳐요` });

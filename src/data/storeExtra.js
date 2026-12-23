@@ -119,8 +119,8 @@
       s.nextPay = closedAt ? null : d;
       if (s.payStatus === '결제 실패' && bills.length) {
         bills[bills.length - 1].status = '결제 실패';
-        /* 결제일 당일 자동 재시도까지 한 기록: 시도 횟수, 마지막 시도 시각, 실패 사유 (2026-12-14 결정). 카드 만료는 미리 알 수 없고 실패 사유로만 안다 (2026-12-16 A6) */
-        Object.assign(bills[bills.length - 1], { tries: 3, triedAt: '18:00', failReason: ['한도 초과', '카드 정지', '잔액 부족', '유효기간 만료'][s.code.charCodeAt(s.code.length - 1) % 4] });
+        /* 결제일 오전 9시 1회 시도 기록: 시도 횟수, 시도 시각, 실패 사유 (개발명세 6.2). 카드 만료는 미리 알 수 없고 실패 사유로만 안다 (2026-12-16 A6) */
+        Object.assign(bills[bills.length - 1], { tries: 1, triedAt: '09:00', failReason: ['한도 초과', '카드 정지', '잔액 부족', '유효기간 만료'][s.code.charCodeAt(s.code.length - 1) % 4] });
         s.failedOn = bills[bills.length - 1].date;
         s.nextPay = s.failedOn;
       }
@@ -253,7 +253,9 @@
   };
   App.feeLater = (s) => s.billingType === '수수료형' && s.payTiming === '나중에 결제';
   App.payLinkOf = (s) => (s.payStatus !== '결제 실패' ? null : s.payLink || (s.failedOn ? { sentOn: s.failedOn, count: 1, auto: true } : null));
-  App.cumBilled = (s) => s.bills.filter((b) => b.status !== '결제 실패' && b.status !== '무료').reduce((t, b) => t + b.amount, 0);
+  /* 누적 청구액: 결제 완료와 납입 완료 합계, VAT 포함 (개발명세 7.4) */
+  App.paidSum = (bills) => bills.filter((b) => b.status === '결제 완료' || b.status === '납입 완료').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0);
+  App.cumBilled = (s) => App.paidSum(s.bills);
   App.lastPaid = (s) => s.bills.find((b) => b.status !== '결제 실패' && b.status !== '무료') || null;
   App.addLog = (s, kind, text) => { s.logs.unshift({ id: 'L' + logSeq++, kind, at: App.nowStamp(), text, by: App.me().name }); };
   App.nextLogId = () => 'L' + logSeq++;

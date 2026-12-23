@@ -90,7 +90,7 @@
   }
 
   /* 화면 위 상태 안내: 배경 상자 없이 줄 하나 */
-  O.blockLines = () => O.blocks().map((b) => html`<div class="o-line tone-${b.tone}">${ui.icon(b.tone === 'brand' ? 'help' : 'alert', 16)}<span>${b.text}</span>${b.action ? ui.button({ label: b.action.label, size: 'sm', variant: b.tone === 'bad' ? 'primary' : 'secondary', href: b.action.href }) : ''}</div>`);
+  O.blockLines = (onlyAll) => O.blocks().filter((b) => !onlyAll || b.all).map((b) => html`<div class="o-line tone-${b.tone}">${ui.icon(b.tone === 'brand' ? 'help' : 'alert', 16)}<span>${b.text}</span>${b.action ? ui.button({ label: b.action.label, size: 'sm', variant: b.tone === 'bad' ? 'primary' : 'secondary', href: b.action.href }) : ''}</div>`);
 
   /* 검토용: 운영팀이 관리자사이트에서 하는 처리를 여기서 바로 흉내 낸다. 관리자사이트에도 같은 값이 보인다 */
   function reviewBar() {
@@ -209,7 +209,7 @@
   O.orderTabs = (active) => ui.tabs(O.ORDER_TABS.map(([key, label, href], i) => ({ key, label: `${i + 1}. ${label}`, href })), active);
   /* 결제 실패, 해지 같은 매장 상태 안내는 홈, 이용료, 주문 내역에만 둔다. 매출, 메뉴, 설정처럼 관계없는 화면에는 띄우지 않는다 (2026-12-15) */
   const LINE_SCREENS = new Set(['home', 'billing', 'bills', 'orders']);
-  O.page = ({ title, tip, actions, back, badges, body, lines = LINE_SCREENS.has(App.ctx && App.ctx.screen) }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${lines ? O.blockLines() : ''}${body}</div>`;
+  O.page = ({ title, tip, actions, back, badges, body, lines = LINE_SCREENS.has(App.ctx && App.ctx.screen) }) => html`<div class="page">${ui.pageHead({ title, tip, actions, back, badges })}${O.blockLines(!lines)}${body}</div>`;
 
   /* 로그인: 가입 때 정한 아이디로 들어온다. 비밀번호는 저장하지 않아 프로토타입에서는 아이디만 맞으면 통과한다 */
   const L = { id: '', pw: '', err: '' };

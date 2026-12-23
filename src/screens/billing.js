@@ -142,31 +142,45 @@
   };
 
   /* ---------- 11. 이용료 결제내역 ---------- */
-  const allBills = () => D.stores.flatMap((s) => s.bills.map((b) => ({ ...b, store: s }))).sort((a, b) => (a.date < b.date ? 1 : -1));
-  const sum = (rows) => rows.filter((b) => b.status !== '결제 실패').reduce((t, b) => t + b.amount, 0);
-  const failSum = (rows) => rows.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
+  /* 개발명세 7.5: 결제일별 전체 매장의 월 이용료 청구 결과. 금액은 VAT 포함, 기본 검색 기간은 당일 */
+  const fee = (b) => /이용료/.test(b.item);
+  const vatIn = (n) => n + Math.floor(n * 0.1);
+  const allBills = () => D.stores.flatMap((s) => s.bills.filter(fee).map((b) => ({ ...b, store: s }))).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const PAID = ['결제 완료', '납입 완료'];
   App.screens.billing = App.listScreen({
     id: 'bl', menu: 'billing', title: '이용료 결제내역', rowKey: 'id', rowHref: (b) => `#/stores/${b.code}/billing`,
-    tip: ['합계는 결제 실패 건을 제외한 금액이에요', '적용 기준은 정산일이 아니라 결제일자예요'],
+    tip: ['적용 기준은 정산일이 아니라 결제일자예요', '금액은 VAT 포함이에요'],
     rows: allBills,
     emptyText: '청구한 내역이 없어요',
+    onEnter: (ctx, L) => { if (!L.dayInit) { L.f.dateFrom = App.TODAY; L.f.dateTo = App.TODAY; L.dayInit = true; } },
     filters: [
       { key: 'date', label: '결제일자', type: 'date', get: (b) => b.date },
+      { key: 'status', label: '상태', type: 'select', options: ['결제 완료', '결제 실패', '납입 대기', '납입 완료', '무료'], get: (b) => b.status, w: 's' },
       { key: 'name', label: '매장명', type: 'text', get: (b) => b.store.name + b.code },
-      { key: 'status', label: '상태', type: 'select', options: ['결제 완료', '결제 실패', '무료'], get: (b) => b.status, w: 's' },
-      { key: 'item', label: '항목', type: 'text', get: (b) => b.item },
-      { key: 'amount', label: '금액', type: 'num', suffix: '원', get: (b) => b.amount, w: 's' },
     ],
-    sticky: 5,
+    above: () => {
+      const rows = App.screens.billing.filtered();
+      const done = rows.filter((b) => PAID.includes(b.status));
+      return html`<div class="summary" style="--cols:3">${[
+        ['청구 건수', `${fmt.num(rows.length)}건`],
+        ['결제 완료 금액', fmt.won(done.reduce((t, b) => t + vatIn(b.amount), 0))],
+        ['결제 실패 건수', `${fmt.num(rows.filter((b) => b.status === '결제 실패').length)}건`],
+      ].map(([k, v]) => html`<div class="summary-item"><span class="summary-label">${k}</span><span class="summary-value">${v}</span></div>`)}</div>`;
+    },
+    sticky: 1,
     columns: () => [
-      ui.seqCol(), ...ui.storeCols((b) => b.code, (b) => `#/stores/${b.code}/billing`),
+      ui.seqCol(),
       { key: 'date', label: '결제일자', width: 112, tnum: true, render: (b) => fmt.date(b.date) },
-      { key: 'service', label: '서비스', width: 96 },
-      { key: 'item', label: '항목', width: 200 },
-      { key: 'amount', label: '금액', width: 120, num: true, render: (b) => fmt.won(b.amount) },
-      { key: 'status', label: '상태', width: 112, render: (b) => ui.badge(b.status) },
+      { key: 'storeName', label: '매장명', width: 176, render: (b) => b.store.name },
+      { key: 'code', label: '매장식별번호', width: 120, tnum: true },
+      { key: 'plan', label: '요금제', width: 96, render: (b) => b.store.plan.name },
+      { key: 'amount', label: '금액', width: 112, num: true, render: (b) => fmt.won(vatIn(b.amount)) },
+      { key: 'method', label: '결제수단', width: 152, render: (b) => b.method || '-' },
+      { key: 'status', label: '상태', width: 104, render: (b) => ui.badge(b.status) },
+      { key: 'failReason', label: '실패 사유', width: 112, render: (b) => (b.status === '결제 실패' ? b.failReason || '-' : '-') },
+      { key: 'links', label: '결제 링크 발송', width: 112, num: true, render: (b) => (b.status === '결제 실패' && b.store.payLink ? `${b.store.payLink.count}회` : '-') },
     ],
-    footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건, 합계 <b class="tnum">${fmt.won(sum(rows))}</b>${failSum(rows) ? html` <span class="sub">결제 실패 ${fmt.won(failSum(rows))} 별도</span>` : ''}`,
+    footLeft: (rows) => html`총 <b class="tnum">${fmt.num(rows.length)}</b>건`,
   });
 
   /* ---------- 12. 수수료 설정 ----------
