@@ -112,7 +112,7 @@
         ], 1) : ui.kv([
           { label: '요금제', value: s.plan ? `${s.plan.name} 월 ${fmt.won(s.plan.price)}` : s.billingType },
           { label: '이용료 상태', value: s.installDate ? ui.badge(App.payState(s)) : html`<span>${App.freeLine(s)}</span>` },
-          { label: s.installDate && App.stopOf(s) ? '이용료 결제' : free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? '설치 후 정해져요' : App.stopOf(s) ? '사용이 중지된 동안에는 결제되지 않아요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
+          { label: s.installDate && App.stopOf(s) ? '이용료 결제' : free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? '설치 후 정해져요' : App.stopOf(s) ? '사용이 중지된 동안에는 결제되지 않아요' : App.blockedB2C(s) ? '밀린 이용료를 결제한 뒤 정해져요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         ], 1),
       });
 

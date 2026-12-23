@@ -66,6 +66,9 @@
     t.setDate(Math.min(day, new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate()));
     return App.iso(t);
   };
+  /* 결제 실패 뒤 결제하면 다음 결제일은 결제한 날 뒤 첫 기준일. B2C 차단 매장은 막힌 동안 청구 건을 만들지 않는다 (2026-12-23 결정) */
+  App.nextAfterPay = (failedOn) => { if (!failedOn) return App.addMonths(App.TODAY, 1); let k = 1; let d = App.addMonths(failedOn, k); while (d <= App.TODAY) { k += 1; d = App.addMonths(failedOn, k); } return d; };
+  App.blockedB2C = (s) => s.payStatus === '결제 실패' && App.isB2C(s) && !App.convGrace(s);
   App.diffDays = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000);
   App.nowStamp = () => { const t = new Date(); return `${App.TODAY} ${pad(t.getHours())}:${pad(t.getMinutes())}`; };
   App.rng = (seed) => () => {

@@ -35,7 +35,7 @@
   function repay(s, method) {
     const failed = s.bills.filter((b) => b.status === '결제 실패');
     failed.forEach((b) => O.bill({ ...b, status: '결제 완료', retried: true, method }));
-    const next = App.addMonths(s.failedOn || App.TODAY, 1);
+    const next = App.nextAfterPay(s.failedOn);
     O.set({ payStatus: '정상', failedOn: null, nextPay: next, payMethod: method, payLink: null });
     O.log('상태 변경', `사장님이 밀린 이용료를 결제해 서비스를 다시 이용할 수 있어요 (${method}). 보낸 결제 링크는 닫았어요`);
     return failed.length;
@@ -101,7 +101,7 @@
       title: '결제', actions: subs(s) && !c && !fail ? ui.button({ label: s.payMethod ? '카드 바꾸기' : '카드 등록', size: 'sm', variant: s.payMethod ? 'secondary' : 'primary', action: 'cd.open' }) : '',
       body: html`${subs(s) ? ui.kv([
         { label: '이용료 상태', value: s.installDate ? ui.badge(App.payState(s)) : '설치 전' },
-        { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? App.freeLine(s) : s.serviceStatus === '해지 예약' ? '결제되지 않아요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
+        { label: free ? '무료 기간 끝' : '다음 결제일', value: !s.installDate ? App.freeLine(s) : s.serviceStatus === '해지 예약' ? '결제되지 않아요' : App.blockedB2C(s) ? '밀린 이용료를 결제한 뒤 정해져요' : s.conv && !s.conv.signedAt ? '이용 계약을 마친 날' : fmt.date(free ? App.addDays(s.freeEnd, -1) : s.nextPay), num: true },
         { label: '결제 카드', value: s.payMethod || '등록 전' },
       ], 1) : ui.kv([{ label: '이용료', value: '계약한 내용대로 내요' }], 1)}
       ${s.conv && !fail && (!s.conv.signedAt || App.TODAY <= s.conv.graceEnd) && !App.lastPaid(s) ? html`<div class="o-line">${ui.icon('alert', 16)}<span>${!s.conv.signedAt ? '이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제되고, 계약 전에는 결제되지 않아요' : s.payMethod ? `${fmt.date(s.conv.firstPay)}에 등록한 카드로 첫 이용료가 결제돼요` : `${fmt.date(s.conv.graceEnd)}까지는 결제 전이어도 주문을 받지만 ${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제되니 카드를 등록해 주세요`}</span></div>` : ''}
