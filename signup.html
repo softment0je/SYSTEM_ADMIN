@@ -271,7 +271,7 @@
     dup: () => {
       const yes = S.dupAns[0] === '네, 매장을 하나 더 열어요';
       const more = yes ? `<div class="gap"></div><p class="q">종사업장번호가 있나요?</p>${one('subHas', [['있어요', '사업자등록증에 적힌 4자리 번호예요'], ['없어요', '같은 사업장 안에서 매장만 따로 열어요']])}${S.subHas[0] === '있어요' ? field('store', 'subNo', '종사업장번호', { mode: 'numeric', max: 4, hint: '홈택스 사업자등록증명에서도 확인할 수 있어요' }) : ''}
-        <div class="pay-notes">${checks(['같은 사업자로 먼저 연 매장이 있어 무료 기간 없이 설치한 날 첫 이용료를 내요'])}</div>` : '';
+        <div class="pay-notes">${checks(['같은 사업자로 먼저 연 매장이 있어 무료 기간 없이 설치한 다음 날 첫 이용료를 내요'])}</div>` : '';
       return {
         title: '이미 가입한 사업자등록번호예요',
         lead: `${esc(regOf(S.store.bizNo))}에서 쓰고 있는 번호인데, 같은 사업자로 매장을 하나 더 여는 게 맞나요?`,
@@ -329,7 +329,7 @@
         /* 받는 것(QR카드)을 먼저, 결제 시점을 다음, 요금제를 마지막에 보여 준다 (2026-12-10) */
         body: `<div class="gift">${GIFT}<div><b>가입이 승인되면 매장에 부착할 손님 주문용 QR카드를 만들어 보내 드려요</b><span>약 36,000원 상당이에요</span></div></div>
           <img class="gift-photo" src="assets/qr-card.jpg" alt="테이블에 놓인 QR카드" onerror="this.remove()">
-          <div class="pay-notes">${checks(dupBiz() ? ['같은 사업자로 먼저 연 매장이 있어 무료 기간이 없어요', '첫 이용료는 설치한 날 결제돼요', '그 뒤로 매달 같은 날짜에 결제돼요'] : ['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
+          <div class="pay-notes">${checks(dupBiz() ? ['같은 사업자로 먼저 연 매장이 있어 무료 기간이 없어요', '첫 이용료는 설치한 다음 날 결제돼요', '그 뒤로 매달 같은 날짜에 결제돼요'] : ['설치한 다음 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요', '첫 결제 3일 전에 카카오 알림톡으로 알려드려요'])}</div>
           <div class="plan"><b>베이직</b><div class="price">${price()}원<small>/ 월</small></div><span class="vat">VAT 포함 매달 ${priceVat()}원을 내요</span></div>
           ${cardRow}`,
         ok: !!c.last4,

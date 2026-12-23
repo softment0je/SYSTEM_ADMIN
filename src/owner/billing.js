@@ -180,7 +180,7 @@
     /* 사용 중지한 동안에는 이용료를 청구하지 않는다 (2026-12-15 결정 79) */
     if (App.stopOf(s) && s.payStatus !== '결제 실패') return O.hero({ lead: '이용료', big: '사용이 중지된 동안에는 결제되지 않아요', sub: '사용 중지가 풀리면 다시 결제돼요' });
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 결제되지 않아요' });
-    if (!s.installDate) return O.hero({ lead: '이용료', big: App.freeDaysOf(s).days === 0 ? '설치한 날 첫 이용료를 내요' : `설치한 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
+    if (!s.installDate) return O.hero({ lead: '이용료', big: App.freeDaysOf(s).days === 0 ? '설치한 다음 날 첫 이용료를 내요' : `설치한 다음 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0)), sub: App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요` : !App.isB2C(s) ? '서비스는 계속 이용할 수 있어요' : '결제하면 서비스를 바로 다시 이용할 수 있어요', side: ui.button({ label: '이용료 결제', variant: 'primary', href: `paylink.html?code=${encodeURIComponent(s.code)}` }) });
     if (s.conv && !s.conv.signedAt) return O.hero({ lead: '첫 결제는 이용 계약을 마친 날이에요', big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액으로, 계약 전에는 결제되지 않아요` });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });

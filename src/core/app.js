@@ -32,7 +32,7 @@
   App.jong = (w) => { w = String(w); const last = w[w.length - 1]; if (/\d/.test(last)) return [21, 8, 0, 16, 0, 0, 1, 8, 8, 0][last]; const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 ? c % 28 : 0; };
   App.josa = (w, a, b) => w + (App.jong(w) ? a : b);
   App.ro = (w) => w + (App.jong(w) && App.jong(w) !== 8 ? '으로' : '로');
-  /* 무료 기간: 기본 1개월(설치일의 다음 달 같은 날 전날까지. 30일이 아니라 달력 기준). 브랜드나 매장에 일수를 따로 정하면 그 일수를 따른다. 조정은 사유 필수
+  /* 무료 기간: 설치일 다음 날부터 기본 1개월(첫 결제일 전날까지. 30일이 아니라 달력 기준. 2026-12-23 결정). 브랜드나 매장에 일수를 따로 정하면 그 일수를 따른다. 조정은 사유 필수
      days 가 null 이면 기본값 1개월이다 (2026-12-10 사용자 결정) */
   App.FREE_LABEL = '1개월';
   App.freeDaysOf = (s) => {
@@ -50,10 +50,11 @@
   App.FREE_START = ['카드 없이 시작', '카드 등록 뒤 시작'];
   App.freeStartOf = (b) => (b && b.id === 'b0' ? '카드 등록 뒤 시작' : (b && b.freeStart) || '카드 없이 시작');
   App.freeNeedCard = (s) => App.freeStartOf(App.data.brands.find((x) => x.id === s.brandId)) === '카드 등록 뒤 시작' && !(App.corpBill && App.corpBill(s));
-  /* 설치 전 안내 문구: 무료 기간이 없으면 설치일에 첫 결제 */
-  App.freeLine = (s) => { const f = App.freeDaysOf(s); return f.days === 0 ? '무료 기간 없이 설치일에 첫 결제' : `설치일부터 ${f.label} 무료`; };
-  /* 무료 기간이 끝나고 첫 결제하는 날 */
-  App.freeEndOf = (s, start) => { const f = App.freeDaysOf(s); return f.days == null ? App.addMonths(start, 1) : App.addDays(start, f.days); };
+  /* 설치 전 안내 문구: 무료 기간이 없으면 설치일 다음 날 첫 결제 (2026-12-23 결정) */
+  App.freeLine = (s) => { const f = App.freeDaysOf(s); return f.days === 0 ? '무료 기간 없이 설치일 다음 날 첫 결제' : `설치일 다음 날부터 ${f.label} 무료`; };
+  /* 무료 기간이 끝나고 첫 결제하는 날. 무료 기간은 설치일 다음 날부터 센다. 무료 기간이 없으면 설치일 다음 날 */
+  App.freeStartDay = (installDate) => App.addDays(installDate, 1);
+  App.freeEndOf = (s, installDate) => { const f = App.freeDaysOf(s); const start = App.freeStartDay(installDate); return f.days == null ? App.addMonths(start, 1) : App.addDays(start, f.days); };
   App.addDays = (d, n) => { const t = new Date(d + 'T00:00:00'); t.setDate(t.getDate() + n); return App.iso(t); };
   /* 정산 예정일: 실제 결제일에서 영업일 3일 뒤(D+3). 주말 및 공휴일은 세지 않는다 (2026-12-08 사용자 확인)
      공휴일은 개발팀이 시스템에서 처리한다. 관리자사이트에는 정산 달력에서 임시 공휴일을 더하는 기능만 둔다 (2026-12-17 결정 28). 아래 목록은 화면 확인용 목 데이터다 */

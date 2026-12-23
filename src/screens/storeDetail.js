@@ -293,10 +293,10 @@
     /* 설치 완료는 운영 형태 및 요금제(구독형)를 정한 이용 중 매장만 한다 (2026-12-08 결정) */
     const installBlock = s.serviceStatus !== '이용 중' ? '이용 중인 매장만 설치 완료로 처리할 수 있어요' : App.agreePending(s) ? '이용 계약을 마치면 설치 완료로 처리할 수 있어요' : !s.opForm ? '운영 형태를 정하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && App.freeNeedCard(s) && (!s.payMethod || s.payMethod === '결제수단 등록 전') ? '카드를 등록하면 설치 완료로 처리할 수 있어요' : s.billingType === '구독형' && !s.plan ? '요금제를 정하면 설치 완료로 처리할 수 있어요' : null;
     const fd = App.freeDaysOf(s);
-    const freeText = fd.days === 0 ? `없음 (${fd.src})` : installed && s.freeEnd ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
+    const freeText = fd.days === 0 ? `없음 (${fd.src})` : installed && s.freeEnd ? `${fmt.date(App.freeStartDay(s.installDate))} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src})`;
     const install = ui.panel({
       title: '설치',
-      tip: ['운영팀이 설치 완료로 처리한 날이에요', '무료 기간 및 사용 정착 관리의 기준일이에요'],
+      tip: ['운영팀이 설치 완료로 처리한 날이에요', '사용 정착 관리의 기준일이고, 무료 기간은 다음 날부터 시작해요'],
       actions: installed ? '' : ui.button({ label: '설치 완료 처리', variant: 'primary', action: 'install', disabled: !!installBlock, title: installBlock }),
       body: html`${ui.kv([
         { label: '설치일', value: fmt.date(s.installDate), num: true },
@@ -594,11 +594,11 @@
           { label: '요금제', value: !s.plan ? '정하기 전' : html`${s.plan.name} 월 ${fmt.won(s.plan.price)}${s.planPending ? html` <span class="sub">${fmt.date(s.planPending.from)} 결제분부터 ${fmt.won(s.planPending.price)}</span>` : ''}`, num: true },
           ...(s.conv ? [{ label: '이용 계약', value: s.conv.signedAt ? `완료 ${fmt.date(s.conv.signedAt)}` : '계약 전', num: true }] : []),
           ...(s.gov ? [{ label: '서비스 계약서', value: s.gov.signedAt ? `작성 ${fmt.date(s.gov.signedAt)}` : '작성 전', num: true }] : []),
-          { label: '결제일', value: s.payDay ? `매월 ${s.payDay}일` : s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(s.installDate.slice(8))}일` : '-', num: true },
+          { label: '결제일', value: s.payDay ? `매월 ${s.payDay}일` : s.conv ? '매월 1일' : s.gov ? `매월 ${Number(App.addDays(s.gov.to, 1).slice(8))}일` : s.installDate ? `매월 ${Number(App.freeStartDay(s.installDate).slice(8))}일` : '-', num: true },
           { label: '다음 결제일', value: App.stopOf(s) ? '사용 중지 동안 청구하지 않아요' : App.blockedB2C(s) ? '밀린 이용료를 결제한 뒤 정해져요' : s.conv && !s.conv.signedAt ? '계약을 마친 날' : s.gov && !App.govState(s).ready ? `${fmt.date(s.nextPay)} (계약서 및 카드 등록 뒤)` : fmt.date(s.nextPay), num: true, tip: ['무료 이용 기간을 적용하면 그 일수만큼 뒤로 미뤄요', '미룬 날짜가 새 결제일이에요'] },
           { label: '결제수단', value: s.payMethod },
           { label: '결제 상태', value: html`${ui.badge(App.payState(s))}${App.payFreeLine(s) ? html` <span class="sub">${App.payFreeLine(s)}</span>` : ''}` },
-          { label: '무료 기간', value: s.conv ? `${fmt.date(App.addDays(s.conv.firstPay, -1))}까지 (사유: ${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : fd.days === 0 ? `없음 (${fd.first ? `같은 사업자로 먼저 연 ${fd.first.name}` : fd.src})` : s.installDate ? `${fmt.date(s.installDate)} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 이용 기간으로 늘려요'] },
+          { label: '무료 기간', value: s.conv ? `${fmt.date(App.addDays(s.conv.firstPay, -1))}까지 (사유: ${s.conv.label})` : s.gov ? `${fmt.date(s.gov.from)} ~ ${fmt.date(s.gov.to)} (사유: ${s.gov.label})` : fd.days === 0 ? `없음 (${fd.first ? `같은 사업자로 먼저 연 ${fd.first.name}` : fd.src})` : s.installDate ? `${fmt.date(App.freeStartDay(s.installDate))} ~ ${fmt.date(App.addDays(s.freeEnd, -1))}` : `${fd.label} (${fd.src}). 설치일 다음 날부터 시작`, num: true, tip: ['기본 1개월이고 브랜드 또는 매장 단위로 일수를 정할 수 있어요', '설치 후에는 무료 이용 기간으로 늘려요'] },
           { label: '무료 이용 기간', value: App.freeUses(s).length ? App.freeUses(s).map(fuText).join(', ') : '없음', num: true },
         ], 3)}${fuEdit}${fbEdit}${fuList}`,
       }));
@@ -1025,7 +1025,7 @@
       },
       install: async () => {
         const s = store();
-        const ok = await App.modal({ title: '설치 완료로 처리할까요?', body: App.freeDaysOf(store()).days === 0 ? `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 첫 이용료를 결제해요. 같은 사업자등록번호로 먼저 연 매장이 있어 무료 기간이 없어요` : `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 ${App.freeDaysOf(store()).label} 무료 기간을 시작해요`, ok: '설치 완료 처리', irreversible: true });
+        const ok = await App.modal({ title: '설치 완료로 처리할까요?', body: App.freeDaysOf(store()).days === 0 ? `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 내일 첫 이용료를 결제해요. 같은 사업자등록번호로 먼저 연 매장이 있어 무료 기간이 없어요` : `오늘(${fmt.date(App.TODAY)})을 설치일로 두고 내일부터 ${App.freeDaysOf(store()).label} 무료 기간을 시작해요`, ok: '설치 완료 처리', irreversible: true });
         if (!ok) return;
         s.installDate = App.TODAY;
         s.stages[6] = 'done';

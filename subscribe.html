@@ -103,7 +103,7 @@
 
   /* 매장 상황별 맨 위 안내와 첫 결제 안내 (개발명세 7.7 매장 상황별 안내) */
   function situation(s) {
-    if (!s.installDate) return { top: '이용료 카드를 등록하면 매장에 붙일 손님 주문용 QR카드를 보내 드려요 (약 36,000원 상당)', first: ['설치한 날부터 1개월은 무료예요', '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요'], date: '설치 후 정해져요' };
+    if (!s.installDate) return { top: '이용료 카드를 등록하면 매장에 붙일 손님 주문용 QR카드를 보내 드려요 (약 36,000원 상당)', first: App.freeDaysOf(s).days === 0 ? ['무료 기간 없이 설치한 다음 날 첫 이용료를 내요'] : [`설치한 다음 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, '첫 이용료는 무료 기간이 끝난 다음 날 결제돼요'], date: '설치 후 정해져요' };
     if (s.conv && !s.conv.signedAt) return { first: ['이용 계약을 마친 날 등록한 카드로 첫 이용료가 결제돼요. 계약 전에는 결제되지 않아요'], date: '이용 계약을 마친 날' };
     if (s.conv) return { first: [`${fmt.date(s.conv.firstPay)}에 첫 이용료가 결제돼요`], date: fmt.date(s.conv.firstPay) };
     if (s.payStatus === '무료 기간' && s.freeEnd) return { first: [`${mdw(App.addDays(s.freeEnd, -1))}까지 무료예요`], date: fmt.date(s.nextPay || s.freeEnd) };

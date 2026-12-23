@@ -66,7 +66,7 @@
     let payStatus = '-';
     if (billingType === '구독형' && installed) {
       if (churned) payStatus = '-';
-      else if (App.TODAY < App.addMonths(installDate, 1)) payStatus = '무료 기간';
+      else if (App.TODAY < App.addMonths(App.freeStartDay(installDate), 1)) payStatus = '무료 기간';
       else {
         /* 기업 일괄 청구 매장은 카드 결제가 아니라 본사가 세금계산서로 낸다. 매장 단위 결제 실패가 생기지 않는다 (2026-12-15) */
         const fail = r() < 0.09;

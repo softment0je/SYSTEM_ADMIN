@@ -107,7 +107,7 @@
       const noFree = App.freeDaysOf(s).days === 0;
       if (noFree && s.payStatus === '무료 기간') s.payStatus = '정상';
       const fd = App.freeDaysOf(s).days;
-      const base = fd == null || fd === 0 ? s.installDate : App.addDays(s.installDate, fd);
+      const base = App.addDays(App.freeStartDay(s.installDate), fd || 0);
       let k = fd == null ? 1 : 0;
       let d = App.addMonths(base, k);
       s.freeEnd = App.freeEndOf(s, s.installDate);
