@@ -181,7 +181,7 @@
     if (App.stopOf(s) && s.payStatus !== '결제 실패') return O.hero({ lead: '이용료', big: '사용이 중지된 동안에는 결제되지 않아요', sub: '사용 중지가 풀리면 다시 결제돼요' });
     if (s.serviceStatus === '해지 예약') return O.hero({ lead: '이용료', big: '더 내지 않아요', sub: '해지를 예약해서 다음 결제일부터 결제되지 않아요' });
     if (!s.installDate) return O.hero({ lead: '이용료', big: App.freeDaysOf(s).days === 0 ? '설치한 날 첫 이용료를 내요' : `설치한 날부터 ${App.josa(App.freeDaysOf(s).label, '은', '는')} 무료예요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
-    if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0)), sub: App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요` : !App.isB2C(s) ? `서비스는 계속 이용할 수 있고, ${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나, 카드를 바꿔 결제할 수 있어요' : '카드를 등록하면 바로 결제돼요'}` : `${s.payMethod ? '카드를 확인한 뒤 다시 결제하거나 카드를 바꿔 결제할 수 있고, ' : ''}결제하면 서비스를 바로 다시 이용할 수 있어요`, side: ui.button({ label: s.payMethod ? '다시 결제' : '등록하고 결제', variant: 'primary', action: 'bl.repay' }) });
+    if (s.payStatus === '결제 실패') return O.hero({ tone: App.failOpen(s) ? 'warn' : 'bad', lead: `${dayName(s.failedOn)}에 결제하지 못했어요`, big: fmt.won(s.bills.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount + Math.floor(b.amount * 0.1), 0)), sub: App.convGrace(s) ? `${fmt.date(s.conv.graceEnd)}까지 서비스는 계속 이용할 수 있어요` : !App.isB2C(s) ? '서비스는 계속 이용할 수 있어요' : '결제하면 서비스를 바로 다시 이용할 수 있어요', side: ui.button({ label: '이용료 결제', variant: 'primary', href: `paylink.html?code=${encodeURIComponent(s.code)}` }) });
     if (s.conv && !s.conv.signedAt) return O.hero({ lead: '첫 결제는 이용 계약을 마친 날이에요', big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액으로, 계약 전에는 결제되지 않아요` });
     if (s.payStatus === '무료 기간') return O.hero({ lead: `${dayName(App.addDays(s.freeEnd, -1))}까지 무료예요`, big: `${Math.max(0, Math.round((new Date(s.freeEnd) - new Date(App.TODAY)) / 86400000))}일 남았어요`, sub: `그 뒤로 매달 ${fmt.won(price + vat)}(VAT 포함)을 내요` });
     return O.hero({ lead: `다음 결제는 ${App.josa(dayName(s.nextPay), '이에요', '예요')}`, big: fmt.won(price + vat), sub: `${s.plan.name} 요금제 ${fmt.won(price)}에 VAT ${fmt.won(vat)}을 더한 금액이에요${s.payMethod ? `. ${App.ro(s.payMethod)} 결제돼요` : ''}` });
@@ -316,7 +316,7 @@
           { key: 'amount', label: '금액', width: 120, num: true, render: (b) => fmt.won(b.amount) },
           { key: 'method', label: '결제수단', width: 168, render: (b) => b.method || '-' },
           { key: 'status', label: '상태', width: 112, render: (b) => ui.badge(b.status) },
-          { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '다시 결제', size: 'sm', variant: 'primary', action: 'bl.repay' }) : b.status === '결제 완료' ? ui.button({ label: '매출전표', size: 'sm', variant: 'ghost', action: 'bh.rcpt', value: rows.indexOf(b) }) : '') },
+          { key: 'act', label: '', width: 120, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '이용료 결제', size: 'sm', variant: 'primary', href: `paylink.html?code=${encodeURIComponent(s.code)}` }) : b.status === '결제 완료' ? ui.button({ label: '매출전표', size: 'sm', variant: 'ghost', action: 'bh.rcpt', value: rows.indexOf(b) }) : '') },
         ],
         rows,
         empty: ui.empty({ text: subs(s) ? '무료 기간이 끝나고 첫 이용료가 결제되면 여기에 보여요' : '결제한 내역이 없어요' }),

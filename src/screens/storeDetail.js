@@ -646,7 +646,7 @@
         { key: 'method', label: '결제수단', width: 152 },
         { key: 'status', label: '상태', width: 104, render: (b) => ui.badge(b.status) },
         { key: 'tries', label: '결제 시도', width: 160, render: (b) => (b.tries ? html`<span title="마지막 시도 ${fmt.date(b.date)} ${b.triedAt}">${b.tries}회 실패 <span class="sub">${b.failReason}</span></span>` : '') },
-        { key: 'act', label: '', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '링크 보내기', size: 'sm', action: 'repay' }) : '') },
+        { key: 'act', label: '처리', width: 96, render: (b) => (b.status === '결제 실패' ? ui.button({ label: '링크 보내기', size: 'sm', action: 'repay' }) : '') },
       ],
     })}</div>`}<div class="table-foot"><div>총 <b class="tnum">${rows.length}</b>건</div><div>누적 청구액 <b class="tnum">${fmt.won(App.corpBill(s) ? App.paidSum(rows) : App.cumBilled(s))}</b></div></div></div>`;
   }
