@@ -1,4 +1,4 @@
-/* 10. 이용 현황 / 11. 청구 이력 / 12. 수수료 설정 */
+/* 10. 이용 현황 / 11. 이용료 결제내역 / 12. 수수료 설정 */
 (function () {
   const { html, ui, fmt } = App;
   const D = App.data;
@@ -141,12 +141,12 @@
     get actions() { return App.screens.usage.actions; },
   };
 
-  /* ---------- 11. 청구 이력 ---------- */
+  /* ---------- 11. 이용료 결제내역 ---------- */
   const allBills = () => D.stores.flatMap((s) => s.bills.map((b) => ({ ...b, store: s }))).sort((a, b) => (a.date < b.date ? 1 : -1));
   const sum = (rows) => rows.filter((b) => b.status !== '결제 실패').reduce((t, b) => t + b.amount, 0);
   const failSum = (rows) => rows.filter((b) => b.status === '결제 실패').reduce((t, b) => t + b.amount, 0);
   App.screens.billing = App.listScreen({
-    id: 'bl', menu: 'billing', title: '청구 이력', rowKey: 'id', rowHref: (b) => `#/stores/${b.code}/billing`,
+    id: 'bl', menu: 'billing', title: '이용료 결제내역', rowKey: 'id', rowHref: (b) => `#/stores/${b.code}/billing`,
     tip: ['합계는 결제 실패 건을 제외한 금액이에요', '적용 기준은 정산일이 아니라 결제일자예요'],
     rows: allBills,
     emptyText: '청구한 내역이 없어요',

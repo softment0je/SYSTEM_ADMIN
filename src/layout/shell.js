@@ -9,7 +9,7 @@
     { group: '매장', icon: 'store', items: [['stores', '매장 목록', '#/stores'], ['noOrders', '미주문 매장', '#/no-orders'], ['groups', '그룹관 관리', '#/groups'], ['brands', '브랜드 목록', '#/brands'], ['companies', '기업 목록', '#/companies'], ['applications', '가입 신청', '#/applications'], ['agencies', '대리점 관리', '#/agencies']] },
     { group: 'QR카드', icon: 'qr', items: [['qr', 'QR 관리', '#/qr'], ['deliveries', '배송 관리', '#/deliveries']] },
     { group: '주문 및 매출', icon: 'chart', items: [['orders', '주문 내역', '#/orders'], ['sales', '매출 관리', '#/sales'], ['orderErrors', '주문 에러 로그', '#/order-errors']] },
-    { group: '정산 및 이용료', icon: 'card', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements'], ['usage', '이용 현황', '#/usage'], ['billing', '청구 이력', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
+    { group: '정산 및 이용료', icon: 'card', items: [['settleCal', '정산 달력', '#/settlements/calendar'], ['settlements', '정산 내역', '#/settlements'], ['usage', '이용 현황', '#/usage'], ['billing', '이용료 결제내역', '#/billing'], ['fees', '수수료 설정', '#/fees']] },
     { group: '손님 및 공지', icon: 'megaphone', items: [['members', '회원 정보', '#/members'], ['notices', '공지사항', '#/notices'], ['benefits', '혜택 및 콘텐츠', '#/benefits']] },
     { group: '설정', icon: 'sliders', items: [['accounts', '계정 및 권한', '#/accounts'], ['alimtalk', '알림톡 세트', '#/alimtalk'], ['dev', '개발 전용 메뉴', '#/dev']] },
   ];
