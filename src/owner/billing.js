@@ -51,7 +51,7 @@
     }
     const pend = O.st.planChange;
     const cur = s.plan;
-    /* 연동형 요금제(캐치 연동형, 브랜드 연동형)는 연동 계약으로 정해져 사장님이 바꾸지 않고 조회만 한다 (2026-12-16 A8) */
+    /* 연동형 요금제(캐치 연동형, 일반 연동형)는 연동 계약으로 정해져 사장님이 바꾸지 않고 조회만 한다 (2026-12-16 A8) */
     const linked = /연동형$/.test(cur.name);
     const card = (p) => {
       const on = cur.name === p.name;
